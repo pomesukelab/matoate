@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>部屋で的当て</title>
+<meta name="claude:search" content="縁日の的当てゲーム。60秒のあいだに、宙に出る的へ球を投げて点を取る。Meta Quest 3 のブラウザでは自分の部屋に的が浮かぶ MR（WebXR）で遊べ、スマホや PC では画面をタップして投げる。紅白幕と提灯の屋台の絵柄。射的、ターゲットシューティング、ボール投げ。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--plum:#3b0f22;--red:#e23a2e;--paper:#fff3dc;--gold:#ffc83d;--ink:#2a0a17}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--plum);color:var(--paper);font:500 16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;touch-action:none;display:block}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#hud{position:fixed;z-index:2;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;pointer-events:none;font:400 26px/1 "Dela Gothic One",sans-serif}
+#hud span{background:var(--ink);padding:10px 14px 12px;border-radius:12px}
+#hud small{font:700 14px "Zen Maru Gothic",sans-serif;margin-right:8px}
+#menu{opacity:.999;position:fixed;z-index:3;left:0;right:0;bottom:0;background:var(--red);padding:22px max(20px,5vw) max(24px,env(safe-area-inset-bottom))}
+#menu>div{max-width:760px;margin:auto}
+h1{font:400 clamp(34px,8vw,52px)/1.05 "Dela Gothic One",sans-serif;margin:0 0 8px}
+p{margin:0 0 16px;max-width:36em}
+nav{display:flex;flex-wrap:wrap;gap:12px}
+button{font:700 18px "Zen Maru Gothic",sans-serif;min-height:52px;padding:0 24px;border:0;border-radius:14px;background:var(--paper);color:var(--ink);cursor:pointer}
+button#xr{background:var(--gold)}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+
+<div id="hud" hidden><span><small>残り</small><b id="time">60</b></span><span><small>得点</small><b id="score">0</b></span></div>
+
+<section id="menu"><div>
+  <h1 id="ttl">部屋で的当て</h1>
+  <p id="msg">60秒で何点取れるか。的のまん中ほど高得点です。</p>
+  <nav><button id="xr" hidden>部屋で遊ぶ</button><button id="flat">この画面で遊ぶ</button></nav>
+</div></section>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three';
+
+// ---------- 調整する値 ----------
+const PLAY = 60;            // 1回の秒数
+const TARGETS = 4;          // 同時に出る的の数
+const R = 0.2;              // 的の半径（m）
+const BALL = 0.035;         // 球の半径（m）
+const G = 5;                // 重力（m/s²）。本物の 9.8 より弱くして投げやすくする
+const BOOST = 1.4;          // 投げる速さの補助。座ったままでも届くようにする
+const MOVE_AFTER = 20;      // この秒数を過ぎると動く的が混ざる
+
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+
+// ---------- 画面 ----------
+const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local-floor');
+document.body.prepend(renderer.domElement);
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(55, 1, 0.05, 30);
+const BG = new T.Color('#3b0f22');
+scene.background = BG;
+scene.add(new T.HemisphereLight('#fff3dc', '#7a3040', 2.4));
+const sun = new T.DirectionalLight('#fff', 1.6); sun.position.set(1.5, 4, 3); scene.add(sun);
+const root = new T.Group(); scene.add(root);        // 遊ぶ人の足元が原点、正面が -Z
+let eye = 1.3;
+
+function fit() {
+  if (renderer.xr.isPresenting) return;
+  renderer.setSize(innerWidth, innerHeight);
+  cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 0.8 ? 66 : 50;
+  cam.position.set(0, 1.35, 0.7); cam.rotation.set(0, 0, 0); cam.updateProjectionMatrix();
+}
+addEventListener('resize', fit);
+
+// ---------- 絵 ----------
+function paint(w, h, f) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const mat = o => new T.MeshLambertMaterial(o), flat = o => new T.MeshBasicMaterial(o);
+const FONT = '"Dela Gothic One",sans-serif';
+try { await Promise.race([document.fonts.load('60px "Dela Gothic One"', 'スタートもう一回残り得点最高0123456789+'), new Promise(r => setTimeout(r, 2500))]); } catch {}
+
+const face = label => paint(512, 512, (g, w) => {
+  const c = w / 2, ring = (r, col) => { g.fillStyle = col; g.beginPath(); g.arc(c, c, r * c, 0, 7); g.fill(); };
+  ring(1, '#2a0a17'); ring(0.95, '#fff3dc'); ring(0.62, '#2f4fd0'); ring(0.44, '#fff3dc'); ring(0.3, '#ffc83d');
+  if (label) { g.fillStyle = '#e23a2e'; g.beginPath(); g.arc(c, c, 0.86 * c, 0, 7); g.fill(); g.fillStyle = '#fff3dc'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `84px ${FONT}`; g.fillText(label, c, c); }
+});
+const FACE = face(), START = face('スタート'), AGAIN = face('もう一回');
+
+function stall() {                                   // 画面で遊ぶとき（と VR）の屋台
+  const s = new T.Group();
+  const stripes = paint(1024, 128, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#fff3dc' : '#e23a2e'; g.fillRect(i * w / 16, 0, w / 16 + 1, h); } });
+  const cloth = new T.Mesh(new T.PlaneGeometry(9, 0.75, 96, 1), mat({ map: stripes, side: T.DoubleSide }));
+  const p = cloth.geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(x * 11) * 0.05); if (p.getY(i) < 0) p.setY(i, p.getY(i) + Math.abs(Math.sin(x * 5.58)) * 0.12); }
+  cloth.geometry.computeVertexNormals(); cloth.position.set(0, 2.85, -3.3); s.add(cloth);
+  const wall = new T.Mesh(new T.PlaneGeometry(14, 7), mat({ color: '#6b1a33' })); wall.position.set(0, 2.2, -3.7); s.add(wall);
+  const wood = paint(512, 128, (g, w, h) => { g.fillStyle = '#c98a4b'; g.fillRect(0, 0, w, h); g.strokeStyle = '#a96c33'; g.lineWidth = 3; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(0, i * 16); g.bezierCurveTo(w * .3, i * 16 + 12, w * .6, i * 16 - 10, w, i * 16 + 4); g.stroke(); } });
+  const shelf = new T.Mesh(new T.BoxGeometry(9, 0.12, 0.7), mat({ map: wood })); shelf.position.set(0, 0.42, -3.2); s.add(shelf);
+  const floor = new T.Mesh(new T.CircleGeometry(8, 40), mat({ color: '#4d1429' })); floor.rotation.x = -Math.PI / 2; s.add(floor);
+  return s;
+}
+const booth = stall(); root.add(booth);
+
+function lantern(x, y, z) {
+  const g = new T.Group();
+  const tex = paint(64, 256, (c, w, h) => { c.fillStyle = '#ff5a3c'; c.fillRect(0, 0, w, h); c.fillStyle = '#c92a20'; for (let i = 0; i < 12; i++) c.fillRect(0, i * h / 12, w, 4); });
+  const b = new T.Mesh(new T.SphereGeometry(0.16, 24, 16), flat({ map: tex })); b.scale.y = 1.25; g.add(b);
+  for (const s of [1, -1]) { const c = new T.Mesh(new T.CylinderGeometry(0.075, 0.075, 0.05, 20), mat({ color: '#2a0a17' })); c.position.y = s * 0.2; g.add(c); }
+  g.position.set(x, y, z); return g;
+}
+const lamps = new T.Group(); for (const x of [-1.25, 1.25]) lamps.add(lantern(x, 0, -2.9)); root.add(lamps);
+
+// 点数の板（Quest で使う）
+const bc = document.createElement('canvas'); bc.width = 1024; bc.height = 256;
+const btex = new T.CanvasTexture(bc); btex.colorSpace = T.SRGBColorSpace;
+const board = new T.Mesh(new T.PlaneGeometry(1.6, 0.4), flat({ map: btex })); root.add(board);
+
+// ---------- 音 ----------
+let ac;
+function audio() { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} }
+function tone(f, d = 0.15, type = 'triangle', at = 0, vol = 0.18) {
+  if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
+}
+
+// ---------- 遊びの状態 ----------
+let state = 'idle', left = PLAY, score = 0, best = 0, shown = '', wait = 0;   // idle → ready → play → over
+try { best = +localStorage.getItem('matoate-best') || 0; } catch {}
+const targets = [], balls = [], bits = [], pops = [], held = new Map();
+const inXR = () => renderer.xr.isPresenting;
+
+function show() {
+  const k = [Math.ceil(left), score, best].join(); if (k === shown) return; shown = k;
+  $('time').textContent = Math.ceil(left); $('score').textContent = score;
+  const g = bc.getContext('2d'); g.fillStyle = '#2a0a17'; g.fillRect(0, 0, 1024, 256); g.strokeStyle = '#ffc83d'; g.lineWidth = 10; g.strokeRect(12, 12, 1000, 232);
+  g.textAlign = 'center';
+  [['残り', Math.ceil(left)], ['得点', score], ['最高', best]].forEach(([a, b], i) => {
+    const x = 180 + i * 332; g.fillStyle = '#ffc83d'; g.font = `40px ${FONT}`; g.fillText(a, x, 84); g.fillStyle = '#fff3dc'; g.font = `96px ${FONT}`; g.fillText(b, x, 196); });
+  btex.needsUpdate = true;
+}
+
+const disc = new T.CircleGeometry(1, 48), rim = new T.CylinderGeometry(1, 1, 0.12, 48).rotateX(Math.PI / 2).translate(0, 0, -0.07), rimMat = mat({ color: '#c98a4b' });
+function addTarget(o) {
+  const m = new T.Group(); m.add(new T.Mesh(disc, flat({ map: o.map || FACE })), new T.Mesh(rim, rimMat));
+  m.position.copy(o.pos); m.scale.setScalar(0.001); root.add(m);
+  targets.push(Object.assign(m, { r: R, age: 0, life: 1e9, sway: 0, home: o.pos.clone(), ph: rnd(0, 6), act: null }, o.opt));
+}
+function spot() {
+  for (let n = 0; n < 30; n++) {
+    let p;
+    if (inXR()) { const a = rnd(-0.8, 0.8), d = rnd(1.6, 2.7); p = V(Math.sin(a) * d, Math.max(0.5, eye + rnd(-0.4, 0.35)), -Math.cos(a) * d); }
+    else { const z = rnd(-2.7, -1.7), half = Math.tan(cam.fov * Math.PI / 360) * (cam.position.z - z); p = V(rnd(-1, 1) * Math.min(1.7, half * cam.aspect - R - 0.05), cam.position.y + rnd(-0.55, 0.45) * half, z); }
+    if (targets.every(t => Math.hypot(t.home.x - p.x, t.home.y - p.y) > R * 2.1)) return p;
+  }
+  return null;
+}
+function clearTargets() { for (const t of targets.splice(0)) root.remove(t); }
+function ready(again) {
+  state = 'ready'; clearTargets();
+  addTarget({ map: again ? AGAIN : START, pos: V(0, eye - 0.05, -1.7), opt: { r: 0.28, act: play } });
+}
+function play() { clearTargets(); state = 'play'; left = PLAY; score = 0; tone(523); tone(784, 0.25, 'triangle', 0.12); }
+function finish() {
+  state = 'over'; wait = 2; clearTargets(); [784, 659, 523].forEach((f, i) => tone(f, 0.3, 'triangle', i * 0.16));
+  const rec = score > best; if (rec) { best = score; try { localStorage.setItem('matoate-best', best); } catch {} }
+  if (!inXR()) { $('ttl').textContent = `${score}点`; $('msg').textContent = rec ? '最高得点です。' : `最高は${best}点です。`; $('flat').textContent = 'もう一回'; $('menu').hidden = false; $('hud').hidden = true; }
+}
+
+const ballGeo = new T.SphereGeometry(BALL, 20, 14), ballMats = ['#e23a2e', '#ffc83d', '#2f4fd0', '#ff7fa5'].map(c => mat({ color: c, emissive: c, emissiveIntensity: 0.25 }));
+function newBall(pos, src) {
+  const b = new T.Mesh(ballGeo, ballMats[balls.length % 4 | 0]); b.position.copy(pos);
+  Object.assign(b, { v: V(), prev: pos.clone(), free: false, t: 0, src }); root.add(b); balls.push(b);
+  if (balls.length > 30) { const i = balls.findIndex(x => x.free); if (i >= 0) root.remove(balls.splice(i, 1)[0]); }
+  return b;
+}
+const bitGeo = new T.PlaneGeometry(0.05, 0.05), bitMats = ['#fff3dc', '#ffc83d', '#2f4fd0', '#e23a2e'].map(c => flat({ color: c, side: T.DoubleSide }));
+const popTex = Object.fromEntries([10, 30, 50].map(n => [n, paint(256, 128, g => { g.font = `92px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 18; g.lineJoin = 'round'; g.strokeStyle = '#2a0a17'; g.strokeText('+' + n, 128, 66); g.fillStyle = n === 50 ? '#ffc83d' : '#fff3dc'; g.fillText('+' + n, 128, 66); })]));
+
+function hit(t, d, b) {
+  const i = targets.indexOf(t); if (i < 0) return; targets.splice(i, 1); root.remove(t);
+  for (let n = 0; n < 14; n++) { const m = new T.Mesh(bitGeo, bitMats[n % 4]); m.position.copy(t.position); m.v = V(rnd(-1.4, 1.4), rnd(0, 2.2), rnd(-0.6, 1.2)); m.t = 0; root.add(m); bits.push(m); }
+  try { b.src?.gamepad?.hapticActuators?.[0]?.pulse(0.7, 60); } catch {}
+  if (t.act) return t.act();
+  const pt = d < 0.3 * t.r ? 50 : d < 0.62 * t.r ? 30 : 10; score += pt; tone(pt === 50 ? 1047 : pt === 30 ? 784 : 587, 0.18); if (pt === 50) tone(1568, 0.25, 'triangle', 0.07);
+  const s = new T.Sprite(new T.SpriteMaterial({ map: popTex[pt], transparent: true, depthTest: false })); s.scale.set(0.4, 0.2, 1); s.position.copy(t.position); s.t = 0; root.add(s); pops.push(s);
+}
+
+// ---------- 手とコントローラー ----------
+const q = V(), q2 = V();
+function handPos(src, frame) {                         // つまんだ指の間、またはコントローラーの位置（root の座標）
+  const ref = renderer.xr.getReferenceSpace();
+  if (src.hand) {
+    const a = frame.getJointPose(src.hand.get('thumb-tip'), ref), b = frame.getJointPose(src.hand.get('index-finger-tip'), ref);
+    if (!a || !b) return null; q.copy(a.transform.position).add(q2.copy(b.transform.position)).multiplyScalar(0.5);
+  } else { const p = src.gripSpace && frame.getPose(src.gripSpace, ref); if (!p) return null; q.copy(p.transform.position); q.add(q2.set(0, 0, -0.06).applyQuaternion(p.transform.orientation)); }
+  return root.worldToLocal(q).clone();
+}
+function grab(e) {
+  audio(); const s = e.inputSource; if (held.has(s) || !(s.hand || s.gripSpace)) return;
+  const p = handPos(s, e.frame); if (p) held.set(s, { ball: newBall(p, s), log: [] });
+}
+function drop(e) {
+  const h = held.get(e.inputSource); if (!h) return; held.delete(e.inputSource);
+  // 指を離す瞬間は手が減速しているので、直前 0.2 秒でいちばん速かった向きと速さを使う
+  let v = V(); const L = h.log;
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const dt = L[j].t - L[i].t; if (dt < 45) continue; const w = L[j].p.clone().sub(L[i].p).multiplyScalar(1000 / dt); if (w.lengthSq() > v.lengthSq()) v = w; break; }
+  h.ball.v.copy(v).multiplyScalar(BOOST).clampLength(0, 14); h.ball.free = true;
+}
+let placed = false;
+function place(frame) {                                // はじめに向いている方を正面にする
+  const p = frame.getViewerPose(renderer.xr.getReferenceSpace()); if (!p) return;
+  const o = p.transform.position, f = V(0, 0, -1).applyQuaternion(p.transform.orientation);
+  root.position.set(o.x, 0, o.z); root.rotation.y = Math.atan2(-f.x, -f.z); eye = Math.min(1.9, Math.max(0.8, o.y)); root.updateMatrixWorld(true);
+  placed = true; layout(); if (state !== 'play') ready(false);
+}
+function layout() { board.position.set(0, eye + 0.85, -2.9); lamps.position.y = eye + 0.85; board.visible = inXR(); }
+
+let mode = null;
+async function enter() {
+  audio(); $('xr').disabled = true;
+  try {
+    const s = await navigator.xr.requestSession(mode, { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking'] });
+    for (const n of ['selectstart', 'squeezestart']) s.addEventListener(n, grab);
+    for (const n of ['selectend', 'squeezeend']) s.addEventListener(n, drop);
+    s.addEventListener('inputsourceschange', e => { for (const r of e.removed) { const h = held.get(r); if (h) { h.ball.free = true; held.delete(r); } } });
+    s.addEventListener('end', () => { held.clear(); placed = false; state = 'idle'; home(); });
+    if (mode === 'immersive-ar') { scene.background = null; booth.visible = false; }
+    $('menu').hidden = $('hud').hidden = true; clearTargets(); state = 'idle'; left = PLAY; score = 0; shown = '';
+    await renderer.xr.setSession(s);
+    renderer.xr.getReferenceSpace().addEventListener('reset', () => { placed = false; });
+  } catch (err) { $('msg').textContent = `始められませんでした（${err.name}）。ブラウザの許可を確かめて、もう一度押してください。`; home(true); }
+  $('xr').disabled = false;
+}
+function home(keep) {
+  scene.background = BG; booth.visible = true; root.position.set(0, 0, 0); root.rotation.y = 0; root.updateMatrixWorld(true); eye = 1.35; layout(); clearTargets();
+  for (const b of balls.splice(0)) root.remove(b);
+  $('menu').hidden = false; $('hud').hidden = true; if (!keep) { $('ttl').textContent = '部屋で的当て'; } setTimeout(fit, 50);
+  [[-0.55, 1.75, -2.3], [0.5, 1.95, -2.6], [0.08, 1.42, -2]].forEach(p => addTarget({ pos: V(...p), opt: { sway: 0.04 } }));
+}
+
+// ---------- 画面で遊ぶ ----------
+const ray = new T.Raycaster(), hitP = V();
+$('flat').onclick = () => { audio(); $('menu').hidden = true; $('hud').hidden = false; play(); };
+$('xr').onclick = enter;
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (inXR() || state !== 'play') return;
+  ray.setFromCamera(new T.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam);
+  const d = ray.ray.direction; hitP.copy(cam.position).addScaledVector(d, (cam.position.z + 2.2) / -d.z);
+  const s = V(cam.position.x + d.x * 0.3, cam.position.y - 0.32, cam.position.z - 0.3), dt = hitP.distanceTo(s) / 7.5;
+  const b = newBall(s); b.v.copy(hitP).sub(s).divideScalar(dt); b.v.y += G * dt / 2; b.free = true; tone(220, 0.08, 'sine', 0, 0.1);
+});
+
+// ---------- 毎フレーム ----------
+let last = 0; const a = V(), c = V(), look = V();
+renderer.setAnimationLoop((now, frame) => {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+  if (inXR() && frame) {
+    if (!placed) place(frame);
+    for (const [s, h] of held) { const p = handPos(s, frame); if (!p) continue; h.ball.position.copy(p); h.ball.prev.copy(p); h.log.push({ p, t: now }); while (now - h.log[0].t > 200) h.log.shift(); }
+  }
+  if (state === 'play') {
+    left = Math.max(0, left - dt); const n = PLAY - left;
+    if (targets.length < TARGETS && Math.random() < dt * 5) { const p = spot(); if (p) addTarget({ pos: p, opt: { life: rnd(5, 8), sway: n > MOVE_AFTER && Math.random() < 0.6 ? rnd(0.15, 0.3) : 0 } }); }
+    if (!left) finish();
+  } else if (state === 'over' && inXR() && (wait -= dt) < 0) ready(true);
+
+  look.set(0, eye, inXR() ? 0 : cam.position.z);
+  for (let i = targets.length; i--;) {
+    const t = targets[i]; t.age += dt; if (t.age > t.life) { targets.splice(i, 1); root.remove(t); continue; }
+    const k = Math.min(1, t.age * 5, (t.life - t.age) * 5); t.scale.setScalar(Math.max(0.001, t.r * k));
+    t.position.copy(t.home); t.position.x += Math.sin(t.age * 1.6 + t.ph) * t.sway;
+    t.lookAt(root.localToWorld(a.copy(look))); t.updateMatrixWorld(true);
+  }
+  for (let i = balls.length; i--;) {
+    const b = balls[i]; if (!b.free) continue; b.t += dt; if (b.t > 4) { root.remove(b); balls.splice(i, 1); continue; }
+    b.prev.copy(b.position); b.v.y -= G * dt; b.position.addScaledVector(b.v, dt);
+    if (b.position.y < BALL && b.v.y < 0) { b.position.y = BALL; b.v.y *= -0.5; b.v.x *= 0.7; b.v.z *= 0.7; }
+    for (const t of targets) {                         // 1 フレームで通り抜けないよう、動いた線と的の面で当たりを見る
+      if (t.age < 0.1) continue;
+      t.worldToLocal(root.localToWorld(a.copy(b.prev))); t.worldToLocal(root.localToWorld(c.copy(b.position)));
+      if (a.z <= 0 || c.z > 0) continue; a.lerp(c, a.z / (a.z - c.z)); const d = Math.hypot(a.x, a.y);
+      if (d < 1 + BALL / t.r * 0.6) { root.remove(b); balls.splice(i, 1); hit(t, d * t.r, b); break; }
+    }
+  }
+  for (let i = bits.length; i--;) { const m = bits[i]; m.t += dt; if (m.t > 0.8) { root.remove(m); bits.splice(i, 1); continue; } m.v.y -= 5 * dt; m.position.addScaledVector(m.v, dt); m.rotation.x += dt * 9; m.rotation.y += dt * 7; }
+  for (let i = pops.length; i--;) { const s = pops[i]; s.t += dt; if (s.t > 0.9) { root.remove(s); s.material.dispose(); pops.splice(i, 1); continue; } s.position.y += dt * 0.35; s.material.opacity = Math.min(1, (0.9 - s.t) * 3); }
+  show(); renderer.render(scene, cam);
+});
+
+fit(); home();
+window.game = { get state() { return state; }, get score() { return score; }, get left() { return left; }, get targets() { return targets.map(t => t.getWorldPosition(V()).toArray()); } };
+for (const m of ['immersive-ar', 'immersive-vr']) {
+  try { if (await navigator.xr?.isSessionSupported(m)) { mode = m; break; } } catch {}
+}
+if (mode) {
+  $('xr').hidden = false; $('xr').textContent = mode === 'immersive-ar' ? '部屋で遊ぶ' : 'VRで遊ぶ';
+  $('msg').textContent = '指でつまむか引き金を引くと球が出ます。振って離すと飛びます。周りに物や人がいない場所で、座って遊んでください。';
+}
+</script>
+</body>
+</html>
