@@ -9828,7 +9828,7 @@ function vrMessage(dt){
 function vrHeadYaw(){_vd.set(0,0,-1).applyQuaternion(VR.hq);return Math.atan2(_vd.x,_vd.z);} // rig の中での頭の向き
 
 // ---- 作戦室：任務の合間にいる部屋。街から離れた高い所に置き、街は隠す
-function vrRoom(){if(VR.room)return;const g=VR.room=new THREE.Group(),bm=(t,o)=>new THREE.MeshBasicMaterial(Object.assign({map:t,fog:false},o));
+function vrRoom(){if(VR.room)return;const g=VR.room=new THREE.Group(),bm=(t,o)=>new THREE.MeshBasicMaterial(Object.assign({map:t,fog:false},o));g.updateMatrixWorld=function(f){if(this.visible||f)THREE.Object3D.prototype.updateMatrixWorld.call(this,f);};
   {const [c,x]=cv(1024,1024);x.fillStyle='#5a564b';x.fillRect(0,0,1024,1024);speckle(x,0,0,1024,1024,9000,.4);const k=1024/13;
     x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=3;for(let i=0;i<=13;i+=1.625){x.beginPath();x.moveTo(i*k,0);x.lineTo(i*k,1024);x.moveTo(0,i*k);x.lineTo(1024,i*k);x.stroke();}
     for(let i=0;i<48;i++){x.beginPath();x.arc(512,512,k*1.15,i/48*6.2832,(i+1)/48*6.2832);x.arc(512,512,k*1.03,(i+1)/48*6.2832,i/48*6.2832,true);x.fillStyle=i%2?'#c99a18':'#1a1814';x.fill();}
@@ -9846,7 +9846,7 @@ function vrRoom(){if(VR.room)return;const g=VR.room=new THREE.Group(),bm=(t,o)=>
 function vrHold(k){ensureOwned();W.slots=save.loadout.slice();W.st=W.slots.map(wstat);W.ammo=W.st.map(w=>w.mag);W.reloadT=[0,0];W.cur=k;showWeaponModel(W.st[k]);}
 function vrLobby(tab){
   vrRoom();clearWorld();setWeather('clear');G.state='title';G.bannerT=G.toastT=0;G.dmgFlash=0;VEH.cur=null;showHUD(false);$('result').hidden=$('pause').hidden=$('title').hidden=true;
-  if(AC&&AC.state==='suspended')AC.resume();worldGroup.visible=false;if(CULL.grp)CULL.grp.visible=false;VR.room.visible=true;VR.lobby=true;VR.cal=false;VR.seat=0;vrHold(0);uiOpen('lobby',tab||'m');fpArmLoad();fpEnv(new V3(P.pos.x,P.pos.y+1.6,P.pos.z));}
+  if(AC&&AC.state==='suspended')AC.resume();worldGroup.visible=false;if(CULL.grp)CULL.grp.visible=false;VR.room.visible=true;VR.lobby=true;VR.cal=false;VR.seat=0;vrHold(0);uiOpen('lobby',tab||'m');fpArmLoad();fpEnv(new V3(P.pos.x,P.pos.y+1.6,P.pos.z));hgEnter();}
 // ================= 手に持つ銃と腕：専用の描き方 =================
 // 色・凹凸・粗さは焼き付けた絵から読み、太陽、空と地面の明かり、まわりの景色の映り込み、銃と腕どうしの影で描く
 const FPU={tE:{value:null},uSun:{value:new THREE.Color(1,1,1)},uSunDir:{value:new THREE.Vector3(.4,.8,.3)},uSky:{value:new THREE.Color(.5,.6,.7)},uGnd:{value:new THREE.Color(.3,.25,.2)},uFl:{value:new THREE.Color(0,0,0)},uFlP:{value:new THREE.Vector3()},uExp:{value:1},uEnv:{value:1},tS:{value:null},uSM:{value:new THREE.Matrix4()},uDepth:{value:0},uSh:{value:1}};
@@ -10128,7 +10128,7 @@ function vrSquad(dt){if((CULL.st=(CULL.st||0)-dt)>0)return;CULL.st=.1;_vd.set(0,
     if(h!==U.vrOut){U.vrOut=h;U.vf=-1;g.traverse(o=>{if(o.isMesh){o.userData.vrHid=h;o.layers.set(h?VRHID:0);}});}
     const k=d<1.5?.42:d<4.5?.22:d<10?.1:d<22?.045:.02;if(k!==U.lod){U.lod=k;for(const [m,g0] of U.sk){m.geometry=vwSimp(g0,k,k<.05?.12:k<.2?.05:.02);m.userData.shG=vwSimp(g0,.045,.12);}}
     if(n.m.sh)n.m.sh.layers.set(h||d<24||d>60?VRHID:0);if(n.m.hpBg){const b=h||d<5||d>40?VRHID:0;n.m.hpBg.layers.set(b);n.m.hpFill.layers.set(b);}}}
-function vrAnim(n,dt){const U=n.m.root.userData;U.vt=(U.vt||0)+dt;const k=!U.vrOK?1:U.vrOut?8:U.vd>30?4:U.vd>9?2:1;U.vf=(U.vf|0)+1;U.vrSkip=U.vf%k!==0;if(U.vrSkip)return 0;const t=U.vt;U.vt=0;return Math.min(t,.2);}
+function vrAnim(n,dt){const U=n.m.root.userData;U.vt=(U.vt||0)+dt;const k=!U.vrOK?1:U.vrOut?8:U.vd>26?4:U.vd>12?3:U.vd>5?2:1;U.vf=(U.vf|0)+1;U.vrSkip=U.vf%k!==0;if(U.sk)for(const q of U.sk)q[0].skeleton.vrStill=U.vrSkip;if(U.vrSkip)return 0;const t=U.vt;U.vt=0;return Math.min(t,.2);}
 // ---- 空：雲の計算は重いので、始めに 1 回だけ絵に描き、あとはそれを貼る
 const VSK={rt:null,mat:null,old:null,cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),sc:new THREE.Scene()};
 function vrSky(on){
@@ -10207,7 +10207,7 @@ function vlFrame(){const U=VLU,g=GLX,st=renderer.state,G8=REALX.grade;
   const lp=VL.lamps&&N>.25?(nt?.8:N>.4?1.3:1):0;U.vrLp.set(lp,lp*.74,lp*.44,lp?8.6:0);U.vrEm=N>.9?.34:N>.4?.62:N>.25?.4:0;if(VL.halo){VL.halo.visible=lp>0&&!VR.lobby;if(lp>0&&Math.hypot(camera.position.x-VL.hx,camera.position.z-VL.hz)>9)vlHalo();const k=nt?1:N>.4?.55:.6;VL.halo.material.uniforms.hc.value.setRGB(k,k*.82,k*.56);}
   let n=0;if(!VLPT.length||(VL.lt=(VL.lt||0)+1)%60===0){VLPT.length=0;scene.traverse(o=>{if(o.isPointLight)VLPT.push(o);});}
   for(const L of VLPT){if(n>3||L.intensity<.02||!L.visible)continue;_vlC.setFromMatrixPosition(L.matrixWorld);const D=L.distance||40;if(_vlC.distanceTo(camera.position)>D+60)continue;U.vrPL[n*4]=_vlC.x;U.vrPL[n*4+1]=_vlC.y;U.vrPL[n*4+2]=_vlC.z;U.vrPL[n*4+3]=D;const c=L.color,k=L.intensity;U.vrPC[n*3]=c.r*k;U.vrPC[n*3+1]=c.g*k;U.vrPC[n*3+2]=c.b*k;n++;}U.vrPN=n;
-  if(headlamp.intensity>0){_vlC.setFromMatrixPosition(headlamp.matrixWorld);U.vrSpP.set(_vlC.x,_vlC.y,_vlC.z,headlamp.distance||60);_vd.setFromMatrixPosition(headlamp.target.matrixWorld).sub(_vlC).normalize();U.vrSpD.set(_vd.x,_vd.y,_vd.z,Math.cos(headlamp.angle));U.vrSpC.set(headlamp.color.r,headlamp.color.g,headlamp.color.b).multiplyScalar(headlamp.intensity);}else U.vrSpD.w=0;}
+  if(headlamp.intensity>0){_vlC.setFromMatrixPosition(headlamp.matrixWorld);U.vrSpP.set(_vlC.x,_vlC.y,_vlC.z,headlamp.distance||60);_vd.setFromMatrixPosition(headlamp.target.matrixWorld).sub(_vlC).normalize();U.vrSpD.set(_vd.x,_vd.y,_vd.z,Math.cos(headlamp.angle));U.vrSpC.set(headlamp.color.r,headlamp.color.g,headlamp.color.b).multiplyScalar(headlamp.intensity);}else U.vrSpD.w=0;if(VR.lobby&&HG.ok)hgLight(U);}
 function vlBind(){const g=GLX,st=renderer.state,B=(u,t,ty)=>{st.activeTexture(g.TEXTURE0+u);st.bindTexture(ty||g.TEXTURE_2D,t);};
   const T=t=>{const p=renderer.properties.get(t);return p&&p.__webglTexture;};
   if(!VL.st)vlInit();for(const [t,u] of [[VL.ao,14],[VL.nz,10]]){if(t.version>0&&renderer.properties.get(t).__version===t.version)B(u,T(t));else{t.needsUpdate=true;renderer.initTexture(t);B(u,T(t));}}
@@ -10402,7 +10402,7 @@ function vrCull(dt){
 function vwCasters(){for(const s of VW.sets)if(s.sh&&s.items){const A=s.sh.instanceMatrix.array;s.items.forEach((it,i)=>{if(!it.alive&&A[i*16+5]!==0){A.fill(0,i*16,i*16+16);s.sh.instanceMatrix.needsUpdate=true;}});}
   const L=VW.casters.slice();for(const o of VW.live0)if(o.castShadow||o.isGroup)o.traverse(m=>{if(m.isMesh&&m.visible&&m.castShadow&&m.layers.mask===1&&!m.isInstancedMesh)L.push(m);});for(const S of VP.by.values())for(const im of S.ims)if(im.count&&!L.includes(im))L.push(im);return L;}
 const _dyn=[];
-function vwDyn(c,R){_dyn.length=0;if(VE.ok){for(const m of VE.sh)if(m.count)_dyn.push(m);}else for(const L of meshes)for(const m of L)if(m.visible&&m.count)_dyn.push(m);for(const n of npcs){const g=n.m&&n.m.root;if(!g||Math.hypot(g.position.x-c.x,g.position.z-c.z)>R+2)continue;g.traverse(m=>{if(m.isMesh&&m.visible&&m.layers.mask===1&&!m.material.transparent&&m.castShadow!==undefined&&m!==n.m.sh)_dyn.push(m);});}
+function vwDyn(c,R){if(VR.lobby)return hgCast();_dyn.length=0;if(VE.ok){for(const m of VE.sh)if(m.count)_dyn.push(m);}else for(const L of meshes)for(const m of L)if(m.visible&&m.count)_dyn.push(m);for(const n of npcs){const g=n.m&&n.m.root;if(!g||Math.hypot(g.position.x-c.x,g.position.z-c.z)>R+2)continue;g.traverse(m=>{if(m.isMesh&&m.visible&&m.layers.mask===1&&!m.material.transparent&&m.castShadow!==undefined&&m!==n.m.sh)_dyn.push(m);});}
   for(const S of VP.by.values())for(let l=0;l<S.ims.length;l++)if(S.ims[l].count&&l<2)_dyn.push(S.ims[l]);for(const F of VW.fall)if(F.b.state===1&&Math.hypot((F.b.minX+F.b.maxX)/2-c.x,(F.b.minZ+F.b.maxZ)/2-c.z)<R+20)for(const m of F.ms)if(m.castShadow!==false&&!m.material.transparent)_dyn.push(m);for(const v of VEH.list)if(v.g&&Math.hypot(v.pos.x-c.x,v.pos.z-c.z)<R+8){const T=VTanks.get(v);(T&&T.root.visible?T.root:v.g.root).traverse(m=>{if(m.isMesh&&m.visible)_dyn.push(m);});}if(debrisMesh.visible&&debrisMesh.count)_dyn.push(debrisMesh);return _dyn;}
 // ---- 爆発と煙（VR）。流れの計算で作ったコマの絵（自作）を板に貼り、太陽の向きに合わせて 6 方向の明るさを組み合わせる
 const XF={t:0,ok:false,max:120,list:[],m:null,A:null,B:null,C:null,acc:0,wind:new V3(.7,0,.35),ord:[]};
@@ -10643,6 +10643,34 @@ function tkFired(v,m,dir){const T=VTanks.get(v);v.ck=false;if(T){T.rec=1;const f
   // 砲口の煙と、地面を走る砂ぼこり
   for(let i=0;i<22;i++){const s=rand(3,15);smoke.emit(m.x+dir.x*rand(0,1.5),m.y+dir.y,m.z+dir.z*rand(0,1.5),dir.x*s+rand(-2.6,2.6),dir.y*s+rand(-.6,1.8),dir.z*s+rand(-2.6,2.6),rand(.9,2.0),.58,.55,.50);}
   const g=groundY(m.x,m.z)+.15;for(let i=0;i<26;i++){const a=i/26*6.283,s=rand(4,9);smoke.emit(m.x+Math.cos(a)*1.4,g,m.z+Math.sin(a)*1.4,Math.cos(a)*s,rand(.2,1),Math.sin(a)*s,rand(.7,1.5),.52,.47,.40);}flashLight.position.copy(m);flashLight.intensity=Math.max(flashLight.intensity,9);}
+// ---- 作戦室を格納庫にする。部屋の光はあらかじめ計算して 1 枚の絵に焼き付けてある（自作）。戦車は本物の形を置く
+const HG={ld:0,ok:false,g:null,tk:[],yaw:0,h:null,cast:[]};
+async function hgLoad(){if(HG.ld)return;HG.ld=1;try{
+    const T=async(u,srgb,mip)=>{const i=await createImageBitmap(await (await fetch(u)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),t=new THREE.Texture(i);t.flipY=false;t.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=8;t.needsUpdate=true;return t;};
+    const [b,t,o]=await Promise.all([fetch('fp/x/hg.bin').then(r=>{if(!r.ok)throw new Error('hg');return r.arrayBuffer();}),T('fp/x/hg.webp'),T('fp/x/hgout.jpg',true).catch(()=>null)]);
+    const n=new DataView(b).getUint32(0,true),h=HG.h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),s=new THREE.InterleavedBuffer(new Float32Array(b,4+n,h.nv*10),10),g=new THREE.BufferGeometry();
+    for(const [k,z,q] of [['position',3,0],['normal',3,3],['uv',2,6],['rl',2,8]])g.setAttribute(k,new THREE.InterleavedBufferAttribute(s,z,q));const I=4+n+h.nv*40;g.setIndex(new THREE.BufferAttribute(h.i32?new Uint32Array(b,I,h.ni):new Uint16Array(b,I,h.ni),1));g.computeBoundingSphere();
+    const m=new THREE.MeshStandardMaterial({color:0xffffff,map:t,roughness:1,metalness:0});m.defines=Object.assign({},m.defines,{VRDET:2,VRDETR:'9.'});
+    m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec2 rl;varying vec2 vRL;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRL=rl;');
+      sh.fragmentShader='varying vec2 vRL;\n'+VD_GLSL+'void vrDetail(vec3 P,float k,inout vec3 al,inout vec3 n,inout float ro){if(vRL.y>.5)vrDet(vRL.y,P,k,.8,al,n);}\n'+sh.fragmentShader.replace('#include <map_fragment>','vec3 hB=texture2D(map,vUv).rgb;hB*=hB*4.;diffuseColor.rgb=vec3(.2);').replace('#include <roughnessmap_fragment>','float roughnessFactor=vRL.x;')
+        .replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n#ifdef VRLIT\n {float o=clamp(dot(hB,vec3(.33))*9.,0.,1.),f=1.-vrNV;f*=f;f=.035+.5*f*f*f*(1.-vrR);reflectedLight.directDiffuse=hB*(diffuseColor.rgb*5.);reflectedLight.directSpecular=vrEnv(reflect(-vrV,vrN),vrR)*f*o;}\n#endif\n');};
+    m.customProgramCacheKey=()=>'hangar1';
+    const G_=HG.g=new THREE.Group(),me=new THREE.Mesh(g,m);G_.add(me);const flat=c=>new THREE.MeshBasicMaterial({color:c,toneMapped:false,fog:false,side:THREE.DoubleSide}),[ws,ww,wy,wh,x0,x1]=h.win;
+    // 外の景色と、高い窓の空
+    const out=new THREE.Mesh(new THREE.PlaneGeometry(44,22),o?new THREE.MeshBasicMaterial({map:o,toneMapped:false,fog:false}):flat(0xcfe2f2));if(o){const u=out.geometry.attributes.uv;for(let i=0;i<4;i++)u.setY(i,1-u.getY(i));}out.position.set(0,7.6,-40);G_.add(out);
+    for(const z of ws)for(const x of [x0-.12,x1+.12]){const w=new THREE.Mesh(new THREE.PlaneGeometry(ww+.3,wh+.3),flat(0xdcebf7));w.rotation.y=x<0?Math.PI/2:-Math.PI/2;w.position.set(x,wy+wh/2,z);G_.add(w);}
+    HG.ok=true;HG.ld=2;if(VR.room)hgPlace();}catch(e){HG.ld=0;console.warn('格納庫を読めませんでした',e);}}
+function hgPlace(){if(!HG.ok||!VR.room||HG.in)return;HG.in=true;for(const o of VR.room.children.slice())o.visible=false;VR.room.add(HG.g);if(VR.lobby)hgEnter();}
+function hgEnter(){if(!HG.ok)return;hgPlace();vlInit();vdLoad();VL.on=true;HG.set=HG.ys=false;HG.envT=.25;}
+function hgTanks(){if(HG.tk.length||TK.ld!==2)return;for(const q of HG.h.tank){const v={pos:new V3(),yaw:0,turYaw:0,pitch:.03,spd:0,wy:0},T=new VTank(v);T.floor=()=>600;HG.tk.push({T,v,q});}HG.set=false;HG.envT=.1;}
+const hgShow=on=>{for(const k of HG.tk)k.T.root.visible=on;};
+function hgFrame(dt){if(!HG.ok)return;if(!VR.cal||!HG.ys){const y=VR.yaw+UI.yaw-Math.PI-.63;if(VR.cal)HG.ys=true;if(Math.abs(y-HG.yaw)>.01){HG.yaw=y;HG.set=false;}}hgTanks();
+  if(!HG.set){HG.set=true;HG.g.rotation.y=HG.yaw;const c=Math.cos(HG.yaw),s=Math.sin(HG.yaw);for(const {T,v,q} of HG.tk){const [x,z]=q.p;v.pos.set(x*c+z*s,600,-x*s+z*c);v.yaw=q.yaw+HG.yaw;v.turYaw=q.tur+HG.yaw;T.first=true;T.set=false;for(let i=0;i<30;i++)T.update(1/30);}HG.g.updateMatrixWorld(true);}
+  for(const {T} of HG.tk){T.update(dt);T.root.visible=true;}if(HG.envT>0&&(HG.envT-=dt)<=0&&VR.cal)fpEnv(new V3(P.pos.x,P.pos.y+1.6,P.pos.z));else if(HG.envT>0&&!VR.cal)HG.envT=.1;}
+function hgCast(){const L=HG.cast;L.length=0;for(const {T} of HG.tk)T.root.traverse(m=>{if(m.isMesh&&m.visible)L.push(m);});return L;}
+function hgLight(U){const c=Math.cos(HG.yaw),s=Math.sin(HG.yaw),x=.32,z=.42;U.vrSun.set(x*c+z*s,.85,-x*s+z*c).normalize();U.vrSunC.set(.95,.86,.70);U.vrSkyC.set(.30,.32,.33);U.vrGndC.set(.20,.19,.17);U.vrEx.multiplyScalar(1.65);U.vrEx.w=0;U.vrAOk.z=0;U.vrLp.w=0;U.vrEm=0;U.vrFogA.x=0;U.vrFogN.set(1e4,2e4,0,0);U.vrShM.set(0,0,0,9,0,0,0,9,0,0,0,9,0,0,0,1);
+  // 扉から入る外の光と、手前の灯り
+  const L=[[0,3.2,-19,26,1.3,1.6,2.1],[-5.4,5.6,-6.9,11,.9,.8,.62],[5.4,5.6,-11.9,11,.9,.8,.62],[-5.4,5.6,-1.9,10,.7,.62,.48]];L.forEach((l,i)=>{U.vrPL[i*4]=l[0]*c+l[2]*s;U.vrPL[i*4+1]=600+l[1];U.vrPL[i*4+2]=-l[0]*s+l[2]*c;U.vrPL[i*4+3]=l[3];U.vrPC[i*3]=l[4];U.vrPC[i*3+1]=l[5];U.vrPC[i*3+2]=l[6];});U.vrPN=4;}
 // ---- 非常階段：建物の外に鉄の階段を付け、屋上まで歩いて上がれるようにする（VR のとき）
 const VST={list:[],walls:new Map(),mat:null,rail:null,sign:null,near:null};
 const ST_L=2.24,ST_G=1.25,ST_T=2.62,ST_S=ST_L+ST_G*2; // 1 本の長さ、踊り場、奥行き、全体の長さ
@@ -10661,7 +10689,7 @@ function vstFind(b){const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,w=b.w,d=b.d,
       const edge=ax==='x'?(sg>0?bx+32-wall:wall-bx):(sg>0?bz+32-wall:wall-bz),nr=flip?e0+32-(c0+len):c0-e0,sc=(edge<5?7:0)+(ok1?3:0)+(ok2?2:0)-Math.max(0,nr)*.25-(off>.4?1:0);if(sc>bs){bs=sc;{const gx=(G_[0]+G_[1])/2,gz=(G_[2]+G_[3])/2;if(outB(_wpv.set(gx,0,gz),-2.5)){bs=-1e9;best=null;continue;}}best={ax,sg,wall,s,flip,r:rect(s,s+ST_S,0,ST_T+.12),gr:G_,h,cx,cz,w,d,sc};}}}
   if(!best)return null;const n=Math.max(3,Math.round(h/1.72));best.n=n;best.rise=h/n;const e=(n%2===1)!==best.flip;best.gs=e?best.s+ST_S-ST_G:best.s;return best;}
 function vstAll(){if(!GRIDMAP[MAPTYPE]||LITE2)return;rs(970);const C=[];for(const b of buildings){if(b.state||!b.lod||!b.rb||b.vt==='shed'||!b.vt||b.h<6.4||b.h>48||b.w<5||b.d<5)continue;C.push([Math.hypot((b.minX+b.maxX)/2-SPAWN.x,(b.minZ+b.maxZ)/2-SPAWN.z)+(b.h>32?26:b.h<10?10:0),b]);}C.sort((a,b)=>a[0]-b[0]);
-  const used=new Map(),MX=MOB?34:60;let n=0;for(const [d,b] of C){if(n>=MX)break;const k=Math.floor(b.minX/PITCH)+','+Math.floor(b.minZ/PITCH),u=used.get(k)||0;if(u>=(d<90?2:1))continue;const p=vstFind(b);if(!p||p.sc<2)continue;used.set(k,u+1);n++;
+  const used=new Map(),MX=MOB?26:48;let n=0;for(const [d,b] of C){if(n>=MX)break;const k=Math.floor(b.minX/PITCH)+','+Math.floor(b.minZ/PITCH),u=used.get(k)||0;if(u>=1)continue;const p=vstFind(b);if(!p||p.sc<2)continue;{const x=(p.gr[0]+p.gr[1])/2,z=(p.gr[2]+p.gr[3])/2;if(VST.list.some(q=>Math.hypot(q.gate.x-x,q.gate.z-z)<34))continue;}used.set(k,u+1);n++;
     // 屋上の壁に、出入り口のすき間を開けて作り直す
     REALB.gap=vstGap(p);const q=REALB.make(b.w,b.d,b.h,b.vt,b.vs);REALB.gap=null;const o=b.rb;o.geometry.dispose();o.geometry=q.mesh.geometry;o.material=q.mesh.material;b.col=q.col;vstBuild(p,b);blocked.push([p.gr[0]-.3,p.gr[1]+.3,p.gr[2]-.3,p.gr[3]+.3]);}
   // 上り口と階段に重なる塀や植え込みは取り除く
@@ -10889,7 +10917,7 @@ function vrAfter(dt){
   U.k.value+=(mv*VRC.vign-U.k.value)*Math.min(1,dt*8);U.r.value=pl?Math.min(1,G.dmgFlash+(P.hp/P.maxhp<.3?.3:0)):0;VRvig.visible=U.k.value>.02||U.r.value>.02;
   if(!!V!==!!VR.hv){VR.hv=!!V;vrHands();if(V)VR.helpT=Math.max(VR.helpT,9);}
   vaListen();vnFrame(dt);vsFrame(dt);
-  if(VR.lobby){VRbar.visible=VRdot.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=false;vrHud(dt);}
+  if(VR.lobby){VRbar.visible=VRdot.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=false;vrHud(dt);hgFrame(dt);}
   else{vrCull(dt);vrSquad(dt);vrHud(dt);vrReticle();vrThreat(dt);}
   VR.helpT-=dt;VRhR.m.visible=VRhL.m.visible=VRS.help&&(VR.lobby||(pl&&VR.helpT>0));
 }
@@ -10899,7 +10927,7 @@ function vrShine(k){for(const m of [...meshes.flat(),...LODM])if(m&&m.material&&
 // ---- 出入り
 const VTM={};function vrT(k){const t=performance.now();if(VTM.k)VTM[VTM.k]=Math.round((VTM[VTM.k]||0)+t-VTM.t);VTM.k=k;VTM.t=t;}
 function vrStart(i){uiClose();VR.loading=true;VR.overT=0;setTimeout(()=>{if(!VR.on)return;for(const k in VTM)delete VTM[k];
-  vrT('世界');VR.lobby=false;VR.room.visible=false;worldGroup.visible=true;startGame(i);if(CULL.grp)CULL.grp.visible=true;VR.mode='seat';VR.seat=0;VR.cal=false;VR.hurt=null;VR.near=null;VRC.q=1;ALIVE_CAP=130;veInit();tkOff();
+  vrT('世界');VR.lobby=false;VR.room.visible=false;hgShow(false);worldGroup.visible=true;startGame(i);if(CULL.grp)CULL.grp.visible=true;VR.mode='seat';VR.seat=0;VR.cal=false;VR.hurt=null;VR.near=null;VRC.q=1;ALIVE_CAP=130;veInit();tkOff();
   vrT('準備');vlInit();VL.on=true;REALX.scan();vrT('街');if(!VR.dump)vrCullOn();vrT('空');vrSky(true);vrT('奥まり');vlAO();vlStatic();VL.lt=0;VLPT.length=0;vrT('映り');fpEnv(P.pos.clone().setY(P.pos.y+1.6));vrT('');
   VR.n=(VR.n||0)+1;VR.helpT=VR.n<3?40:0;VR.loading=false;},350);}
 async function vrEnter(){
@@ -10909,7 +10937,7 @@ async function vrEnter(){
     s.addEventListener('end',vrLeave);s.addEventListener('visibilitychange',()=>{if(s.visibilityState!=='visible')vrPause();});
     VR.s=s;await renderer.xr.setSession(s);try{s.renderState.baseLayer.fixedFoveation=1;}catch(e){}
     try{const f=s.supportedFrameRates;if(f&&Array.from(f).some(v=>Math.abs(v-72)<1))await s.updateTargetFrameRate(72);}catch(e){} // 90 より 72 のほうが 1 コマに使える時間が長い
-    VR.pv=player.visible;VR.on=true;for(const r of [VR.rig,VR.cam,VRdot,VRbar,VRmk&&VRmk.m])if(r)r.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.isMeshBasicMaterial||m.isShaderMaterial||m.isSpriteMaterial){if(m.toneMapped){m.toneMapped=false;m.needsUpdate=true;}}});VR.loading=false;VR.noPad=0;vrPhysOn();tkLoad();xfLoad();vrShine(.28);VR.btn={};VR.rig.visible=true;
+    VR.pv=player.visible;VR.on=true;for(const r of [VR.rig,VR.cam,VRdot,VRbar,VRmk&&VRmk.m])if(r)r.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.isMeshBasicMaterial||m.isShaderMaterial||m.isSpriteMaterial){if(m.toneMapped){m.toneMapped=false;m.needsUpdate=true;}}});VR.loading=false;VR.noPad=0;vrPhysOn();tkLoad();xfLoad();hgLoad();vrShine(.28);VR.btn={};VR.rig.visible=true;
     try{const t=JSON.stringify(MISSIONS.map(m=>[m.name,m.area,m.brief]))+ARSENAL.map(w=>w.name+w.desc).join('')+uiTab.s+uiTab.w+uiTab.m+uiV.pause+uiV.result+vrHands+vrMessage+Object.values(TYPENAME)+Object.values(MAPNAME)+$('resNote').textContent;
       for(const w of [500,700,900])document.fonts.load(w+' 30px "Zen Kaku Gothic New"',t);document.fonts.load('400 30px "Black Ops One"','MISSION0123456789');document.fonts.addEventListener('loadingdone',()=>{UI.dirty=true;VRmsg.key=VRst.key=VRam.key=null;if(VR.on)vrHands();});}catch(e){}
     vrLobby();
@@ -10917,14 +10945,19 @@ async function vrEnter(){
   b.disabled=false;
 }
 function vrLeave(){
-  VR.on=false;VR.s=null;UI.view=null;vrCullOff();vrPhysOff();vrShine(1);vrSky(false);veOff();tkOff();if(VN.m)VN.m.visible=VN.gl.visible=false;VS.L.length=0;if(VS.m)VS.m.visible=false;if(VL.halo)VL.halo.visible=false;if(XF.m)xfClear();VL.on=false;VR.loading=VR.lobby=false;VR.rig.visible=VRdot.visible=VRbar.visible=VRmk.m.visible=false;if(VR.room)VR.room.visible=false;worldGroup.visible=true;if(CULL.grp)CULL.grp.visible=true;
+  VR.on=false;VR.s=null;UI.view=null;vrCullOff();vrPhysOff();vrShine(1);vrSky(false);veOff();tkOff();hgShow(false);if(VN.m)VN.m.visible=VN.gl.visible=false;VS.L.length=0;if(VS.m)VS.m.visible=false;if(VL.halo)VL.halo.visible=false;if(XF.m)xfClear();VL.on=false;VR.loading=VR.lobby=false;VR.rig.visible=VRdot.visible=VRbar.visible=VRmk.m.visible=false;if(VR.room)VR.room.visible=false;worldGroup.visible=true;if(CULL.grp)CULL.grp.visible=true;
   FP.on=false;joy.vx=joy.vy=0;input.fire=false;camOff.dist=6;player.visible=VR.pv;
   if(VR.home&&gunPivot.parent===VR.R){VR.home.par.add(gunPivot);gunPivot.position.copy(VR.home.p);gunPivot.rotation.copy(VR.home.r);gunPivot.scale.copy(VR.home.s);}
   if(AC&&AC.state==='suspended')AC.resume();toTitle();setTimeout(onResize,50);
 }
 $('vrBtn').addEventListener('click',vrEnter);
-if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{$('vrBtn').hidden=!ok;if(ok){$('vrNote').hidden=false;}}).catch(()=>{});
-window.__vr={vwSimp,VS,VN,XF,VTM,VST,updatePlayer,joy,VE,TK,VTanks,VW,VL,VLU,VSM,CULL,REALX,VRstart:vrStart,get MAPTYPE(){return MAPTYPE;},toTitle,G,P,VR,W,input,renderer,UI,VRS,VRC,get enemies(){return enemies;},get cap(){return ALIVE_CAP;},get stage(){return stageIdx;}};
+// この画面にいる間に、部品を先に読み、街の路面の絵を作っておく（VR に入ってからの待ち時間を減らす）
+function vrPre(){const F=(b,k)=>[b+k+'.bin',b+k+'_c.jpg',b+k+'_n.jpg',b+k+'_m.jpg'],U=['fp/x/hg.bin','fp/x/hg.webp','fp/x/hgout.jpg',...F('fp/','arm'),...F('fp/tank/','TKH'),...F('fp/tank/','TKT'),...F('fp/tank/','TKW'),'fp/x/fx_a.webp','fp/x/fx_b.jpg',...[0,1,2,3,4,5,6,7].map(i=>`fp/w/d${i}.jpg`)];
+  const nx=()=>{if(VR.on||!U.length)return;fetch(U.shift(),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{}).then(()=>setTimeout(nx,0));};setTimeout(nx,400);
+  const J=[()=>{if(!GT.city)GT.city=makeGroundTex();},()=>{if(!INT_B){const q=intTexB();INT_B=mkMat({map:q,normalMap:nrm(q,1.3),roughness:.9,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});}}];
+  const jb=()=>{if(VR.on||!J.length||G.state!=='title')return;try{J.shift()();}catch(e){}setTimeout(jb,500);};setTimeout(jb,1800);}
+if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{$('vrBtn').hidden=!ok;if(ok){$('vrNote').hidden=false;if(QUEST)vrPre();}}).catch(()=>{});
+window.__vr={HG,vlDraw,get groundM(){return groundMesh;},vwSimp,VS,VN,XF,VTM,VST,updatePlayer,joy,VE,TK,VTanks,VW,VL,VLU,VSM,CULL,REALX,VRstart:vrStart,get MAPTYPE(){return MAPTYPE;},toTitle,G,P,VR,W,input,renderer,UI,VRS,VRC,get enemies(){return enemies;},get cap(){return ALIVE_CAP;},get stage(){return stageIdx;}};
 
 function frame(now,xf){
   let dt=(now-lastT)/1000;lastT=now;const rawDt=dt;if(dt>.05)dt=.05;if(dt<0)dt=0;tuneCap(dt,rawDt);
