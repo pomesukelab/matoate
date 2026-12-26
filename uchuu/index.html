@@ -1847,7 +1847,7 @@ float rbN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rbH(
       for(let si=0;si<4;si++){const f=SS[si];
         if(si===0){const dA=Math.min(2.4,f.L*.3);const fd=sub(f,0,dA),fw=sub(f,dA,f.L-dA);
           const c=dA*.5,a0=c-.48,a1=c+.48;fq(g,0,fd,0,a0,0,FHh,0);fq(g,0,fd,a1,dA,0,FHh,0);fq(g,0,fd,a0,a1,2.15,FHh,0);
-          fq(g,3,fd,a0,a1,0,2.15,-.1,null,[.22,.17,.12]);fq(g,0,fd,a0,a0+.001,0,2.15,0);
+          if(QUEST){const dc=[[.62,.40,.24],[.40,.27,.17],[.26,.31,.33],[.70,.66,.58]][(w*7|0)%4],dk=dc.map(v=>v*.62);fq(g,7,fd,a0,a1,0,2.15,-.1,null,dc);for(const y of [.32,.74,1.16,1.58])fbox(g,7,fd,a0+.05,a1-.05,y,y+.012,-.1,-.094,dk);g.aux=[0,0,0,.92];fq(g,1,fd,a0+.16,a0+.30,.45,1.95,-.09,[0,0,1,0,1,1,0,1]);g.aux=[0,0,0,0];fbox(g,2,fd,a0+.13,a0+.16,.42,1.98,-.1,-.082);fbox(g,2,fd,a0+.30,a0+.33,.42,1.98,-.1,-.082);}else fq(g,3,fd,a0,a1,0,2.15,-.1,null,[.22,.17,.12]);fq(g,0,fd,a0,a0+.001,0,2.15,0);
           fbox(g,2,fd,a0-.06,a0,0,2.2,-.1,.02);fbox(g,2,fd,a1,a1+.06,0,2.2,-.1,.02);fbox(g,2,fd,a0-.06,a1+.06,2.15,2.22,-.1,.02);
           fbox(g,2,fd,a0+.72,a0+.76,.95,1.1,-.1,-.04,[.75,.72,.6]);                                         // handle
           fbox(g,7,fd,a0-.35,a1+.35,2.38,2.46,0,.8);                                                       // canopy
@@ -3216,7 +3216,7 @@ function genPlants(){
       for(let k=0;k<n;k++){const f=RND$();let px,py,pz,nx,ny,nz;
         if(f<.34){px=rand(-1.95,1.95);py=1.0;pz=rand(-.36,.36);nx=0;ny=1;nz=0;}else if(f<.92){const sd=RND$()<.5?1:-1;px=rand(-1.95,1.95);py=rand(.08,.98);pz=.37*sd;nx=0;ny=0;nz=sd;}else{const sd=RND$()<.5?1:-1;px=1.97*sd;py=rand(.1,.95);pz=rand(-.35,.35);nx=sd;ny=0;nz=0;}
         const nv=new V3(nx+rand(-.35,.35),ny+rand(-.2,.35),nz+rand(-.35,.35)).normalize(),ax=new V3().crossVectors(nv,Math.abs(nv.y)>.9?new V3(1,0,0):new V3(0,1,0)).normalize(),ay=new V3().crossVectors(nv,ax);
-        const S=rand(.32,.5),tile=RND$()*4|0,u0=(tile&1)*.5,v0=(tile>>1)*.5,sh=rand(.55,1),c=[.28*sh,.42*sh,.2*sh];const cen=new V3(px,py,pz).addScaledVector(nv,.02);
+        const S=rand(.32,.5),tile=RND$()*4|0,u0=(tile&1)*.5,v0=(tile>>1)*.5,sh=rand(.55,1),hk=QUEST?1.9:1,c=[.28*sh*hk,.42*sh*hk,.2*sh*hk];const cen=new V3(px,py,pz).addScaledVector(nv,.02);
         const Q=[[-.5,-.5,u0,v0],[.5,-.5,u0+.5,v0],[.5,.5,u0+.5,v0+.5],[-.5,-.5,u0,v0],[.5,.5,u0+.5,v0+.5],[-.5,.5,u0,v0+.5]];
         for(const [a,b,uu,vv] of Q){P2.push(cen.x+ax.x*a*S+ay.x*b*S,cen.y+ax.y*a*S+ay.y*b*S,cen.z+ax.z*a*S+ay.z*b*S);N2.push(nv.x,nv.y,nv.z);U2.push(uu,vv);C2.push(...c);}}
       const ni=ip.attributes.position.count,tot=ni+P2.length/3,P_=new Float32Array(tot*3),N_=new Float32Array(tot*3),U_=new Float32Array(tot*2),C_=new Float32Array(tot*3);
@@ -3241,7 +3241,7 @@ function grassTufts(n,pos){
   const a=[...g1.toNonIndexed().attributes.position.array,...g2.toNonIndexed().attributes.position.array],u=[...g1.toNonIndexed().attributes.uv.array,...g2.toNonIndexed().attributes.uv.array];
   gg.setAttribute('position',new THREE.Float32BufferAttribute(a,3));gg.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));{const nn=new Float32Array(a.length);for(let i=0;i<nn.length;i+=3){nn[i]=0;nn[i+1]=1;nn[i+2]=0;}gg.setAttribute('normal',new THREE.BufferAttribute(nn,3));}
   const im=new THREE.InstancedMesh(gg,tuftMat,n);im.frustumCulled=false;
-  for(let i=0;i<n;i++){const [x,z]=pos(i);_q.setFromAxisAngle(_v1.set(0,1,0),rand(0,6));_p.set(x,0,z);_s.setScalar(rand(.6,1.4));(_p.y+=groundY(_p.x,_p.z),_m.compose(_p,_q,_s));im.setMatrixAt(i,_m);}
+  for(let i=0;i<n;i++){const [x,z]=pos(i);_q.setFromAxisAngle(_v1.set(0,1,0),rand(0,6));_p.set(x,0,z);_s.setScalar(rand(.6,1.4)*(QUEST&&GRIDMAP[MAPTYPE]?parks.some(p=>x>p[0]&&x<p[0]+32&&z>p[1]&&z<p[1]+32)?.45:.27:1));(_p.y+=groundY(_p.x,_p.z),_m.compose(_p,_q,_s));im.setMatrixAt(i,_m);}
   worldGroup.add(im);
 }
 // Pedestrian bridge over a road. Local frame: crossing along x (0..RW is the road), road runs along z.
@@ -3709,7 +3709,7 @@ function defineSuburbBks(){
     for(let k=0;k<420;k++){const f=RND$();let c,n;
       if(f<.38){c=[rand(-2,2),rand(.15,1.05),.3];n=[0,0,1];}else if(f<.76){c=[rand(-2,2),rand(.15,1.05),-.3];n=[0,0,-1];}else if(f<.96){c=[rand(-2,2),1.08,rand(-.3,.3)];n=[0,1,0];}else{const sx=RND$()<.5?-1:1;c=[sx*2.03,rand(.15,1.05),rand(-.28,.28)];n=[sx,0,0];}
       const tn=new V3(n[0]+rand(-.5,.5),n[1]+rand(-.3,.6),n[2]+rand(-.5,.5)).normalize(),ax=new V3().crossVectors(tn,Math.abs(tn.y)>.9?new V3(1,0,0):new V3(0,1,0)).normalize(),ay=new V3().crossVectors(tn,ax);
-      const S=rand(.22,.34),tile=RND$()*4|0,u0=(tile&1)*.5,v0=(tile>>1)*.5,v=rand(.8,1.12)*(.75+.25*Math.min(1,c[1])),col=[.33*v,.46*v,.22*v];
+      const S=rand(.22,.34),tile=RND$()*4|0,u0=(tile&1)*.5,v0=(tile>>1)*.5,v=rand(.8,1.12)*(.75+.25*Math.min(1,c[1])),col=QUEST?[.60*v,.86*v,.40*v]:[.33*v,.46*v,.22*v];
       const cc=new V3(...c),pt=(a,b)=>cc.clone().addScaledVector(ax,a*S).addScaledVector(ay,b*S).toArray();
       quad(pt(-.5,-.5),pt(.5,-.5),pt(.5,.5),pt(-.5,.5),n,col,[[u0,v0],[u0+.5,v0],[u0+.5,v0+.5],[u0,v0+.5]]);}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P_,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N_,3));
@@ -10345,7 +10345,7 @@ function vwGrow(im){const n=im.instanceMatrix.count*2,q=vwIM(im.geometry,im.mate
 // ---- 組み立て
 function vrCullOff(){if(GLX.vrFreeIM)GLX.vrFreeIM();for(const s of VW.sets)if(s.im)s.im.layers.set(0);for(const p of props)if(p.mesh)p.mesh.layers.set(0);for(const p of props)p.vS=null;if(CULL.grp)while(CULL.grp.children.length){const o=CULL.grp.children.pop();o.parent=null;if(o.isInstancedMesh){o.instanceMatrix.array=o.instanceMatrix.array;o.dispose();}else if(o.geometry)o.geometry.dispose();}
   for(const m of VW.casters)if(m.isInstancedMesh&&m.dispose&&!m.parent)m.dispose();VW.cells.clear();VW.sets=[];VW.parts=[];VW.casters=[];VW.far=null;VW.nears=[];VW.fk='';VW.fall=[];VP.by.clear();CULL.live=[];CULL.first=null;scene.traverse(o=>{if(o.isMesh&&o.userData.vrHid){o.userData.vrHid=false;o.layers.set(0);}});}
-function vrCullOn(){vrCullOff();if(!CULL.grp){CULL.grp=new THREE.Group();scene.add(CULL.grp);}vwArr();vdLoad();wnLoad();if(RAILM)RAILM.userData.vwRail=true;const live=[],farE=[],bkim=new Set();
+function vrCullOn(){vrCullOff();if(!CULL.grp){CULL.grp=new THREE.Group();scene.add(CULL.grp);}vwArr();vdLoad();wnLoad();hdLoad();if(RAILM)RAILM.userData.vwRail=true;const live=[],farE=[],bkim=new Set();
   for(const n in BK){if(BK[n].inst)bkim.add(BK[n].inst);for(const it of BK[n].items){if(it.im)bkim.add(it.im);if(it.imLo)bkim.add(it.imLo);}}
   const cellOf=(x,z,s,t)=>{const i=Math.floor(x/s),j=Math.floor(z/s),k=t+i+','+j;let c=VW.cells.get(k);if(!c)VW.cells.set(k,c={k,t,x:(i+.5)*s,z:(j+.5)*s,h:s*.7071,by:new Map(),ms:[],near:true});return c;};
   const put=(c,p)=>{const K=p.K,key=K.k==='W'?'W':K.k==='G'?'G':K.m.uuid;let L=c.by.get(key);if(!L)c.by.set(key,L={K,E:[]});L.E.push(p);};
@@ -10517,6 +10517,53 @@ function vwPits(cellOf,put){if(!PIT){const B=(w,h,d,x,y,z)=>{const g=new THREE.B
     const so=new THREE.PlaneGeometry(s*2-t,s*2-t,4,4);so.rotateX(-Math.PI/2);const P=so.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),r=Math.hypot(x,z);P.setY(i,.075+.055*Math.max(0,1-r*1.6));}so.computeVertexNormals();
     const K=(w,c)=>({k:'W',minor:false,m,L:0,ro:242,me:0,w,col:c,rep:null,two:false});PIT={e,so,ke:K(1,[.34,.33,.31]),ks:K(3,[.115,.078,.050])};}
   for(const n in BK)for(const it of BK[n].items){if(!it.st||!it.alive)continue;const mw=new M4().makeTranslation(it.x,it.gy||0,it.z),c=cellOf(it.x,it.z,64,'N');for(const g of PIT.e)put(c,{g,s:0,n:g.index.count,mw,K:PIT.ke,rec:[]});put(c,{g:PIT.so,s:0,n:PIT.so.index.count,mw,K:PIT.ks,rec:[]});}}
+// ---- 足もとの芝：地面の絵から芝の所を読み取り、まわり約 9 m だけ本物の葉を立てる（色も地面から取るので、なじむ）
+const GSS={ok:false,R:8.6,ST:.27,x:1e9,z:1e9,yaw:9,n:0};VLU.vrTm=0;
+const GSM=new THREE.MeshStandardMaterial({roughness:.85,metalness:0,side:THREE.DoubleSide,envMapIntensity:.35});
+GSM.onBeforeCompile=sh=>{if(!renderer.vrLit)return;
+  sh.vertexShader='attribute vec4 gp;attribute vec4 gq;attribute vec4 bd;varying vec3 vGC;uniform float vrTm;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+ float gd=distance(gp.xz,cameraPosition.xz),gs=gp.w*(1.-smoothstep(${(8.6*.70).toFixed(2)},${(8.6*.98).toFixed(2)},gd)),ga=gq.w*6.2832,gt=uv.y,gL=bd.z*gs;vec2 gc=vec2(cos(ga),sin(ga)),gb=vec2(position.x*gc.x-position.z*gc.y,position.x*gc.y+position.z*gc.x),gv=vec2(bd.x*gc.x-bd.y*gc.y,bd.x*gc.y+bd.y*gc.x);
+ float gw=sin(vrTm*1.35+gp.x*.7+gp.z*.5+bd.w)*.5+.5+.35*sin(vrTm*3.1+gp.x*2.3+bd.w*2.);float be=gL*(.30+.55*fract(bd.w*3.7)+gw*.16);
+ vec3 transformed=gp.xyz+vec3(gb.x,0.,gb.y)*(.5+.5*gp.w)+vec3(gv.x,0.,gv.y)*(be*gt*gt)+vec3(0.,gL*gt*(1.-.18*gt),0.)+vec3(-gv.y,0.,gv.x)*(uv.x*(.0042+.0010*gd)*(gs>.01?1.:0.)*(1.-gt*.8));
+ float gh=fract(bd.w*5.31+gq.w*7.7);vGC=gq.rgb*gq.rgb*mix(vec3(.42),mix(vec3(1.5,1.42,1.0),vec3(2.1,1.72,1.1),gh*gh),gt);`);
+  sh.fragmentShader='varying vec3 vGC;\n'+sh.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=vGC;').replace('#include <normal_fragment_begin>','vec3 normal=(viewMatrix*vec4(0.,1.,0.,0.)).xyz,geometryNormal=normal;').replace('#include <normal_fragment_maps>','');};
+GSM.customProgramCacheKey=()=>renderer.vrLit?'gsm1':'gsm0';
+function gsGeo(){let sd=11;const R=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;},P=[],U=[],B=[],I=[];let o=0;for(let i=0;i<7;i++){const a=R()*6.283,r=Math.sqrt(R())*.17,x=Math.cos(a)*r,z=Math.sin(a)*r,q=R()*6.283,L=.095+.115*R(),w=R()*6.283,d=[Math.cos(q),Math.sin(q),L,w];
+    for(const [s,t] of [[-1,0],[1,0],[-1,.55],[1,.55],[0,1]]){P.push(x,0,z);U.push(s,t);B.push(...d);}I.push(o,o+1,o+3,o,o+3,o+2,o+2,o+3,o+4);o+=5;}
+  const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((v,i)=>i%3===1?1:0),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('bd',new THREE.Float32BufferAttribute(B,4));g.setIndex(I);
+  const N=GSS.N=2600;g.setAttribute('gp',new THREE.InstancedBufferAttribute(new Float32Array(N*4),4));g.setAttribute('gq',new THREE.InstancedBufferAttribute(new Uint8Array(N*4),4,true));g.attributes.gp.setUsage(THREE.DynamicDrawUsage);g.attributes.gq.setUsage(THREE.DynamicDrawUsage);g.instanceCount=0;return g;}
+// 地面の絵 → 芝かどうかと色。area: 建物・車道・畑などを除く
+function gsBuild(){GSS.ok=false;if(GSS.m)GSS.m.visible=false;if(!GRIDMAP[MAPTYPE]||!groundMesh||!groundMesh.material.map)return;const sub=MAPTYPE==='suburb';if(!sub&&!parks.length)return;
+  const im=groundMesh.material.map.image;if(sub&&!(im.gsA)){const S=512,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(im,0,0,S,S);const d=x.getImageData(0,0,S,S).data,A=new Uint8Array(S*S*4);
+    for(let i=0;i<S*S;i++){const r=_l1(d[i*4]/255),g=_l1(d[i*4+1]/255),b=_l1(d[i*4+2]/255),m=Math.max(r,b),k=clamp((g/m-1.10)/.22,0,1)*(g<.4?1:0);A[i*4]=Math.sqrt(r)*255;A[i*4+1]=Math.sqrt(g)*255;A[i*4+2]=Math.sqrt(b)*255;A[i*4+3]=k*255;}im.gsA={S,A};}
+  GSS.tile=sub?im.gsA:null;const n=GN+2,W=n*PITCH,x0=ORG-PITCH,S=GSS.S=1344,k=S/W,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d',{willReadFrequently:true}),R=(a,b,d,e,p=0)=>x.fillRect((a-p-x0)*k,(d-p-x0)*k,(b-a+p*2)*k,(e-d+p*2)*k);
+  x.fillStyle=sub?'#f00':'#000';x.fillRect(0,0,S,S);if(sub){x.fillStyle='#000';for(let i=0;i<=GN;i++)if(art(i)){R(ORG+PITCH*i-.2,ORG+PITCH*i+RW+.2,x0,x0+W);R(x0,x0+W,ORG+PITCH*i-.2,ORG+PITCH*i+RW+.2);}}
+  x.fillStyle='#0f0';for(const [a,b] of parks)R(a+.5,a+31.5,b+.5,b+31.5);x.fillStyle='#000';const bx=new THREE.Box3();
+  for(const o of worldGroup.children)if(o.isMesh&&o!==groundMesh&&o.geometry.type==='PlaneGeometry'&&o.position.y<.09&&!Array.isArray(o.material)&&o.material!==lawnMat){bx.setFromObject(o);if(bx.max.y<.1&&bx.max.x-bx.min.x<60&&bx.max.z-bx.min.z<60)R(bx.min.x,bx.max.x,bx.min.z,bx.max.z,.1);}
+  for(const b of buildings)if(b.state===0)R(b.minX,b.maxX,b.minZ,b.maxZ,.12);for(const L of PARKLOTS)for(const s of L.stalls)R(s.x-1.6,s.x+1.6,s.z-1.6,s.z+1.6,.6);for(const q of VST.list||[])if(q.p)for(const r of [q.p.r])R(r[0],r[1],r[2],r[3],.05);
+  const d=x.getImageData(0,0,S,S).data,M=GSS.M=new Uint8Array(S*S);for(let i=0;i<S*S;i++)M[i]=d[i*4+1]>127?2:d[i*4]>127?1:0;GSS.k=k;GSS.x0=x0;
+  if(!GSS.m){GSS.m=new THREE.Mesh(gsGeo(),GSM);GSS.m.frustumCulled=false;GSS.m.matrixAutoUpdate=false;GSS.m.userData.vrOwn=true;GSS.m.vrId=true;scene.add(GSS.m);}GSS.x=1e9;GSS.ok=true;}
+const gsH=(i,j,s)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(s,1274126177)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296;};
+function gsFrame(on){const G_=GSS;if(!G_.m)return;if(!on||!G_.ok||VRC.detail<30){G_.m.visible=false;return;}VLU.vrTm=performance.now()/1000%2000;const cx=camera.position.x,cz=camera.position.z;_vd.set(0,0,-1).applyQuaternion(camera.quaternion);const yaw=Math.atan2(_vd.x,_vd.z),steep=Math.abs(_vd.y)>.7;
+  if(camera.position.y>groundY(cx,cz)+7){G_.m.visible=false;return;}
+  if(Math.hypot(cx-G_.x,cz-G_.z)<.55&&Math.abs(wrapPi(yaw-G_.yaw))<.3&&steep===G_.st){G_.m.visible=G_.n>0;return;}G_.x=cx;G_.z=cz;G_.yaw=yaw;G_.st=steep;
+  const fx=Math.sin(yaw),fz=Math.cos(yaw),R=G_.R+.5,ST=G_.ST,g=G_.m.geometry,P=g.attributes.gp,C=g.attributes.gq,p=P.array,c=C.array,M=G_.M,S=G_.S,k=G_.k,T=G_.tile,i0=Math.floor((cx-R)/ST),i1=Math.ceil((cx+R)/ST),j0=Math.floor((cz-R)/ST),j1=Math.ceil((cz+R)/ST);let n=0;
+  for(let i=i0;i<=i1&&n<G_.N;i++)for(let j=j0;j<=j1&&n<G_.N;j++){const dx=(i+.5)*ST-cx,dz=(j+.5)*ST-cz,d2=dx*dx+dz*dz;if(d2>R*R||(!steep&&d2>2.6&&dx*fx+dz*fz<Math.sqrt(d2)*.12))continue;const h=gsH(i,j,1);if(d2>20&&h>1.25-d2*.0088)continue;
+    const x=(i+h)*ST,z=(j+gsH(i,j,2))*ST,a=(x-G_.x0)*k|0,b=(z-G_.x0)*k|0;if(a<0||b<0||a>=S||b>=S)continue;const m=M[b*S+a];if(!m)continue;const q=gsH(i,j,3),o=n*4;let s=.62+.6*q;
+    if(m===1){const t=T.S,u=((x-G_.x0)/PITCH%1*t)|0,v=((z-G_.x0)/PITCH%1*t)|0,e=(v*t+u)*4,w=T.A[e+3];if(w<60)continue;s*=.45+.55*w/255;c[o]=T.A[e];c[o+1]=T.A[e+1];c[o+2]=T.A[e+2];}else{c[o]=60;c[o+1]=75;c[o+2]=36;}
+    if(d2>20)s*=1.18;p[o]=x;p[o+1]=0;p[o+2]=z;p[o+3]=s;c[o+3]=q*255;n++;}
+  G_.n=n;g.instanceCount=n;G_.m.visible=n>0;if(n){P.updateRange.count=n*4;P.needsUpdate=true;C.updateRange.count=n*4;C.needsUpdate=true;}}
+// ---- 生け垣：葉を敷き詰めた面（自作の絵）を、少し奥行きを付けて貼る
+const HDG={u:{hC:{value:null},hN:{value:null}},n:0};
+function hdLoad(){if(HDG.ld)return;HDG.ld=1;for(const [k,u] of [['hC','fp/x/hdg_c.jpg'],['hN','fp/x/hdg_n.jpg']])fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(i=>{const t=new THREE.Texture(i);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true;HDG.u[k].value=t;if(++HDG.n===2)hedgeMat.needsUpdate=true;}).catch(()=>{});}
+{const o=hedgeMat.onBeforeCompile;hedgeMat.onBeforeCompile=function(sh,r){if(o)o.call(this,sh,r);if(!renderer.vrLit||HDG.n<2)return;sh.uniforms.hC=HDG.u.hC;sh.uniforms.hN=HDG.u.hN;
+  sh.vertexShader='varying vec3 vHN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvHN=normal;\n#ifdef USE_INSTANCING\nvHN=mat3(instanceMatrix)*vHN;\n#endif\nvHN=mat3(modelMatrix)*vHN;');
+  sh.fragmentShader='uniform sampler2D hC,hN;varying vec3 vHN;vec3 hNN;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+ {vec3 N=normalize(vHN),T,B=vec3(0.,1.,0.);if(abs(N.y)>.6){N=vec3(0.,sign(N.y),0.);T=vec3(1.,0.,0.);B=vec3(0.,0.,-1.);}else T=normalize(vec3(N.z,0.,-N.x));vec3 V=normalize(cameraPosition-vVR);
+  vec2 p=vec2(dot(vVR,T),dot(vVR,B))/.85,q=vec2(dot(V,T),dot(V,B))/max(dot(V,N),.3)*.17;vec2 gx=dFdx(p),gy=dFdy(p);float h=textureGrad(hN,vec2(p.x,-p.y),gx,gy).b;vec2 a=p-q*(1.-h)*.7;h=textureGrad(hN,vec2(a.x,-a.y),gx,gy).b;p-=q*(1.-h)*.85;
+  vec3 c=textureGrad(hC,vec2(p.x,-p.y),gx,gy).rgb,n=textureGrad(hN,vec2(p.x,-p.y),gx,gy).rgb;diffuseColor.rgb=c*c*(.52*clamp(vColor.g*7.1,.5,1.6));vec2 m=(n.rg*2.-1.)*.8;hNN=normalize(T*m.x+B*m.y+N*sqrt(max(.08,1.-dot(m,m))));}`)
+   .replace('#include <color_fragment>','').replace('#include <roughnessmap_fragment>','float roughnessFactor=.74;').replace('#include <normal_fragment_maps>','normal=(viewMatrix*vec4(hNN,0.)).xyz;');};
+ const k=hedgeMat.customProgramCacheKey;hedgeMat.customProgramCacheKey=()=>'hdg'+(renderer.vrLit&&HDG.n>1?1:0);}
 // ---- 爆発と煙（VR）。流れの計算で作ったコマの絵（自作）を板に貼り、太陽の向きに合わせて 6 方向の明るさを組み合わせる
 const XF={t:0,ok:false,max:120,list:[],m:null,A:null,B:null,C:null,acc:0,wind:new V3(.7,0,.35),ord:[]};
 function xfLoad(){if(XF.t)return;XF.t=1;const L=async(u,fl)=>{const b=await (await fetch(u)).blob(),i=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:'flipY'}),t=new THREE.Texture(i);t.flipY=false;t.premultiplyAlpha=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;};
@@ -11031,7 +11078,7 @@ function vrAfter(dt){
   if(!!V!==!!VR.hv){VR.hv=!!V;vrHands();if(V)VR.helpT=Math.max(VR.helpT,9);}
   vaListen();vnFrame(dt);vsFrame(dt);
   if(VR.lobby){VRbar.visible=VRdot.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=false;vrHud(dt);hgFrame(dt);}
-  else{vrCull(dt);vrSquad(dt);vrHud(dt);vrReticle();vrThreat(dt);}
+  else{vrCull(dt);gsFrame(true);vrSquad(dt);vrHud(dt);vrReticle();vrThreat(dt);}
   VR.helpT-=dt;VRhR.m.visible=VRhL.m.visible=VRS.help&&(VR.lobby||(pl&&VR.helpT>0));
 }
 function vrStill(){VRbar.visible=false;fpAfter(1/72);vrPlace();VRhd.visible=VRvig.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=VRdot.visible=false;VRhR.m.visible=VRhL.m.visible=VRS.help;} // 一時停止中
@@ -11041,7 +11088,7 @@ function vrShine(k){for(const m of [...meshes.flat(),...LODM])if(m&&m.material&&
 const VTM={};function vrT(k){const t=performance.now();if(VTM.k)VTM[VTM.k]=Math.round((VTM[VTM.k]||0)+t-VTM.t);VTM.k=k;VTM.t=t;}
 function vrStart(i){uiClose();VR.loading=true;VR.overT=0;setTimeout(()=>{if(!VR.on)return;for(const k in VTM)delete VTM[k];
   vrT('世界');VR.lobby=false;VR.room.visible=false;hgShow(false);worldGroup.visible=true;startGame(i);if(CULL.grp)CULL.grp.visible=true;VR.mode='seat';VR.seat=0;VR.cal=false;VR.hurt=null;VR.near=null;VRC.q=1;ALIVE_CAP=130;veInit();tkOff();
-  vrT('準備');vlInit();VL.on=true;REALX.scan();vrT('街');if(!VR.dump)vrCullOn();vrT('空');vrSky(true);vrT('奥まり');vlAO();vlStatic();VL.lt=0;VLPT.length=0;vrT('映り');fpEnv(P.pos.clone().setY(P.pos.y+1.6));vrT('');
+  vrT('準備');vlInit();VL.on=true;REALX.scan();vrT('街');if(!VR.dump)vrCullOn();gsBuild();vrT('空');vrSky(true);vrT('奥まり');vlAO();vlStatic();VL.lt=0;VLPT.length=0;vrT('映り');fpEnv(P.pos.clone().setY(P.pos.y+1.6));vrT('');
   VR.n=(VR.n||0)+1;VR.helpT=VR.n<3?40:0;VR.loading=false;},350);}
 async function vrEnter(){
   const b=$('vrBtn');b.disabled=true;initAudio();
@@ -11058,19 +11105,19 @@ async function vrEnter(){
   b.disabled=false;
 }
 function vrLeave(){
-  VR.on=false;VR.s=null;UI.view=null;vrCullOff();vrPhysOff();vrShine(1);vrSky(false);veOff();tkOff();hgShow(false);if(VN.m)VN.m.visible=VN.gl.visible=false;VS.L.length=0;if(VS.m)VS.m.visible=false;if(VL.halo)VL.halo.visible=false;if(XF.m)xfClear();VL.on=false;VR.loading=VR.lobby=false;VR.rig.visible=VRdot.visible=VRbar.visible=VRmk.m.visible=false;if(VR.room)VR.room.visible=false;worldGroup.visible=true;if(CULL.grp)CULL.grp.visible=true;
+  VR.on=false;VR.s=null;UI.view=null;vrCullOff();gsFrame(false);vrPhysOff();vrShine(1);vrSky(false);veOff();tkOff();hgShow(false);if(VN.m)VN.m.visible=VN.gl.visible=false;VS.L.length=0;if(VS.m)VS.m.visible=false;if(VL.halo)VL.halo.visible=false;if(XF.m)xfClear();VL.on=false;VR.loading=VR.lobby=false;VR.rig.visible=VRdot.visible=VRbar.visible=VRmk.m.visible=false;if(VR.room)VR.room.visible=false;worldGroup.visible=true;if(CULL.grp)CULL.grp.visible=true;
   FP.on=false;joy.vx=joy.vy=0;input.fire=false;camOff.dist=6;player.visible=VR.pv;
   if(VR.home&&gunPivot.parent===VR.R){VR.home.par.add(gunPivot);gunPivot.position.copy(VR.home.p);gunPivot.rotation.copy(VR.home.r);gunPivot.scale.copy(VR.home.s);}
   if(AC&&AC.state==='suspended')AC.resume();toTitle();setTimeout(onResize,50);
 }
 $('vrBtn').addEventListener('click',vrEnter);
 // この画面にいる間に、部品を先に読み、街の路面の絵を作っておく（VR に入ってからの待ち時間を減らす）
-function vrPre(){const F=(b,k)=>[b+k+'.bin',b+k+'_c.jpg',b+k+'_n.jpg',b+k+'_m.jpg'],U=['fp/x/hg.bin','fp/x/hg.webp','fp/x/hgout.jpg',...F('fp/','arm'),...F('fp/tank/','TKH'),...F('fp/tank/','TKT'),...F('fp/tank/','TKW'),'fp/x/fx_a.webp','fp/x/fx_b.jpg',...[0,1,2,3,4,5,6,7].map(i=>`fp/w/d${i}.jpg`)];
+function vrPre(){const F=(b,k)=>[b+k+'.bin',b+k+'_c.jpg',b+k+'_n.jpg',b+k+'_m.jpg'],U=['fp/x/hg.bin','fp/x/hg.webp','fp/x/hgout.jpg',...F('fp/','arm'),...F('fp/tank/','TKH'),...F('fp/tank/','TKT'),...F('fp/tank/','TKW'),'fp/x/fx_a.webp','fp/x/fx_b.jpg','fp/x/rooms.jpg','fp/x/shops.webp','fp/x/hdg_c.jpg','fp/x/hdg_n.jpg',...[0,1,2,3,4,5,6,7].map(i=>`fp/w/d${i}.jpg`)];
   const nx=()=>{if(VR.on||!U.length)return;fetch(U.shift(),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{}).then(()=>setTimeout(nx,0));};setTimeout(nx,400);
   const J=[()=>{if(!GT.city)GT.city=makeGroundTex();},()=>{if(!INT_B){const q=intTexB();INT_B=mkMat({map:q,normalMap:nrm(q,1.3),roughness:.9,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});}}];
   const jb=()=>{if(VR.on||!J.length||G.state!=='title')return;try{J.shift()();}catch(e){}setTimeout(jb,500);};setTimeout(jb,1800);}
 if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{$('vrBtn').hidden=!ok;if(ok){$('vrNote').hidden=false;if(QUEST)vrPre();}}).catch(()=>{});
-window.__vr={get buildings(){return buildings;},groundY,HG,vlDraw,get groundM(){return groundMesh;},vwSimp,VS,VN,XF,VTM,VST,updatePlayer,joy,VE,TK,VTanks,VW,VL,VLU,VSM,CULL,REALX,VRstart:vrStart,get MAPTYPE(){return MAPTYPE;},toTitle,G,P,VR,W,input,renderer,UI,VRS,VRC,get enemies(){return enemies;},get cap(){return ALIVE_CAP;},get stage(){return stageIdx;}};
+window.__vr={GSS,BK,get buildings(){return buildings;},get npcs(){return npcs;},groundY,HG,vlDraw,get groundM(){return groundMesh;},vwSimp,VS,VN,XF,VTM,VST,updatePlayer,joy,VE,TK,VTanks,VW,VL,VLU,VSM,CULL,REALX,VRstart:vrStart,get MAPTYPE(){return MAPTYPE;},toTitle,G,P,VR,W,input,renderer,UI,VRS,VRC,get enemies(){return enemies;},get cap(){return ALIVE_CAP;},get stage(){return stageIdx;}};
 
 function frame(now,xf){
   let dt=(now-lastT)/1000;lastT=now;const rawDt=dt;if(dt>.05)dt=.05;if(dt<0)dt=0;tuneCap(dt,rawDt);
