@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>部屋で的当て</title>
-<meta name="claude:search" content="縁日の的当てゲーム。60秒のあいだに、宙に出る的へ球を投げて点を取る。Meta Quest 3 のブラウザでは自分の部屋に的が浮かぶ MR（WebXR）で遊べ、スマホや PC では画面をタップして投げる。紅白幕と提灯の屋台の絵柄。射的、ターゲットシューティング、ボール投げ。">
+<meta name="claude:search" content="縁日の的当てゲーム。60秒のあいだに、宙に出る的へ球を投げるか、コルク銃で撃って点を取る。Meta Quest 3 のブラウザでは自分の部屋に的が浮かぶ MR（WebXR）で遊べ、スマホや PC では画面をタップして投げる・撃つ。紅白幕と提灯の屋台の絵柄。射的、ターゲットシューティング、ボール投げ。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700&display=swap">
 <style>
@@ -29,6 +29,12 @@ nav{display:flex;flex-wrap:wrap;gap:12px}
 button{font:700 18px "Zen Maru Gothic",sans-serif;min-height:52px;padding:0 24px;border:0;border-radius:14px;background:var(--paper);color:var(--ink);cursor:pointer}
 button#xr{background:var(--gold)}
 button:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+fieldset{border:0;margin:0 0 14px;padding:0;display:flex;gap:8px}
+label{position:relative;font-weight:700}
+label input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+label span{display:flex;align-items:center;min-height:44px;padding:0 18px;border:3px solid var(--paper);border-radius:12px}
+label :checked+span{background:var(--ink);border-color:var(--ink)}
+label :focus-visible+span{outline:4px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
 </style>
 
@@ -37,6 +43,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
 <section id="menu"><div>
   <h1 id="ttl">部屋で的当て</h1>
   <p id="msg">60秒で何点取れるか。的のまん中ほど高得点です。</p>
+  <fieldset aria-label="遊び方"><label><input type="radio" name="kind" id="k-ball" value="ball" checked><span>球を投げる</span></label><label><input type="radio" name="kind" id="k-gun" value="gun"><span>銃で撃つ</span></label></fieldset>
   <nav><button id="xr" hidden>部屋で遊ぶ</button><button id="flat">この画面で遊ぶ</button></nav>
 </div></section>
 
@@ -51,7 +58,9 @@ const R = 0.2;              // 的の半径（m）
 const BALL = 0.035;         // 球の半径（m）
 const G = 5;                // 重力（m/s²）。本物の 9.8 より弱くして投げやすくする
 const BOOST = 1.4;          // 投げる速さの補助。座ったままでも届くようにする
-const MOVE_AFTER = 20;      // この秒数を過ぎると動く的が混ざる
+const MOVE_AFTER = 20;      // この秒数を過ぎると動く的が混ざる（球のとき。銃では初めから動く）
+const CORK = 16;            // コルク弾の速さ（m/s）
+const RELOAD = 220;         // 次に撃てるまで（ミリ秒）
 
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -86,14 +95,14 @@ function paint(w, h, f) {
 }
 const mat = o => new T.MeshLambertMaterial(o), flat = o => new T.MeshBasicMaterial(o);
 const FONT = '"Dela Gothic One",sans-serif';
-try { await Promise.race([document.fonts.load('60px "Dela Gothic One"', 'スタートもう一回残り得点最高0123456789+'), new Promise(r => setTimeout(r, 2500))]); } catch {}
+try { await Promise.race([document.fonts.load('60px "Dela Gothic One"', 'スタートもう一回銃球に変更残り得点最高0123456789+'), new Promise(r => setTimeout(r, 2500))]); } catch {}
 
 const face = label => paint(512, 512, (g, w) => {
   const c = w / 2, ring = (r, col) => { g.fillStyle = col; g.beginPath(); g.arc(c, c, r * c, 0, 7); g.fill(); };
   ring(1, '#2a0a17'); ring(0.95, '#fff3dc'); ring(0.62, '#2f4fd0'); ring(0.44, '#fff3dc'); ring(0.3, '#ffc83d');
   if (label) { g.fillStyle = '#e23a2e'; g.beginPath(); g.arc(c, c, 0.86 * c, 0, 7); g.fill(); g.fillStyle = '#fff3dc'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `84px ${FONT}`; g.fillText(label, c, c); }
 });
-const FACE = face(), START = face('スタート'), AGAIN = face('もう一回');
+const FACE = face(), START = face('スタート'), AGAIN = face('もう一回'), TO = { gun: face('銃に変更'), ball: face('球に変更') };
 
 function stall() {                                   // 画面で遊ぶとき（と VR）の屋台
   const s = new T.Group();
@@ -134,8 +143,12 @@ function tone(f, d = 0.15, type = 'triangle', at = 0, vol = 0.18) {
 }
 
 // ---------- 遊びの状態 ----------
-let state = 'idle', left = PLAY, score = 0, best = 0, shown = '', wait = 0;   // idle → ready → play → over
-try { best = +localStorage.getItem('matoate-best') || 0; } catch {}
+let kind = 'ball', state = 'idle', left = PLAY, score = 0, best = 0, shown = '', wait = 0;   // idle → ready → play → over
+const bestKey = () => kind === 'gun' ? 'matoate-best-gun' : 'matoate-best';
+function setKind(k) {                                 // 'ball'（投げる）か 'gun'（撃つ）。最高得点は別々に覚える
+  kind = k; best = 0; try { best = +localStorage.getItem(bestKey()) || 0; localStorage.setItem('matoate-kind', k); } catch {}
+  $('k-' + k).checked = true; shown = '';
+}
 const targets = [], balls = [], bits = [], pops = [], held = new Map();
 const inXR = () => renderer.xr.isPresenting;
 
@@ -158,7 +171,7 @@ function addTarget(o) {
 function spot() {
   for (let n = 0; n < 30; n++) {
     let p;
-    if (inXR()) { const a = rnd(-0.8, 0.8), d = rnd(1.6, 2.7); p = V(Math.sin(a) * d, Math.max(0.5, eye + rnd(-0.4, 0.35)), -Math.cos(a) * d); }
+    if (inXR()) { const a = rnd(-0.8, 0.8), d = kind === 'gun' ? rnd(2, 3.6) : rnd(1.6, 2.7); p = V(Math.sin(a) * d, Math.max(0.5, eye + rnd(-0.4, 0.35)), -Math.cos(a) * d); }
     else { const z = rnd(-2.7, -1.7), half = Math.tan(cam.fov * Math.PI / 360) * (cam.position.z - z); p = V(rnd(-1, 1) * Math.min(1.7, half * cam.aspect - R - 0.05), cam.position.y + rnd(-0.55, 0.45) * half, z); }
     if (targets.every(t => Math.hypot(t.home.x - p.x, t.home.y - p.y) > R * 2.1)) return p;
   }
@@ -168,18 +181,20 @@ function clearTargets() { for (const t of targets.splice(0)) root.remove(t); }
 function ready(again) {
   state = 'ready'; clearTargets();
   addTarget({ map: again ? AGAIN : START, pos: V(0, eye - 0.05, -1.7), opt: { r: 0.28, act: play } });
+  const k = kind === 'gun' ? 'ball' : 'gun';
+  addTarget({ map: TO[k], pos: V(0.85, eye - 0.05, -1.75), opt: { act: () => { setKind(k); ready(again); } } });
 }
 function play() { clearTargets(); state = 'play'; left = PLAY; score = 0; tone(523); tone(784, 0.25, 'triangle', 0.12); }
 function finish() {
   state = 'over'; wait = 2; clearTargets(); [784, 659, 523].forEach((f, i) => tone(f, 0.3, 'triangle', i * 0.16));
-  const rec = score > best; if (rec) { best = score; try { localStorage.setItem('matoate-best', best); } catch {} }
+  const rec = score > best; if (rec) { best = score; try { localStorage.setItem(bestKey(), best); } catch {} }
   if (!inXR()) { $('ttl').textContent = `${score}点`; $('msg').textContent = rec ? '最高得点です。' : `最高は${best}点です。`; $('flat').textContent = 'もう一回'; $('menu').hidden = false; $('hud').hidden = true; }
 }
 
 const ballGeo = new T.SphereGeometry(BALL, 20, 14), ballMats = ['#e23a2e', '#ffc83d', '#2f4fd0', '#ff7fa5'].map(c => mat({ color: c, emissive: c, emissiveIntensity: 0.25 }));
 function newBall(pos, src) {
   const b = new T.Mesh(ballGeo, ballMats[balls.length % 4 | 0]); b.position.copy(pos);
-  Object.assign(b, { v: V(), prev: pos.clone(), free: false, t: 0, src }); root.add(b); balls.push(b);
+  Object.assign(b, { v: V(), prev: pos.clone(), free: false, t: 0, g: G, src }); root.add(b); balls.push(b);
   if (balls.length > 30) { const i = balls.findIndex(x => x.free); if (i >= 0) root.remove(balls.splice(i, 1)[0]); }
   return b;
 }
@@ -206,7 +221,8 @@ function handPos(src, frame) {                         // つまんだ指の間�
   return root.worldToLocal(q).clone();
 }
 function grab(e) {
-  audio(); const s = e.inputSource; if (held.has(s) || !(s.hand || s.gripSpace)) return;
+  audio(); const s = e.inputSource; if (kind === 'gun') { if (e.type === 'selectstart') trigger(s); return; }
+  if (held.has(s) || !(s.hand || s.gripSpace)) return;
   const p = handPos(s, e.frame); if (p) held.set(s, { ball: newBall(p, s), log: [] });
 }
 function drop(e) {
@@ -215,6 +231,48 @@ function drop(e) {
   let v = V(); const L = h.log;
   for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const dt = L[j].t - L[i].t; if (dt < 45) continue; const w = L[j].p.clone().sub(L[i].p).multiplyScalar(1000 / dt); if (w.lengthSq() > v.lengthSq()) v = w; break; }
   h.ball.v.copy(v).multiplyScalar(BOOST).clampLength(0, 14); h.ball.free = true;
+}
+const guns = new Map();                               // 手ごとの銃。画面で遊ぶときは 'flat' の 1 丁
+const barrelMat = mat({ color: '#e23a2e' }), woodMat = mat({ color: '#a9672f' }), corkMat = mat({ color: '#e0b27a', emissive: '#e0b27a', emissiveIntensity: 0.2 }), goldMat = mat({ color: '#ffc83d' });
+const corkGeo = new T.CylinderGeometry(0.014, 0.018, 0.045, 14).rotateX(-Math.PI / 2);
+const MUZZLE = V(0, 0.045, -0.31);
+function newGun(key) {
+  const g = new T.Group(), k = new T.Group(), add = (geo, m, x, y, z, rx = 0) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; k.add(o); return o; };
+  add(new T.CylinderGeometry(0.02, 0.02, 0.26, 18).rotateX(Math.PI / 2), barrelMat, 0, 0.045, -0.17);
+  add(new T.CylinderGeometry(0.026, 0.026, 0.03, 18).rotateX(Math.PI / 2), goldMat, 0, 0.045, -0.285);
+  add(new T.BoxGeometry(0.036, 0.05, 0.17), woodMat, 0, 0.022, -0.03);
+  add(new T.BoxGeometry(0.034, 0.12, 0.05), woodMat, 0, -0.045, 0.03, -0.3);
+  add(new T.TorusGeometry(0.022, 0.004, 8, 20).rotateY(Math.PI / 2), goldMat, 0, -0.018, -0.03);
+  add(new T.BoxGeometry(0.006, 0.014, 0.01), goldMat, 0, 0.076, -0.28);
+  g.add(k); g.kickPart = k;
+  if (key !== 'flat') { const l = new T.Mesh(new T.CylinderGeometry(0.0015, 0.0015, 1.2, 6).rotateX(Math.PI / 2).translate(0, 0.045, -0.92), flat({ color: '#ffc83d', transparent: true, opacity: 0.45 })); g.add(l); }
+  const o = { g, log: [], kick: 0, at: -1e9 }; guns.set(key, o); root.add(g); return o;
+}
+function dropGuns() { for (const o of guns.values()) root.remove(o.g); guns.clear(); }
+const rootQ = new T.Quaternion();
+function aimGuns(frame, now) {                         // 銃を手に合わせる。向きは手やコントローラーの指す向き
+  const ref = renderer.xr.getReferenceSpace(), seen = new Set(['flat']);
+  root.getWorldQuaternion(rootQ).invert();
+  for (const s of renderer.xr.getSession().inputSources) {
+    if (!s.hand && !s.gripSpace) continue; seen.add(s);
+    const o = guns.get(s) || newGun(s), ry = frame.getPose(s.targetRaySpace, ref), gp = s.gripSpace && frame.getPose(s.gripSpace, ref) || ry;
+    o.g.visible = !!ry; if (!ry) continue;
+    root.worldToLocal(o.g.position.copy(gp.transform.position)); const r = ry.transform.orientation; o.g.quaternion.set(r.x, r.y, r.z, r.w).premultiply(rootQ);
+    o.log.push({ t: now, p: o.g.position.clone(), q: o.g.quaternion.clone() }); while (now - o.log[0].t > 200) o.log.shift();
+  }
+  for (const [k, o] of guns) if (!seen.has(k)) { root.remove(o.g); guns.delete(k); }
+}
+function fire(o, src, pos, quat) {
+  const now = performance.now(); if (now - o.at < RELOAD) return; o.at = now; o.kick = 1;
+  const b = newBall(MUZZLE.clone().applyQuaternion(quat).add(pos), src);
+  b.geometry = corkGeo; b.material = corkMat; b.quaternion.copy(quat); b.g = 0; b.free = true; b.v.set(0, 0, -CORK).applyQuaternion(quat);
+  tone(150, 0.09, 'square', 0, 0.1); tone(620, 0.05, 'triangle', 0.01, 0.16);
+  try { src?.gamepad?.hapticActuators?.[0]?.pulse(0.5, 40); } catch {}
+}
+function trigger(s) {
+  const o = guns.get(s), L = o?.log; if (!L?.length) return;
+  // 素手は、つまむ動きで向きがずれるので、0.1 秒前の向きで撃つ
+  const end = L[L.length - 1].t, h = s.hand ? L.findLast(x => end - x.t >= 100) || L[0] : L[L.length - 1]; fire(o, s, h.p, h.q);
 }
 let placed = false;
 function place(frame) {                                // はじめに向いている方を正面にする
@@ -233,7 +291,7 @@ async function enter() {
     for (const n of ['selectstart', 'squeezestart']) s.addEventListener(n, grab);
     for (const n of ['selectend', 'squeezeend']) s.addEventListener(n, drop);
     s.addEventListener('inputsourceschange', e => { for (const r of e.removed) { const h = held.get(r); if (h) { h.ball.free = true; held.delete(r); } } });
-    s.addEventListener('end', () => { held.clear(); placed = false; state = 'idle'; home(); });
+    s.addEventListener('end', () => { held.clear(); dropGuns(); placed = false; state = 'idle'; home(); });
     if (mode === 'immersive-ar') { scene.background = null; booth.visible = false; }
     $('menu').hidden = $('hud').hidden = true; clearTargets(); state = 'idle'; left = PLAY; score = 0; shown = '';
     await renderer.xr.setSession(s);
@@ -243,19 +301,27 @@ async function enter() {
 }
 function home(keep) {
   scene.background = BG; booth.visible = true; root.position.set(0, 0, 0); root.rotation.y = 0; root.updateMatrixWorld(true); eye = 1.35; layout(); clearTargets();
-  for (const b of balls.splice(0)) root.remove(b);
+  for (const b of balls.splice(0)) root.remove(b); dropGuns();
   $('menu').hidden = false; $('hud').hidden = true; if (!keep) { $('ttl').textContent = '部屋で的当て'; } setTimeout(fit, 50);
   [[-0.55, 1.75, -2.3], [0.5, 1.95, -2.6], [0.08, 1.42, -2]].forEach(p => addTarget({ pos: V(...p), opt: { sway: 0.04 } }));
 }
 
 // ---------- 画面で遊ぶ ----------
 const ray = new T.Raycaster(), hitP = V();
-$('flat').onclick = () => { audio(); $('menu').hidden = true; $('hud').hidden = false; play(); };
+$('flat').onclick = () => { audio(); $('menu').hidden = true; $('hud').hidden = false; dropGuns(); if (kind === 'gun') { const o = newGun('flat'); o.g.scale.setScalar(1.25); o.g.position.set(0, cam.position.y - 0.3, cam.position.z - 0.62); o.g.quaternion.setFromUnitVectors(V(0, 0, -1), V(0, 0.12, -1).normalize()); } play(); };
+for (const k of ['ball', 'gun']) $('k-' + k).onchange = () => setKind(k);
 $('xr').onclick = enter;
 renderer.domElement.addEventListener('pointerdown', e => {
   if (inXR() || state !== 'play') return;
   ray.setFromCamera(new T.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam);
-  const d = ray.ray.direction; hitP.copy(cam.position).addScaledVector(d, (cam.position.z + 2.2) / -d.z);
+  const d = ray.ray.direction; let z = -2.4;
+  for (const t of targets) { a.copy(cam.position).addScaledVector(d, (cam.position.z - t.position.z) / -d.z); if (a.distanceTo(t.position) < t.r * 1.2) z = t.position.z; }   // 押した所に的があれば、その奥行きを狙う
+  hitP.copy(cam.position).addScaledVector(d, (cam.position.z - z) / -d.z);
+  const o = guns.get('flat');
+  if (o) {
+    const from = V(); o.g.quaternion.setFromUnitVectors(V(0, 0, -1), from.copy(hitP).sub(o.g.position).normalize());
+    const m = MUZZLE.clone().applyQuaternion(o.g.quaternion).add(o.g.position); fire(o, null, o.g.position, new T.Quaternion().setFromUnitVectors(V(0, 0, -1), hitP.clone().sub(m).normalize())); return;
+  }
   const s = V(cam.position.x + d.x * 0.3, cam.position.y - 0.32, cam.position.z - 0.3), dt = hitP.distanceTo(s) / 7.5;
   const b = newBall(s); b.v.copy(hitP).sub(s).divideScalar(dt); b.v.y += G * dt / 2; b.free = true; tone(220, 0.08, 'sine', 0, 0.1);
 });
@@ -266,14 +332,16 @@ renderer.setAnimationLoop((now, frame) => {
   const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
   if (inXR() && frame) {
     if (!placed) place(frame);
+    if (kind === 'gun') { aimGuns(frame, now); for (const h of held.values()) h.ball.free = true; held.clear(); } else if (guns.size) dropGuns();
     for (const [s, h] of held) { const p = handPos(s, frame); if (!p) continue; h.ball.position.copy(p); h.ball.prev.copy(p); h.log.push({ p, t: now }); while (now - h.log[0].t > 200) h.log.shift(); }
   }
   if (state === 'play') {
     left = Math.max(0, left - dt); const n = PLAY - left;
-    if (targets.length < TARGETS && Math.random() < dt * 5) { const p = spot(); if (p) addTarget({ pos: p, opt: { life: rnd(5, 8), sway: n > MOVE_AFTER && Math.random() < 0.6 ? rnd(0.15, 0.3) : 0 } }); }
+    if (targets.length < TARGETS && Math.random() < dt * 5) { const p = spot(); if (p) addTarget({ pos: p, opt: kind === 'gun' ? { life: rnd(3, 5), sway: Math.random() < 0.6 ? rnd(0.15, 0.35) : 0 } : { life: rnd(5, 8), sway: n > MOVE_AFTER && Math.random() < 0.6 ? rnd(0.15, 0.3) : 0 } }); }
     if (!left) finish();
   } else if (state === 'over' && inXR() && (wait -= dt) < 0) ready(true);
 
+  for (const o of guns.values()) { o.kick = Math.max(0, o.kick - dt * 7); o.g.kickPart.position.z = o.kick * 0.03; o.g.kickPart.rotation.x = o.kick * 0.12; }
   look.set(0, eye, inXR() ? 0 : cam.position.z);
   for (let i = targets.length; i--;) {
     const t = targets[i]; t.age += dt; if (t.age > t.life) { targets.splice(i, 1); root.remove(t); continue; }
@@ -283,7 +351,7 @@ renderer.setAnimationLoop((now, frame) => {
   }
   for (let i = balls.length; i--;) {
     const b = balls[i]; if (!b.free) continue; b.t += dt; if (b.t > 4) { root.remove(b); balls.splice(i, 1); continue; }
-    b.prev.copy(b.position); b.v.y -= G * dt; b.position.addScaledVector(b.v, dt);
+    b.prev.copy(b.position); b.v.y -= b.g * dt; b.position.addScaledVector(b.v, dt);
     if (b.position.y < BALL && b.v.y < 0) { b.position.y = BALL; b.v.y *= -0.5; b.v.x *= 0.7; b.v.z *= 0.7; }
     for (const t of targets) {                         // 1 フレームで通り抜けないよう、動いた線と的の面で当たりを見る
       if (t.age < 0.1) continue;
@@ -297,14 +365,15 @@ renderer.setAnimationLoop((now, frame) => {
   show(); renderer.render(scene, cam);
 });
 
-fit(); home();
-window.game = { get state() { return state; }, get score() { return score; }, get left() { return left; }, get targets() { return targets.map(t => t.getWorldPosition(V()).toArray()); } };
+try { if (localStorage.getItem('matoate-kind') === 'gun') kind = 'gun'; } catch {}
+setKind(kind); fit(); home();
+window.game = { get state() { return state; }, get kind() { return kind; }, get score() { return score; }, get left() { return left; }, get targets() { return targets.map(t => t.getWorldPosition(V()).toArray()); } };
 for (const m of ['immersive-ar', 'immersive-vr']) {
   try { if (await navigator.xr?.isSessionSupported(m)) { mode = m; break; } } catch {}
 }
 if (mode) {
   $('xr').hidden = false; $('xr').textContent = mode === 'immersive-ar' ? '部屋で遊ぶ' : 'VRで遊ぶ';
-  $('msg').textContent = '指でつまむか引き金を引くと球が出ます。振って離すと飛びます。周りに物や人がいない場所で、座って遊んでください。';
+  $('msg').textContent = '球は、指でつまむか引き金を引いて出し、振って離すと飛びます。銃は、狙ってつまむか引き金を引きます。周りに物や人がいない場所で、座って遊んでください。';
 }
 </script>
 </body>
