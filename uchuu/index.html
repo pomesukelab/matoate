@@ -341,12 +341,10 @@ body:not(.touch) #bVeh{display:none}
           <p class="note" id="ldNote" style="white-space:pre-line"></p>
           <p class="note" id="ldOwn"></p>
           <div class="mrec" id="dRec"></div>
-          <button class="go" id="goBtn">出撃</button> <button class="go" id="vrBtn" hidden>VRで出撃</button>
-          <p class="note" id="vrNote" hidden style="white-space:pre-line">VR 試作版。コントローラーで遊びます。
-左スティック：移動　右スティック左右：向きを変える　右トリガー：射撃
-右グリップ：リロード　A：ジャンプ　B：武器切替　X：緊急回避　Y：一時停止
-左グリップを握ると、左手で銃を支えて狙えます。
-周りに物や人がいない場所で、座って遊んでください。気分が悪くなったら、すぐにやめてください。</p>
+          <button class="go" id="goBtn">出撃</button> <button class="go" id="vrBtn" hidden>VRで遊ぶ</button>
+          <p class="note" id="vrNote" hidden style="white-space:pre-line">VR版（試作）。Quest のコントローラーで遊びます。
+押すと作戦室に入ります。作戦、難易度、武器、設定は、VRの中で光線を当ててトリガーで選べます。操作は手元に表示されます。
+周りに物や人がいない場所で遊んでください。座ったままでも遊べます。気分が悪くなったら、すぐにやめてください。</p>
         </div>
         <p class="lockmsg" id="dLock" hidden>前のミッションをクリアすると解放されます。</p>
       </article>
@@ -2429,7 +2427,7 @@ function blastBodies(p,R,dmg){
 }
 function updatePhysics(dt){
   if(!PHYS)return;
-  PHYS.step(1/60,dt,3);
+  if(VR.on)vrPhys(dt);else PHYS.step(1/60,dt,3);
   for(const p of props){
     if(!p.body)continue;const b=p.body;
     if(b.sleepState!==2&&p.kind!=='scrap'&&b.velocity.norm2()>49)bkNear(b.position.x,b.position.z,p.r*.8,(it,dx,dz)=>breakBk(it,b.velocity.x*.6,3,b.velocity.z*.6));
@@ -4253,7 +4251,7 @@ function rayWorld(o,d,tmin,tmax,skip){
 
 /* ---------- Combat ---------- */
 function muzzle(o){
-  if(VR.on){let g=null;for(const k in WVAR)if(WVAR[k].visible){g=WVAR[k];break;}gunPivot.updateMatrixWorld(true);if(g&&g.userData.mz)return o.copy(g.userData.mz).applyMatrix4(gunPivot.matrixWorld);return VR.R.getWorldPosition(o);}
+  if(VR.on){if(VEH.cur)return VR.R.getWorldPosition(o);let g=null;for(const k in WVAR)if(WVAR[k].visible){g=WVAR[k];break;}gunPivot.updateMatrixWorld(true);if(g&&g.userData.mz)return o.copy(g.userData.mz).applyMatrix4(gunPivot.matrixWorld);return VR.R.getWorldPosition(o);}
   if(TP.sk&&gunPivot.visible&&(player.visible||FP.on)){let g=null;for(const k in WVAR)if(WVAR[k].visible){g=WVAR[k];break;}if(g&&g.userData.mz){if(gunPivot.parent===fpHold)camera.updateMatrixWorld(true);else player.updateMatrixWorld(true);return o.copy(g.userData.mz).applyMatrix4(gunPivot.matrixWorld);}}
   fwdFlat(tmpF);rightV(tmpR);
   return o.copy(P.pos).add(new V3(0,1.42*SOLDIER_S,0)).addScaledVector(tmpR,.42*SOLDIER_S).addScaledVector(tmpF,.98*SOLDIER_S).addScaledVector(aimDir(tmpC),.1);
@@ -4527,14 +4525,14 @@ function dropPickup(x,z,kind,big,y0,pid){
   while(pickups.length>MAX_PICK){const o=pickups.shift();scene.remove(o.m);}
 }
 function knockPlayer(dir,force,up){if(VEH.cur)return;
-  P.vel.set(dir.x*force,up,dir.z*force);P.onGround=false;P.downT=1.1;P.rollT=0;G.shake=Math.max(G.shake,.4);
+  if(VR.on){force*=.4;up*=.5;}P.vel.set(dir.x*force,up,dir.z*force);P.onGround=false;P.downT=1.1;P.rollT=0;G.shake=Math.max(G.shake,.4);
 }
 function hurtPlayer(d){
   if(G.state!=='playing'||P.invuln>0||P.downed)return;
   if(VEH.cur&&hurtVehicle(d))return;
   G.dmgTaken=(G.dmgTaken||0)+d;
   if(d>=P.maxhp*.12)chatter('phurt');
-  P.hp-=d;G.dmgFlash=Math.min(1,G.dmgFlash+d/55);G.shake=Math.max(G.shake,.22);sfx.hurt();
+  P.hp-=d;if(VR.on)vrHurt();G.dmgFlash=Math.min(1,G.dmgFlash+d/55);G.shake=Math.max(G.shake,.22);sfx.hurt();
   if(P.hp<=0){P.hp=0;if(NET.on)downSelf();else endGame(false);}
 }
 function spit(e,count,spread,speedK,big){
@@ -4930,7 +4928,7 @@ function syncEnemyMeshes(time){
   const cnt=[0,0,0,0,0,0],cntL=[0,0,0,0,0,0];let sh=0,wi=0;const cp=camera.position;
   for(const e of enemies){
     if(e.hidden)continue;
-    const mi=e.def.mesh,far=e.type!=='queen'&&Math.abs(e.pos.x-cp.x)+Math.abs(e.pos.z-cp.z)>LOD_D*1.2;
+    const mi=e.def.mesh,far=e.type!=='queen'&&Math.abs(e.pos.x-cp.x)+Math.abs(e.pos.z-cp.z)>(VR.on?(e.dead?9:VR.lodA||24):LOD_D*1.2);
     const bm=far?LODM[mi]:meshes[mi][0],lm=meshes[mi][1]||null;const C=far?cntL:cnt;const idx=C[mi];
     if(idx>=MAXN[mi])continue;C[mi]++;
     if(e.cq){_q.copy(e.cq);_p.copy(e.cp);}
@@ -5055,7 +5053,7 @@ function driveVehicle(dt){
   // enemies in the way get pushed and hurt when the tank is moving fast
   if(Math.abs(v.spd)>6)for(const e of enemies){if(e.dead||e.def.fly)continue;const dx=e.pos.x-v.pos.x,dz=e.pos.z-v.pos.z,d=Math.hypot(dx,dz);if(d<e.r+2.8){hurtEnemy(e,Math.abs(v.spd)*4*dt*10,tmpC.set(dx/(d||1),0,dz/(d||1)),Math.abs(v.spd)*.6);}}
   // turret follows the aim
-  let dy=P.yaw-v.turYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));v.turYaw+=clamp(dy,-TANK.tur*dt,TANK.tur*dt);
+  let dy=(VR.on?Math.atan2(VR.aim.x,VR.aim.z):P.yaw)-v.turYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));v.turYaw+=clamp(dy,-TANK.tur*dt,TANK.tur*dt);
   v.pitch+=(clamp(P.pitch,-.12,.55)-v.pitch)*Math.min(1,dt*6);
   v.rl-=dt;placeVeh(v);
   P.pos.copy(v.pos);P.vel.set(hx*v.spd,0,hz*v.spd);P.onGround=true;
@@ -5063,7 +5061,7 @@ function driveVehicle(dt){
 }
 function vehFire(){
   const v=VEH.cur;if(!v||v.rl>0)return;if(v.ammo<=0){v.rl=.5;toastSafe('戦車の砲弾切れ');if(!playS('swap',{gain:.4,rate:.5}))nz({f:600,f2:300,vol:.1,dur:.1});return;}v.ammo--;v.rl=TANK.reload;
-  const o=camera.position.clone(),d0=aimDir(new V3());
+  const o=VR.on?VR.R.getWorldPosition(new V3()):camera.position.clone(),d0=aimDir(new V3());
   const m=new V3(0,0,4.9);v.g.bar.updateMatrixWorld(true);m.applyMatrix4(v.g.bar.matrixWorld);
   const hit=rayWorld(o,d0,camOff.dist*.9,600);const hp=o.clone().addScaledVector(d0,hit.t);const dir=hp.sub(m).normalize();
   const mesh=makeRocket();mesh.scale.setScalar(.9);mesh.position.copy(m);scene.add(mesh);
@@ -5073,7 +5071,7 @@ function vehFire(){
   for(let i=0;i<16;i++)smoke.emit(m.x,m.y,m.z,dir.x*rand(4,12)+rand(-2,2),rand(0,2),dir.z*rand(4,12)+rand(-2,2),rand(.8,1.6),.62,.58,.52);
   if(!playS('boom1',{gain:.7,rate:1.3}))sfx.rocket();G.shake=Math.max(G.shake,.3);v.spd-=Math.cos(v.turYaw-v.yaw)*1.5;
 }
-function hurtVehicle(d){const v=VEH.cur;if(!v)return false;v.hp-=d*.55;G.dmgFlash=Math.min(.4,G.dmgFlash+d/250);G.shake=Math.max(G.shake,.12);
+function hurtVehicle(d){const v=VEH.cur;if(!v)return false;if(VR.on)vrHurt();v.hp-=d*.55;G.dmgFlash=Math.min(.4,G.dmgFlash+d/250);G.shake=Math.max(G.shake,.12);
   if(v.hp<=0){v.dead=true;VEH.cur=null;explode(v.pos.clone().setY(v.pos.y+1.5),8,0,'veh');
     for(let i=0;i<4;i++)addDebris(v.pos.x+rand(-2,2),v.pos.y+1.5,v.pos.z+rand(-2,2),rand(1,2),.6,rand(1,2.4),rand(-6,6),rand(4,9),rand(-6,6),new THREE.Color(.25,.26,.2));
     v.g.root.traverse(o=>{if(o.isMesh){o.material=burntMat;}});
@@ -5347,7 +5345,7 @@ function updateNPCs(dt){
     if(n.tgt&&!G.song){const e=n.tgt;gpx=-clamp(Math.atan2(e.pos.y+1.2*e.s-(n.pos.y+1.42*SOLDIER_S),Math.hypot(e.pos.x-n.pos.x,e.pos.z-n.pos.z)),-.8,1.1);}
     else if(G.song)gpx=-1.1;
     m.gp.rotation.x=gpx;
-    if(m.T&&m.T.sk)SKIN.update(m.T.sk,dt,skinSt(hs,n.vel.x,n.vel.z,n.yaw,{air:!n.onGround,down:n.downT>0,far:camFar(n.pos)}));
+    if(m.T&&m.T.sk&&!(VR.on&&m.root.userData.vrOut&&(VR.sk=(VR.sk|0)+1)%5))SKIN.update(m.T.sk,dt,skinSt(hs,n.vel.x,n.vel.z,n.yaw,{air:!n.onGround,down:n.downT>0,far:camFar(n.pos)}));
     m.sh.position.set(n.pos.x,c.floor+.04,n.pos.z);
     {const f=clamp(n.hp/n.maxhp,0,1);m.hpFill.scale.x=.8*Math.max(.001,f);m.hpFill.material.color.setHSL(.33*f,.75,.5);}
   }
@@ -5847,7 +5845,7 @@ function updateHUD(dt){
   H.vig.style.opacity=Math.min(1,G.dmgFlash+(low?.35:0));
   if(G.bannerT>0){G.bannerT-=dt;if(G.bannerT<=0)H.banner.style.opacity=0;}
   if(G.toastT>0){G.toastT-=dt;if(G.toastT<=0)H.toast.style.opacity=0;}
-  drawRadar();
+  if(!VR.on)drawRadar();
 }
 
 /* ---------- Flow ---------- */
@@ -6554,115 +6552,190 @@ function renderCoop(){
 /* ================= VR（Quest のブラウザ、WebXR） =================
    描画だけ VR.cam（VR.rig の子）で行う。ゲーム側の camera には毎フレーム頭の位置と向きを写すので、
    空・音・遠近の切り替えなど camera を見る既存の処理はそのまま動く。
-   P.yaw は頭の向き（進む向き・レーダー）、aimDir() は右手の銃の向き。 */
-const VRC={speed:.8,          // 歩く速さ（通常版に対する比）
-  turn:Math.PI/6,             // 右スティック 1 回で回る角度
-  eye:1.62,                   // 立っているときの目の高さ（m）。座っていてもこの高さから見える
-  count:.45,                  // 敵の数（通常版に対する比）
+   P.yaw は頭の向き（進む向き・レーダー）、aimDir() は銃を持つ手の向き。
+   VR.R は銃の手、VR.L は支える手（左利きの設定では左右が入れ替わる）。 */
+// 遊ぶ人が作戦室の「設定」で変える値（この端末に保存）
+const VRS={turn:30,vig:2,spd:1,cnt:1,det:1,lefty:false,help:true,fps:true};
+try{const o=JSON.parse(localStorage.getItem('hf.vr')||'null');if(o)for(const k in VRS)if(typeof o[k]===typeof VRS[k])VRS[k]=o[k];}catch(e){}
+const VRC={eye:1.62,           // 立っているときの目の高さ（m）。座っていてもこの高さから見える
   scale:.9,                   // 描画の細かさ（1 が標準）。下げると軽くなる
-  detail:70,                  // 小物を描く遠さ（部品の大きさ×この値＋30m）。下げると軽くなる
-  vign:.85};                  // 移動中に視野の端を暗くする強さ（0 で切る）
+  q:1,                        // 重いときに自動で下がる（.5〜1）
+  speed:.8,count:.45,detail:70,lod:24,vign:.85}; // 下の vrApply() が設定から決める
+function vrApply(keep){
+  VRC.speed=[.62,.8,1][VRS.spd];        // 歩く速さ（通常版に対する比）
+  VRC.count=[.3,.45,.7][VRS.cnt];       // 敵の数（通常版に対する比）
+  VRC.detail=[42,70,110][VRS.det];      // 小物を描く遠さ（部品の大きさ×この値＋30m）
+  VRC.lod=[16,24,40][VRS.det];          // 敵を細かく描く近さ（m）
+  VRC.vign=[0,.5,.85][VRS.vig];         // 移動中に視野の端を暗くする強さ
+  if(keep)try{localStorage.setItem('hf.vr',JSON.stringify(VRS));}catch(e){}}
+vrApply();
 Object.assign(VR,{rig:new THREE.Group(),cam:new THREE.PerspectiveCamera(80,1,.05,700),R:new THREE.Group(),L:new THREE.Group(),yaw:0,hOff:0,y:0,lx:0,lz:0,hx:0,hy:1.6,hz:0,hq:new Q(),
-  cal:false,btn:{},turned:false,home:null,fireN:0,hudT:0,msg:'',msgYaw:null,overT:0,rayT:0,src:{}});
+  ox:0,oz:0,mode:'seat',seat:0,cal:false,btn:{},turned:false,home:null,fireN:0,hudT:0,msgYaw:null,overT:0,rayT:0,src:{},kick:0,fps:72,helpT:0,noPad:0,nearT:0,near:null,hurt:null,lobby:false,wait:false});
 VR.rig.add(VR.cam,VR.R,VR.L);VR.rig.visible=false;scene.add(VR.rig);
 renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');renderer.xr.setFramebufferScaleFactor(VRC.scale);
+const _vo=new V3(),_vq=new Q(),_vm=new M4(),_vd=new V3(),_vu=new V3(),_r2=[0,0];
+function vrOnly(o){o.traverse(m=>{m.layers.mask=6;});return o;} // 両目だけに見せる（照準器の映像には写さない）
+function vrBuzz(h,v,ms){try{VR.src[h].gamepad.hapticActuators[0].pulse(v,ms);}catch(e){}}
 
 // ---- 手元と正面の表示。DOM の HUD は VR では見えないので、同じ値を板に描く
 function vrPanel(w,h,W_,H_,par,over){const [c,x]=cv(w,h);const t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(W_,H_),new THREE.MeshBasicMaterial({map:t,transparent:true,fog:false,depthTest:!over,depthWrite:false}));m.renderOrder=over?60:40;par.add(m);return {c,x,t,m,w,h,key:null};}
-const VRF='"Zen Kaku Gothic New","Noto Sans JP",sans-serif';
-const VRwrist=vrPanel(384,512,.15,.2,VR.L),VRgun=vrPanel(320,112,.12,.042,VR.R),VRmsg=vrPanel(1024,420,1.9,.78,VR.rig,true);
-VRwrist.m.position.set(.02,.07,-.02);VRwrist.m.rotation.set(-.75,.12,0);
-VRgun.m.position.set(-.1,.06,.02);VRgun.m.rotation.set(-.25,.25,0);VRmsg.m.visible=false;
-function vrBox(p,col){const x=p.x;x.clearRect(0,0,p.w,p.h);x.fillStyle=col||'rgba(20,17,14,.82)';x.fillRect(0,0,p.w,p.h);x.fillStyle='#ffc21a';x.fillRect(0,0,p.w,6);return x;}
+  const m=vrOnly(new THREE.Mesh(new THREE.PlaneGeometry(W_,H_),new THREE.MeshBasicMaterial({map:t,transparent:true,fog:false,depthTest:!over,depthWrite:false})));m.renderOrder=over?60:40;par.add(m);return {c,x,t,m,w,h,W:W_,H:H_,key:null};}
+const VRF='"Zen Kaku Gothic New","Noto Sans JP",sans-serif',VRD='"Black Ops One","Zen Kaku Gothic New",sans-serif';
+const UC={tx:'#efe6d2',dim:'#a89c86',hz:'#ffc21a',ok:'#63f09a',ng:'#ff4b3a',ink:'#14110e'};
+function uT(x,s,px,py,sz,col,al,wt,mw,f){x.font=`${wt||700} ${sz}px ${f||VRF}`;x.fillStyle=col||UC.tx;x.textAlign=al||'left';if(mw)x.fillText(s,px,py,mw);else x.fillText(s,px,py);}
+function uWrap(x,s,px,py,w,sz,lh,max,col,wt){x.font=`${wt||500} ${sz}px ${VRF}`;x.fillStyle=col||UC.tx;x.textAlign='left';let ln='',n=0;const out=[];
+  for(const ch of String(s)){if(ch==='\n'){out.push(ln);ln='';continue;}if(ln&&x.measureText(ln+ch).width>w&&!'。、」）！？ー'.includes(ch)){out.push(ln);ln='';}ln+=ch;}if(ln)out.push(ln);
+  for(const l of out){if(n>=max)break;x.fillText(n===max-1&&out.length>max?l.slice(0,-1)+'…':l,px,py+n*lh);n++;}return py+n*lh;}
+function uStripe(x,y,w,h){x.save();x.beginPath();x.rect(0,y,w,h);x.clip();x.fillStyle=UC.ink;x.fillRect(0,y,w,h);x.fillStyle=UC.hz;for(let i=-h*2;i<w+h;i+=h*2.6){x.beginPath();x.moveTo(i,y+h);x.lineTo(i+h,y);x.lineTo(i+h*2.3,y);x.lineTo(i+h*1.3,y+h);x.fill();}x.restore();}
+const VRwrist=vrPanel(384,512,.15,.2,VR.L),VRgun=vrPanel(320,112,.12,.042,VR.R),VRmsg=vrPanel(1024,420,1.9,.78,VR.rig,true),VRhR=vrPanel(420,330,.21,.165,VR.R),VRhL=vrPanel(420,330,.21,.165,VR.L),VRmk=vrPanel(256,112,1.7,.744,scene,true);
+VRmsg.m.visible=VRmk.m.visible=false;
+function vrHands(){const k=VRS.lefty?-1:1;VRwrist.m.position.set(.02*k,.07,-.02);VRwrist.m.rotation.set(-.75,.12*k,0);VRgun.m.position.set(-.1*k,.06,.02);VRgun.m.rotation.set(-.25,.25*k,0);
+  VRhR.m.position.set(.16*k,.05,.03);VRhR.m.rotation.set(-.6,-.2*k,0);VRhL.m.position.set(-.17*k,.05,.02);VRhL.m.rotation.set(-.6,.2*k,0);
+  const [A,B,X,Y]=VRS.lefty?['X','Y','A','B']:['A','B','X','Y'];
+  const put=(p,t,L)=>{const x=p.x;x.clearRect(0,0,p.w,p.h);x.fillStyle='rgba(20,17,14,.86)';x.fillRect(0,0,p.w,p.h);uStripe(x,0,p.w,8);uT(x,t,18,46,26,UC.dim);L.forEach((l,i)=>{uT(x,l[0],18,92+i*46,28,UC.hz);uT(x,l[1],170,92+i*46,28,UC.tx,'left',700,238);});p.t.needsUpdate=true;};
+  put(VRhR,'銃を持つ手',[['トリガー','射撃'],['グリップ','リロード'],[A,'ジャンプ'],[B,'武器を替える'],['スティック','向きを変える']]);
+  put(VRhL,'支える手',[['スティック','移動'],['押し込む','隊員と歌う'],['グリップ','銃を両手で支える'],[X,'よける・戦車に乗る'],[Y,'一時停止']]);}
+vrHands();
+function vrBox(p,col){const x=p.x;x.clearRect(0,0,p.w,p.h);x.fillStyle=col||'rgba(20,17,14,.82)';x.fillRect(0,0,p.w,p.h);x.fillStyle=UC.hz;x.fillRect(0,0,p.w,6);return x;}
 function vrHud(dt){
-  VR.hudT-=dt;if(VR.hudT<=0){VR.hudT=.14;
+  const V=VEH.cur;VR.hudT-=dt;if(VR.hudT<=0&&!VR.lobby){VR.hudT=.14;drawRadar();
     const x=vrBox(VRwrist);x.drawImage(radar,64,18,256,256);
-    const hp=Math.max(0,Math.ceil(P.hp)),k=clamp(P.hp/P.maxhp,0,1),low=k<.3;
-    x.textAlign='left';x.fillStyle='#a89c86';x.font='700 26px '+VRF;x.fillText('ARMOR',24,320);x.textAlign='right';x.fillStyle=low?'#ff4b3a':'#efe6d2';x.font='700 44px '+VRF;x.fillText(hp+' / '+P.maxhp,360,326);
-    x.fillStyle='rgba(0,0,0,.6)';x.fillRect(24,342,336,22);x.fillStyle=low?'#ff4b3a':'#63f09a';x.fillRect(24,342,336*k,22);
-    x.textAlign='left';x.fillStyle='#efe6d2';x.font='700 30px '+VRF;x.fillText(H.waveNum.textContent||'',24,418);x.fillText('残敵 '+(H.leftN.textContent||0),24,462);x.textAlign='right';x.fillText('隊員 '+$('squadN').textContent,360,462);
+    const cur=V?V.hp:P.hp,mx=V?V.maxhp:P.maxhp,hp=Math.max(0,Math.ceil(cur)),k=clamp(cur/mx,0,1),low=k<.3;
+    uT(x,V?'戦車の装甲':'ARMOR',24,320,24,UC.dim);uT(x,hp+' / '+Math.round(mx),360,326,V?34:42,low?UC.ng:UC.tx,'right');
+    x.fillStyle='rgba(0,0,0,.6)';x.fillRect(24,342,336,22);x.fillStyle=low?UC.ng:UC.ok;x.fillRect(24,342,336*k,22);
+    uT(x,H.waveNum.textContent||'',24,412,29);uT(x,'隊員 '+$('squadN').textContent,360,412,29,UC.tx,'right');uT(x,'残敵 '+(H.leftN.textContent||0),24,460,34,UC.hz);
+    if(VRS.fps)uT(x,Math.round(VR.fps)+' fps',360,460,29,VR.fps>66?UC.ok:VR.fps>50?UC.hz:UC.ng,'right');
     VRwrist.t.needsUpdate=true;}
-  const w=W.st[W.cur],rl=W.reloadT[W.cur]>0,p=rl?Math.round((1-W.reloadT[W.cur]/w.reload)*20):-1,key=[W.slots[W.cur],W.ammo[W.cur],p].join();
-  if(key!==VRgun.key){VRgun.key=key;const x=vrBox(VRgun);x.textAlign='left';x.fillStyle='#a89c86';x.font='700 24px '+VRF;x.fillText(WBYID[W.slots[W.cur]].name,14,36,290);
-    if(rl){x.fillStyle='#ffc21a';x.font='700 26px '+VRF;x.fillText('リロード',14,84);x.fillStyle='rgba(255,255,255,.2)';x.fillRect(140,64,164,20);x.fillStyle='#ffc21a';x.fillRect(140,64,164*p/20,20);}
-    else{x.fillStyle=W.ammo[W.cur]?'#efe6d2':'#ff4b3a';x.font='700 58px '+VRF;x.fillText(String(W.ammo[W.cur]),14,96);const aw=x.measureText(String(W.ammo[W.cur])).width;x.fillStyle='#a89c86';x.font='700 28px '+VRF;x.fillText('/ '+w.mag,24+aw,94);}
+  const w=W.st[W.cur];if(!w)return;const am=V?V.ammo:W.ammo[W.cur],mg=V?TANK.ammo:w.mag,rl=V?V.rl>0:W.reloadT[W.cur]>0,p=rl?Math.round((V?1-V.rl/TANK.reload:1-W.reloadT[W.cur]/w.reload)*20):-1,nm=V?'戦車砲':WBYID[W.slots[W.cur]].name,key=[nm,am,p].join();
+  if(key!==VRgun.key){VRgun.key=key;const x=vrBox(VRgun);uT(x,nm,14,36,24,UC.dim,'left',700,290);
+    if(rl){uT(x,V?'装填':'リロード',14,84,26,UC.hz);x.fillStyle='rgba(255,255,255,.2)';x.fillRect(140,64,164,20);x.fillStyle=UC.hz;x.fillRect(140,64,164*p/20,20);}
+    else{uT(x,String(am),14,96,58,am?UC.tx:UC.ng);const aw=x.measureText(String(am)).width;uT(x,'/ '+mg,24+aw,94,28,UC.dim);}
     VRgun.t.needsUpdate=true;}
 }
-// 正面の案内：作戦名、トースト、一時停止、結果
+// 正面の短い案内：作戦名、入手品、乗車など
 function vrMessage(dt){
-  let a='',b='',c='',keep=false;
-  if(VR.loading){a='出撃準備中';b='街を作っています';keep=true;}
-  else if(VR.noPad>1.5&&G.state!=='title'){a='コントローラーを持ってください';b='この試作版は、手だけでは操作できません';keep=true;}
-  else if(G.state==='paused'){a='一時停止';b='左スティック 移動　右スティック 向きを変える　右トリガー 射撃';c='Y 再開　X 作戦を中止して VR を終わる';keep=true;}
-  else if(G.state==='win'||G.state==='over'){VR.overT+=dt;if(VR.overT>1.8){a=G.state==='win'?'作戦成功':'作戦失敗';b=`撃破 ${G.kills}　時間 ${fmtTime(G.time)}`;c='A もう一度'+(G.state==='win'&&stageIdx+1<MISSIONS.length?'　B 次のミッション':'')+'　Y VR を終わる';keep=true;}}
+  let a='',b='';
+  if(VR.loading){a='出撃準備中';b='街を作っています。少しお待ちください';}
+  else if(VR.noPad>1.5){a='コントローラーを持ってください';b='手だけでは操作できません';}
+  else if(UI.view){}
   else if(G.bannerT>0&&H.banner.style.opacity!=='0'){a=H.bBig.textContent;b=H.bSub.hidden?'':H.bSub.textContent;}
   else if(G.toastT>0)b=H.toast.textContent;
-  if(G.state==='playing')VR.overT=0;
-  const key=a+'|'+b+'|'+c;VRmsg.m.visible=key!=='||';
+  else if(G.state==='playing'&&VEH.near&&!VEH.cur)b=(VRS.lefty?'A':'X')+' で戦車に乗る';
+  const key=a+'|'+b;VRmsg.m.visible=key!=='|';
   if(key!==VRmsg.key){VRmsg.key=key;const x=VRmsg.x;x.clearRect(0,0,1024,420);
-    if(key!=='||'){const h=a?(c?400:260):110,y0=a?0:150;x.fillStyle='rgba(20,17,14,.8)';x.fillRect(0,y0,1024,h);x.fillStyle='#ffc21a';x.fillRect(0,y0,1024,8);x.textAlign='center';
-      if(a){x.fillStyle='#efe6d2';x.font='900 96px '+VRF;x.fillText(a,512,130,960);}
-      if(b){x.fillStyle=a?'#efe6d2':'#63f09a';x.font='700 44px '+VRF;x.fillText(b,512,a?212:y0+74,970);}
-      if(c){x.fillStyle='#ffc21a';x.font='700 44px '+VRF;x.fillText(c,512,320,970);}}
+    if(key!=='|'){const h=a?260:110,y0=a?0:150;x.fillStyle='rgba(20,17,14,.8)';x.fillRect(0,y0,1024,h);uStripe(x,y0,1024,12);
+      if(a)uT(x,a,512,136,a.length>10?64:92,UC.tx,'center',900,960);if(b)uT(x,b,512,a?214:y0+76,42,a?UC.tx:UC.ok,'center',700,970);}
     VRmsg.t.needsUpdate=true;}
   // 頭の向きにゆっくり付いてくる（頭に貼り付けると酔いやすい）
-  const hy=Math.atan2(-2*(VR.hq.x*VR.hq.z+VR.hq.w*VR.hq.y),-(1-2*(VR.hq.x*VR.hq.x+VR.hq.y*VR.hq.y)));
-  if(VR.msgYaw==null||!VRmsg.m.visible)VR.msgYaw=hy;let d=wrapPi(hy-VR.msgYaw);if(Math.abs(d)>.35||VR.msgMv){VR.msgMv=Math.abs(d)>.05;VR.msgYaw+=d*Math.min(1,dt*4);}
-  VRmsg.m.position.set(VR.hx+Math.sin(VR.msgYaw)*2.4,VR.hy+(keep?.05:.5),VR.hz+Math.cos(VR.msgYaw)*2.4);VRmsg.m.rotation.set(0,VR.msgYaw+Math.PI,0);
+  const hy=vrHeadYaw();if(VR.msgYaw==null||!VRmsg.m.visible)VR.msgYaw=hy;let d=wrapPi(hy-VR.msgYaw);if(Math.abs(d)>.35||VR.msgMv){VR.msgMv=Math.abs(d)>.05;VR.msgYaw+=d*Math.min(1,dt*4);}
+  VRmsg.m.position.set(VR.hx+Math.sin(VR.msgYaw)*2.4,VR.hy+(a&&!VR.loading?.5:.42),VR.hz+Math.cos(VR.msgYaw)*2.4);VRmsg.m.rotation.set(0,VR.msgYaw+Math.PI,0);
 }
-// ---- 照準の印（弾が当たる所）
-const VRdot=(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(.55,1,24),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,depthTest:false,depthWrite:false,fog:false,side:THREE.DoubleSide}));m.renderOrder=50;m.visible=false;m.frustumCulled=false;
-  const c=new THREE.Mesh(new THREE.CircleGeometry(.2,12),m.material);c.renderOrder=50;c.frustumCulled=false;m.add(c);scene.add(m);return m;})();
-const _vo=new V3(),_vq=new Q(),_vm=new M4(),_vd=new V3(),_vu=new V3();
-function vrReticle(){
-  const show=G.state==='playing'&&P.downT<=0;VRdot.visible=show;if(!show)return;
-  if((VR.rayT^=1)){muzzle(_vo);const w=W.st[W.cur],h=rayWorld(_vo,VR.aim,.2,320);VR.rd=h.t;VRdot.material.color.setHex(G.hitT>0?0xff4b3a:h.kind==='enemy'?0xffc21a:0xffffff);}
-  else muzzle(_vo);
-  const d=Math.min(VR.rd||60,120);VRdot.position.copy(_vo).addScaledVector(VR.aim,d);VRdot.quaternion.copy(camera.quaternion);VRdot.scale.setScalar(Math.max(.012,VRdot.position.distanceTo(camera.position)*.011));
-}
-// ---- 視野の端：移動中は暗く、被弾で赤く
-const VRvig=new THREE.Mesh(new THREE.SphereGeometry(.4,32,20),new THREE.ShaderMaterial({uniforms:{k:{value:0},r:{value:0}},transparent:true,depthTest:false,depthWrite:false,side:THREE.BackSide,fog:false,
-  vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform float k,r;varying vec3 v;void main(){float a=acos(clamp(-normalize(v).z,-1.,1.));float e=smoothstep(.95-k*.42,1.2-k*.42,a)*min(1.,k*1.4);float f=smoothstep(.25,.95,a)*r;gl_FragColor=vec4(vec3(.6,.03,.01)*f,max(e,f*.8));}'}));
-VRvig.renderOrder=99;VRvig.frustumCulled=false;VRvig.visible=false;VR.cam.add(VRvig);
+function vrHeadYaw(){_vd.set(0,0,-1).applyQuaternion(VR.hq);return Math.atan2(_vd.x,_vd.z);} // rig の中での頭の向き
 
-// ---- 毎フレーム：頭・手・ボタンを読む
-function vrRot(x,z,o){const c=Math.cos(VR.yaw),s=Math.sin(VR.yaw);o[0]=x*c+z*s;o[1]=-x*s+z*c;return o;}
-const _r2=[0,0];
-function vrPlace(){
-  vrRot(VR.hx,VR.hz,_r2);VR.rig.position.set(P.pos.x-_r2[0],VR.y+VR.hOff,P.pos.z-_r2[1]);VR.rig.rotation.set(0,VR.yaw,0);VR.rig.updateMatrixWorld(true);
-  camera.position.set(VR.hx,VR.hy,VR.hz).applyMatrix4(VR.rig.matrixWorld);camera.quaternion.copy(VR.rig.quaternion).multiply(VR.hq);camera.updateMatrixWorld(true);
-  VR.R.getWorldQuaternion(_vq);VR.aim.set(0,0,-1).applyQuaternion(_vq);
+// ---- 作戦室：任務の合間にいる部屋。街から離れた高い所に置き、街は隠す
+function vrRoom(){if(VR.room)return;const g=VR.room=new THREE.Group(),bm=(t,o)=>new THREE.MeshBasicMaterial(Object.assign({map:t,fog:false},o));
+  {const [c,x]=cv(1024,1024);x.fillStyle='#5a564b';x.fillRect(0,0,1024,1024);speckle(x,0,0,1024,1024,9000,.4);const k=1024/13;
+    x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=3;for(let i=0;i<=13;i+=1.625){x.beginPath();x.moveTo(i*k,0);x.lineTo(i*k,1024);x.moveTo(0,i*k);x.lineTo(1024,i*k);x.stroke();}
+    for(let i=0;i<48;i++){x.beginPath();x.arc(512,512,k*1.15,i/48*6.2832,(i+1)/48*6.2832);x.arc(512,512,k*1.03,(i+1)/48*6.2832,i/48*6.2832,true);x.fillStyle=i%2?'#c99a18':'#1a1814';x.fill();}
+    const v=x.createRadialGradient(512,512,k*1.5,512,512,512);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.45)');x.fillStyle=v;x.fillRect(0,0,1024,1024);
+    const m=new THREE.Mesh(new THREE.CircleGeometry(6.5,48),bm(new THREE.CanvasTexture(c)));m.rotation.x=-Math.PI/2;g.add(m);}
+  {const [c,x]=cv(2048,512);x.fillStyle='#737a5e';x.fillRect(0,0,2048,512);speckle(x,0,0,2048,512,9000,.45);
+    for(let i=0;i<16;i++){const X0=i*128;x.fillStyle='rgba(0,0,0,.5)';x.fillRect(X0,0,3,512);x.fillStyle='rgba(255,255,255,.07)';x.fillRect(X0+3,0,2,512);for(const y of [40,190,340,450])for(const q of [14,114]){x.fillStyle='rgba(0,0,0,.4)';x.beginPath();x.arc(X0+q,y,3.5,0,7);x.fill();}}
+    x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,250,2048,4);
+    for(const X0 of [150,1174]){uT(x,'04',X0,190,150,'rgba(239,230,210,.5)','left',400,0,VRD);uT(x,'第4分隊 作戦室',X0+230,150,64,'rgba(239,230,210,.5)','left',900);uT(x,'BRIEFING ROOM',X0+232,196,34,'rgba(239,230,210,.34)','left',400,0,VRD);}
+    uStripe(x,470,2048,26);const v=x.createLinearGradient(0,0,0,512);v.addColorStop(0,'rgba(0,0,0,.35)');v.addColorStop(.3,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.4)');x.fillStyle=v;x.fillRect(0,0,2048,512);
+    const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.repeat.x=-1;const m=new THREE.Mesh(new THREE.CylinderGeometry(6.5,6.5,3.6,48,1,true),bm(t,{side:THREE.BackSide}));m.position.y=1.8;g.add(m);}
+  {const m=new THREE.Mesh(new THREE.CircleGeometry(6.5,48),new THREE.MeshBasicMaterial({color:0x33322a,fog:false}));m.rotation.x=Math.PI/2;m.position.y=3.6;g.add(m);
+    for(const z of [-2.2,0,2.2]){const l=new THREE.Mesh(new THREE.PlaneGeometry(4.4,.16),new THREE.MeshBasicMaterial({color:0xfff1cf,fog:false}));l.rotation.x=Math.PI/2;l.position.set(0,3.58,z);g.add(l);}}
+  g.position.set(0,600,0);scene.add(g);}
+function vrHold(k){ensureOwned();W.slots=save.loadout.slice();W.st=W.slots.map(wstat);W.ammo=W.st.map(w=>w.mag);W.reloadT=[0,0];W.cur=k;showWeaponModel(W.st[k]);}
+function vrLobby(tab){
+  vrRoom();clearWorld();setWeather('clear');G.state='title';G.bannerT=G.toastT=0;G.dmgFlash=0;VEH.cur=null;showHUD(false);$('result').hidden=$('pause').hidden=$('title').hidden=true;
+  if(AC&&AC.state==='suspended')AC.resume();worldGroup.visible=false;if(CULL.grp)CULL.grp.visible=false;VR.room.visible=true;VR.lobby=true;VR.cal=false;VR.seat=0;vrHold(0);uiOpen('lobby',tab||'m');}
+// ---- メニューの板。手から出る光線で指して、トリガーで選ぶ
+const UI={get panel(){return VRui;},view:null,tab:'m',slot:0,cat:'ar',ms:0,ws:0,hits:[],hov:-1,dirty:true,ptr:'R',rep:0,yaw:0,off:0,t:0};
+const VRui=vrPanel(1280,820,2.05,1.313,VR.rig,true);VRui.m.renderOrder=61;VRui.m.visible=false;
+const vrFlat=(geo,col,op,ord)=>{const m=vrOnly(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthTest:false,depthWrite:false,fog:false,side:THREE.DoubleSide})));m.renderOrder=ord;m.visible=false;m.frustumCulled=false;return m;};
+const VRhov=vrFlat(new THREE.PlaneGeometry(1,1),0xffe39a,.24,62),VRcur=vrFlat(new THREE.CircleGeometry(.011,20),0xffffff,.95,64),VRray=vrFlat(new THREE.CylinderGeometry(.0013,.0022,1,8,1,true).rotateX(Math.PI/2).translate(0,0,-.5),0xffe39a,.55,63);
+VRui.m.add(VRhov,VRcur);VR.rig.add(VRray);
+function uB(x,X0,Y0,w,h,s,o,fn){o=o||{};const sz=o.sz||30;
+  x.fillStyle=o.on?UC.hz:o.dis?'rgba(239,230,210,.04)':'rgba(239,230,210,.11)';x.fillRect(X0,Y0,w,h);
+  if(!o.on){x.strokeStyle=o.dis?'rgba(239,230,210,.1)':'rgba(239,230,210,.34)';x.lineWidth=2;x.strokeRect(X0+1,Y0+1,w-2,h-2);}
+  if(s)uT(x,s,o.al==='left'?X0+18:X0+w/2,Y0+h/2+sz*.36,sz,o.on?UC.ink:o.dis?'rgba(239,230,210,.32)':UC.tx,o.al||'center',o.wt||700,w-20);
+  if(fn&&!o.dis)UI.hits.push({x:X0,y:Y0,w,h,fn,s:o.id||s});}
+const uSet=f=>()=>{f();UI.dirty=true;};
+function uList(x,X0,Y0,H_,n,vis,off,set){if(n<=vis)return;const bh=Math.floor((H_-20)/2)-60,go=d=>uSet(()=>set(clamp(off+d,0,n-vis))); // 送りボタンと、今どこを見ているか
+  uB(x,X0,Y0,56,150,'▲',{sz:28,dis:off<=0},go(-vis+1));uB(x,X0,Y0+H_-150,56,150,'▼',{sz:28,dis:off>=n-vis},go(vis-1));
+  const t=Y0+166,h=H_-332;if(h>40){x.fillStyle='rgba(239,230,210,.12)';x.fillRect(X0+24,t,8,h);x.fillStyle=UC.hz;x.fillRect(X0+24,t+h*off/n,8,h*vis/n);}}
+const uiTab={
+  m(x){ // 作戦を選ぶ
+    MISSIONS.slice(UI.ms,UI.ms+8).forEach((M,q)=>{const i=UI.ms+q,y=120+q*84,on=i===selMission;
+      uB(x,40,y,560,76,'',{on,id:'mis'+i},uSet(()=>{selMission=i;}));const c=on?UC.ink:UC.tx;
+      uT(x,String(i+1).padStart(2,'0'),58,y+50,34,on?UC.ink:UC.hz,'left',400,0,VRD);uT(x,M.name,124,y+36,29,c,'left',900,330);uT(x,MAPNAME[M.map]+'　'+M.area,124,y+65,20,on?UC.ink:UC.dim,'left',700,330);
+      DIFFS.forEach((_,d)=>{x.fillStyle=save.cleared[d+':'+i]?(on?UC.ink:UC.ok):on?'rgba(20,17,14,.22)':'rgba(239,230,210,.16)';x.fillRect(472+d*22,y+30,16,16);});});
+    uList(x,608,120,664,MISSIONS.length,8,UI.ms,v=>{UI.ms=v;});
+    const i=selMission,{M,types,cnt,tot}=missionInfo(i);
+    uT(x,'MISSION '+String(i+1).padStart(2,'0'),700,146,27,UC.hz,'left',400,0,VRD);uT(x,M.name,700,202,46,UC.tx,'left',900,540);uT(x,MAPNAME[M.map]+'　'+M.area,700,240,24,UC.dim,'left',700,540);
+    let y=uWrap(x,M.brief,700,286,540,26,37,5,UC.tx,500);y=uWrap(x,'敵：'+types.map(t=>TYPENAME[t]).join('、'),700,y+10,540,23,33,2,UC.dim,700);
+    uWrap(x,`約${Math.round(tot*COUNTMUL*VRC.count*DIFFS[diffIdx].cnt)}体　${M.map==='underground'?'地下':WEATHER[MISSION_WEATHER[i]].name}${save.best[diffIdx+':'+i]?'　最短 '+fmtTime(save.best[diffIdx+':'+i]):''}`,700,y+2,540,23,33,1,UC.dim,700);
+    DIFFS.forEach((d,k)=>uB(x,700+k*109,582,104,60,d.name,{on:k===diffIdx,sz:22},uSet(()=>{diffIdx=k;DF=DIFFS[k];save.diff=k;persist();})));
+    uB(x,700,660,540,124,'出撃',{on:true,sz:56,wt:900},()=>vrStart(i));},
+  w(x){ // 武器を選ぶ
+    ensureOwned();const own=new Set(save.owned);
+    for(let k=0;k<2;k++){const w=WBYID[save.loadout[k]];uB(x,40+k*314,120,304,84,'',{on:UI.slot===k,id:'slot'+k},uSet(()=>{UI.slot=k;UI.cat=w.cat;UI.ws=0;vrHold(k);}));const on=UI.slot===k;uT(x,'武器'+(k+1),58+k*314,150,21,on?UC.ink:UC.dim);uT(x,w.name,58+k*314,188,30,on?UC.ink:UC.tx,'left',900,270);}
+    const SN={ar:'突撃銃',sg:'散弾銃',sr:'狙撃銃',rl:'ロケット',ml:'ミサイル',gr:'擲弾',sp:'特殊'};
+    WCAT_ORDER.forEach((c,q)=>uB(x,40+(q%4)*157,216+(q>3?58:0),149,50,SN[c],{on:UI.cat===c,sz:23,id:'cat_'+c},uSet(()=>{UI.cat=c;UI.ws=0;})));
+    const L=ARSENAL.filter(w=>w.cat===UI.cat&&own.has(w.id));
+    L.slice(UI.ws,UI.ws+6).forEach((w,q)=>{const y=340+q*74,on=save.loadout[UI.slot]===w.id,ot=save.loadout[1-UI.slot]===w.id;uB(x,40,y,560,66,'',{on,id:w.id},uSet(()=>{const k=UI.slot;if(ot)save.loadout[1-k]=save.loadout[k];save.loadout[k]=w.id;persist();vrHold(k);}));
+      uT(x,w.name,58,y+44,30,on?UC.ink:UC.tx,'left',900,380);uT(x,(ot?'武器'+(2-UI.slot)+'で使用中　':'')+'Lv'+w.lv,584,y+43,23,on?UC.ink:UC.dim,'right');});
+    if(!L.length)uT(x,'まだ持っていません。緑の箱から出ます。',58,384,26,UC.dim);
+    uList(x,608,340,440,L.length,6,UI.ws,v=>{UI.ws=v;});
+    const w=wstat(save.loadout[UI.slot]);uT(x,WCAT[w.cat],700,146,25,UC.hz);uT(x,w.name,700,204,46,UC.tx,'left',900,540);uT(x,'Lv'+w.lv,700,242,25,UC.dim);
+    let y=uWrap(x,w.desc,700,290,540,26,37,3,UC.tx,500)+22;
+    for(const [k,v] of [['威力',Math.round(w.dmg)+(w.pellets>1?' × '+w.pellets:'')+(w.count>1?' × '+w.count:'')],['連射',w.rof.toFixed(1)+' 発／秒'],['弾数',w.mag],['リロード',w.reload.toFixed(1)+' 秒'],['射程',w.range+' m'],['爆発',w.radius?w.radius+' m':null],['貫通',w.pierce||null]]){if(v==null)continue;uT(x,k,700,y,26,UC.dim);uT(x,String(v),1240,y,28,UC.tx,'right');x.fillStyle='rgba(239,230,210,.14)';x.fillRect(700,y+12,540,2);y+=46;}
+    uT(x,'手に持って確かめられます',700,776,23,UC.dim);},
+  s(x){ // 設定
+    const R=[['向きの変え方','turn',[['30度ずつ',30],['45度ずつ',45],['なめらか',0]]],['移動中に視野の端を暗く','vig',[['強く',2],['弱く',1],['しない',0]]],['歩く速さ','spd',[['ゆっくり',0],['ふつう',1],['速い',2]]],['敵の数','cnt',[['少なめ',0],['ふつう',1],['多め',2]]],['遠くの小物','det',[['減らす',0],['ふつう',1],['増やす',2]]],['銃を持つ手','lefty',[['右手',false],['左手',true]]],['手元の操作説明','help',[['出す',true],['出さない',false]]],['手首にコマ数（fps）','fps',[['出す',true],['出さない',false]]]];
+    R.forEach(([n,k,O],q)=>{const y=116+q*66;uT(x,n,44,y+40,28,UC.tx,'left',700,400);O.forEach(([t,v],j)=>uB(x,470+j*184,y,176,56,t,{on:VRS[k]===v,sz:26,id:k+j},uSet(()=>{VRS[k]=v;vrApply(true);if(k==='lefty')vrHands();})));});
+    uT(x,'いま '+Math.round(VR.fps)+' fps',1240,152,26,UC.dim,'right');
+    {const y=650;uT(x,'音',44,y+40,28);uB(x,470,y,176,56,'BGM '+(save.bgm?'ON':'OFF'),{on:!!save.bgm,sz:24},uSet(()=>$('bgmBtn').click()));uB(x,654,y,176,56,'隊員の声 '+(save.voice?'ON':'OFF'),{on:!!save.voice,sz:22},uSet(()=>$('voiceBtn').click()));uB(x,838,y,236,56,'声の音量 '+Math.round(vvol()*100)+'%',{sz:24},uSet(vvolNext));}
+    {const y=722;uT(x,'目の高さ',44,y+40,28);uB(x,470,y,300,56,'いまの姿勢に合わせる',{sz:25},uSet(()=>{VR.cal=false;}));uT(x,'座っていても、立った高さで見えます',790,y+38,23,UC.dim,'left',700,450);}}};
+const uiV={
+  lobby(x){[['m','作戦'],['w','装備'],['s','設定']].forEach(([k,s],i)=>uB(x,40+i*190,34,180,62,s,{on:UI.tab===k,sz:32,wt:900,id:'tab_'+k},uSet(()=>{UI.tab=k;if(k==='w'){UI.cat=WBYID[save.loadout[UI.slot]].cat;UI.ws=0;vrHold(UI.slot);}})));
+    uT(x,'最大アーマー',700,58,21,UC.dim);uT(x,String(BASE_HP+save.armor),700,94,32,UC.tx,'left',400,0,VRD);uT(x,'クリア',870,58,21,UC.dim);uT(x,MISSIONS.filter((_,i)=>DIFFS.some((_,d)=>save.cleared[d+':'+i])).length+'/'+MISSIONS.length,870,94,32,UC.tx,'left',400,0,VRD);
+    uB(x,1050,34,190,62,'VRを終わる',{sz:26},()=>VR.s.end());uiTab[UI.tab](x);},
+  pause(x){uT(x,'一時停止',40,112,68,UC.tx,'left',900);uT(x,`MISSION ${String(stageIdx+1).padStart(2,'0')}　${ST.name}　${DF.name}`,44,162,27,UC.dim,'left',700,560);
+    uB(x,40,200,540,130,'再開',{on:true,sz:56,wt:900},()=>vrResume());uB(x,40,350,540,92,'設定',{sz:34},uSet(()=>{UI.view='pset';}));uB(x,40,462,540,92,'作戦を中止して作戦室へ',{sz:34},()=>vrLobby());uB(x,40,574,540,92,'VRを終わる',{sz:34},()=>VR.s.end());
+    uT(x,`残り ${H.leftN.textContent||0}体　撃破 ${G.kills}　時間 ${fmtTime(G.time)}`,44,730,28,UC.tx,'left',700,560);
+    const [A,B,X,Y]=VRS.lefty?['X','Y','A','B']:['A','B','X','Y'],gh=VRS.lefty?'左':'右',sh=VRS.lefty?'右':'左';uT(x,'操作',640,112,34,UC.hz,'left',900);
+    [[gh+'トリガー','射撃'],[gh+'グリップ','リロード'],[gh+'スティック','向きを変える'],[A,'ジャンプ'],[B,'武器を替える'],[sh+'スティック','移動（押し込むと隊員と歌う）'],[sh+'グリップ','銃を両手で支える'],[X,'よける。戦車のそばでは乗り降り'],[Y,'一時停止']].forEach(([k,v],i)=>{uT(x,k,640,166+i*58,28,UC.dim);uT(x,v,850,166+i*58,28,UC.tx,'left',700,400);x.fillStyle='rgba(239,230,210,.12)';x.fillRect(640,182+i*58,600,2);});},
+  pset(x){uB(x,40,30,240,66,'← 戻る',{sz:30},uSet(()=>{UI.view='pause';}));uT(x,'設定',320,78,40,UC.tx,'left',900);uiTab.s(x);},
+  result(x){const win=G.state==='win',nx=win&&stageIdx+1<MISSIONS.length;uT(x,win?'作戦成功':'作戦失敗',640,150,104,win?UC.hz:UC.ng,'center',900);uT(x,$('resSub').textContent,640,206,28,UC.dim,'center',700,1200);
+    [['撃破数',$('resKills').textContent],['進行度',$('resWave').textContent],['作戦時間',$('resTime').textContent],['アーマー獲得',$('resArmor').textContent]].forEach(([k,v],i)=>{const X0=70+i*290;x.fillStyle='rgba(239,230,210,.07)';x.fillRect(X0,250,270,130);uT(x,k,X0+135,290,24,UC.dim,'center');uT(x,v,X0+135,356,50,UC.tx,'center',400,250,VRD);});
+    uWrap(x,$('resNote').textContent,80,436,1120,28,42,4,UC.tx,500);
+    if(nx)uB(x,70,630,440,130,'次の作戦へ',{on:true,sz:46,wt:900},()=>vrStart(stageIdx+1));uB(x,nx?530:70,630,nx?340:560,130,'もう一度',{on:!nx,sz:nx?36:46,wt:900},()=>vrStart(stageIdx));uB(x,nx?890:650,630,nx?320:560,130,'作戦室へ',{sz:36,wt:900},()=>vrLobby());}};
+function uiDraw(){UI.dirty=false;UI.hits=[];UI.hov=-1;const x=VRui.x;x.clearRect(0,0,1280,820);x.fillStyle='rgba(20,17,14,.95)';x.fillRect(0,0,1280,820);uStripe(x,0,1280,14);uStripe(x,806,1280,14);uiV[UI.view](x);VRui.t.needsUpdate=true;}
+function uiPlace(){const y=UI.yaw=vrHeadYaw();UI.off=0;VRui.m.position.set(VR.hx+Math.sin(y)*1.9,VR.hy-.05,VR.hz+Math.cos(y)*1.9);VRui.m.rotation.set(0,y+Math.PI,0);}
+function uiOpen(v,tab){UI.view=v;if(tab)UI.tab=tab;UI.dirty=true;UI.t=0;if(v==='lobby')UI.ms=clamp(selMission-3,0,Math.max(0,MISSIONS.length-8));uiPlace();}
+function uiClose(){UI.view=null;VRui.m.visible=false;VR.wait=true;}
+function uiTick(dt){
+  const on=!!UI.view&&!VR.loading&&VR.noPad<=1.5;VRui.m.visible=on;VRray.visible=VRcur.visible=VRhov.visible=false;if(!on)return;
+  if((UI.t+=dt)>1&&(UI.view==='pset'||(UI.view==='lobby'&&UI.tab==='s'))){UI.t=0;UI.dirty=true;} // fps の表示を更新
+  if(UI.dirty)uiDraw();
+  if(!VR.cal){uiPlace();return;}UI.off=Math.abs(wrapPi(vrHeadYaw()-UI.yaw))>1.15?UI.off+dt:0;if(UI.off>.7)uiPlace(); // 横を向いたままなら、板を正面に持ってくる
+  if(VR.eL)UI.ptr='L';if(VR.eR)UI.ptr='R';const h=UI.ptr==='L'&&VR.L.visible?VR.L:VR.R;if(!h.visible)return;
+  VRui.m.updateMatrix();_vm.copy(VRui.m.matrix).invert();_vo.copy(h.position).applyMatrix4(_vm);_vd.set(0,0,-1).applyQuaternion(h.quaternion).transformDirection(_vm);
+  let px=-1,py=-1,t=2.2;if(_vd.z<-1e-3){const k=-_vo.z/_vd.z;px=((_vo.x+_vd.x*k)/VRui.W+.5)*VRui.w;py=(.5-(_vo.y+_vd.y*k)/VRui.H)*VRui.h;if(px>=0&&px<VRui.w&&py>=0&&py<VRui.h){t=k;VRcur.visible=true;VRcur.position.set((px/VRui.w-.5)*VRui.W,(.5-py/VRui.h)*VRui.H,.004);}else px=-1;}
+  VRray.visible=true;VRray.position.copy(h.position);VRray.quaternion.copy(h.quaternion);VRray.scale.set(1,1,t);
+  let hv=-1;if(px>=0)for(let i=UI.hits.length-1;i>=0;i--){const b=UI.hits[i];if(px>=b.x&&px<b.x+b.w&&py>=b.y&&py<b.y+b.h){hv=i;break;}}
+  if(hv!==UI.hov){UI.hov=hv;if(hv>=0)vrBuzz(h===VR.L?'sup':'gun',.2,12);}
+  if(hv>=0){const b=UI.hits[hv];VRhov.visible=true;VRhov.position.set(((b.x+b.w/2)/VRui.w-.5)*VRui.W,(.5-(b.y+b.h/2)/VRui.h)*VRui.H,.002);VRhov.scale.set(b.w/VRui.w*VRui.W,b.h/VRui.h*VRui.H,1);if(h===VR.L?VR.eL:VR.eR)uiClick(b);}
+  const v=Math.abs(VR.sy)>Math.abs(VR.ry)?VR.sy:VR.ry;UI.rep-=dt;if(Math.abs(v)<.5)UI.rep=0;else if(UI.rep<=0&&UI.view==='lobby'){UI.rep=.16;const d=Math.sign(v);
+    if(UI.tab==='m'){const n=clamp(UI.ms+d,0,Math.max(0,MISSIONS.length-8));if(n!==UI.ms){UI.ms=n;UI.dirty=true;}}else if(UI.tab==='w'){const L=ARSENAL.filter(w=>w.cat===UI.cat&&save.owned.includes(w.id)).length,n=clamp(UI.ws+d,0,Math.max(0,L-6));if(n!==UI.ws){UI.ws=n;UI.dirty=true;}}}
 }
-function vrPress(id,on){const was=VR.btn[id];VR.btn[id]=on;return on&&!was;}
-function vrRead(xf,dt){
-  const ref=renderer.xr.getReferenceSpace(),vp=ref&&xf.getViewerPose(ref);if(!vp)return;
-  const o=vp.transform.position,q=vp.transform.orientation;VR.hq.set(q.x,q.y,q.z,q.w);
-  _vd.set(0,0,-1).applyQuaternion(VR.hq);const hy=Math.atan2(_vd.x,_vd.z);
-  if(!VR.cal){VR.cal=true;VR.hOff=clamp(VRC.eye-o.y,-.4,1.2);VR.yaw=P.yaw-hy;VR.lx=o.x;VR.lz=o.z;VR.y=P.pos.y;}
-  const dx=o.x-VR.lx,dz=o.z-VR.lz;VR.lx=VR.hx=o.x;VR.lz=VR.hz=o.z;VR.hy=o.y;
-  if(G.state==='playing'&&Math.hypot(dx,dz)<.4){vrRot(dx,dz,_r2);P.pos.x+=_r2[0];P.pos.z+=_r2[1];} // 体を傾けた・歩いた分は、そのまま動かす
-  const S={};for(const s of VR.s.inputSources)if(s.gripSpace&&s.gamepad&&s.gamepad.axes.length>3&&(s.handedness==='left'||s.handedness==='right'))S[s.handedness]=s;VR.src=S;VR.noPad=S.right?0:(VR.noPad||0)+dt;
-  for(const [k,g] of [['left',VR.L],['right',VR.R]]){const s=S[k],gp=s&&xf.getPose(s.gripSpace,ref),rp=s&&xf.getPose(s.targetRaySpace,ref);g.visible=!!(gp&&rp);if(!g.visible)continue;
-    const p=gp.transform.position,r=rp.transform.orientation;g.position.set(p.x,p.y,p.z);g.quaternion.set(r.x,r.y,r.z,r.w);}
-  const L=S.left&&S.left.gamepad,R=S.right&&S.right.gamepad,B=(g,i)=>!!(g&&g.buttons[i]&&g.buttons[i].pressed),ax=(g,i)=>{const v=g&&g.axes.length>3?g.axes[i]:0;return Math.abs(v)<.15?0:v;};
-  // 左手の握りボタンで銃を支えると、右手から左手の向きに狙う
-  if(B(L,1)&&VR.L.visible&&VR.R.visible){_vd.copy(VR.L.position).sub(VR.R.position);const d=_vd.length();_vu.set(0,0,-1).applyQuaternion(VR.R.quaternion);
-    if(d>.12&&_vd.dot(_vu)/d>.4){_vu.set(0,1,0).applyQuaternion(VR.R.quaternion);_vm.lookAt(VR.R.position,VR.L.position,_vu);VR.R.quaternion.setFromRotationMatrix(_vm);}}
-  joy.vx=ax(L,2);joy.vy=ax(L,3);
-  const tx=ax(R,2);if(Math.abs(tx)>.6){if(!VR.turned&&G.state==='playing'){VR.turned=true;VR.yaw-=Math.sign(tx)*VRC.turn;}}else if(Math.abs(tx)<.3)VR.turned=false;
-  P.yaw=hy+VR.yaw;vrPlace();P.pitch=Math.asin(clamp(VR.aim.y,-1,1));
-  const a=vrPress('A',B(R,4)),b=vrPress('B',B(R,5)),x=vrPress('X',B(L,4)),y=vrPress('Y',B(L,5)),rg=vrPress('RG',B(R,1));
-  input.fire=G.state==='playing'&&B(R,0);
-  if(VR.loading)return;
-  if(VR.noPad>1.5&&G.state==='playing'){pause();return;} // コントローラーが見えない間は止める
-  if(G.state==='playing'){if(a)jump();if(b)swap();if(x)roll();if(rg)startReload();if(y)pause();}
-  else if(G.state==='paused'){if(y)resume();else if(x)VR.s.end();}
-  else if((G.state==='win'||G.state==='over')&&VR.overT>1.8){if(a)vrStart(stageIdx);else if(b&&G.state==='win'&&stageIdx+1<MISSIONS.length)vrStart(stageIdx+1);else if(y)VR.s.end();}
-}
+function uiClick(b){vrBuzz(UI.ptr==='L'?'sup':'gun',.6,25);try{sfx.click();}catch(e){}b.fn();}
 // ---- 軽くする：元の街はそのまま残し、見える向き・近さの物だけを写した描画用の束に差し替える
-const CULL={src:[],parts:[],mg:[],grp:null,n:-1,yaw:9,x:0,z:0,t:0,ver:0};
+const CULL={live:new Set(),full:true,src:[],parts:[],mg:[],grp:null,n:-1,yaw:9,x:0,z:0,t:0,ver:0};
 const VRHID=31;
 function vrCullOff(){for(const s of CULL.src){s.im.layers.set(0);s.im.material.needsUpdate=true;if(s.p.parent)s.p.parent.remove(s.p);}CULL.src=[];
   for(const k of CULL.parts)if(k.in)k.m.layers.set(0);CULL.parts=[];for(const m of CULL.mg){CULL.grp.remove(m);m.geometry.dispose();}CULL.mg=[];CULL.first=null;
@@ -6688,12 +6761,15 @@ function vrCullOn(){vrCullOff();if(!CULL.grp){CULL.grp=new THREE.Group();scene.a
   for(const B of by.values()){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(B.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(B.nor,3));if(B.uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(B.uv,2));if(B.col)g.setAttribute('color',new THREE.Float32BufferAttribute(B.col,3));
     B.g=g;const m=new THREE.Mesh(g,B.mat);m.frustumCulled=!!B.big;if(B.big)g.computeBoundingSphere();CULL.grp.add(m);CULL.mg.push(m);B.pos=B.nor=B.uv=B.col=null;}
   for(const e of CULL.parts)e.m.layers.set(VRHID);
+  CULL.live.clear();for(const m of worldGroup.children){let k=false;m.traverse(o=>{if((o.isMesh||o.isLine||o.isSprite||o.isPoints)&&o.layers.mask===1)k=true;});if(k)CULL.live.add(m);}CULL.full=true;
   CULL.first=worldGroup.children[0];CULL.t=0;CULL.yaw=99;}
 const _nm=new THREE.Matrix3();
+const _wgu=THREE.Object3D.prototype.updateMatrixWorld;
+worldGroup.updateMatrixWorld=function(f){if(!VR.on||f||CULL.full||(CULL.mt=(CULL.mt|0)+1)%6===0){CULL.full=false;return _wgu.call(this,f);}for(const m of CULL.live)if(m.parent)_wgu.call(m,false);};
 const vrMatKey=m=>(m.isMeshStandardMaterial||m.isMeshLambertMaterial)&&!m.map&&!m.normalMap&&!m.emissiveMap&&!m.envMap&&!m.alphaMap&&!m.roughnessMap&&!m.onBeforeCompile.toString().includes('shader')?[m.type,m.color.getHex(),m.emissive.getHex(),m.emissiveIntensity,m.side,m.flatShading,m.vertexColors].join():m.uuid; // 見た目が同じ材質は 1 つとみなす
 function vrParts(){for(const e of CULL.parts){if(!e.in)continue;let ok=true;for(let o=e.m;ok&&o!==worldGroup;o=o.parent)if(!o||!o.visible)ok=false;
     if(ok){const a=e.m.matrixWorld.elements,b=e.mw.elements;for(let i=0;i<15;i++)if(Math.abs(a[i]-b[i])>1e-3){ok=false;break;}}
-    if(!ok){e.in=false;e.m.layers.set(0);for(const [B,a,z] of e.at){const p=B.g.attributes.position;p.array.fill(0,a*3,z*3);p.needsUpdate=true;}}}}
+    if(!ok){e.in=false;e.m.layers.set(0);let t=e.m;while(t.parent&&t.parent!==worldGroup)t=t.parent;if(t.parent)CULL.live.add(t);for(const [B,a,z] of e.at){const p=B.g.attributes.position;p.array.fill(0,a*3,z*3);p.needsUpdate=true;}}}}
 function vrCull(dt){
   if(CULL.first!==worldGroup.children[0])vrCullOn(); // 街が作り直された
   if((CULL.pt=(CULL.pt|0)+1)%6===0)vrParts();
@@ -6701,62 +6777,187 @@ function vrCull(dt){
   const cx=camera.position.x,cz=camera.position.z;_vd.set(0,0,-1).applyQuaternion(camera.quaternion);const yaw=Math.atan2(_vd.x,_vd.z),steep=Math.abs(_vd.y)>.72;
   CULL.t-=dt;if(CULL.t>0||(ver===CULL.ver&&CULL.steep===steep&&Math.abs(wrapPi(yaw-CULL.yaw))<.14&&Math.hypot(cx-CULL.x,cz-CULL.z)<2))return;
   CULL.t=.06;CULL.ver=ver;CULL.yaw=yaw;CULL.x=cx;CULL.z=cz;CULL.steep=steep;const fx=Math.sin(yaw),fz=Math.cos(yaw),far=scene.fog.far;
-  const see=(dx,dz,R)=>{const d=Math.hypot(dx,dz);return d<Math.min(far+R,30+R*VRC.detail)&&(steep||d<R+6||dx*fx+dz*fz>d*.32-R);};
+  const see=(dx,dz,R)=>{const d=Math.hypot(dx,dz);return d<Math.min(far+R,30+R*VRC.detail*VRC.q)&&(steep||d<R+6||dx*fx+dz*fz>d*.32-R);};
   for(const s of CULL.src){const A=s.im.instanceMatrix.array,n=s.im.count,O=s.p.instanceMatrix.array,C=s.im.instanceColor&&s.im.instanceColor.array,D=C&&s.p.instanceColor.array;let k=0;
     for(let i=0;i<n;i++){const o=i*16,q=Math.max(A[o]*A[o]+A[o+1]*A[o+1]+A[o+2]*A[o+2],A[o+4]*A[o+4]+A[o+5]*A[o+5]+A[o+6]*A[o+6],A[o+8]*A[o+8]+A[o+9]*A[o+9]+A[o+10]*A[o+10]);if(q<1e-8)continue;
       if(!see(A[o+12]-cx,A[o+14]-cz,Math.sqrt(q)*s.r))continue;
       for(let j=0;j<16;j++)O[k*16+j]=A[o+j];if(C){D[k*3]=C[i*3];D[k*3+1]=C[i*3+1];D[k*3+2]=C[i*3+2];}k++;}
     s.p.count=k;s.p.visible=k>0&&s.im.visible;if(k){s.p.instanceMatrix.needsUpdate=true;if(C)s.p.instanceColor.needsUpdate=true;}}
-  for(const g of scene.children){if(!g.isGroup||g===worldGroup||g===player||g===VR.rig)continue;if(g.userData.vrSkin==null){let k=false;g.traverse(o=>{if(o.isSkinnedMesh)k=true;});if(!k)continue;g.userData.vrSkin=true;} // 視界の外の隊員
-    const h=!see(g.position.x-cx,g.position.z-cz,2.2);if(h!==!!g.userData.vrOut){g.userData.vrOut=h;g.traverse(o=>{if(o.isMesh){o.userData.vrHid=h;o.layers.set(h?VRHID:0);}});}}
 }
+// 隊員：視界の外と、顔にめり込む近さのときは描かない。近い隊員の体力バーも消す
+function vrSquad(dt){if((CULL.st=(CULL.st||0)-dt)>0)return;CULL.st=.1;_vd.set(0,0,-1).applyQuaternion(camera.quaternion);const cx=camera.position.x,cz=camera.position.z,yaw=Math.atan2(_vd.x,_vd.z),fx=Math.sin(yaw),fz=Math.cos(yaw),steep=Math.abs(_vd.y)>.72;
+  for(const n of npcs){const g=n.m&&n.m.root;if(!g)continue;const dx=g.position.x-cx,dz=g.position.z-cz,d=Math.hypot(dx,dz),h=d<.7||d>150||(!steep&&d>8&&dx*fx+dz*fz<d*.3-2.2);
+    if(h!==!!g.userData.vrOut){g.userData.vrOut=h;g.traverse(o=>{if(o.isMesh){o.userData.vrHid=h;o.layers.set(h?VRHID:0);}});}
+    if(n.m.hpBg){const b=d<5?VRHID:0;n.m.hpBg.layers.set(b);n.m.hpFill.layers.set(b);}}}
+// ---- がれきの物理計算を軽くする：動いている物がないコマは計算しない。あるときも、周りの建物だけを調べる
+const VRB={sum:-1,cells:new Map(),big:[],dyn:[],bp:null,cm:null,cp:null};
+const vrHit=(a,b)=>a.lowerBound.x<=b.upperBound.x&&a.upperBound.x>=b.lowerBound.x&&a.lowerBound.y<=b.upperBound.y&&a.upperBound.y>=b.lowerBound.y&&a.lowerBound.z<=b.upperBound.z&&a.upperBound.z>=b.lowerBound.z;
+function vrPairs(w,p1,p2){const B=w.bodies,dyn=VRB.dyn;dyn.length=0;let sum=0;
+  for(let i=0;i<B.length;i++){const b=B[i];if(b.type===CANNON.Body.STATIC)sum+=b.id*7+1;else{if(b.aabbNeedsUpdate)b.computeAABB();dyn.push(b);}}
+  if(sum!==VRB.sum){VRB.sum=sum;VRB.cells.clear();VRB.big.length=0;
+    for(const b of B){if(b.type!==CANNON.Body.STATIC)continue;b.computeAABB();const l=b.aabb.lowerBound,u=b.aabb.upperBound;
+      if(!(u.x-l.x<90&&u.z-l.z<90)){VRB.big.push(b);continue;}
+      for(let i=Math.floor(l.x/16);i<=Math.floor(u.x/16);i++)for(let j=Math.floor(l.z/16);j<=Math.floor(u.z/16);j++){const k=i*4096+j;let L=VRB.cells.get(k);if(!L)VRB.cells.set(k,L=[]);L.push(b);}}}
+  for(let i=0;i<dyn.length;i++){const d=dyn[i],A=d.aabb,sl=d.sleepState===2;
+    if(!sl){for(const b of VRB.big)if(b.shapes[0].type===CANNON.Shape.types.PLANE||vrHit(A,b.aabb)){p1.push(d);p2.push(b);}
+      const i0=Math.floor(A.lowerBound.x/16),i1=Math.floor(A.upperBound.x/16),j0=Math.floor(A.lowerBound.z/16),j1=Math.floor(A.upperBound.z/16);
+      for(let ci=i0;ci<=i1;ci++)for(let cj=j0;cj<=j1;cj++){const L=VRB.cells.get(ci*4096+cj);if(L)for(const b of L)if(b._vs!==d&&vrHit(A,b.aabb)){b._vs=d;p1.push(d);p2.push(b);}}
+      for(let q=p1.length-1;q>=0&&p1[q]===d;q--)p2[q]._vs=null;}
+    for(let j=i+1;j<dyn.length;j++){const e=dyn[j];if(sl&&e.sleepState===2)continue;if(vrHit(A,e.aabb)){p1.push(d);p2.push(e);}}}}
+function vrPhysOn(){if(!PHYS||VRB.bp)return;VRB.bp=PHYS.broadphase;VRB.cm=PHYS.collisionMatrix;VRB.cp=PHYS.collisionMatrixPrevious;VRB.sum=-1;
+  const b=new CANNON.Broadphase();b.collisionPairs=vrPairs;PHYS.broadphase=b;
+  PHYS.collisionMatrix=PHYS.collisionMatrixPrevious={get:()=>true,set(){},reset(){},setNumObjects(){}};} // 衝突の通知はこのゲームでは使っていない
+function vrPhysOff(){if(!VRB.bp)return;PHYS.broadphase=VRB.bp;PHYS.collisionMatrix=VRB.cm;PHYS.collisionMatrixPrevious=VRB.cp;VRB.cm.setNumObjects(PHYS.bodies.length);VRB.cp.setNumObjects(PHYS.bodies.length);VRB.bp=null;}
+const vrAwake=b=>b&&b.sleepState!==2;
+function vrPhys(dt){
+  if(!debris.some(d=>vrAwake(d.body))&&!GIBS.some(g=>vrAwake(g.body))&&!props.some(p=>vrAwake(p.body))&&!enemies.some(e=>vrAwake(e.body))){VRB.t=0;return;}
+  VRB.t=(VRB.t||0)+dt;if(VRB.t<1/50)return;PHYS.step(Math.min(VRB.t,1/30));VRB.t=0;}
 // 銃は通常版では遠くからでも見えるよう大きめに作ってあるので、実物に近い長さに縮める
 const VRgunK={},_vb=new THREE.Box3();
 function vrGunScale(){let g=null,key=null;for(const k in WVAR)if(WVAR[k].visible){g=WVAR[k];key=k;break;}if(!g)return 1;
   if(!VRgunK[key]){const inv=new M4();gunPivot.updateMatrixWorld(true);inv.copy(gunPivot.matrixWorld).invert();_vb.makeEmpty();const v=new V3();g.traverse(m=>{if(!m.isMesh)return;const a=m.geometry.attributes.position;for(let i=0;i<a.count;i++)_vb.expandByPoint(v.fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld).applyMatrix4(inv));});
-    const L=_vb.max.z-_vb.min.z,cat=W.st[W.cur].model;VRgunK[key]=clamp((cat==='rl'||cat==='ml'?1.05:cat==='sr'?1.05:.82)/L,.3,1);}
+    const L=_vb.max.z-_vb.min.z,cat=W.st[W.cur].model;VRgunK[key]=clamp((cat==='ml'?.7:cat==='rl'||cat==='sr'?1.05:.82)/L,.3,1);}
   return VRgunK[key];}
+// ---- 照準の印（弾が当たる所）
+const VRdot=(()=>{const m=vrFlat(new THREE.RingGeometry(.55,1,24),0xffffff,.9,50);const c=vrOnly(new THREE.Mesh(new THREE.CircleGeometry(.2,12),m.material));c.renderOrder=50;c.frustumCulled=false;m.add(c);scene.add(m);return m;})();
+function vrReticle(){
+  const show=G.state==='playing'&&P.downT<=0&&!VSC.on;VRdot.visible=show;if(!show)return;muzzle(_vo);
+  if((VR.rayT^=1)){const h=rayWorld(_vo,VR.aim,.2,320);VR.rd=h.t;VRdot.material.color.setHex(G.hitT>0?0xff4b3a:h.kind==='enemy'?0xffc21a:0xffffff);}
+  const d=Math.min(VR.rd||60,120);VRdot.position.copy(_vo).addScaledVector(VR.aim,d);VRdot.quaternion.copy(camera.quaternion);VRdot.scale.setScalar(Math.max(.012,VRdot.position.distanceTo(camera.position)*(VEH.cur?.018:.011)));
+}
+// ---- 視野の端：移動中は暗く、被弾で赤く
+const VRvig=vrOnly(new THREE.Mesh(new THREE.SphereGeometry(.4,32,20),new THREE.ShaderMaterial({uniforms:{k:{value:0},r:{value:0}},transparent:true,depthTest:false,depthWrite:false,side:THREE.BackSide,fog:false,
+  vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform float k,r;varying vec3 v;void main(){float a=acos(clamp(-normalize(v).z,-1.,1.));float e=smoothstep(.95-k*.42,1.2-k*.42,a)*min(1.,k*1.4);float f=smoothstep(.25,.95,a)*r;gl_FragColor=vec4(vec3(.6,.03,.01)*f,max(e,f*.8));}'})));
+VRvig.renderOrder=55;VRvig.frustumCulled=false;VRvig.visible=false;VR.cam.add(VRvig);
+// ---- 被弾した向き（赤い弧）と、見えていない敵の向き（三角）、遠い敵までの距離
+const VRarc=vrFlat(new THREE.RingGeometry(.4,.45,24,1,Math.PI/2-.42,.84),0xff4b3a,.9,57),VRthr=vrFlat(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-.04,.41,0,.04,.41,0,0,.47,0],3)),0xffc21a,.95,57);
+VRarc.position.z=VRthr.position.z=-1;VR.cam.add(VRarc,VRthr);
+function vrHurt(){let b=null,bd=1e9;for(const e of enemies){if(e.dead)continue;const q=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z);if(q<bd){bd=q;b=e;}}if(b)VR.hurt={x:b.pos.x,z:b.pos.z,t:1.2};vrBuzz('gun',.7,90);vrBuzz('sup',.7,90);}
+function vrThreat(dt){
+  const pl=G.state==='playing',rel=(x,z)=>wrapPi(Math.atan2(x-P.pos.x,z-P.pos.z)-P.yaw);
+  if(VR.hurt&&(VR.hurt.t-=dt)>0&&pl){VRarc.visible=true;VRarc.rotation.z=rel(VR.hurt.x,VR.hurt.z);VRarc.material.opacity=Math.min(.9,VR.hurt.t*1.4);}else VRarc.visible=false;
+  if((VR.nearT-=dt)<=0){VR.nearT=.2;let b=null,bd=1e9;const D=[];for(const e of enemies){if(e.dead)continue;const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,q=Math.hypot(dx,dz);D.push(Math.abs(dx)+Math.abs(dz));if(q<bd){bd=q;b=e;}}VR.near=b;VR.nearD=bd;D.sort((p,q)=>p-q);VR.lodA=Math.min(VRC.lod,D.length>6?D[6]:1e9);} // 細かい形で描くのは近い 6 体まで
+  const e=VR.near,r=e&&!e.dead?rel(e.pos.x,e.pos.z):0,out=pl&&e&&!e.dead&&Math.abs(r)>.72&&(VR.nearD<18||VR.nearD>45);VRthr.visible=!!out;if(out){VRthr.rotation.z=r;VRthr.material.color.setHex(VR.nearD<18?0xffc21a:0xefe6d2);VRthr.material.opacity=VR.nearD<18?.95:.5;}
+  const far=pl&&e&&!e.dead&&VR.nearD>45;VRmk.m.visible=!!far;if(far){const d=Math.round(VR.nearD/5)*5;if(VRmk.key!==d){VRmk.key=d;const x=VRmk.x;x.clearRect(0,0,256,112);x.lineWidth=8;x.strokeStyle='rgba(20,17,14,.85)';x.font='900 46px '+VRF;x.textAlign='center';x.strokeText('敵 '+d+'m',128,50);x.fillStyle=UC.hz;x.fillText('敵 '+d+'m',128,50);x.beginPath();x.moveTo(104,68);x.lineTo(152,68);x.lineTo(128,100);x.closePath();x.stroke();x.fill();VRmk.t.needsUpdate=true;}
+    const a=r+P.yaw;VRmk.m.position.set(camera.position.x+Math.sin(a)*14,camera.position.y+2.1,camera.position.z+Math.cos(a)*14);VRmk.m.rotation.set(0,a+Math.PI,0);}
+}
+// ---- 狙撃銃の照準器：のぞいたときだけ、拡大した景色をレンズに描く
+const VSC={rt:new THREE.WebGLRenderTarget(512,512),cam:new THREE.PerspectiveCamera(5,1,.4,500),g:new THREE.Group(),on:false,lens:null};
+{const bm=o=>new THREE.MeshBasicMaterial(Object.assign({fog:false},o));VSC.lens=new THREE.Mesh(new THREE.CircleGeometry(.038,40),bm({map:VSC.rt.texture}));VSC.lens.position.z=.046;
+  const [c,x]=cv(256,256);x.strokeStyle='rgba(10,12,10,.95)';x.lineWidth=2.5;x.beginPath();x.moveTo(0,128);x.lineTo(112,128);x.moveTo(144,128);x.lineTo(256,128);x.moveTo(128,144);x.lineTo(128,256);x.moveTo(128,0);x.lineTo(128,112);x.stroke();x.fillStyle='#ff3a2a';x.beginPath();x.arc(128,128,3,0,7);x.fill();const v=x.createRadialGradient(128,128,96,128,128,128);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.92)');x.fillStyle=v;x.fillRect(0,0,256,256);
+  const r=new THREE.Mesh(VSC.lens.geometry,bm({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));r.position.z=.047;const t=new THREE.Mesh(new THREE.CylinderGeometry(.043,.04,.12,28,1,true),bm({color:0x15161a,side:THREE.DoubleSide}));t.rotation.x=Math.PI/2;t.position.z=-.012;VSC.g.add(VSC.lens,r,t);VSC.g.position.set(0,.088,.05);VSC.g.visible=false;vrOnly(VSC.g);VR.R.add(VSC.g);}
+function vrScope(){ // メインの描画の前に呼ぶ。描いたら true
+  const w=W.st[W.cur],sr=w&&w.model==='sr'&&!VEH.cur&&P.downT<=0&&(VR.lobby||G.state==='playing');VSC.g.visible=!!sr;VSC.on=false;if(!sr)return false;
+  VSC.lens.getWorldPosition(_vo);_vd.copy(camera.position).sub(_vo);const d=_vd.length(),a=-_vd.dot(VR.aim)/d;VSC.on=d<.5&&a>.88&&!VR.lobby;VSC.lens.material.color.setHex(VSC.on?0xffffff:0x0c0f0e);if(!VSC.on)return false;
+  const f=clamp((w.zoomFov||13)*.4,3.5,8);if(VSC.cam.fov!==f){VSC.cam.fov=f;VSC.cam.updateProjectionMatrix();}muzzle(VSC.cam.position);VR.R.getWorldQuaternion(VSC.cam.quaternion);
+  renderer.xr.enabled=false;renderer.setRenderTarget(VSC.rt);renderer.render(scene,VSC.cam);renderer.setRenderTarget(null);renderer.xr.enabled=true;return true;}
+function vrDraw(){const s=vrScope();if(s)scene.autoUpdate=false;renderer.render(scene,VR.cam);scene.autoUpdate=true;}
+
+// ---- 毎フレーム：頭・手・ボタンを読む
+function vrRot(x,z,o){const c=Math.cos(VR.yaw),s=Math.sin(VR.yaw);o[0]=x*c+z*s;o[1]=-x*s+z*c;return o;}
+// 歩いているときは頭の真下が P.pos。座って見る場面（作戦室・一時停止・結果・戦車）では rig を止め、頭だけが動く
+function vrMode(m){if(m===VR.mode)return;if(m==='walk'){vrRot(VR.hx-VR.ox,VR.hz-VR.oz,_r2);P.pos.x+=_r2[0];P.pos.z+=_r2[1];}VR.ox=VR.hx;VR.oz=VR.hz;VR.mode=m;}
+function vrPlace(){
+  const w=VR.mode==='walk';vrRot(w?VR.hx:VR.ox,w?VR.hz:VR.oz,_r2);VR.rig.position.set(P.pos.x-_r2[0],VR.y+VR.hOff+VR.seat,P.pos.z-_r2[1]);VR.rig.rotation.set(0,VR.yaw,0);VR.rig.updateMatrixWorld(true);
+  camera.position.set(VR.hx,VR.hy,VR.hz).applyMatrix4(VR.rig.matrixWorld);camera.quaternion.copy(VR.rig.quaternion).multiply(VR.hq);camera.updateMatrixWorld(true);
+  VR.R.getWorldQuaternion(_vq);VR.aim.set(0,0,-1).applyQuaternion(_vq);
+}
+function vrPress(id,on){const was=VR.btn[id];VR.btn[id]=on;return on&&!was;}
+function vrRead(xf,dt,raw){
+  if(raw>0&&raw<1)VR.fps+=(1/raw-VR.fps)*Math.min(1,raw*1.5);
+  const ref=renderer.xr.getReferenceSpace(),vp=ref&&xf.getViewerPose(ref);if(!vp)return;
+  const o=vp.transform.position,q=vp.transform.orientation;VR.hq.set(q.x,q.y,q.z,q.w);const hy=vrHeadYaw();
+  if(!VR.cal){VR.cal=true;VR.hOff=clamp(VRC.eye-o.y,-.4,1.2);VR.yaw=P.yaw-hy;VR.lx=VR.ox=VR.hx=o.x;VR.lz=VR.oz=VR.hz=o.z;VR.hy=o.y;VR.y=P.pos.y;if(UI.view)uiPlace();}
+  const dx=o.x-VR.lx,dz=o.z-VR.lz;VR.lx=VR.hx=o.x;VR.lz=VR.hz=o.z;VR.hy=o.y;
+  vrMode(G.state==='playing'&&!VEH.cur&&!VR.loading?'walk':'seat');
+  if(VR.mode==='walk'&&Math.hypot(dx,dz)<.4){vrRot(dx,dz,_r2);P.pos.x+=_r2[0];P.pos.z+=_r2[1];} // 体を傾けた・歩いた分は、そのまま動かす
+  const S={};for(const s of VR.s.inputSources)if(s.gripSpace&&s.gamepad&&s.gamepad.axes.length>3&&(s.handedness==='left'||s.handedness==='right'))S[s.handedness]=s;
+  const gs=S[VRS.lefty?'left':'right'],hs=S[VRS.lefty?'right':'left'];VR.src={gun:gs,sup:hs};VR.noPad=gs?0:VR.noPad+dt;
+  const R=gs&&gs.gamepad,L=hs&&hs.gamepad,B=(g,i)=>!!(g&&g.buttons[i]&&g.buttons[i].pressed),ax=(g,i)=>{const v=g?g.axes[i]||0:0;return Math.abs(v)<.15?0:v;};
+  const pose=s=>{const gp=s&&xf.getPose(s.gripSpace,ref),rp=s&&xf.getPose(s.targetRaySpace,ref);return gp&&rp?[gp.transform.position,rp.transform.orientation]:null;};
+  const pl=pose(hs);VR.L.visible=!!pl;if(pl){VR.L.position.set(pl[0].x,pl[0].y,pl[0].z);VR.L.quaternion.set(pl[1].x,pl[1].y,pl[1].z,pl[1].w);}
+  VR.two=!!pl&&B(L,1);
+  const pr=pose(gs),was=VR.R.visible;VR.R.visible=!!pr;
+  if(pr){VR.R.position.set(pr[0].x,pr[0].y,pr[0].z);_vq.set(pr[1].x,pr[1].y,pr[1].z,pr[1].w);
+    if(B(L,1)&&pl&&G.state==='playing'){_vd.copy(VR.L.position).sub(VR.R.position);const d=_vd.length();_vu.set(0,0,-1).applyQuaternion(_vq); // 支える手のグリップで、両手の向きに狙う
+      if(d>.12&&_vd.dot(_vu)/d>.4){_vu.set(0,1,0).applyQuaternion(_vq);_vm.lookAt(VR.R.position,VR.L.position,_vu);_vq.setFromRotationMatrix(_vm);}}
+    const an=VR.R.quaternion.angleTo(_vq);if(!was)VR.R.quaternion.copy(_vq);else VR.R.quaternion.slerp(_vq,clamp((VSC.on?.1:.38)+an*(VSC.on?9:22),0,1));} // 小さな手ぶれだけをならす
+  joy.vx=ax(L,2);joy.vy=ax(L,3);VR.sy=joy.vy;VR.ry=ax(R,3);const play=G.state==='playing'&&!UI.view&&!VR.loading;
+  const tx=ax(R,2);if(!play)VR.turned=true;else if(!VRS.turn){VR.yaw-=tx*Math.abs(tx)*2.2*dt;}else if(Math.abs(tx)>.6){if(!VR.turned){VR.turned=true;VR.yaw-=Math.sign(tx)*VRS.turn*Math.PI/180;}}
+  if(Math.abs(tx)<.3)VR.turned=false;
+  P.yaw=wrapPi(hy+VR.yaw);vrPlace();P.pitch=Math.asin(clamp(VR.aim.y,-1,1));
+  VR.eR=vrPress('TR',B(R,0));VR.eL=vrPress('TL',B(L,0));if(!B(R,0))VR.wait=false;
+  const a=vrPress('A',B(R,4)),b=vrPress('B',B(R,5)),x=vrPress('X',B(L,4)),y=vrPress('Y',B(L,5)),rg=vrPress('RG',B(R,1)),ls=vrPress('LS',B(L,3));
+  input.fire=play&&!VR.wait&&B(R,0);if(!play)joy.vx=joy.vy=0;
+  if(VR.loading)return;
+  if(VR.noPad>1.5&&G.state==='playing'){vrPause();return;} // コントローラーが見えない間は止める
+  if(play){if(a)jump();if(b)swap();if(x){if(VEH.cur||VEH.near)vehToggle();else roll();}if(rg)startReload();if(ls)sing();if(y)vrPause();}
+  else if(G.state==='paused'&&y)vrResume();
+  if((G.state==='win'||G.state==='over')&&!UI.view){VR.overT+=dt;if(VR.overT>2.2)uiOpen('result');}
+  // 重いときは、遠くの小物から減らす
+  if(G.state==='playing'&&(VR.qT=(VR.qT||0)+dt)>2){VR.qT=0;const f=VR.s.frameRate||72;if(VR.fps<f*.86)VRC.q=Math.max(.45,VRC.q-.12);else if(VR.fps>f*.96)VRC.q=Math.min(1,VRC.q+.05);}
+}
+function vrPause(){if(G.state!=='playing')return;pause();uiOpen('pause');}
+function vrResume(){uiClose();resume();}
+
 // ---- ゲームの更新のあと：視点と表示を合わせる
 function vrAfter(dt){
-  camOff.dist=0;FP.on=true;G.zoom=false;
+  camOff.dist=0;FP.on=true;G.zoom=false;player.visible=false;const V=VEH.cur,pl=G.state==='playing';
   if(gunPivot.parent!==VR.R){const g=gunPivot;VR.home={par:g.parent,p:g.position.clone(),r:g.rotation.clone(),s:g.scale.clone()};VR.R.add(g);}
   gunPivot.scale.setScalar(vrGunScale());
-  gunPivot.position.set(0,-.005,.03);gunPivot.rotation.set(0,Math.PI,0);gunPivot.visible=P.downT<=0;player.visible=false;
+  // 反動とリロードの動き（見た目だけ。狙いは手の向きのまま）
+  if(NET.fireN!==VR.fireN){VR.fireN=NET.fireN;const w=W.st[W.cur],big=!(w.kind==='gun'&&w.rof>4);VR.kick=big?1:.4;vrBuzz('gun',big?.9:.35,big?80:25);if(VR.two)vrBuzz('sup',.3,30);}
+  VR.kick*=Math.exp(-dt*16);const w=W.st[W.cur],rl=w&&W.reloadT[W.cur]>0?Math.sin(Math.PI*(1-W.reloadT[W.cur]/w.reload)):0;
+  gunPivot.position.set(0,-.005-rl*.04,.03+VR.kick*.045);gunPivot.rotation.set(VR.kick*.07-rl*.55,Math.PI,rl*.35);gunPivot.visible=P.downT<=0&&!V;
   const dy=P.pos.y-VR.y;if(!P.onGround||Math.abs(dy)>1.5)VR.y=P.pos.y;else VR.y+=dy*Math.min(1,dt*14); // 段差をなめらかに
+  VR.seat+=((V?1.95:0)-VR.seat)*Math.min(1,dt*6); // 戦車では、砲塔の上から身を乗り出した高さ
   vrPlace();
-  const hs=Math.hypot(P.vel.x,P.vel.z),mv=G.state==='playing'&&!reduceMotion?clamp(hs/6,0,1):G.state==='playing'?clamp(hs/3,0,1):0,U=VRvig.material.uniforms;
-  U.k.value+=(mv*VRC.vign-U.k.value)*Math.min(1,dt*8);U.r.value=Math.min(1,G.dmgFlash+(P.hp/P.maxhp<.3&&G.state==='playing'?.3:0));VRvig.visible=U.k.value>.02||U.r.value>.02;
-  if(NET.fireN!==VR.fireN){VR.fireN=NET.fireN;const w=W.st[W.cur];try{VR.src.right.gamepad.hapticActuators[0].pulse(w.kind==='gun'&&w.rof>4?.35:.9,w.kind==='gun'&&w.rof>4?25:80);}catch(e){}}
-  if(G.state!=='title'){vrCull(dt);vrHud(dt);vrReticle();}
+  const hs=Math.hypot(P.vel.x,P.vel.z),mv=pl?clamp(hs/(reduceMotion?3:6),0,1):0,U=VRvig.material.uniforms;
+  U.k.value+=(mv*VRC.vign-U.k.value)*Math.min(1,dt*8);U.r.value=pl?Math.min(1,G.dmgFlash+(P.hp/P.maxhp<.3?.3:0)):0;VRvig.visible=U.k.value>.02||U.r.value>.02;
+  if(VR.lobby){VRwrist.m.visible=false;VRdot.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=false;vrHud(dt);}
+  else{VRwrist.m.visible=true;vrCull(dt);vrSquad(dt);vrHud(dt);vrReticle();vrThreat(dt);}
+  VR.helpT-=dt;VRhR.m.visible=VRhL.m.visible=VRS.help&&(VR.lobby||(pl&&VR.helpT>0));
 }
+function vrStill(){vrPlace();VRvig.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=VRdot.visible=false;VRhR.m.visible=VRhL.m.visible=VRS.help;} // 一時停止中
+// 敵の殻のてかりは、VR では細かくちらつくので抑える
+function vrShine(k){for(const m of [...meshes.flat(),...LODM])if(m&&m.material&&m.material.specular){const s=m.material;if(!s.userData.sp)s.userData.sp=s.specular.clone();s.specular.copy(s.userData.sp).multiplyScalar(k);}}
 // ---- 出入り
-function vrStart(i){VR.loading=true;VR.overT=0;setTimeout(()=>{if(!VR.on)return;startGame(i);VR.cal=false;VR.loading=false;ALIVE_CAP=50;},350);}
+function vrStart(i){uiClose();VR.loading=true;VR.overT=0;setTimeout(()=>{if(!VR.on)return;
+  VR.lobby=false;VR.room.visible=false;worldGroup.visible=true;startGame(i);if(CULL.grp)CULL.grp.visible=true;VR.mode='seat';VR.seat=0;VR.cal=false;VR.hurt=null;VR.near=null;VRC.q=1;ALIVE_CAP=50;vrCullOn();
+  scene.fog.far=Math.min(scene.fog.far,235);try{renderer.compile(scene,VR.cam);}catch(e){} // 初めて見る物で止まらないよう、先に準備しておく
+  VR.n=(VR.n||0)+1;VR.helpT=VR.n<3?40:0;VR.loading=false;},350);}
 async function vrEnter(){
   const b=$('vrBtn');b.disabled=true;initAudio();
   try{
     const s=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor']});
-    s.addEventListener('end',vrLeave);s.addEventListener('visibilitychange',()=>{if(s.visibilityState!=='visible'&&G.state==='playing')pause();});
+    s.addEventListener('end',vrLeave);s.addEventListener('visibilitychange',()=>{if(s.visibilityState!=='visible')vrPause();});
     VR.s=s;await renderer.xr.setSession(s);try{s.renderState.baseLayer.fixedFoveation=1;}catch(e){}
-    VR.on=true;VR.cal=false;VR.btn={};VR.rig.visible=true;scene.fog.far=Math.min(scene.fog.far,235);vrStart(selMission);
+    try{const f=s.supportedFrameRates;if(f&&Array.from(f).some(v=>Math.abs(v-72)<1))await s.updateTargetFrameRate(72);}catch(e){} // 90 より 72 のほうが 1 コマに使える時間が長い
+    VR.pv=player.visible;VR.on=true;VR.loading=false;VR.noPad=0;vrPhysOn();vrShine(.28);VR.btn={};VR.rig.visible=true;
+    try{const t=JSON.stringify(MISSIONS.map(m=>[m.name,m.area,m.brief]))+ARSENAL.map(w=>w.name+w.desc).join('')+uiTab.s+uiTab.w+uiTab.m+uiV.pause+uiV.result+vrHands+vrMessage+Object.values(TYPENAME)+Object.values(MAPNAME)+$('resNote').textContent;
+      for(const w of [500,700,900])document.fonts.load(w+' 30px "Zen Kaku Gothic New"',t);document.fonts.load('400 30px "Black Ops One"','MISSION0123456789');document.fonts.addEventListener('loadingdone',()=>{UI.dirty=true;VRmsg.key=VRgun.key=null;if(VR.on)vrHands();});}catch(e){}
+    vrLobby();
   }catch(e){$('vrNote').hidden=false;$('vrNote').textContent=`VR を始められませんでした（${e.name}）。ブラウザの許可を確かめて、もう一度押してください。`;}
   b.disabled=false;
 }
 function vrLeave(){
-  VR.on=false;VR.s=null;vrCullOff();VR.loading=false;VR.rig.visible=false;VRdot.visible=false;FP.on=false;joy.vx=joy.vy=0;input.fire=false;camOff.dist=6;
+  VR.on=false;VR.s=null;UI.view=null;vrCullOff();vrPhysOff();vrShine(1);VR.loading=VR.lobby=false;VR.rig.visible=VRdot.visible=VRmk.m.visible=false;if(VR.room)VR.room.visible=false;worldGroup.visible=true;if(CULL.grp)CULL.grp.visible=true;
+  FP.on=false;joy.vx=joy.vy=0;input.fire=false;camOff.dist=6;player.visible=VR.pv;
   if(VR.home&&gunPivot.parent===VR.R){VR.home.par.add(gunPivot);gunPivot.position.copy(VR.home.p);gunPivot.rotation.copy(VR.home.r);gunPivot.scale.copy(VR.home.s);}
-  if(AC&&AC.state==='suspended')AC.resume();if(G.state!=='title')toTitle();setTimeout(onResize,50);
+  if(AC&&AC.state==='suspended')AC.resume();toTitle();setTimeout(onResize,50);
 }
-$('vrBtn').addEventListener('click',()=>{if(unlocked(selMission))vrEnter();});
+$('vrBtn').addEventListener('click',vrEnter);
 if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{$('vrBtn').hidden=!ok;if(ok){$('vrNote').hidden=false;}}).catch(()=>{});
-window.__vr={G,P,VR,W,input,renderer,get enemies(){return enemies;},get cap(){return ALIVE_CAP;},get stage(){return stageIdx;}};
+window.__vr={G,P,VR,W,input,renderer,UI,VRS,VRC,get enemies(){return enemies;},get cap(){return ALIVE_CAP;},get stage(){return stageIdx;}};
 
 function frame(now,xf){
   let dt=(now-lastT)/1000;lastT=now;const rawDt=dt;if(dt>.05)dt=.05;if(dt<0)dt=0;tuneCap(dt,rawDt);
-  const VX=VR.on&&xf;if(VX){vrRead(xf,dt);vrMessage(dt);}
-  if(G.state==='paused'){if(VX)vrPlace();renderer.render(scene,VX?VR.cam:camera);return;}
+  const VX=VR.on&&xf;if(VX){vrRead(xf,dt,rawDt);uiTick(dt);vrMessage(dt);}
+  if(G.state==='paused'){if(VX){vrStill();vrDraw();}else renderer.render(scene,camera);return;}
   time+=dt;
   if(G.state==='title'){
-    P.pos.set(0,0,0);if(!VX)titleAmbience(dt);else vrAfter(dt);updateEnemies(dt,time);
+    if(VX){P.pos.set(0,600,0);P.vel.set(0,0,0);P.onGround=true;vrAfter(dt);}else{P.pos.set(0,0,0);titleAmbience(dt);updateEnemies(dt,time);}
   }else{
     if(G.state==='playing'){G.time+=dt;updateVehicles(dt);updateDecals(dt);updateSig(dt);updatePlayer(dt);updateWeapon(dt);updateWaves(dt);updateSong();updateRadio(dt);updateChatter(dt);}
     updateNPCs(dt);animRP(dt);if(G.state==='playing')updateRevive(dt);drawRevive();
@@ -6776,7 +6977,7 @@ function frame(now,xf){
   muzzleLight.intensity=Math.max(0,muzzleLight.intensity-dt*40);
   if(flashT>0){flashT-=dt;if(flashT<=0)flashMesh.visible=false;}
   netTick(dt);
-  renderer.render(scene,VX?VR.cam:camera);
+  if(VX)vrDraw();else renderer.render(scene,camera);
 }
 renderer.setAnimationLoop((t,xf)=>{try{frame(t,xf);}catch(e){if(!frame.err){frame.err=e;console.error(e);}}}); // VR ではヘッドセットの描画に合わせて呼ばれる
 netInit();cloudInit();
