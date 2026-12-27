@@ -34,6 +34,6 @@ r("  camera.position.copy(pivot).addScaledVector(dir,t);\n","  camera.position.c
 # レーダー：乗れる車両を青い四角で
 r("  for(const e of enemies){if(e.dead)continue;plot(e.pos.x,e.pos.z,","  for(const v of VEH.list)if(!v.dead&&v!==VEH.cur&&VTanks.has(v))plot(v.pos.x,v.pos.z,'#6fb8ff',8,true);\n  for(const e of enemies){if(e.dead)continue;plot(e.pos.x,e.pos.z,")
 # 読み込み：戦車のあとに
-r("if(!VR.on)tkLoad();resetGame();","if(!VR.on)tkLoad().then(vkLoad);resetGame();")
+r("if(!VR.on)tkLoad();resetGame();","enLoad();if(!VR.on)tkLoad().then(vkLoad);resetGame();")
 r("<dt>戦車</dt><dd>二人プレイでは同じ戦車に二人で乗れる（運転と主砲／機銃）。地上のミッションでは","<dt>車両</dt><dd>戦車、偵察車、8輪装甲車、ロケット砲車の4種類。二人プレイでは同じ車両に二人で乗れ、別々の車両にも乗れる。地上のミッションでは")
 r("戦車のそばで「乗車」を押すと、同じ戦車に二人で乗れます。先に乗った人が運転と主砲、あとの人が機銃です。「席替え」で交代できます。","車両のそばで「乗車」を押すと乗れます。同じ車両に二人で乗ると、先に乗った人が運転と主な武器、あとの人が機銃です。「席替え」で交代できます。別々の車両にも乗れます。")

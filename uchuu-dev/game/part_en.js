@@ -81,7 +81,7 @@ const _enF=new THREE.Frustum(),_enP=new M4(),_enB=new THREE.Sphere();
 function enUp(m,n,vis){m.count=n;m.visible=vis&&n>0;if(!n)return;const up=(a,k)=>{a.updateRange.count=n*k;a.needsUpdate=true;},A=m.geometry.attributes;up(m.instanceMatrix,16);up(m.instanceColor,3);up(A.aAnim,4);up(A.aGone,1);}
 function enSet(m,i,a0,a1,a2,a3,gone,r,g,b){_m2.toArray(m.instanceMatrix.array,i*16);const G_=m.geometry.attributes,A=G_.aAnim.array,c=m.instanceColor.array;i*=1;A[i*4]=a0;A[i*4+1]=a1;A[i*4+2]=a2;A[i*4+3]=a3;G_.aGone.array[i]=gone;c[i*3]=r;c[i*3+1]=g;c[i*3+2]=b;}
 function enSync(time){const cp=camera.position,vr=VR.on,C=EN.c,H=EN.n,D=vr?END.v:END.p,cap=vr?ENM.v:ENM.p,hc=vr?ENH.v:ENH.p,kd=EN.kd;let sh=0,w0=0,w1=0;if(meshes[0][0].visible)enHide();
-  _vd.set(0,0,-1).applyQuaternion(camera.quaternion);const yaw=Math.atan2(_vd.x,_vd.z),fx=Math.sin(yaw),fz=Math.cos(yaw),steep=Math.abs(_vd.y)>.72,q=vr?VRC.q*VRC.lod/24:1,far=vr?scene.fog.far+20:1e9,sr=vr?VL.dynR+4:(sun.shadow.camera.right||50)*1.1,sf=vr?VL.dynR*.55:sr*.5,sx=cp.x+fx*sf,sz=cp.z+fz*sf,cast=vr||meshes[0][0].castShadow&&sun.castShadow;
+  _vd.set(0,0,-1).applyQuaternion(camera.quaternion);const yaw=Math.atan2(_vd.x,_vd.z),fx=Math.sin(yaw),fz=Math.cos(yaw),steep=Math.abs(_vd.y)>.72,q=vr?VRC.q*VRC.lod/24:1,far=vr?scene.fog.far+20:1e9,sr=vr?VL.dynR+4:(sun.shadow.camera.right||50)*1.1,sf=vr?VL.dynR*.55:sr*.5,sx=cp.x+fx*sf,sz=cp.z+fz*sf,cast=vr||meshes[0][0].castShadow&&sun.castShadow,disc=vr||!meshes[0][0].castShadow; // disc：足もとの丸い影。スマホと PC で本物の影が出るときは描かない（写実版と同じ）
   const zf=vr?1:Math.min(1,Math.tan(camera.fov*Math.PI/360)/.7);{const w=vr?15:clamp(renderer.domElement.height*.0155,5,20)/zf;for(const u of EN.U)u.enS.value.w=w;} // zf：のぞいて画角が狭いときは、そのぶん近くにいるものとして細かさを選ぶ
   if(!vr){camera.updateMatrixWorld();_enF.setFromProjectionMatrix(_enP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));}
   for(const c of C)c.fill(0);H.fill(0);const ka=1-Math.exp(-clamp(time-(EN.t||0),0,.1)*14);EN.t=time;
@@ -108,10 +108,10 @@ function enSync(time){const cp=camera.position,vr=VR.on,C=EN.c,H=EN.n,D=vr?END.v
     if(inS)enSet(S,H[k]++,a0,a1,idle,a3,go,1,1,1);
     if(vis){const L=EN.L[k],c=C[k],dd=d*zf/Math.max(1,s*.8)*(e.dead?1.35:1);let l=dd<D[0]*q*kd[0]?0:dd<D[1]*q*kd[1]?1:dd<D[2]*q*kd[2]?2:3;while(l<3&&c[l]>=Math.min(cap[l],L[l].instanceMatrix.count)){EN.ov[l]=1;l++;}const m=L[l],i=c[l];if(i<m.instanceMatrix.count){c[l]++;enSet(m,i,a0,a1,idle,a3,go,r,g,b);
         if(k===2){const n=dd<D[1]*q&&w0<EN.W[0].instanceMatrix.count,f=e.dead?0:1,y=e.dead?.5:1;enSet(EN.W[n?0:1],n?w0++:w1++,time*e.def.legSpeed*1.15+ph*9,f,0,0,0,y,y,y);}}}
-    if((vis||!vr)&&!(vr&&inS)&&sh<(vr?200:600)&&(!vr||d<90)&&!(e.dead&&e.deathT<.8)){const h=e.pos.y-e.floor;if(h<25&&!e.climb){_p.set(e.pos.x,e.floor+(vr?.06:.04),e.pos.z);_s.setScalar(e.r*1.15*(1-h/30));_q.identity();_m.compose(_p,_q,_s);shadowMesh.setMatrixAt(sh++,_m);}}}
+    if(disc&&(vis||!vr)&&!(vr&&inS)&&sh<(vr?200:600)&&(!vr||d<90)&&!(e.dead&&e.deathT<.8)){const h=e.pos.y-e.floor;if(h<25&&!e.climb){_p.set(e.pos.x,e.floor+(vr?.06:.04),e.pos.z);_s.setScalar(e.r*1.15*(1-h/30));_q.identity();_m.compose(_p,_q,_s);shadowMesh.setMatrixAt(sh++,_m);}}}
   // 近い段の数が上限を超えたら、その段の距離を少しずつ縮める（手前の敵が粗くならないように）
   for(let l=0;l<3;l++){kd[l]=EN.ov[l]?Math.max(.35,kd[l]*.94):Math.min(1,kd[l]*1.02);EN.ov[l]=0;}
   for(let k=0;k<ENS.length;k++){for(let l=0;l<4;l++)enUp(EN.L[k][l],C[k][l],true);EN.S[k].castShadow=!vr;enUp(EN.S[k],H[k],!vr);}enUp(EN.W[0],w0,true);enUp(EN.W[1],w1,true);
   shadowMesh.count=sh;shadowMesh.visible=sh>0;shadowMesh.instanceMatrix.needsUpdate=sh>0;}
 EN.L=[];EN.S=[];EN.U=[];EN.h=[];EN.W=[];EN.wq=null;EN.pk=null;EN.ok=false;EN.c=ENS.map(()=>[0,0,0,0]);EN.n=ENS.map(()=>0);EN.kd=[1,1,1];EN.ov=[0,0,0];EN.z=new M4().makeScale(0,0,0);EN.sm=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
-setTimeout(enLoad,400);
+(function enGo(n){const r=document.body.classList.contains('ready');r&&(document.readyState==='complete'||n>60)?enLoad():setTimeout(enGo,150,n+(r?1:0));})(0); // 起動が全部すんでから読む（途中で読むと、その分だけ起動が遅れる）。それより早く出撃したら、そのとき読む
