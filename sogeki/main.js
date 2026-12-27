@@ -3,6 +3,7 @@ import * as T from './three.min.js';
 import {EYE,BENCH,LANE,H,TEX,loadTex,buildWorld,buildTargets,canvasTex} from './world.js';
 import {buildRifle,SY,PIVOT} from './rifle.js';
 import * as snd from './sound.js';
+import {loadArms,loadTruck} from './arms.js';
 const {sin,cos,abs,min,max,PI,hypot,sqrt,exp,floor,round}=Math,$=q=>document.querySelector(q),clamp=(x,a,b)=>min(b,max(a,x)),V=(x,y,z)=>new T.Vector3(x,y,z);
 
 // ==== 調整する値（架空） ====
@@ -42,6 +43,27 @@ await loadTex(renderer);
 const W=buildWorld(scene,lite),TG=buildTargets(scene,W);W.setSky('day',renderer);
 const rifle=buildRifle(),gun=new T.Group();rifle.position.copy(PIVOT).negate();gun.add(rifle);gun.position.set(0,BENCH+.235+PIVOT.y,.03+PIVOT.z);gun.rotation.order='YXZ';scene.add(gun);
 
+// ==== 腕と、止めてある車（あとから読み込む） ====
+const HR=new T.Group(),HL=new T.Group();rifle.add(HR,HL);let arms=null;
+loadArms().then(a=>{arms=a;HR.add(a.R.g);HL.add(a.L.g);}).catch(e=>console.warn('腕',e));
+loadTruck(lite?1:0).then(t=>{const b=t.clone();for(const[g,x,z,ry] of[[t,-18,-72,1.0],[b,-24.5,-75,.85]]){g.position.set(x,H(x,z)+.02,z);g.rotation.y=ry;g.traverse(o=>{o.castShadow=false;});scene.add(g);const s=new T.Mesh(new T.PlaneGeometry(3.4,6.2),new T.MeshBasicMaterial({map:blobT,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));s.rotation.set(-PI/2,0,ry);s.position.set(x-.3,H(x,z)+.07,z-.2);scene.add(s);}}).catch(e=>console.warn('車',e));
+const blobT=canvasTex(64,64,c=>{const g=c.createRadialGradient(32,32,8,32,32,32);g.addColorStop(0,'rgba(0,0,0,.8)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,64,64);});
+// 手の置き場所（銃の座標。z=後ろ +）。[位置, 向き(x,y,z)]
+const PL={grip:[[.030,-.075,.105],[-.30,0,0]],bolt:[[.098,-.062,.108],[.22,.30,-.25]],sup:[[-.012,-.085,-.115],[.35,-.1,.0]],bag:[[-.02,-.15,.22],[.2,-.5,0]]};
+const pq=(a,p,q)=>{p.set(...a[0]);q.setFromEuler(new T.Euler(...a[1],'YXZ')).multiply(YPI);},YPI=new T.Quaternion(0,1,0,0),p1=new T.Vector3(),p2=new T.Vector3(),q1=new T.Quaternion(),q2=new T.Quaternion(),shd=new T.Vector3(),pol=new T.Vector3(),ez=t=>t*t*(3-2*t);
+function armStep(dt){
+  if(!arms)return;const show=mode!=='menu'||!vrOn,gr=!vrOn||A.grab;HR.visible=show&&gr&&A.st<1;HL.visible=!vrOn&&A.st<1;if(vrOn){vrHand(arms.L,HL,hands.left,-1,dt);if(!gr)vrHand(arms.R,HR,hands.right,1,dt);}
+  const b=bolt,q=(a,c)=>clamp((b-a)/(c-a),0,1);
+  if(HR.visible&&gr){const k=ez(q(.24,.42))-ez(q(1.14,1.36));arms.R.pose(k>.5?'hook':'grip',k>.5?null:'trig',A.trg||0,min(1,dt*20));pq(PL.grip,p1,q1);pq(PL.bolt,p2,q2);const bz=rifle.bolt.position.z,up=rifle.bolt.rotation.z;p2.z+=bz;p2.y+=up*.045;p2.x-=up*.012;p1.lerp(p2,k);q1.slerp(q2,k);p1.y+=.02*sin(k*PI);p1.x+=.02*sin(k*PI);arms.R.g.position.copy(p1);arms.R.g.quaternion.copy(q1);
+    rifle.updateWorldMatrix(true,false);if(vrOn)headPt(shd,.17);else rifle.localToWorld(shd.set(.21,-.17,.46));arms.R.ik(shd,pol.set(.8,-.75,.1).normalize());}
+  if(HL.visible&&!vrOn){arms.L.pose('cup',null,0,1);pq(PL.sup,p1,q1);arms.L.g.position.copy(p1);arms.L.g.quaternion.copy(q1);rifle.updateWorldMatrix(true,false);rifle.localToWorld(shd.set(-.2,-.2,.44));arms.L.ik(shd,pol.set(-.75,-.75,0).normalize());}
+}
+function vrHand(a,G,h,s,dt){            // VR で何も持っていない手は、コントローラーに付いてくる
+  G.visible=!!h?.src&&(s<0||!A.grab);if(!G.visible)return;const t=h.src.gamepad?.buttons[0]?.value||0;a.pose(s>0?'point':'rest',s>0?'trig':'grip',s>0?t*.5:t,min(1,dt*18));
+  p1.set(-.03*s,.066*sin(.36),-.066*cos(.36)).applyQuaternion(YPI);h.c.updateWorldMatrix(true,false);h.c.localToWorld(p1);h.c.getWorldQuaternion(q1).multiply(YPI).multiply(q2.setFromAxisAngle(p2.set(1,0,0),.36));
+  G.updateWorldMatrix(true,false);G.worldToLocal(p1);a.g.position.copy(p1);a.g.quaternion.copy(G.getWorldQuaternion(q2).invert().multiply(q1));headPt(shd,.17*s);a.ik(shd,pol.set(.7*s,-.8,.1).normalize());}
+const headPt=(v,x)=>{cam.getWorldPosition(v);v.y-=.2;v.x+=x;v.z+=.1;return v;};
+
 // ==== スコープ ====
 const scCam=new T.PerspectiveCamera(3,1,.6,9000);let RT=null;
 const setRT=n=>{if(RT&&RT.width===n)return;RT?.dispose();RT=new T.WebGLRenderTarget(n,n,{type:T.HalfFloatType,samples:4});scU.t.value=RT.texture;};
@@ -58,16 +80,17 @@ function reticle(z){                                       // 目盛の線。倍
   if(vrOn){c.fillStyle='rgba(10,11,8,.72)';c.fillRect(352,880,320,44);c.fillStyle='#f0e4c6';c.font='700 27px Arial,sans-serif';c.textAlign='center';c.fillText(`×${ZOOM[A.z]}  上下 ${A.el.toFixed(1)}  ${wdT()}`,512,903);}
   rtx.needsUpdate=true;
 }
-const scU={t:{value:null},r:{value:rtx},tm:{value:0},hz:{value:.0},off:{value:new T.Vector2()},asp:{value:new T.Vector4(1,1,0,0)},on:{value:1}};
+const scU={t:{value:null},r:{value:rtx},tm:{value:0},hz:{value:.0},off:{value:new T.Vector2()},asp:{value:new T.Vector4(1,1,0,0)},on:{value:1},bg:{value:null},bo:{value:new T.Vector2()}};const BG=new T.WebGLRenderTarget(384,384,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});scU.bg.value=BG.texture;let bgT=0;
 const SCF=`uniform sampler2D t,r;uniform float tm,hz,on;
  vec3 view(vec2 q){float l=length(q);vec2 u=q*(1.-.018*l*l);
   float a=sin(u.y*46.-tm*5.+sin(u.x*17.+tm*2.)*1.4)+sin(u.y*83.-tm*8.3+u.x*21.);u+=vec2(a*.35,a*.6)*hz;     // かげろう
   vec2 e=q*.0022*l*l;vec3 c=vec3(texture2D(t,(u+e)*.5+.5).r,texture2D(t,u*.5+.5).g,texture2D(t,(u-e)*.5+.5).b);
   c*=vec3(.97,1.,.985);vec4 m=texture2D(r,q*.5+.5);c=mix(c,m.rgb/max(m.a,.01)*(m.r>.5*m.a?1.6:1.),m.a*.94);return c;}`;
 const flatM=new T.ShaderMaterial({uniforms:scU,depthTest:false,depthWrite:false,fog:false,vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
- fragmentShader:SCF+`uniform vec4 asp;uniform vec2 off;varying vec2 v;void main(){vec2 q=(v-asp.zw)*asp.xy;float l=length(q);vec3 c=vec3(0.);
-  if(l<1.){c=view(q);c*=smoothstep(1.,.955,l)*(1.-.28*l*l*l);c*=smoothstep(1.28,.98,length(q+off));}
-  else{float g=smoothstep(1.16,1.0,l);c=vec3(.012,.0125,.014)*(1.-smoothstep(1.,1.5,l))+vec3(.05,.052,.055)*exp(-pow((l-1.03)*46.,2.))*(.5+.5*(q.y+q.x*.4)/l);}
+ fragmentShader:SCF+`uniform vec4 asp;uniform vec2 off,bo;uniform sampler2D bg;varying vec2 v;void main(){vec2 q=(v-asp.zw)*asp.xy;float l=length(q);vec3 c=vec3(0.);
+  if(l<1.){c=view(q);c*=smoothstep(1.,.955,l)*(1.-.28*l*l*l);c*=smoothstep(1.28,.98,length(q+off));c+=vec3(.9,.95,1.)*.010*smoothstep(.2,1.,l)*(1.+q.y);}
+  else{vec2 b=clamp(q*vec2(.27)+bo+.5,.002,.998);vec3 o=vec3(0.);for(int i=0;i<6;i++){float a=float(i)*1.0472;o+=textureLod(bg,b+vec2(cos(a),sin(a))*.018,3.2).rgb;}o*=.115;                  // 筒の外は、ぼけた景色
+    float e=smoothstep(1.13,1.34,l);vec3 rm=vec3(.010,.0105,.012)+vec3(.075,.078,.082)*exp(-pow((l-1.035)*40.,2.))*(.45+.55*(q.y+q.x*.5)/l)+vec3(.03,.031,.034)*exp(-pow((l-1.15)*13.,2.))*(.5+.5*(q.y+q.x*.5)/l);c=mix(rm,o,e);}
   gl_FragColor=vec4(c*on,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -115,18 +138,18 @@ function setPause(p){if(mode!=='live'||paused===p)return;paused=p;A.hold=false;i
 const dirOf=(y,p)=>V(sin(y)*cos(p),sin(p),-cos(y)*cos(p));
 const muzzle=V(0,0,-1.05),tmp=V(0,0,0),tmp2=V(0,0,0);
 function fire(){
-  if(mode!=='live'||paused||reloadT>0||bolt<1.15)return;
+  if(mode!=='live'||paused||reloadT>0||bolt<1.42)return;
   if(R.wait>0&&R.i<0)return;
   if(mag<=0||R.left<=0){snd.empty();if(R.left>0)reload();return;}
   mag--;R.left--;R.shots++;bolt=0;const s=R.cur;if(s)s.used++;
   const o=gun.localToWorld(V(0,SY,-.3).sub(PIVOT));
   bullets.push({o,y:A.fy,p:A.fp,el:A.el,wd:A.wd,w:wind,t:0,s:0,step:s,n:s?.used||1,pos:o.clone(),trail:0});
-  snd.shot();snd.bolt();A.kv+=vrOn?.5:.85;A.ky+=(Math.random()-.5)*.006;
+  snd.shot();snd.bolt();A.kv+=vrOn?.55:1.25;A.ky+=(Math.random()-.35)*.010;A.kr=(Math.random()-.5)*.05+.02;A.shk=1;A.trg=1;
   rifle.localToWorld(tmp.copy(muzzle));const d=dirOf(A.fy,A.fp);
-  flash.position.copy(tmp).addScaledVector(d,.12);flash.material.opacity=1;flash.material.rotation=Math.random()*6;flash.scale.setScalar(.42+Math.random()*.2);
-  for(let i=0;i<5;i++)puff(tmp2.copy(tmp).addScaledVector(d,.1+i*.17),{c:0xcfc9bd,a:.1,s:.1+i*.03,g:.9,l:.7+Math.random()*.4,v:V(d.x+(Math.random()-.5)*.8,.25,d.z*(1.4-i*.2))});
-  for(const e of[-1,1])puff(tmp2.copy(tmp),{c:0xcfc9bd,a:.2,s:.08,g:1.3,l:.45,v:V(e*2.4,.1,.2)});
-  for(let i=0;i<4;i++)puff(tmp2.set(tmp.x+(Math.random()-.5)*1.6,H(tmp.x,-2.4)+.25,-2.3-Math.random()*1.2),{c:DUST(),a:.2,s:.35,g:.9,l:1.6,v:V((Math.random()-.5)*.7,.35,-.6)});
+  flash.position.copy(tmp).addScaledVector(d,.12);flash.material.opacity=1;flash.material.rotation=Math.random()*6;flash.scale.setScalar(.5+Math.random()*.25);
+  for(let i=0;i<5;i++)puff(tmp2.copy(tmp).addScaledVector(d,.1+i*.17),{c:0xcfc9bd,a:A.scope?.09:.3,s:.1+i*.03,g:.9,l:.7+Math.random()*.4,v:V(d.x+(Math.random()-.5)*.8,.25,d.z*(1.4-i*.2))});
+  for(const e of[-1,1])puff(tmp2.copy(tmp),{c:0xcfc9bd,a:.35,s:.08,g:1.3,l:.45,v:V(e*2.4,.1,.2)});
+  for(let i=0;i<4;i++)puff(tmp2.set(tmp.x+(Math.random()-.5)*1.6,H(tmp.x,-2.4)+.25,-2.3-Math.random()*1.2),{c:DUST(),a:.34,s:.4,g:.9,l:1.6,v:V((Math.random()-.5)*.7,.35,-.6)});
   try{navigator.vibrate?.(40);}catch(e){}buzz(.9,90);
   after(.72,()=>{eject();after(.45,snd.brass);});if(mag===0&&R.left>0)after(1.2,reload);
 }
@@ -164,12 +187,12 @@ const puffT=canvasTex(128,128,(c)=>{const im=c.createImageData(128,128);for(let 
 const PF=[];for(let i=0;i<110;i++){const s=new T.Sprite(new T.SpriteMaterial({map:puffT,transparent:true,depthWrite:false,opacity:0}));s.visible=false;scene.add(s);PF.push(s);}let pi=0;
 const DUST=()=>W.eve?0xc99a70:0xcdb391;
 function puff(p,o){const s=PF[pi=(pi+1)%PF.length];s.position.copy(p);s.material.color.set(o.c);s.material.rotation=Math.random()*6;s.o=o;s.a=0;s.visible=true;s.scale.setScalar(o.s);s.material.opacity=o.a;}
-const flash=new T.Sprite(new T.SpriteMaterial({map:canvasTex(128,128,(c)=>{const g=c.createRadialGradient(64,64,2,64,64,62);g.addColorStop(0,'rgba(255,250,225,1)');g.addColorStop(.25,'rgba(255,205,120,.9)');g.addColorStop(1,'rgba(255,120,30,0)');c.fillStyle=g;c.beginPath();for(let i=0;i<24;i++){const a=i/24*2*PI,r=i%2?26:44+18*Math.abs(sin(i*7));c.lineTo(64+cos(a)*r,64+sin(a)*r);}c.fill();}),blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:0}));flash.material.color.setScalar(3);scene.add(flash);
+const flash=new T.Sprite(new T.SpriteMaterial({map:canvasTex(128,128,(c)=>{const im=c.createImageData(128,128);for(let y=0;y<128;y++)for(let x=0;x<128;x++){const u=x/64-1,v=y/64-1,r=hypot(u,v),w=Math.atan2(v,u),l=.34+.13*sin(w*2+.6)+.09*sin(w*5+1.9)+.06*sin(w*9+r*7),e=max(0,1-r)*exp(-Math.pow(r/l,1.7)*1.6),i=(y*128+x)*4;im.data[i]=255*min(1,e*1.5);im.data[i+1]=235*min(1,e*e*1.25+e*.25);im.data[i+2]=190*min(1,e*e*e*1.2);im.data[i+3]=255;}c.putImageData(im,0,0);}),blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:0}));flash.material.color.setScalar(2.2);scene.add(flash);
 const CS=[];{const g=new T.LatheGeometry([[0,-.026],[.006,-.026],[.006,-.0245],[.0052,-.024],[.006,-.0225],[.0058,.012],[.0043,.017],[.0043,.026],[.0036,.026],[.0036,.0]].map(p=>new T.Vector2(...p)),14),m=new T.MeshStandardMaterial({color:0xc9963e,metalness:1,roughness:.28});for(let i=0;i<8;i++){const c=new T.Mesh(g,m);c.castShadow=true;c.visible=false;c.v=V(0,0,0);scene.add(c);CS.push(c);}}let ci=0;
 function eject(){const c=CS[ci=(ci+1)%CS.length];rifle.localToWorld(c.position.set(.03,.012,-.08));c.v.set(1.1+Math.random()*.4,1.5+Math.random()*.4,.5+Math.random()*.4);c.rotation.set(PI/2,0,Math.random());c.w=12+Math.random()*9;c.visible=true;c.r=0;}
 function fxStep(dt){
   for(const s of PF)if(s.visible){const o=s.o;s.a+=dt;const k=s.a/o.l;if(k>=1){s.visible=false;continue;}s.scale.setScalar(o.s+o.g*(1-exp(-2.6*k)));s.material.opacity=o.a*(1-k)*(1-k*.4);const q=exp(-dt*2.4);o.v.multiplyScalar(q);o.v.x+=wind*.5*dt*(o.s>.02?1:0);if(o.fall)o.v.y-=.9*dt;s.position.addScaledVector(o.v,dt);}
-  if(flash.material.opacity>0)flash.material.opacity=max(0,flash.material.opacity-dt*17);
+  if(flash.material.opacity>0)flash.material.opacity=max(0,flash.material.opacity-dt*12);
   for(const c of CS)if(c.visible&&c.r<3){c.v.y-=9.8*dt;c.position.addScaledVector(c.v,dt);c.rotation.x+=c.w*dt;c.rotation.z+=c.w*.6*dt;const on=abs(c.position.x)<.66&&c.position.z>-.75&&c.position.z<.17,f=on&&c.position.y>BENCH-.1?BENCH+.006:4.9;if(c.position.y<f&&c.v.y<0){c.position.y=f;c.v.y*=-.35;c.v.x*=.55;c.v.z*=.55;c.w*=.4;c.r++;if(c.r===3)c.rotation.set(0,Math.random()*6,PI/2);}}
 }
 
@@ -185,12 +208,13 @@ function aimStep(dt){
   hbT-=dt;if(hbT<0){hbT=calm||A.over>.2?.86:1.05;if(can&&A.scope&&(calm||A.over>.2))snd.heart();A.hb=1;}A.hb=(A.hb||0)*exp(-dt*9);
   const k=A.amp*(vrOn?.4:1)*(A.scope||vrOn?1:.6),t=A.t;
   A.sp=k*(.00062*sin(A.ph*1.45)+.00022*sin(t*2.9+1)+.00012*sin(t*6.7))+.00009*A.hb;A.sy=k*(.00034*sin(A.ph*.72+.6)+.00022*sin(t*2.1)+.00012*sin(t*5.9+2));
-  A.kv+=(-A.kick*150-A.kv*19)*dt;A.kick+=A.kv*dt;A.ky*=exp(-dt*5);
-  A.fy=A.yaw+A.sy+A.ky;A.fp=A.pitch+A.sp+max(0,A.kick)*.55;
-  gun.rotation.y=-A.fy;gun.rotation.x=A.fp;rifle.position.copy(PIVOT).negate();rifle.position.z+=max(0,A.kick)*.55;
+  A.kv+=(-A.kick*150-A.kv*19)*dt;A.kick+=A.kv*dt;A.ky*=exp(-dt*5);A.kr=(A.kr||0)*exp(-dt*7);A.shk=(A.shk||0)*exp(-dt*11);A.trg=max(0,(A.trg||0)-dt*3.5);
+  A.fy=A.yaw+A.sy+A.ky;A.fp=A.pitch+A.sp+max(0,A.kick)*.55+A.shk*.0016*sin(A.t*95);
+  gun.rotation.y=-A.fy;gun.rotation.x=A.fp;rifle.position.copy(PIVOT).negate();rifle.position.z+=max(0,A.kick)*.62;rifle.rotation.z=A.kr*(vrOn?.3:1);
   A.zc+=(ZOOM[A.z]-A.zc)*min(1,dt*12);if(abs(A.zc-ZOOM[A.z])<.02)A.zc=ZOOM[A.z];
   bolt+=dt;const b=bolt,q=(a,c)=>clamp((b-a)/(c-a),0,1),back=q(.55,.7)-q(.85,.98),up=q(.4,.52)-q(1.02,1.12);rifle.bolt.position.z=back*.085;rifle.bolt.rotation.z=up*1.05;
   rifle.elev.rotation.y=-A.el*.314;rifle.wind.children.forEach(m=>m.rotation.y=-A.wd*.314);
+  armStep(dt);
 }
 function tgStep(dt){
   for(const t of TG){
@@ -198,10 +222,11 @@ function tgStep(dt){
     else if(t.kind!=='paper'){if(t.down>0&&t.down<1e8){t.down-=dt;if(t.down<=0&&(t.kind==='move'?t.sp:1)&&mode==='live')t.want=1;}t.up=clamp(t.up+(t.want?1:-1)*dt*3.2,0,1);t.face.rotation.x=-(1-t.up*t.up*(3-2*t.up))*PI/2*.98;t.face.visible=t.up>0;
       if(t.kind==='move'&&t.sp){t.dr??=1;t.g.position.x+=t.sp*t.dr*dt;if(abs(t.g.position.x-t.c)>t.span)t.dr=-Math.sign(t.g.position.x-t.c);t.g.position.y=H(t.g.position.x,t.g.position.z)+.08;}}}
 }
+let farT=8;
 function play(dt){
   now+=dt;if(msgT>0)msgT-=dt;late=late.filter(l=>l[0]>now||(l[1](),false));
   if(reloadT>0){reloadT-=dt;if(reloadT<=0)mag=min(MAG,R?.left??MAG);}
-  if(abs(windTo-wind)>.01)wind+=Math.sign(windTo-wind)*min(abs(windTo-wind),dt*5);W.wv.value=wind;snd.wind(wind);
+  if(abs(windTo-wind)>.01)wind+=Math.sign(windTo-wind)*min(abs(windTo-wind),dt*5);W.wv.value=wind;snd.wind(wind);if((farT-=dt)<0){farT=6+Math.random()*16;if(mode==='live')snd.far();}
   for(const b of bullets)stepBullet(b,dt);const done=bullets.filter(b=>b.end);bullets=bullets.filter(b=>!b.end);done.forEach(missed);
   fxStep(dt);tgStep(dt);
   if(mode!=='live')return;const s=R.cur;
@@ -296,7 +321,7 @@ function vrStep(dt,fr){
     if(edge(rh,1)&&mode==='live'&&!paused){A.grab=!A.grab;rh.p.copy(hp);A.ty=A.yaw;A.tp=A.pitch;snd.dial();buzz(.4,30);}
     if(mode!=='live'||paused)A.grab=false;
     if(A.grab){const near=A.eye<.05;let g=near?.32:.9;if(tr>.12)g*=.3;const L=.62;A.ty=clamp(A.ty-(hp.x-rh.p.x)/L*g,-.3,.3);A.tp=clamp(A.tp-(hp.y-rh.p.y)/L*g,-.14,.1);const s=1-exp(-dt*(near?9:16));A.yaw+=(A.ty-A.yaw)*s;A.pitch+=(A.tp-A.pitch)*s;}
-    rh.p.copy(hp);rh.l.visible=rh.b.visible=!A.grab;
+    rh.p.copy(hp);rh.l.visible=!A.grab;rh.b.visible=!A.grab&&!arms;if(lh)lh.b.visible=!arms;
     const T0=edge(rh,0);if(A.grab){if(T0)fire();}else{ray.ray.origin.setFromMatrixPosition(rh.c.matrixWorld);ray.ray.direction.set(0,0,-1).transformDirection(rh.c.matrixWorld);const x=ray.intersectObject(panel)[0];rh.l.scale.z=x?x.distance:1.2;
       if(x){const px=x.uv.x*1200,py=(1-x.uv.y)*900;phov=btns.findIndex(b=>px>b.x&&px<b.x+b.w&&py>b.y&&py<b.y+b.h);if(T0&&phov>=0){const f=btns[phov].f;snd.start();snd.ui();f();phov=-1;}}}
     if(edge(rh,4))reload();if(edge(rh,5))setPause(!paused);}
@@ -311,15 +336,15 @@ renderer.xr.addEventListener('sessionstart',()=>{vrOn=true;recal=1;renderer.xr.s
 renderer.xr.addEventListener('sessionend',()=>{vrOn=false;A.hold=A.grab=false;panel.visible=false;rifle.lens.material=darkM;rig.position.set(0,0,0);rig.rotation.y=0;rig.updateMatrixWorld(true);if(mode==='live'){paused=true;}size();showCard();});
 
 function drawScope(){                                        // スコープの中の景色を別の絵に描く
-  gun.updateMatrixWorld(true);rifle.localToWorld(scCam.position.set(0,SY,-.36));gun.getWorldQuaternion(scCam.quaternion);scCam.fov=FOV0/A.zc;scCam.updateProjectionMatrix();scCam.updateMatrixWorld();reticle(A.zc);
+  gun.updateMatrixWorld(true);rifle.localToWorld(scCam.position.set(0,SY,-.36));gun.getWorldQuaternion(scCam.quaternion);scCam.rotateZ(A.kr*.6);scCam.fov=FOV0/A.zc;scCam.updateProjectionMatrix();scCam.updateMatrixWorld();reticle(A.zc);
   scU.tm.value=A.t;scU.hz.value=(W.eve?.0004:.0011)*min(1.6,A.zc/8);const x=renderer.xr.enabled,o=renderer.getRenderTarget(),p=panel.visible;renderer.xr.enabled=false;rifle.visible=panel.visible=false;renderer.setRenderTarget(RT);renderer.render(scene,scCam);renderer.setRenderTarget(o);renderer.xr.enabled=x;rifle.visible=true;panel.visible=p;}
 let last=0,slow=0,cnt=0;const eyeL=V(0,0,0);
 function step(dt,fr){
   W.wt.value+=dt;renderer.info.reset();if(!paused)play(dt);if(vrOn)vrStep(dt,fr);if(mode==='menu'&&!vrOn){A.yaw=-.02+.03*sin(A.t*.1);A.pitch=-.03;}aimStep(paused?0:dt);
   if(vrOn){gun.updateMatrixWorld(true);const xc=renderer.xr.getCamera();let best=9;for(const c of xc.cameras){rifle.worldToLocal(eyeL.setFromMatrixPosition(c.matrixWorld));if(eyeL.z>0&&eyeL.z<.6)best=min(best,hypot(eyeL.x,eyeL.y-SY));}A.eye=best;if(best<.11&&mode==='live'){scU.on.value=1;drawScope();}else scU.on.value=0;renderer.shadowMap.needsUpdate=true;renderer.render(scene,cam);return;}
-  A.st=clamp(A.st+(A.scope?1:-1)*dt*4.5,0,1);const e=A.st*A.st*(3-2*A.st),k=max(0,A.kick);
-  if(A.st>=1){scU.off.value.set(A.sy*60+A.ky*20,-A.sp*60-k*1.6);scU.on.value=1;drawScope();renderer.render(fsc,fcam);}
-  else{const port=innerHeight>innerWidth;gun.updateMatrixWorld(true);gun.localToWorld(cam.position.set(0,SY+.088*(1-e),mode==='menu'?.62:.36-.27*e+k*.15).sub(PIVOT));if(mode==='menu'){cam.position.y+=.13;cam.position.x+=port?0:-.22;}cam.rotation.order='YXZ';cam.rotation.set(A.fp-(mode==='menu'?.1:0)-(port&&mode!=='menu'?.0:0),-A.fy-(mode==='menu'&&!port?-.16:0),0);cam.fov=(port?64:50)*(1-e)+24*e;cam.updateProjectionMatrix();
+  A.st=clamp(A.st+(A.scope?1:-1)*dt*4.5,0,1);const e=ez(A.st),k=max(0,A.kick);
+  if(A.st>=1){if(!bgT){bgT=1;cam.fov=50;cam.aspect=1;cam.updateProjectionMatrix();const p=gun.visible;gun.visible=false;cam.rotation.set(A.fp,-A.fy,0);renderer.setRenderTarget(BG);renderer.render(scene,cam);renderer.setRenderTarget(null);gun.visible=p;cam.aspect=innerWidth/innerHeight;A.by=A.fy;A.bp=A.fp;}scU.bo.value.set((A.fy-A.by)*1.07,(A.fp-A.bp)*1.07);if(hypot(A.fy-A.by,A.fp-A.bp)>.12)bgT=0;scU.off.value.set(A.sy*60+A.ky*26,-A.sp*60-k*3.2);scU.on.value=1;drawScope();renderer.render(fsc,fcam);}
+  else{bgT=0;const port=innerHeight>innerWidth;gun.updateMatrixWorld(true);gun.localToWorld(cam.position.set((port?-.035:-.075)*(1-e),SY+(port?.15:.125)*(1-e)+A.shk*.004*sin(A.t*80),mode==='menu'?.62:.47-.38*e+k*.12).sub(PIVOT));if(mode==='menu'){cam.position.y+=.13;cam.position.x+=port?0:-.22;}cam.rotation.order='YXZ';cam.rotation.set(A.fp-(mode==='menu'?.1:0)-(port&&mode!=='menu'?.0:0),-A.fy-(mode==='menu'&&!port?-.16:0),A.kr*.35);cam.fov=(port?64:50)*(1-e)+24*e;cam.updateProjectionMatrix();
     renderer.shadowMap.needsUpdate=true;renderer.render(scene,cam);}
   ui();
 }
@@ -328,4 +353,4 @@ function loop(t,fr){const dt=min(.05,(t-last)/1000||.016),raw=t-last;last=t;step
 size();toMenu();$('#load').remove();
 renderer.compile(scene,cam);drawScope();                        // 計算式を先に作っておく（途中で止まらないように）
 if(!window.__noloop)renderer.setAnimationLoop(loop);
-window.__sg={A,W,TG,COURSE,renderer,scene,cam,gun,rifle,step,loop,choose,begin,fire,dial,setScope,setPause,toMenu,drop,push,tof,H,U,EYE,find,PF,panel,hands,ZOOM,get R(){return R;},get mode(){return mode;},get bullets(){return bullets;},get wind(){return wind;},set wind(v){wind=windTo=v;},get btns(){return btns;},get mag(){return mag;},get msg(){return msg;},get paused(){return paused;}};
+window.__sg={redraw(){bgT=0;},puff,get arms(){return arms;},A,W,TG,COURSE,renderer,scene,cam,gun,rifle,step,loop,choose,begin,fire,dial,setScope,setPause,toMenu,drop,push,tof,H,U,EYE,find,PF,panel,hands,ZOOM,get R(){return R;},get mode(){return mode;},get bullets(){return bullets;},get wind(){return wind;},set wind(v){wind=windTo=v;},get btns(){return btns;},get mag(){return mag;},get msg(){return msg;},get paused(){return paused;}};

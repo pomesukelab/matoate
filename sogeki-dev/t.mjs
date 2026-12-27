@@ -9,6 +9,6 @@ if(vr)await c.addInitScript(fs.readFileSync(process.env.IWER).toString()+";windo
 if(!vr)await c.addInitScript('window.__noloop=1');
 const p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push('PE '+e.stack?.slice(0,500)));p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|GL Driver/.test(m.text()))errs.push(m.text().slice(0,700));});
 await p.goto(`http://localhost:${sv.address().port}/`);await p.waitForFunction('window.__sg',null,{timeout:120000}).catch(e=>console.log(e.message,errs));
-const X={p,c,errs,ev:(f,a)=>p.evaluate(f,a),S:ms=>p.waitForTimeout(ms),shot:n=>p.screenshot({path:`/tmp/${n}.png`,timeout:120000}),run:(s,dt=1/30)=>p.evaluate(([s,dt])=>{const r=__sg.renderer,o=r.render;r.render=()=>{};for(let t=0;t<s-1e-6;t+=dt)__sg.step(dt);r.render=o;__sg.step(1e-4);},[s,dt])};
+const X={p,c,errs,ev:(f,a)=>p.evaluate(f,a),S:ms=>p.waitForTimeout(ms),shot:n=>p.screenshot({path:`/tmp/${n}.png`,timeout:120000}),run:(s,dt=1/30)=>p.evaluate(([s,dt])=>{const r=__sg.renderer,o=r.render;r.render=()=>{};for(let t=0;t<s-1e-6;t+=dt)__sg.step(dt);r.render=o;__sg.redraw?.();__sg.step(1e-4);},[s,dt])};
 try{await (await import(path.resolve(process.argv[2]))).default(X);}catch(e){console.log('失敗',e.message);}
 console.log('エラー',errs);await b.close();sv.close();
