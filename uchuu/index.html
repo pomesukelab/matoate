@@ -3144,7 +3144,7 @@ function batchBuildings(){
     for(const b of L)if(b.bt){b.lod.visible=false;if(b.stairs)for(const m of b.stairs.ms)if(m.isMesh)m.visible=false;
       if(MOB&&b.rb&&b.lm&&b.rb!==b.lm){const rb=b.rb;rb.traverse(n=>{if(n.geometry)n.geometry.dispose();});b.lod.remove(rb);{const lv=b.lod.levels,ix=lv.findIndex(l=>l.object===rb);if(ix>=0)lv.splice(ix,1);if(lv[0])lv[0].distance=0;}b.rb=null;
         if(b.stairs)for(const m of b.stairs.ms)if(m.isMesh&&!m.visible&&m.geometry&&!m.geometry.userData.keep){m.geometry.dispose();m.geometry=EMPTYG;}}}
-    if(MOB)lod.traverse(n=>{if(n.isMesh&&n.geometry){const at=n.geometry.attributes;for(const k in at)if(k!=='position')at[k].onUpload(function(){this.array=null;});if(n.geometry.index)n.geometry.index.onUpload(function(){this.array=null;});}});}
+    if(MOB&&!QUEST)lod.traverse(n=>{if(n.isMesh&&n.geometry){const at=n.geometry.attributes;for(const k in at)if(k!=='position')at[k].onUpload(function(){this.array=null;});if(n.geometry.index)n.geometry.index.onUpload(function(){this.array=null;});}});}
 }
 function unbatchB(b){if(VR.on&&b){vwUnbatch(b);b.bt=null;if(!CULL.live.includes(b.mesh))CULL.live.push(b.mesh);return;}if(!b||!b.bt)return;for(const [mm,o,c] of b.bt){const a=mm.geometry.attributes.position;a.array.fill(0,o*3,(o+c)*3);a.needsUpdate=true;}b.bt=null;if(b.lod)b.lod.visible=true;}
 /* ---- suburb: blocks reach the back of the sidewalk; two rows of 10-13 m lots face the two streets. Each lot holds a house set back
@@ -4520,11 +4520,11 @@ function spawnDebris(b){
 let RUBM=null;
 function rubbleMound(b){
   if(!RUBM){RUBM=concMat().clone();RUBM.vertexColors=true;RUBM.color=new THREE.Color(1,1,1);}
-  const P_=[],g=new THREE.Color().copy(b.col).lerp(_gray,.6),n=clamp(Math.round(b.w*b.d/28),10,HQ?34:20),cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;
+  const LR=[],P_=[],g=new THREE.Color().copy(b.col).lerp(_gray,.6),n=clamp(Math.round(b.w*b.d/28),10,HQ?34:20),cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;
   for(let i=0;i<n;i++){const sx=rand(1.6,4.5),sz=rand(1.6,4.5),sy=rand(.25,.7),x=rand(b.minX+1,b.maxX-1),z=rand(b.minZ+1,b.maxZ-1);
     const k=rand(.8,1.2),cen=1-Math.min(1,Math.hypot((x-cx)/b.w*2,(z-cz)/b.d*2));
-    P_.push(part(chunkGeo(),[x,sy*.5+rand(0,1.1)*cen,z],[sx,sy,sz],[g.r*k,g.g*k,g.b*k],[rand(-.35,.35),rand(0,6.28),rand(-.35,.35)]));}
-  const m=shade(new THREE.Mesh(merge(P_),RUBM),true,true);worldGroup.add(m);b.rubble=m;
+    const cg=chunkGeo();if(QUEST){const q=cg.attributes.position.array;for(let u=0;u<q.length;u+=3){const w=(u/3|0)%36;LR.push(q[u]*sx+i*.7,q[u+1]*sy,q[u+2]*sz+i*1.3,w>=12&&w<24?0:1);}}P_.push(part(cg,[x,sy*.5+rand(0,1.1)*cen,z],[sx,sy,sz],[g.r*k,g.g*k,g.b*k],[rand(-.35,.35),rand(0,6.28),rand(-.35,.35)]));}
+  const m=shade(new THREE.Mesh(merge(P_),RUBM),true,true);if(LR.length)m.geometry.setAttribute('rl',new THREE.Float32BufferAttribute(LR,4));worldGroup.add(m);b.rubble=m;
 }
 function clearDebris(){if(PHYS)for(const d of debris)PHYS.remove(d.body);debris=[];debrisMesh.count=0;rebarMesh.count=0;}
 
@@ -10825,15 +10825,20 @@ class VTank{constructor(v){this.v=v;const R=this.root=new THREE.Group(),B=this.b
         this.wheel(this.s,s,x,M.spr[1],M.spr[2],a/.288);this.wheel(this.i,s,x,M.idl[1],M.idl[2],a/.326);M.rr.forEach((z,i)=>this.wheel(this.r,s*M.rr.length+i,x,1.0,z,-a/.095));}this.links();}
   }}
 // ---- 音：エンジン（回転数で変わる低い唸り）、履帯の打つ音、砲塔のモーター
-function tkSound(on){if(!AC||!master)return;let S=TK.snd;if(on&&!S){const T=AC.currentTime,g=(v,to)=>{const q=AC.createGain();q.gain.value=v;q.connect(to);return q;},out=g(0,master),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=170;lp.Q.value=.8;lp.connect(out);
-    const O=[1,1.012,.5,2.02].map((m,i)=>{const o=AC.createOscillator();o.type=i===2?'triangle':'sawtooth';o.connect(g([.30,.26,.55,.10][i],lp));o.start();return [o,m];});
+function tkSound(on){if(!AC||!master)return;let S=TK.snd;if(on&&!S){const T=AC.currentTime,g=(v,to)=>{const q=AC.createGain();q.gain.value=v;q.connect(to);return q;},out=g(0,master),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;lp.Q.value=.7;lp.connect(out);
+    // ゴーグルの小さなスピーカーは 170Hz より下がほとんど出ないので、ひずませて倍音を足し、車体の鳴り（190Hz と 430Hz）を持ち上げる
+    const bq=(ty,f,q,dB,to)=>{const n=AC.createBiquadFilter();n.type=ty;n.frequency.value=f;n.Q.value=q;if(dB)n.gain.value=dB;n.connect(to);return n;},hp=bq('highpass',46,.7,0,bq('peaking',190,1.1,9,bq('peaking',430,1.4,8,lp))),ws=AC.createWaveShaper(),wc=new Float32Array(513);for(let i=0;i<513;i++){const x=i/256-1;wc[i]=Math.tanh(x*3.4+.35)-.336;}ws.curve=wc;ws.connect(g(.42,hp));
+    const O=[1,1.012,.5,2.02].map((m,i)=>{const o=AC.createOscillator();o.type=i===2?'triangle':'sawtooth';o.connect(g([.30,.26,.45,.12][i],ws));o.start();return [o,m];});
     const nb=AC.createBufferSource();nb.buffer=noiseBuf;nb.loop=true;const nf=AC.createBiquadFilter();nf.type='bandpass';nf.frequency.value=95;nf.Q.value=.7;const ng=g(.5,out);nb.connect(nf);nf.connect(ng);nb.start();
+    // ディーゼルのたたく音：1 秒に 24 回分をつくり、回転に合わせて回す。過給機の高い音も少し
+    const sk=AC.sampleRate,kb=AC.createBuffer(1,sk,sk),kd=kb.getChannelData(0);for(let k=0;k<24;k++){const t0=(k+Math.random()*.10)/24*sk|0,f1=[230,310,260,350][k%4]*(.96+Math.random()*.08),am=[1,.7,.85,.62][k%4]*(.85+Math.random()*.3);for(let i=0;i<sk*.05;i++){const t=i/sk,j=(t0+i)%sk;kd[j]+=am*(Math.exp(-t*85)*Math.sin(6.283*f1*t)*.8+Math.exp(-t*170)*(Math.random()*2-1)*.42+Math.exp(-t*140)*Math.sin(6.283*1150*t)*.16);}}
+    const kn=AC.createBufferSource();kn.buffer=kb;kn.loop=true;const kg=g(0,out);kn.connect(kg);kn.start();const tb=AC.createOscillator();tb.type='triangle';tb.frequency.value=1500;const tbg=g(0,out);tb.connect(tbg);tb.start();
     // 履帯：金属が当たる音を 1 秒分つくり、速さに合わせて回す
     const sr=AC.sampleRate,b=AC.createBuffer(1,sr,sr),d=b.getChannelData(0);for(let k=0;k<9;k++){const t0=(k+Math.random()*.12)/9*sr|0,f1=900+Math.random()*900,f2=2300+Math.random()*1500,am=.55+Math.random()*.45;for(let i=0;i<sr*.10&&t0+i<sr;i++){const t=i/sr;d[t0+i]+=am*(Math.exp(-t*75)*Math.sin(6.283*f1*t)*.5+Math.exp(-t*120)*Math.sin(6.283*f2*t)*.35+Math.exp(-t*46)*(Math.random()*2-1)*.45+Math.exp(-t*30)*Math.sin(6.283*88*t)*.8);}}
     const ts=AC.createBufferSource();ts.buffer=b;ts.loop=true;const tf=AC.createBiquadFilter();tf.type='lowpass';tf.frequency.value=2600;const tg=g(0,out);ts.connect(tf);tf.connect(tg);ts.start();
-    const mo=AC.createOscillator();mo.type='sawtooth';mo.frequency.value=220;const mf=AC.createBiquadFilter();mf.type='bandpass';mf.frequency.value=700;mf.Q.value=2;const mg=g(0,out);mo.connect(mf);mf.connect(mg);mo.start();S=TK.snd={out,lp,O,ng,nf,ts,tg,mo,mg,rpm:0};}
+    const mo=AC.createOscillator();mo.type='sawtooth';mo.frequency.value=220;const mf=AC.createBiquadFilter();mf.type='bandpass';mf.frequency.value=700;mf.Q.value=2;const mg=g(0,out);mo.connect(mf);mf.connect(mg);mo.start();S=TK.snd={out,lp,O,ng,nf,ts,tg,mo,mg,kn,kg,tb,tbg,rpm:0};}
   if(S&&!on&&S.out.gain.value>.001)S.out.gain.setTargetAtTime(0,AC.currentTime,.25);}
-function tkSnd(v,dt,tr){const S=TK.snd;if(!S)return;const T=AC.currentTime,sp=Math.abs(v.spd),wy=Math.abs(v.wy||0),load=clamp(Math.abs(v.thr||0)*.55+sp/11*.55+wy*.35,0,1.15);S.rpm+=(load-S.rpm)*Math.min(1,dt*(load>S.rpm?1.6:1.1));const r=S.rpm,f=26+r*38;for(const [o,m] of S.O)o.frequency.setTargetAtTime(f*m,T,.05);S.lp.frequency.setTargetAtTime(150+r*330,T,.08);S.nf.frequency.setTargetAtTime(70+r*90,T,.08);S.ng.gain.setTargetAtTime(.35+r*.6,T,.08);S.out.gain.setTargetAtTime(.34+r*.24,T,.12);
+function tkSnd(v,dt,tr){const S=TK.snd;if(!S)return;const T=AC.currentTime,sp=Math.abs(v.spd),wy=Math.abs(v.wy||0),load=clamp(Math.abs(v.thr||0)*.55+sp/11*.55+wy*.35,0,1.15);S.rpm+=(load-S.rpm)*Math.min(1,dt*(load>S.rpm?1.6:1.1));const r=S.rpm,f=26+r*38;for(const [o,m] of S.O)o.frequency.setTargetAtTime(f*m,T,.05);S.lp.frequency.setTargetAtTime(430+r*620,T,.08);S.kn.playbackRate.setTargetAtTime(.92+r*1.35,T,.05);S.kg.gain.setTargetAtTime(.30+r*.16,T,.08);S.tb.frequency.setTargetAtTime(1500+r*2300,T,.25);S.tbg.gain.setTargetAtTime(.004+r*r*.02,T,.2);S.nf.frequency.setTargetAtTime(70+r*90,T,.08);S.ng.gain.setTargetAtTime(.35+r*.6,T,.08);S.out.gain.setTargetAtTime(.34+r*.19,T,.12);
   const tk=sp+wy*1.3;S.ts.playbackRate.setTargetAtTime(clamp(.25+tk*.17,.25,2.2),T,.08);S.tg.gain.setTargetAtTime(clamp(tk*.055,0,.42),T,.08);S.mo.frequency.setTargetAtTime(150+tr*140,T,.05);S.mg.gain.setTargetAtTime(clamp(tr*.12,0,.11),T,.05);}
 // ---- 砲の低い衝撃音
 function tkBoom(){if(!AC||!master)return;const T=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(92,T);o.frequency.exponentialRampToValueAtTime(24,T+.55);g.gain.setValueAtTime(1.15,T);g.gain.exponentialRampToValueAtTime(.001,T+.95);o.connect(g);g.connect(master);o.start(T);o.stop(T+1);playS('boom0',{gain:1.1,rate:.78});playS('boom1',{gain:.8,rate:.9,delay:.02});nz({f:420,f2:60,vol:.5,dur:.9});}
@@ -10888,7 +10893,7 @@ async function hgLoad(){if(HG.ld)return;HG.ld=1;try{
     for(const z of ws)for(const x of [x0-.12,x1+.12]){const w=new THREE.Mesh(new THREE.PlaneGeometry(ww+.3,wh+.3),flat(0xdcebf7));w.rotation.y=x<0?Math.PI/2:-Math.PI/2;w.position.set(x,wy+wh/2,z);G_.add(w);}
     HG.ok=true;HG.ld=2;if(VR.room)hgPlace();}catch(e){HG.ld=0;console.warn('格納庫を読めませんでした',e);}}
 function hgPlace(){if(!HG.ok||!VR.room||HG.in)return;HG.in=true;for(const o of VR.room.children.slice())o.visible=false;VR.room.add(HG.g);if(VR.lobby)hgEnter();}
-function hgEnter(){if(!HG.ok)return;hgPlace();vlInit();vdLoad();VL.on=true;HG.set=HG.ys=false;HG.envT=.25;}
+function hgEnter(){if(!HG.ok)return;hgPlace();vlInit();vdLoad();wnLoad();hdLoad();vdhLoad();VL.on=true;HG.set=HG.ys=false;HG.envT=.25;}
 function hgTanks(){if(HG.tk.length||TK.ld!==2)return;for(const q of HG.h.tank){const v={pos:new V3(),yaw:0,turYaw:0,pitch:.03,spd:0,wy:0},T=new VTank(v);T.floor=()=>600;HG.tk.push({T,v,q});}HG.set=false;HG.envT=.1;}
 const hgShow=on=>{for(const k of HG.tk)k.T.root.visible=on;};
 function hgFrame(dt){if(!HG.ok)return;if(!VR.cal||!HG.ys){const y=VR.yaw+UI.yaw-Math.PI-.63;if(VR.cal)HG.ys=true;if(Math.abs(y-HG.yaw)>.01){HG.yaw=y;HG.set=false;}}hgTanks();
@@ -11073,7 +11078,7 @@ function vrScope(){ // メインの描画の前に呼ぶ。描いたら true
   const f=clamp((w.zoomFov||13)*.4,3.5,8);if(VSC.cam.fov!==f){VSC.cam.fov=f;VSC.cam.updateProjectionMatrix();}muzzle(VSC.cam.position);VR.R.getWorldQuaternion(VSC.cam.quaternion);
   renderer.xr.enabled=false;renderer.setRenderTarget(VSC.rt);VL.env=true;vlDraw(VSC.cam);VL.env=false;renderer.setRenderTarget(null);renderer.xr.enabled=true;return true;}
 if(window.MOPT)MOPT.MeshoptSimplifier.ready.then(()=>{VW.mok=true;});
-function vrDraw(){VR.fn=(VR.fn||0)+1;REALX.up();fpShadow();const w=worldGroup.children;worldGroup.children=VR.lobby?[]:CULL.live;if(CULL.grp)CULL.grp.visible=!VR.lobby;try{const s=vrScope();if(s)scene.autoUpdate=false;vlDraw(VR.cam);}finally{scene.autoUpdate=true;worldGroup.children=w;}} // 描く間だけ、隠した元の街を外しておく
+function vrDraw(){VR.fn=(VR.fn||0)+1;REALX.up();const wm=VR.warm>0;if(wm)vwmOn();fpShadow();const w=worldGroup.children;worldGroup.children=VR.lobby?[]:CULL.live;if(CULL.grp)CULL.grp.visible=!VR.lobby;try{const s=vrScope();if(s)scene.autoUpdate=false;vlDraw(VR.cam);}finally{scene.autoUpdate=true;worldGroup.children=w;if(wm)vwmOff();}} // 描く間だけ、隠した元の街を外しておく
 
 // ---- 毎フレーム：頭・手・ボタンを読む
 function vrRot(x,z,o){const c=Math.cos(VR.yaw),s=Math.sin(VR.yaw);o[0]=x*c+z*s;o[1]=-x*s+z*c;return o;}
@@ -11127,6 +11132,34 @@ function vrRead(xf,dt,raw){
 function vrPause(){if(G.state!=='playing')return;pause();uiOpen('pause');}
 function vrResume(){uiClose();resume();}
 
+// ---- 途中で初めて出る物（敵の近い形、煙と火、薬きょう、弾の跡、がれき、ほかの武器など）の計算式と形を、出撃の読み込みの終わりに用意しておく。遊んでいる途中で用意すると、その間だけ画面が止まる
+const VWU={b:[],g:null,t:0,z:new M4().makeScale(0,0,0)};
+function vwmExtra(){const g=VWU.g=new THREE.Group();g.visible=false;g.scale.setScalar(1e-5);scene.add(g);const q=new THREE.PlaneGeometry(1,1);q.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(12).fill(1),3));q.deleteAttribute('uv');
+  if(!RUBM){RUBM=concMat().clone();RUBM.vertexColors=true;RUBM.color=new THREE.Color(1,1,1);}vrRub(RUBM,true);debrisMesh.material=vrRub(debrisMesh.material.clone(),false);const m=new THREE.Mesh(q,RUBM);m.frustumCulled=false;const l=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(6),3)),boltMat);l.frustumCulled=false;g.add(m,l);}
+function vwmOn(){const B=VWU.b;B.length=0;if(!VWU.g)vwmExtra();if(!VS.m)vsInit();
+  const show=o=>{if(o&&!o.visible){B.push([o,0,o.count,null,0,null]);o.visible=true;}};
+  const inst=m=>{if(!m||!m.isInstancedMesh||(m.visible&&m.count>0))return;B.push([m,m.visible,m.count,null,0,null]);m.setMatrixAt(0,VWU.z);m.instanceMatrix.needsUpdate=true;m.count=1;m.visible=true;};
+  const igeo=(m,k)=>{if(!m||(m.visible&&m.geometry.instanceCount>0))return;const g=m.geometry;B.push([m,m.visible,m.count,g,g.instanceCount,null]);for(const a of k){const q=g.attributes[a];q.setXYZW(0,0,0,0,0);q.needsUpdate=true;}g.instanceCount=1;m.visible=true;};
+  VWU.g.position.copy(camera.position);show(VWU.g);VWU.g.updateMatrixWorld(true);
+  for(const L of VE.L)for(const m of L)inst(m);for(const m of VE.sh)inst(m);inst(VE.wing);inst(VS.m);inst(debrisMesh);inst(rebarMesh);inst(VH.c);igeo(VH.g,['ip','iq','ib']);igeo(XF.m,['A','B','C'].map(k=>'i'+k));
+  for(const s of VW.sets)for(const q of s.ims)if(q!==s.im)inst(q);
+  for(const c of FPR.cache.values())if(c.ok&&c.g&&!c.g.visible){B.push([c.g,false,undefined,null,0,c.g.scale.x]);c.g.visible=true;c.g.scale.setScalar(1e-5);}
+  scene.updateMatrixWorld();}
+function vwmOff(){for(const [o,v,n,g,k,s] of VWU.b){o.visible=!!v;if(n!==undefined)o.count=n;if(g)g.instanceCount=k;if(s!==null)o.scale.setScalar(s);}VWU.b.length=0;
+  if(VR.warm===1&&performance.now()<VWU.t&&!W.st.every(w=>{const k=fpKey(w);return !k||(FPR.cache.get(k)||{}).ok;}))return; // 持っていく武器がそろうまで、少しだけ待つ
+  if(--VR.warm<=0){VR.warm=0;VR.loading=false;}}
+// ---- がれき：割れた面は砂利まじりの断面と鉄筋、もとの面はコンクリートの肌。塊といっしょに動く座標で貼る
+function vrRub(m,st){if(m.userData.vrRb)return m;m.userData.vrRb=true;const prev=m.onBeforeCompile,pk=m.customProgramCacheKey();m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);if(!renderer.vrLit)return;
+    sh.vertexShader=(st?'attribute vec4 rl;':'')+'varying vec4 vRP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(st?'vRP=rl;':'vec3 rS=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));int rI=gl_VertexID%36;vRP=vec4(position*rS,rI>=12&&rI<24?0.:1.);vRP.xz+=fract(rS.xz*vec2(7.31,3.77))*4.;'));
+    sh.fragmentShader='uniform highp sampler2DArray vrDT;uniform sampler2D vrTN;varying vec4 vRP;vec3 rD;vec2 rU;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+ vec3 rL=abs(normalize(cross(dFdx(vRP.xyz),dFdy(vRP.xyz))));float rB=step(.5,vRP.w);rU=rB<.5?vRP.xz:rL.x>rL.z?vRP.zy:vRP.xy;rD=texture(vrDT,vec3(rU/(rB<.5?2.:.62),rB<.5?1.:3.)).rgb;`).replace('#include <color_fragment>',`
+ {vec3 c=vColor.rgb*.5;c=min(c,vec3(.27));float g=dot(c,vec3(.333)),n1=texture2D(vrTN,rU*.011+vRP.w*.37).r,n2=texture2D(vrTN,rU*.0037+.2).r;
+  if(rB>.5){c=mix(c,g*vec3(1.12,1.02,.90),.75)*(.72+.56*n1);float hx=rU.x+.07,hi=floor(hx/.26);vec2 h=vec2(mod(hx,.26)-.13,rU.y+(fract(hi*.618)-.5)*.05);float q=length(h)+step(fract(hi*.7548+.11),.38);c*=mix(.5,1.,smoothstep(.011,.045,q));c=mix(c,vec3(.10,.042,.02),smoothstep(.014,.010,q));}
+  else{float w=fwidth(n1)+.004,k=1.-smoothstep(w*.6,w*1.8,abs(n1-.5));c*=(.74+.5*n2)*(1.-.62*k*smoothstep(.40,.56,n2));}
+  vec3 e=texture(vrDT,vec3(rU*.23+.31,4.)).rgb;diffuseColor.rgb*=c*rD.b*2.*(.5+e.b);}`).replace('#include <normal_fragment_maps>',`
+ {vec3 a=dFdx(vVR),b=dFdy(vVR);vec2 s0=dFdx(rU),s1=dFdy(rU);float d=sign(s0.x*s1.y-s1.x*s0.y);vec3 T=(a*s1.y-b*s0.y)*d,B=(b*s0.x-a*s1.x)*d;float k=max(dot(T,T),dot(B,B));k=k>0.?inversesqrt(k):0.;vec2 q=(rD.rg*2.-1.004)*(rB>.5?1.5:1.1);normal=normalize(normal+(viewMatrix*vec4((T*q.x+B*q.y)*k,0.)).xyz);
+  float u=(vec4(normal,0.)*viewMatrix).y;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.215,.20,.178),smoothstep(.45,1.,u)*.35);}`);};
+  m.customProgramCacheKey=()=>(renderer.vrLit?'rub1':'rub0')+(st?'s':'i')+pk;m.needsUpdate=true;return m;}
 // ---- ゲームの更新のあと：視点と表示を合わせる
 function vrAfter(dt){
   camOff.dist=0;FP.on=true;G.zoom=false;player.visible=false;const V=VEH.cur,pl=G.state==='playing';
@@ -11156,7 +11189,7 @@ const VTM={};function vrT(k){const t=performance.now();if(VTM.k)VTM[VTM.k]=Math.
 function vrStart(i){uiClose();VR.loading=true;VR.overT=0;setTimeout(()=>{if(!VR.on)return;for(const k in VTM)delete VTM[k];
   vrT('世界');VR.lobby=false;VR.room.visible=false;hgShow(false);worldGroup.visible=true;startGame(i);if(CULL.grp)CULL.grp.visible=true;VR.mode='seat';VR.seat=0;VR.cal=false;VR.hurt=null;VR.near=null;VRC.q=1;ALIVE_CAP=130;veInit();tkOff();
   vrT('準備');vlInit();VL.on=true;REALX.scan();vrT('街');if(!VR.dump)vrCullOn();gsBuild();vrT('空');vrSky(true);vrT('奥まり');vlAO();vlStatic();VL.lt=0;VLPT.length=0;vrT('映り');fpEnv(P.pos.clone().setY(P.pos.y+1.6));vrT('');
-  VR.n=(VR.n||0)+1;VR.helpT=VR.n<3?40:0;VR.loading=false;},350);}
+  VR.n=(VR.n||0)+1;VR.helpT=VR.n<3?40:0;VR.warm=3;VWU.t=performance.now()+1800;},350);for(const w of save.loadout.map(wstat)){const k=fpKey(w);if(k)fpGun(k);}}
 async function vrEnter(){
   const b=$('vrBtn');b.disabled=true;initAudio();
   try{
@@ -11184,7 +11217,7 @@ function vrPre(){const F=(b,k)=>[b+k+'.bin',b+k+'_c.jpg',b+k+'_n.jpg',b+k+'_m.jp
   const J=[()=>{if(!GT.city)GT.city=makeGroundTex();},()=>{if(!INT_B){const q=intTexB();INT_B=mkMat({map:q,normalMap:nrm(q,1.3),roughness:.9,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});}}];
   const jb=()=>{if(VR.on||!J.length||G.state!=='title')return;try{J.shift()();}catch(e){}setTimeout(jb,500);};setTimeout(jb,1800);}
 if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{$('vrBtn').hidden=!ok;if(ok){$('vrNote').hidden=false;if(QUEST)vrPre();}}).catch(()=>{});
-window.__vr={VH,GSS,BK,get props(){return props;},get buildings(){return buildings;},get npcs(){return npcs;},groundY,HG,vlDraw,get groundM(){return groundMesh;},vwSimp,VS,VN,XF,VTM,VST,updatePlayer,joy,VE,TK,VTanks,VW,VL,VLU,VSM,CULL,REALX,VRstart:vrStart,get MAPTYPE(){return MAPTYPE;},toTitle,G,P,VR,W,input,renderer,UI,VRS,VRC,get enemies(){return enemies;},get cap(){return ALIVE_CAP;},get stage(){return stageIdx;}};
+window.__vr={wstat,ARSENAL,explode,damageBuilding,get scene(){return scene;},VH,GSS,BK,get props(){return props;},get buildings(){return buildings;},get npcs(){return npcs;},groundY,HG,vlDraw,get groundM(){return groundMesh;},vwSimp,VS,VN,XF,VTM,VST,updatePlayer,joy,VE,TK,VTanks,VW,VL,VLU,VSM,CULL,REALX,VRstart:vrStart,get MAPTYPE(){return MAPTYPE;},toTitle,G,P,VR,W,input,renderer,UI,VRS,VRC,get enemies(){return enemies;},get cap(){return ALIVE_CAP;},get stage(){return stageIdx;}};
 
 function frame(now,xf){
   let dt=(now-lastT)/1000;lastT=now;const rawDt=dt;if(dt>.05)dt=.05;if(dt<0)dt=0;tuneCap(dt,rawDt);
