@@ -30,11 +30,16 @@ def low(k,src,S=512):
     def sam(a): H=a.shape[0]; x=(u[:,0]*H-.5).astype(np.float32); y=(u[:,1]*H-.5).astype(np.float32); return np.concatenate([cv2.remap(a,x[i:i+30000].reshape(1,-1),y[i:i+30000].reshape(1,-1),cv2.INTER_LINEAR)[0] for i in range(0,len(x),30000)])
     bl=lambda a:cv2.GaussianBlur(a,(0,0),1.3*a.shape[0]/2048); C,Q,M=sam(bl(im['c'])),sam(bl(im['n'])),sam(bl(im['m'])); M[:,2]=np.clip((M[:,2]-.35)/.40,0,1); hn=b.unit((N[t]*W).sum(1)); ht=b.unit((T[t][...,:3]*W).sum(1)); hw=np.sign(T[t[:,0],3]); q=Q[:,:2]*2-1.004; O=b.unit(ht*q[:,:1]+np.cross(hn,ht)*hw[:,None]*q[:,1:2]+hn*np.sqrt(np.maximum(.04,1-(q**2).sum(1)))[:,None])
     lt=b.unit((tv[f]*w).sum(1)); lb=np.cross(Nn,lt)*hs[f[:,0]][:,None]; nx=(O*lt).sum(1).clip(-.8,.8); ny=(O*lb).sum(1).clip(-.8,.8)
+    # 光る目は細くて、縮めると消える。光る面だけに、少しずらした線も飛ばし、太らせて写す
+    at=lambda a,u:a[(u[...,1]*a.shape[0]).astype(int).clip(0,a.shape[0]-1),(u[...,0]*a.shape[1]).astype(int).clip(0,a.shape[1]-1)]; gt=np.where((at(im['m'],U)[I][...,2]>.6).all(1))[0]; gs=b.rays(P[I[gt]]); glow=np.zeros(len(X),bool)
+    e_=b.unit(np.cross(Nn,np.where(np.abs(Nn[:,1:2])<.9,[[0.,1,0]],[[1.,0,0]]))); f_=np.cross(Nn,e_)
+    for q_ in range(9): of=(e_*np.cos(q_*np.pi/4)+f_*np.sin(q_*np.pi/4))*(.022 if q_<8 else 0); r=gs.run((X+Nn*.3+of).astype(np.float32),(-Nn).astype(np.float32),output=1); glow|=(r['primID']>=0)&(r['tfar']<.6)&((fn[gt][r['primID']]*Nn).sum(1)>.35)
+    M[glow,2]=1; C[glow]=at(im['c'],U[I[gt]].mean(1)).mean(0); g|=glow; print(k,'光る所の点',int(glow.sum()))
     miss=~g; C[miss]=b.srgb(np.array([.05,.05,.05])); nx[miss]=ny[miss]=0; M[miss]=[.5,.3,0]; Q[miss,2]=.6
     def canvas(a):
         a=a.reshape(len(ii),-1).astype(np.float32); Z=np.zeros((S*S,a.shape[1]),np.float32); Z[ii]=a; mk=np.zeros(S*S,np.uint8); mk[ii]=1; Z=np.ascontiguousarray(Z); b.L.dilate(S,S,a.shape[1],b.fp(Z),b.fp(mk),10); return Z.reshape(S,S,-1)
     J=dict(c=canvas(C),n=canvas(np.stack([nx*.5+.502,ny*.5+.502,Q[:,2]],1)),m=canvas(M))
-    for e in 'cnm': z=J[e][...,::-1]; z=cv2.resize(z,(S//2,S//2),interpolation=cv2.INTER_AREA) if e=='m' else z; cv2.imwrite(f'out/en/{k}_l{e}.jpg',(z.clip(0,1)*255+.5).astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,82])
+    for e in 'cnm': z=J[e][...,::-1]; z=np.dstack([z[...,0].reshape(S//2,2,S//2,2).max((1,3)),cv2.resize(z[...,1:],(S//2,S//2),interpolation=cv2.INTER_AREA)]) if e=='m' else z; cv2.imwrite(f'out/en/{k}_l{e}.jpg',(z.clip(0,1)*255+.5).astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,82]+([cv2.IMWRITE_JPEG_SAMPLING_FACTOR,cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444] if e=='m' else []))
     b.write(k+'_lo',v.astype(np.float32),n.astype(np.float32),uv,F,(part+100*lev).astype(np.int32),src,{},0); print(k,'粗い形',[int((lev[F[:,0]]==i).sum()) for i in(0,1)],'写せなかった所',f'{miss.mean():.3f}')
 if __name__=='__main__':
     T='/tmp/mech'

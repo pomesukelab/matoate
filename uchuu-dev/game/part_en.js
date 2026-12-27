@@ -36,7 +36,7 @@ function enMat(t,h,o){o=o||{};const U=enUni(h,o),df={};if(o.mech)df.EN_MECH=1;
   m.onBeforeCompile=sh=>{sh.uniforms.enN={value:t.n};sh.uniforms.enM={value:t.m};enVert(sh,U,true);
     sh.fragmentShader='uniform sampler2D enN,enM;varying vec3 vTg;varying vec2 vEn;vec3 enQ,enA;\n'+sh.fragmentShader
       .replace('#include <roughnessmap_fragment>','enQ=texture2D(enN,vUv).rgb;enA=texture2D(enM,vUv).rgb;\n#ifdef VRLIT\nfloat roughnessFactor=clamp(enQ.b,.06,1.);\n#else\nfloat roughnessFactor=clamp(enQ.b,.12,1.);\n#endif\n').replace('#include <metalnessmap_fragment>',o.mech?'float metalnessFactor=enA.g;':'float metalnessFactor=0.;')
-      .replace('#include <emissivemap_fragment>',o.mech?'totalEmissiveRadiance+=enA.b*enA.b*vec3(2.2,.10,.045);':'')
+      .replace('#include <emissivemap_fragment>',o.mech?'{float eb=max(enA.b-.24,0.)*1.32;totalEmissiveRadiance+=eb*eb*vec3(2.2,.10,.045);}':'')
       .replace('#include <normal_fragment_maps>','{vec3 n0=normal,t0=vTg-n0*dot(vTg,n0);t0=dot(t0,t0)>1e-6?normalize(t0):normalize(vec3(n0.y,-n0.x,.001));vec3 b0=cross(n0,t0)*(vEn.x<0.?-1.:1.);vec2 q=(enQ.xy*2.-1.004)*EN_NK;normal=normalize(t0*q.x+b0*q.y+n0*sqrt(max(.04,1.-dot(q,q))));}')
       .replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n{float ao=mix(1.,enA.r,.85);reflectedLight.directDiffuse*=mix(1.,enA.r,.35);\n#ifdef VRLIT\nreflectedLight.directDiffuse*=ao;\n#endif\nreflectedLight.directSpecular*=mix(1.,enA.r,.7);\n#ifndef EN_MECH\nfloat fz=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);fz*=fz;reflectedLight.directDiffuse*=1.+enA.g*fz*2.2;\n#endif\n#ifndef VRLIT\nreflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(3.));\n#endif\n}')
       .replace('#include <aomap_fragment>','#include <aomap_fragment>\n#ifndef VRLIT\nreflectedLight.indirectDiffuse*=enA.r;{float hz=clamp(1.+1.2*dot(reflect(-normalize(vViewPosition),normal),normalize(vNormal)),0.,1.);reflectedLight.indirectSpecular*=enA.r*hz*hz*mix(.75,.42,smoothstep(20.,70.,vViewPosition.z));}\n#endif\n');};
@@ -60,7 +60,7 @@ function enInst(g,mt,n){const h=new THREE.BufferGeometry(),dy=(a,k)=>new THREE.I
   const m=new THREE.InstancedMesh(h,mt,n);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.instanceColor=dy(new Float32Array(n*3).fill(1),3);m.count=0;m.visible=false;m.frustumCulled=false;m.matrixAutoUpdate=false;scene.add(m);return m;}
 // 遊んでいる途中で初めて描くと、計算式と絵の用意で一瞬止まる。読み終えたら、1 コマに 1 つずつ、大きさ 0 で描いておく
 function enPeek(L){for(const m of L){m.setMatrixAt(0,EN.z);m.instanceMatrix.needsUpdate=true;m.count=1;m.visible=true;if(m.material===EN.sm)m.castShadow=true;}EN.pk=L;}
-function enWarm(){if(EN.pk){for(const m of EN.pk){m.count=0;m.visible=false;}EN.pk=null;}const f=EN.wq.shift();if(f)f();}
+function enWarm(){if(EN.pk){for(const m of EN.pk){m.count=0;m.visible=false;}EN.pk=null;}for(let i=G.state==='title'?1:4;i-->0&&EN.wq&&EN.wq.length&&!EN.pk;)EN.wq.shift()();} // 出撃したあとは急いで、敵が近づく前に切り替える
 function enOn(){EN.ok=true;EN.wq=null;enHide();ENR.length=0;_lsOK=false;}
 function enHide(){for(const m of [...meshes.flat(),...LODM,...VE.L.flat(),VE.wing])if(m){m.count=0;m.visible=false;}}
 const SPHQ=[[0,2.15,1.45,1.35],[0,2.2,-2.45,2.15]],enSph=e=>e.type==='queen'&&EN.ok?SPHQ:SPH[e.def.mesh];
@@ -104,7 +104,7 @@ function enSync(time){const cp=camera.position,vr=VR.on,C=EN.c,H=EN.n,D=vr?END.v
       _e.set(e.pitch-(e.rec||0)*.32+(e.vp||0)+rx,e.yaw,e.roll+rz,'YXZ');_q.setFromEuler(_e);_p.set(e.pos.x,e.pos.y+1.2*s+(e.def.fly?0:tumLift(e)*s)+by*s,e.pos.z);}
     {const c=e.crouch||0;if(c>.01){_p.y-=c*.42*s;_s.set(s*(1+.07*c),s*(1-.24*c),s*(1+.07*c));}else _s.setScalar(s);if(e.jst>.02){const t=e.jst;_s.x*=1-.035*t;_s.y*=1-.035*t;_s.z*=1+.09*t;}}
     _m.compose(_p,_q,_s);_m2.copy(_m).multiply(TL);
-    const a3=Math.round(clamp(cu,0,3)*100)+clamp(jw,0,.98),t=e.tint||e.def.tint,z=(e.dead?.42:1)*(.93+.14*((ph*7.31)%1)),r=t[0]*z,g=t[1]*z,b=t[2]*z,go=e.gone||0;
+    const a3=Math.round(clamp(cu,0,3)*100)+clamp(jw,0,.98),t=e.tint||e.def.tint,z=(e.dead?.55:1)*(.93+.14*((ph*7.31)%1)),r=t[0]*z,g=t[1]*z,b=t[2]*z,go=e.gone||0;
     if(inS)enSet(S,H[k]++,a0,a1,idle,a3,go,1,1,1);
     if(vis){const L=EN.L[k],c=C[k],dd=d*zf/Math.max(1,s*.8)*(e.dead?1.35:1);let l=dd<D[0]*q*kd[0]?0:dd<D[1]*q*kd[1]?1:dd<D[2]*q*kd[2]?2:3;while(l<3&&c[l]>=Math.min(cap[l],L[l].instanceMatrix.count)){EN.ov[l]=1;l++;}const m=L[l],i=c[l];if(i<m.instanceMatrix.count){c[l]++;enSet(m,i,a0,a1,idle,a3,go,r,g,b);
         if(k===2){const n=dd<D[1]*q&&w0<EN.W[0].instanceMatrix.count,f=e.dead?0:1,y=e.dead?.5:1;enSet(EN.W[n?0:1],n?w0++:w1++,time*e.def.legSpeed*1.15+ph*9,f,0,0,0,y,y,y);}}}

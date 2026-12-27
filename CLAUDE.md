@@ -36,11 +36,12 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_lit.js`、`lit_chunk.js`、`part_env.js`、`part_fx.js` | VR 用の軽い光、空、煙と爆発 |
 | `part_world.js`、`part_cull.js`、`part_win.js`、`part_grass.js`、`part_hole.js`、`part_stair.js`、`part_hangar.js` | 街の描画、間引き、窓、草、弾の跡、非常階段、格納庫の作戦室 |
 | `part_tank.js`、`part_veh.js`、`part_crew.js` | 戦車と機銃、ほかの車両 3 台（設定は `VKD`）、二人乗りと車両の視点 |
+| `part_en.js` | 敵 8 種類の模型（`uchuu/fp/en`）。読み込み、脚・触角・大あご・羽の動き（頂点の計算）、距離別の細かさ、影 |
 | `part_net.js` | 二人プレイの通信（PeerJS）|
-| `part_phys.js`、`part_enemy.js`、`part_tumble.js`、`part_warm.js`、`part_phone.js` | 物理計算、敵の描画、飛ばされた敵の動き、出撃前の用意、スマホを軽くする |
+| `part_phys.js`、`part_enemy.js`、`part_tumble.js`、`part_warm.js`、`part_phone.js` | 物理計算、敵の前の描画（`part_en.js` の模型を読めないときに使う）、飛ばされた敵の動き、出撃前の用意、スマホを軽くする |
 | `tv/three-vr.js` | three.js r128 を VR 用に改造した物。`patch_three2.py` で作り、esbuild で `three-vr.min.js` にする |
 
-模型と絵は `uchuu/fp/` にできあがった物がある。作り直すときだけ `setup.sh model` を実行し、`asset/work` で `python3 mkw.py <ファイル> <関数…>`（形）→ `python3 bake_veh.py <名前…>`（色と影の焼き付け、1 つ 1〜4 分）。車両 3 台は、そのあと `node veh_lod.mjs`（距離別の粗い形）と `python3 veh_tex.py`（絵を縮める）で、ゲームが読む `v_*` にする。戦車は `bake_tank.py`、銃は `bake.py`。下見は `pvv.py`。`asset/work/out` は `uchuu/fp` そのものなので、焼き直すと公開用の絵が変わる。
+模型と絵は `uchuu/fp/` にできあがった物がある。作り直すときだけ `setup.sh model` を実行し、`asset/work` で `python3 mkw.py <ファイル> <関数…>`（形）→ `python3 bake_veh.py <名前…>`（色と影の焼き付け、1 つ 1〜4 分）。車両 3 台は、そのあと `node veh_lod.mjs`（距離別の粗い形）と `python3 veh_tex.py`（絵を縮める）で、ゲームが読む `v_*` にする。戦車は `bake_tank.py`、銃は `bake.py`。下見は `pvv.py`。敵の虫は `python3 bugs.py ANT QUEEN SPIDER WASP BEETLE WING`（1 つ 30 秒。Blender はいらない。`mesh` を付けると形だけ書き直す）、ドローンとロボットは `python3 mkw.py mechs drone robot` → `python3 bake_mech.py DRONE ROBOT`、下見は `enview.mjs`。`asset/work/out` は `uchuu/fp` そのものなので、焼き直すと公開用の絵が変わる。
 
 ## 試験
 
@@ -59,6 +60,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 公開する一式で起動するか（`pub.sh` のあと） | `node pubtest.mjs`（`FLAT=1` でスマホ表示）|
 | スマホの描画の量を前の版と比べる | `node wt.mjs 前の版.html index.html` |
 | スマホの計算時間の内わけ | `node wp.mjs 前の版.html index.html` |
+| 敵が 80 体いるときのスマホの重さ | `NE=80 node wt.mjs 前の版.html index.html` |
+| 敵の見た目を、街の中で 1 匹ずつ撮る | `T=ant,spider V=front,side node eg.mjs 名前`（`PAGE=前の版.html` で前の版、`VR=1` で VR の光）|
 | スマホで省いた計算の答えが正しいか（`part_phone.js` や three を変えたとき） | `NODRAW=1 node soloph_run.mjs ./phchk.mjs` と `./phdraw.mjs`（違いが全部 0 なら通過）|
 
 絵を撮るには `X.shot('名前')`（VR・スマホ 1 人）や `C.shot(C.A,'名前')`（二人）。`t/名前.png` を自分で開いて確かめる。描画なしで速く動かすときは `NODRAW=1`、二人のときは `DRAW=none|vr|ph`。
