@@ -249,7 +249,7 @@ for(const b of document.querySelectorAll('[data-d]')){let t;const stop=()=>clear
 const drags=new Map(),look=(dx,dy)=>{const k=(A.scope?FOV0/A.zc*PI/180/(ringR()*2)*.8:cam.fov*PI/180/innerHeight*.75);A.yaw=clamp(A.yaw+dx*k,-.3,.3);A.pitch=clamp(A.pitch-dy*k,-.14,.1);};
 for(const el of[$('#c'),$('#fire')]){el.addEventListener('pointerdown',e=>{if(mode!=='live'||paused)return;e.preventDefault();if(e.pointerType==='mouse'&&el.id==='c'){if(document.pointerLockElement){if(e.button===0)fire();if(e.button===2)setScope(!A.scope);return;}try{el.requestPointerLock()?.catch?.(()=>{});}catch(e){}if(e.button===2)setScope(!A.scope);}
    el.setPointerCapture(e.pointerId);drags.set(e.pointerId,[e.clientX,e.clientY]);if(el.id==='fire')fire();});
-  el.addEventListener('pointermove',e=>{if(document.pointerLockElement)return;const d=drags.get(e.pointerId);if(!d)return;look(-(e.clientX-d[0]),-(e.clientY-d[1]));d[0]=e.clientX;d[1]=e.clientY;});
+  el.addEventListener('pointermove',e=>{if(document.pointerLockElement)return;const d=drags.get(e.pointerId);if(!d)return;look(e.clientX-d[0],e.clientY-d[1]);d[0]=e.clientX;d[1]=e.clientY;});
   for(const n of['pointerup','pointercancel'])el.addEventListener(n,e=>drags.delete(e.pointerId));}
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement&&mode==='live'&&!paused)look(clamp(e.movementX,-200,200),clamp(e.movementY,-200,200));});
 let locked=false;document.addEventListener('pointerlockchange',()=>{if(locked&&!document.pointerLockElement)setPause(true);locked=!!document.pointerLockElement;});
