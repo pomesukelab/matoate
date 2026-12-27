@@ -19,7 +19,7 @@ function vrApply(keep){
   VRC.vign=[0,.5,.85][VRS.vig];         // 移動中に視野の端を暗くする強さ
   if(keep)try{localStorage.setItem('hf.vr',JSON.stringify(VRS));}catch(e){}}
 vrApply();
-Object.assign(VR,{rig:new THREE.Group(),cam:new THREE.PerspectiveCamera(80,1,.05,1500),R:new THREE.Group(),L:new THREE.Group(),yaw:0,hOff:0,y:0,lx:0,lz:0,hx:0,hy:1.6,hz:0,hq:new Q(),
+Object.assign(VR,{rig:new THREE.Group(),cam:new THREE.PerspectiveCamera(80,1,.05,3600),R:new THREE.Group(),L:new THREE.Group(),yaw:0,hOff:0,y:0,lx:0,lz:0,hx:0,hy:1.6,hz:0,hq:new Q(),
   ox:0,oz:0,mode:'seat',seat:0,cal:false,btn:{},turned:false,home:null,fireN:0,hudT:0,msgYaw:null,overT:0,rayT:0,src:{},kick:0,fps:72,helpT:0,noPad:0,nearT:0,near:null,hurt:null,lobby:false,wait:false,iv:14,js:0,px:1,canPx:false});
 VR.rig.add(VR.cam,VR.R,VR.L);VR.rig.visible=false;scene.add(VR.rig);
 renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');renderer.xr.setFramebufferScaleFactor(VRC.scale);
