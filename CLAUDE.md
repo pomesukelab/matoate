@@ -38,6 +38,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_far.js`、`patch_far.py` | 遊べる範囲の外の景色（街の続き、山、海、渓谷のがけ、煙、地平線）。絵の作り方は `asset/far/` |
 | `part_town.js`、`patch_town.py` | スマホと PC の街の描き方（動かない形をまとめる、同じ形の物を見えている分だけ描く）、電柱 |
 | `part_sign.js`、`patch_sign.py` | 街の看板、標識、バス停、検問所など、スマホと PC の窓と店の奥。看板の絵の作り方は `asset/town/signs.mjs` |
+| `part_house.js`、`part_yard.js`、`patch_house.py` | 住宅地の家 9 種類、庭 5 種類と畑、学校の校庭。絵の作り方は `asset/town/house.py`・`yard.py` |
+| `part_ground.js`、`patch_ground.py` | スマホと PC の足もとの地面（細かなもよう）と、夜・夕方・雨の街灯と店の明かり。絵の作り方は `asset/town/ground.py` |
 | `part_nat.js`、`patch_nat.py` | 森と渓谷の中（岩、地面、川、野営地、葦）。絵の作り方は `asset/nat/` |
 | `part_cave.js`、`patch_cave.py` | 地底（岩の壁、作業灯、水晶、巣。頂点ごとの光を先に計算する） |
 | `part_tank.js`、`part_veh.js`、`part_crew.js` | 戦車と機銃、ほかの車両 3 台（設定は `VKD`）、二人乗りと車両の視点 |
@@ -65,6 +67,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 公開する一式で起動するか（`pub.sh` のあと） | `node pubtest.mjs`（`FLAT=1` でスマホ表示）|
 | スマホの描画の量を前の版と比べる | `SEED=7 node wt.mjs 前の版.html index.html`（`SEED` で同じ街になる。`M=0` で作戦）|
 | スマホの計算時間の内わけ | `node wp.mjs 前の版.html index.html` |
+| スマホの重さの小さな差（2 つの版を交互に測る） | `M=作戦 N=5 node wab.mjs 前の版.html index.html`（計算だけ）。`DRAW=1` を付けると、描き終わるまでの時間（画素の重さの目安）|
 | 敵が 80 体いるときのスマホの重さ | `NE=80 node wt.mjs 前の版.html index.html` |
 | 敵の見た目を、街の中で 1 匹ずつ撮る | `T=ant,spider V=front,side node eg.mjs 名前`（`PAGE=前の版.html` で前の版、`VR=1` で VR の光）|
 | スマホの街で、見える物を描き落としていないか（`part_town.js` を変えたとき） | `NODRAW=1 node soloph_run.mjs ./twchk.mjs`（「落とした」「残る」「違い」が全部 0 なら通過。`ML=0,7` で地図）|

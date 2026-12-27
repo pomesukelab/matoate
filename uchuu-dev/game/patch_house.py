@@ -8,3 +8,12 @@ r("addHouse(x,z,v,yaw,RND$()*3|0,new THREE.Color(tv*rand(.94,1.04),tv*rand(.94,1
 r("genPlants();genCityEdge();","genPlants();gyDone();genCityEdge();")
 # 畑の区画：前は 1 枚の板に絵を貼っていた（近くではぼやける）。形のある畑に替える
 r("if(q<.22){const g=new THREE.PlaneGeometry(lw-1.2,Math.abs(mid-edge)-1.4);","if(q<.22){const [gx,gz]=P(lc,edge);gyAdd(gx,gz,yaw,lw/12,Math.abs(mid-edge)/GYD,5);continue;const g=new THREE.PlaneGeometry(lw-1.2,Math.abs(mid-edge)-1.4);")
+# 公園（part_yard.js の pkGeo）。木、ベンチ、植木鉢は、広場と道をよけて置き直す（数と乱数の順番は前と同じ）
+r("if(k<(HQ?11:6))bk(kd,x,z,yw,sc,new THREE.Color(v,v,v));}","if(k<(HQ?11:6)){const [px,pz]=pkOut(x-x0,z-z0,.5);bk(kd,x0+px,z0+pz,yw,sc,new THREE.Color(v,v,v));}}")
+r("for(let k=0;k<4;k++){const a=k*Math.PI/2;bk('bench',x0+16+Math.sin(a)*7,z0+16+Math.cos(a)*7,a+Math.PI);}","for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;bk('bench',x0+PKC[0]+Math.sin(a)*5.1,z0+PKC[1]+Math.cos(a)*5.1,a+Math.PI);}")
+r("for(let k=0;k<6;k++)bk('planter',x0+16+rand(-4,4),z0+16+rand(-4,4),rand(0,6));","for(let k=0;k<6;k++){const q=[rand(-4,4),rand(-4,4),rand(0,6)],a=[0,1,2,3][k%4]*Math.PI/2+(k<4?.42:-.42);bk('planter',x0+PKC[0]+Math.sin(a)*5.3,z0+PKC[1]+Math.cos(a)*5.3,a+(q[2]>9?1:0));}")
+r("if(p)return [p[0]+rand(1,31),p[1]+rand(1,31)];","if(p){const q=pkOut(rand(1,31),rand(1,31),.2);return [p[0]+q[0],p[1]+q[1]];}")
+r("genPlants();gyDone();","genPlants();gyDone();pkDone();")
+# 生け垣の向きの直し：道に沿う向きと 90 度ずれていて、くしの歯のように並んでいた
+r("hedges.push(side<2?[x0+(side?31.3:.7),z0+a+1.8,0]:[x0+a+1.8,z0+(side>2?31.3:.7),Math.PI/2]);","hedges.push(side<2?[x0+(side?31.3:.7),z0+a+1.8,Math.PI/2]:[x0+a+1.8,z0+(side>2?31.3:.7),0]);")
+r("const p=side<2?[x0+(side?31.55:.45),z0+a+1.8,0]:[x0+a+1.8,z0+(side>2?31.55:.45),Math.PI/2];","const p=side<2?[x0+(side?31.55:.45),z0+a+1.8,Math.PI/2]:[x0+a+1.8,z0+(side>2?31.55:.45),0];")
