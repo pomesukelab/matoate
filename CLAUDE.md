@@ -55,7 +55,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | VR の爆発で止まらないか（操作中に計算式が作られない） | `W=480 H=320 K=tank,scout node test2.mjs ./x18.mjs`（「計算式の合計」が 0 なら通過）|
 | VR で車両 3 台 | `node test2.mjs ./x3.mjs`（`K=scout,apc,mlrs`。絵は `w_*.png`）|
 | 二人プレイの通し | `node coop.mjs ./c3.mjs`、地図ごとは `./c6.mjs` |
-| 同じ車両に二人、別々の車両 | `node coop.mjs ./c7.mjs`（戦車）、`./c15.mjs`（ほかの 3 台）、`./c17.mjs`（弾が相方に見えるか）、自動操縦は `./c10.mjs` |
+| 同じ車両に二人、別々の車両 | `node coop.mjs ./c7.mjs`（戦車）、`./c15.mjs`（ほかの 3 台）、`./c17.mjs`（弾が相方に見えるか）、`./c18.mjs`（弾が相方の画面でも同じ所まで飛ぶか）、自動操縦は `./c10.mjs` |
 | 公開する一式で起動するか（`pub.sh` のあと） | `node pubtest.mjs`（`FLAT=1` でスマホ表示）|
 | スマホの描画の量を前の版と比べる | `node wt.mjs 前の版.html index.html` |
 | スマホの計算時間の内わけ | `node wp.mjs 前の版.html index.html` |

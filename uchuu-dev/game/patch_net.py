@@ -101,3 +101,7 @@ r("$('title').hidden=false;setTitleView('brief');if(document.pointerLockElement"
 
 r("ty:VEH.cur?+VEH.cur.turYaw.toFixed(2):0}}).catch(()=>{});}","ty:VEH.cur?+VEH.cur.turYaw.toFixed(2):0,k:coPack()}}).catch(()=>{});}")
 r("RP.vy=+g.vy||0;RP.ty=+g.ty||0;RP.seenAt=performance.now();","RP.vy=+g.vy||0;RP.ty=+g.ty||0;RP.seenAt=performance.now();if(g.k)onTk(g.k);")
+
+# 相方の画面に出す弾には、向きだけでなく速さも掛けて送る（向きだけだと秒速 1m になり、撃った車両や隊員のすぐ前に落ちる）
+r("+m.z.toFixed(2),+dir.x.toFixed(2),+dir.y.toFixed(2),+dir.z.toFixed(2),'rl',.6];","+m.z.toFixed(2),+(dir.x*TANK.speed).toFixed(2),+(dir.y*TANK.speed).toFixed(2),+(dir.z*TANK.speed).toFixed(2),'rl',.6];")
+r("+o.z.toFixed(2),+dir.x.toFixed(2),+dir.y.toFixed(2),+dir.z.toFixed(2),'rl',0);","+o.z.toFixed(2),+(dir.x*72).toFixed(2),+(dir.y*72).toFixed(2),+(dir.z*72).toFixed(2),'rl',0);")
