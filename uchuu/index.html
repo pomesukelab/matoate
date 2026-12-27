@@ -4679,7 +4679,7 @@ function blastBodies(p,R,dmg){
 }
 function updatePhysics(dt){
   if(!PHYS)return;
-  if(VR.on)vrPhys(dt);else PHYS.step(1/60,dt,3);
+  if(!VRB.bp)vrPhysOn();vrPhys(dt);
   for(const p of props){
     if(!p.body)continue;const b=p.body;
     if(b.sleepState!==2&&p.kind!=='scrap'&&b.velocity.norm2()>49)bkNear(b.position.x,b.position.z,p.r*.8,(it,dx,dz)=>breakBk(it,b.velocity.x*.6,3,b.velocity.z*.6));
@@ -10860,8 +10860,8 @@ class VTank{constructor(v){this.v=v;const R=this.root=new THREE.Group(),B=this.b
     this.p=0;this.pv=0;this.ro=0;this.rv=0;this.h=0;this.hv=0;this.tp=0;this.tr=0;this.rec=0;this.trk=[0,0];this.sp0=0;this.ti=0;scene.add(R);this.mark(R);this.links();}
   mark(R){R.traverse(o=>{if(o.isMesh){o.castShadow=VR.on||!o.isInstancedMesh;o.receiveShadow=!VR.on;o.userData.tk=true;}});}
   get my(){return this.G[mgMe()]||this.G[0];}get mg(){return this.my;}get mgP(){return this.my.P;}get mgY(){return this.my.Y;}
-  detail(l){const Q=tkLods();if(!Q)return;if(!this.L){const T=this.gun.children;this.L=[[this.body.children[0],Q.H],[this.tur.children[0],Q.T[0]],[T[0],Q.T[1]],[T[1],Q.T[2]],[this.w,Q.W[0]],[this.s,Q.W[1]],[this.i,Q.W[2]],[this.l,Q.W[3]],[this.r,Q.W[4]],...this.G.flatMap(m=>m.M.map((o,i)=>[o,Q.M[i]]))];for(const [o,G] of this.L)o.userData.shG=G[2];}
-    if(l!==this.lod){this.lod=l;for(const [o,G] of this.L)o.geometry=G[l];}}
+  detail(l,mg=l){const Q=tkLods();if(!Q)return;if(!this.L){const T=this.gun.children;this.L=[[this.body.children[0],Q.H],[this.tur.children[0],Q.T[0]],[T[0],Q.T[1]],[T[1],Q.T[2]],[this.w,Q.W[0]],[this.s,Q.W[1]],[this.i,Q.W[2]],[this.l,Q.W[3]],[this.r,Q.W[4]],...this.G.flatMap(m=>m.M.map((o,i)=>[o,Q.M[i],1]))];for(const [o,G] of this.L)o.userData.shG=G[2];}
+    if(l!==this.lod||mg!==this.lmg){this.lod=l;this.lmg=mg;for(const [o,G,m] of this.L)o.geometry=G[m?mg:l];}}
   links(){const M=TK.W.meta,A=this.l.instanceMatrix.array,nw=M.rw.length;let k=0;
     for(let s=0;s<2;s++){const dy=z=>{const i=M.rw.reduce((b,q,j)=>Math.abs(q-z)<Math.abs(M.rw[b]-z)?j:b,0);return this.dy[s*nw+i];},P=tkPath(M,dy),n=P.length,S=[0];for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];S.push(S[i]+Math.hypot(b[0]-a[0],b[1]-a[1]));}const L=S[n],st=L/this.N;let j=0,u=((-this.trk[s]%st)+st)%st;const at=d=>{d=((d%L)+L)%L;while(S[j]>d)j=j?j-1:0;while(S[j+1]<d)j++;const a=P[j%n],b=P[(j+1)%n],t=(d-S[j])/Math.max(1e-6,S[j+1]-S[j]);return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];};
       const x=s?-1.47:1.47;for(let i=0;i<this.N;i++){const d=u+i*st,a=at(d-st*.5),b=at(d+st*.5),dz=b[0]-a[0],dy2=b[1]-a[1],q=Math.hypot(dz,dy2)||1,c=dz/q,e=dy2/q,o=16*k++; // 進む向き＝+z、板の外側＝-y（下側の面で下を向く）
@@ -10878,7 +10878,7 @@ class VTank{constructor(v){this.v=v;const R=this.root=new THREE.Group(),B=this.b
     const idle=on?Math.sin(time*47)*.0012+Math.sin(time*31)*.0009:0;this.rec=Math.max(0,this.rec-dt*(this.rec>.8?7:1.5));
     const R=this.root;R.position.set(v.pos.x,v.pos.y,v.pos.z);R.rotation.set(-this.tp,v.yaw,this.tr,'YXZ');R.updateMatrix();this.body.position.set(0,this.h+idle,0);this.body.rotation.set(-this.p,0,this.ro);this.body.position.y+=0;
     this.tur.rotation.y=v.turYaw-v.yaw;this.gun.rotation.x=-v.pitch;const e=this.rec;this.brl.position.z=-1.20-.46*(e>.8?(1-e)*5:Math.pow(e/.8,1.6));mgPose(this,dt,me);
-    const vis=(()=>{const dx=v.pos.x-camera.position.x,dz=v.pos.z-camera.position.z;return dx*dx+dz*dz<90000;})();R.visible=vis;if(!vis)return;{const d=Math.hypot(v.pos.x-camera.position.x,v.pos.z-camera.position.z);this.detail((VR.on&&on)||d<8.5?0:d<27*(VW.lq||1)?1:2);}
+    const vis=(()=>{const dx=v.pos.x-camera.position.x,dz=v.pos.z-camera.position.z;return dx*dx+dz*dz<90000;})();R.visible=vis;if(!vis)return;{const d=Math.hypot(v.pos.x-camera.position.x,v.pos.z-camera.position.z);const l=PH.on&&!VR.on?(d<9?1:2):(VR.on&&on)||d<8.5?0:d<27*(VW.lq||1)?1:2;this.detail(l,PH.on&&me&&FPV&&v.mg?0:l);}
     const dl=(v.spd+wy*1.47*-1)*dt,dr=(v.spd-wy*1.47*-1)*dt;this.trk[0]+=dl;this.trk[1]+=dr;const nw=M.rw.length,mv=Math.abs(dl)+Math.abs(dr)>1e-5;
     if(mv||!this.set){this.set=true;for(let s=0;s<2;s++){const x=s?-1.47:1.47,a=this.trk[s];for(let i=0;i<nw;i++){const z=M.rw[i],f=this.floor(v.pos.x+hx*z+lx*x,v.pos.z+hz*z+lz*x),b=v.pos.y+Math.tan(this.tp)*z+Math.tan(this.tr)*x,t=clamp(f-b,-.10,.13)+(Math.abs(v.spd)>.6?Math.sin(a*2.2+i*2.1)*.012:0),j=s*nw+i;this.dy[j]+=(t-this.dy[j])*Math.min(1,dt*16);this.wheel(this.w,j,x,.42+this.dy[j],z,a/.36);}
         this.wheel(this.s,s,x,M.spr[1],M.spr[2],a/.288);this.wheel(this.i,s,x,M.idl[1],M.idl[2],a/.326);M.rr.forEach((z,i)=>this.wheel(this.r,s*M.rr.length+i,x,1.0,z,-a/.095));}this.links();}
@@ -11135,8 +11135,8 @@ function vrPhysOn(){if(!PHYS||VRB.bp)return;VRB.bp=PHYS.broadphase;VRB.cm=PHYS.c
 function vrPhysOff(){if(!VRB.bp)return;const N=PHYS.narrowphase,T=CANNON.Shape.types;delete N[T.BOX|T.BOX];delete N.boxBox;delete N[T.PLANE|T.BOX];delete N.planeBox;
   PHYS.broadphase=VRB.bp;PHYS.collisionMatrix=VRB.cm;PHYS.collisionMatrixPrevious=VRB.cp;VRB.cm.setNumObjects(PHYS.bodies.length);VRB.cp.setNumObjects(PHYS.bodies.length);VRB.bp=null;}
 const vrAwake=b=>b&&b.sleepState!==2;
-function vrPhys(dt){
-  vwPropPos();
+function vrPhys(dt){ // スマホや PC も同じ計算を使う（元の部品は、物の数の 2 乗に比例して毎コマ重い）
+  if(VR.on)vwPropPos();
   if(!debris.some(d=>vrAwake(d.body))&&!GIBS.some(g=>vrAwake(g.body))&&!props.some(p=>vrAwake(p.body))&&!enemies.some(e=>vrAwake(e.body))){VRB.t=0;return;}
   VRB.t=(VRB.t||0)+dt;if(VRB.t<1/50)return;const h=Math.min(VRB.t,1/30);PHYS.step(h);VRB.t=0;
   // ほとんど止まっているのに揺れ続けて眠らない物は、少し待って眠らせる
@@ -11463,6 +11463,13 @@ function corpseSpin(e,b,dir,force){if(e.tum&&e.tq)_q.copy(e.tq);else{_e.set(e.pi
   const g=PHYS?Math.max(4,-PHYS.gravity.y):28,T=clamp(2*b.velocity.y/g+(e.def.fly?Math.sqrt(2*Math.max(0,e.pos.y-e.floor)/g):0),.28,2.6),n=Math.max(0,Math.round((3.3*T/Math.PI-1)/2)),A=(e.def.mech?rand(.3,1.1):Math.PI*(2*n+1)+rand(-.7,.7))*(RND$()<.2?.45:1),w=Math.min(A/T,5.5),r=force>10?1:.75;
   const h=Math.hypot(dir.x,dir.z)||1,dx=dir.x/h,dz=dir.z/h;if(force>7)b.angularVelocity.set(dz*w*r+rand(-1.2,1.2),rand(-1.6,1.6),-dx*w*r+rand(-1.2,1.2));
   else{const s=RND$()<.5?1:-1;TMv.set(0,0,s).applyQuaternion(_q);b.angularVelocity.set(TMv.x*w+rand(-.6,.6),rand(-.8,.8),TMv.z*w+rand(-.6,.6));}} // 銃で倒したときは、体の長い軸のまわりに横へ倒れる
+// ================= スマホを軽くする =================
+// 遠い隊員と車を粗い形に替える（1 人 7.5 万面のまま描いていた）。Quest 側と同じ考え方。粗い形は、1 コマに 1 つずつ作る
+const PH={t:0,job:0,on:PHONE&&!QUEST},phSim=(g,k,e)=>{if(!VSM.has(g.uuid+'|'+k)){if(PH.job)return null;PH.job=1;}return vwSimp(g,k,e);};
+function phSkin(sk,d){if(!sk)return;const k=d<2.5?.42:d<6?.22:d<16?.1:d<34?.045:.02;if(sk.phK===k)return;for(const m of [sk.body,sk.gear]){const g=m.userData.g0||(m.userData.g0=m.geometry),q=phSim(g,k,k<.05?.12:k<.2?.05:.02);if(!q)return;m.geometry=q;}sk.phK=k;}
+function phLod(dt){if(!PH.on||VR.on||!VW.mok||G.state==='title')return;const more=PH.job;PH.job=0;if((PH.t-=dt)>0&&!more)return;PH.t=.2;const cx=camera.position.x,cy=camera.position.y,cz=camera.position.z,D=p=>Math.hypot(p.x-cx,p.y+1-cy,p.z-cz);
+  if(TP.sk)phSkin(TP.sk,FP.on||VEH.cur&&FPV?0:D(P.pos));if(RP&&RP.m.T.sk)phSkin(RP.m.T.sk,D(RP.pos));for(const n of npcs)if(n.m&&n.m.T&&n.m.T.sk)phSkin(n.m.T.sk,D(n.m.root.position));
+  for(const p of props){const m=p.mesh;if(!m||!m.visible)continue;const U=m.userData;if(m.geometry!==U.g0&&m.geometry!==U.gl){U.g0=m.geometry;U.gl=null;U.big=vwTri(m.geometry)>400;}if(!U.big)continue;const d=D(m.position),k=d<11?0:d<32?.2:.045,q=k?phSim(U.g0,k,k>.1?.02:.09):U.g0;if(q&&m.geometry!==q){m.geometry=q;U.gl=q;}}}
 // ---- ゲームの更新のあと：視点と表示を合わせる
 function vrAfter(dt){
   camOff.dist=0;FP.on=true;G.zoom=false;player.visible=false;const V=VEH.cur,pl=G.state==='playing';
@@ -11533,7 +11540,7 @@ function frame(now,xf){
     if(G.state==='playing'){G.time+=dt;updateVehicles(dt);updateDecals(dt);updateSig(dt);updatePlayer(dt);updateWeapon(dt);updateWaves(dt);updateSong();updateRadio(dt);updateChatter(dt);}
     updateNPCs(dt);animRP(dt);if(G.state==='playing')updateRevive(dt);drawRevive();
     updateEnemies(dt,time);updateRockets(dt);updateGlobs(dt);updateWebs(dt);
-    if(VX)vrAfter(dt);else{coFrame(dt);updateCamera(dt);}
+    if(VX)vrAfter(dt);else{coFrame(dt);updateCamera(dt);phLod(dt);}
     if(G.state==='playing'||G.state==='win'||G.state==='over')updateHUD(dt);
   }
   updatePhysics(dt);updateBuildings(dt);updateWater(dt);updateFireballs(dt);updateFX(dt);updateSparks(dt);updateBolts(dt);updateWeather(dt,time);
