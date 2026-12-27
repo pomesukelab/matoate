@@ -15,12 +15,6 @@
 - 許可の一覧にない通信先：`0.peerjs.com` と TURN（二人プレイの外部サーバー）、`pomesukelab.github.io`（公開ページ）、`cdnjs.cloudflare.com`・`cdn.jsdelivr.net`（試験は手元の写しを使うので困らない）
 - 模型を作る道具（bpy など）は入っていない。使うときに `setup.sh model`（この場所では未確認）
 
-**環境の確認（2026-12-27、クラウドの新しい作業場所）**：`setup.sh` は約 10 秒で終わり、公開中と同じ物ができた。u7・s5・c3 は最後まで動いた。
-- `test2.mjs` の「errs」に出る `net::ERR_FAILED` は、試験がわざと止めている文字の形（Google Fonts）とタイトルの絵（`art/key.jpg`）の分。ゲームの不具合ではない
-- c3 の「切断」は、1.5 秒後にはもう「つながっている」と出る。切れてすぐ直ったのか、切れていないのかは、この試験では見分けられない
-- 許可の一覧にない通信先：`0.peerjs.com` と TURN（二人プレイの外部サーバー）、`pomesukelab.github.io`（公開ページ）、`cdnjs.cloudflare.com`・`cdn.jsdelivr.net`（試験は手元の写しを使うので困らない）
-- 模型を作る道具（bpy など）は入っていない。使うときに `setup.sh model`（この場所では未確認）
-
 **自作の作業場所の名前**：下の記録に出てくる `asset/…`、`t/…` は `uchuu-dev/asset`、`uchuu-dev/game/t`。`/home/claude/net/quick` などの細かい試験は入れていない
 
 ## 記録（2026-12-27）
