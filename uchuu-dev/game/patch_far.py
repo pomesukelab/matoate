@@ -15,3 +15,12 @@ r("sx=xe+(GN/2+1)*PITCH;ox=(xe-(GN/2+1)*PITCH)/2;t=t.clone();t.needsUpdate=true;
 # 塀：防護壁の絵と、金網
 i=s.index("  const [c,x]=cv(256,64);x.fillStyle='#8d8a83';"); j=s.index("  const port=MAPTYPE==='port';edgeWall(a,a,b,a,H,mat);",i); s=s[:i]+"  const mat=farWallMat();\n"+s[j:]
 r("  const fm=mkMat({color:0x5d625e,roughness:.6,metalness:.5,transparent:true,opacity:.55});\n  for(const [x0,z0,x1,z1] of [[a,a,b,a]","  const fm=farFenceMat();\n  for(const [x0,z0,x1,z1] of [[a,a,b,a]")
+# 前の山と、単色の外の面は使わない（part_far.js で作る）
+r("  if(type==='forest'||type==='gorge'||type==='suburb')farHills(type);\n","")
+r("  if(e.outer!=null){const oxx=","  if(false){const oxx=")
+# 海を沖まで広げる
+r("const wg=new THREE.PlaneGeometry(900,1600);wg.rotateX(-Math.PI/2);","const wg=new THREE.PlaneGeometry(3600,7200,6,12);wg.rotateX(-Math.PI/2);{const u=wg.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*4,u.getY(i)*4.5);}")
+r("wm.position.set(B+450,-1.7,0)","wm.position.set(B+1800,-1.7,0)")
+# 渓谷のがけは作り直した物（farCliffs）を使う。川は下流の谷の先まで流す
+i=s.index("  // cliffs around the valley (visual wall"); j=s.index("  // rock pillars and boulders as cover",i); s=s[:i]+s[j:]
+r("for(let z=-MAP-60;z<=MAP+60;z+=5)pts.push([riverX(z),z]);","for(let z=-MAP-60;z<=MAP+430;z+=z>MAP+60?20:5)pts.push([riverX(z),z]);")

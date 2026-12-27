@@ -69,9 +69,11 @@ const FKP='mix(1.,fHz,smoothstep(320.,1300.,rfD))',FKV='mix(1.,fHz,smoothstep(32
 function farMat(vs,fs,o){const m=new THREE.ShaderMaterial(Object.assign({uniforms:Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),REALFOGU,FU,(o&&o.u)||{}),vertexShader:vs,fragmentShader:fs,fog:true},(o&&o.p)||{}));m.defines=Object.assign({},(o&&o.d)||{});m.extensions.derivatives=true;return m;}
 let FARM=null;
 // ---- 形をためる入れ物。1 つの頂点は 位置・向き・色と番号・窓の升目
-class FarBuf{constructor(n){this.P=new Float32Array(n*3);this.N=new Int8Array(n*4);this.C=new Uint8Array(n*4);this.U=new Float32Array(n*2);this.I=[];this.n=0;this.cap=n;}
+class FarBuf{constructor(n){this.P=new Float32Array(n*3);this.N=new Int8Array(n*4);this.C=new Uint8Array(n*4);this.U=new Float32Array(n*2);this.I=[];this.n=0;this.cap=n;this.T=null;}
   grow(){const c=this.cap*2,G=(A,T,k)=>{const b=new T(c*k);b.set(A);return b;};this.P=G(this.P,Float32Array,3);this.N=G(this.N,Int8Array,4);this.C=G(this.C,Uint8Array,4);this.U=G(this.U,Float32Array,2);this.cap=c;}
-  v(x,y,z,nx,ny,nz,c,st,u,w){if(this.n>=this.cap)this.grow();const i=this.n++;this.P[i*3]=x;this.P[i*3+1]=y;this.P[i*3+2]=z;this.N[i*4]=nx*127;this.N[i*4+1]=ny*127;this.N[i*4+2]=nz*127;this.C[i*4]=c[0]*255;this.C[i*4+1]=c[1]*255;this.C[i*4+2]=c[2]*255;this.C[i*4+3]=st;this.U[i*2]=u||0;this.U[i*2+1]=w||0;return i;}
+  // f の中で足した形を、(x,y,z) に置いて yaw だけ回す
+  at(x,y,z,yaw,f){const o=this.T;this.T=[x,y,z,Math.cos(yaw),Math.sin(yaw)];f(this);this.T=o;return this;}
+  v(x,y,z,nx,ny,nz,c,st,u,w){if(this.n>=this.cap)this.grow();const T=this.T;if(T){const a=x*T[3]+z*T[4],b=-x*T[4]+z*T[3],e=nx*T[3]+nz*T[4],f=-nx*T[4]+nz*T[3];x=a+T[0];y+=T[1];z=b+T[2];nx=e;nz=f;}const i=this.n++;this.P[i*3]=x;this.P[i*3+1]=y;this.P[i*3+2]=z;this.N[i*4]=nx*127;this.N[i*4+1]=ny*127;this.N[i*4+2]=nz*127;this.C[i*4]=c[0]*255;this.C[i*4+1]=c[1]*255;this.C[i*4+2]=c[2]*255;this.C[i*4+3]=st;this.U[i*2]=u||0;this.U[i*2+1]=w||0;return i;}
   tri(a,b,c){this.I.push(a,b,c);}
   // 4 すみ（左下・右下・右上・左上。外から見て左回り）
   quad(a,b,c,d,col,st,u0,v0,u1,v1){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
@@ -146,7 +148,7 @@ void main(){vU=uv;vW=position;vec4 mvPosition=viewMatrix*vec4(position,1.);gl_Po
 #include <fog_vertex>
 }`,`${FAR_LIT}uniform sampler2D map;varying vec2 vU;varying vec3 vW;
 #include <fog_pars_fragment>
-void main(){vec3 c=texture2D(map,vU).rgb*(F_SC*max(fSun.y,0.)*.85+F_SK*.85);
+void main(){vec3 c=fLin(texture2D(map,vU).rgb)*(F_SC*max(fSun.y,0.)*.92+F_SK*.92);
  c+=vec3(1.,.62,.28)*fEm*FLIT;gl_FragColor=vec4(c,1.);
 #include <fog_fragment>
 }`,{u:{map:{value:t}},d:Object.assign({FARFOGK:FKP,VRFOGK:FKV,FLIT:'step(.62,fH(floor(vW.xz*.09)))*.10'},(o&&o.d)||{}),p:(o&&o.p)||{}});FTM.set(t,m);return m;}
@@ -162,7 +164,7 @@ void main(){vW=position;vec4 mvPosition=viewMatrix*vec4(position,1.);gl_Position
 #include <fog_vertex>
 }`,`${FAR_LIT}varying vec3 vW;
 #include <fog_pars_fragment>
-void main(){gl_FragColor=vec4(vec3(.105,.105,.11)*F_SK*.85+vec3(1.,.55,.22)*fNight*.003,1.);
+void main(){gl_FragColor=vec4(vec3(.135,.135,.137)*F_SK*.85+vec3(1.,.55,.22)*fNight*.003,1.);
 #include <fog_fragment>
 }`,{d:{FARFOGK:FKP,VRFOGK:FKV},p:{side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}});
   const m=FAR.sh=new THREE.Mesh(g,FAR.shM);m.matrixAutoUpdate=false;m.renderOrder=.6;FAR.g.add(m);}
@@ -284,14 +286,223 @@ gl_Position.z=p.w*.9999997;
  float h=normalize(position).y;s=(1.25+1.5*mg)*fPx;gl_PointSize=s;c=mix(vec3(1.,.78,.58),vec3(.70,.82,1.),smoothstep(.15,.6,tn))*(.10+1.5*mg)*(.8+.2*sin(fTime*(1.5+tn*3.)+tn*90.))*smoothstep(.02,.3,h);}`,
  fragmentShader:'varying vec3 c;varying float s;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*(1.-smoothstep(.35,1.,r)),1.);}',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
  starPts.onBeforeRender=r=>{starPts.material.uniforms.fPx.value=Math.max(1,r.getPixelRatio()*.8);};}
+// ---- 絵（木の板絵と、真上から見た森）。作り方は asset/far/trees.mjs
+const FTX={tr:{value:null},cn:{value:null},ld:0};
+function farTex(){if(FTX.ld)return;FTX.ld=1;for(const [k,u,w] of [['tr','fp/x/trees.webp',0],['cn','fp/x/canopy.webp',1]])fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{const t=new THREE.Texture(i);t.flipY=false;t.premultiplyAlpha=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;if(w)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true;FTX[k].value=t;}).catch(()=>{});
+  // 届くまでの間の 1 色の絵（木は見えない）
+  const q=(a)=>{const t=new THREE.DataTexture(new Uint8Array(a),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t;};FTX.tr.value=q([110,128,160,0]);FTX.cn.value=q([110,128,128,190]);}
+const TINT=[[.26,.41,.13],[.32,.44,.13],[.22,.36,.13],[.37,.42,.13],[.25,.36,.14]],TINTC=[[.16,.28,.14],[.19,.31,.14],[.14,.25,.15],[.21,.31,.13]];
+// 遠くの木：カメラを向く板。L は [x,y,z,高さの倍率,絵の番号,色]
+let FTM_=null;
+function farTrees(L){if(!L.length)return;farTex();const n=L.length,P=new Float32Array(n*12),A=new Int8Array(n*16),B=new Float32Array(n*8),C=new Uint8Array(n*16),I=new (n*4>65535?Uint32Array:Uint16Array)(n*6),HT=[15,15,15,12,12,12,13,13];
+  L.forEach((t,i)=>{const co=t[4]<4,c=t[5]||(co?fpick(TINTC):fpick(TINT)),k=fr(.76,1.2);for(let q=0;q<4;q++){const o=i*4+q;P[o*3]=t[0];P[o*3+1]=t[1];P[o*3+2]=t[2];A[o*4]=q&1?1:-1;A[o*4+1]=q&2?1:0;A[o*4+2]=t[4];A[o*4+3]=i&1;B[o*2]=HT[t[4]]*t[3];B[o*2+1]=0;C[o*4]=clamp(c[0]*k,0,1)*255;C[o*4+1]=clamp(c[1]*k,0,1)*255;C[o*4+2]=clamp(c[2]*k,0,1)*255;}I.set([i*4,i*4+1,i*4+3,i*4,i*4+3,i*4+2],i*6);});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('ta',new THREE.BufferAttribute(A,4));g.setAttribute('th',new THREE.BufferAttribute(B,2));g.setAttribute('col',new THREE.BufferAttribute(C,4,true));g.setIndex(new THREE.BufferAttribute(I,1));g.computeBoundingSphere();g.boundingSphere.radius+=20;
+  if(!FTM_)FTM_=farMat(`attribute vec4 ta,col;attribute vec2 th;varying vec2 vU;varying vec3 vC,vR,vF;varying float vH;
+#include <fog_pars_vertex>
+void main(){vec2 d=normalize(cameraPosition.xz-position.xz);vR=vec3(d.y,0.,-d.x);vF=vec3(d.x,0.,d.y);float m=ta.w>.5?-1.:1.;vec3 w=position+vR*(ta.x*th.x*.5)+vec3(0.,ta.y*th.x-.25,0.);vH=ta.y;vR*=m;
+ float cx=mod(ta.z,4.),cy=floor(ta.z/4.);vU=vec2((cx+.5+.5*ta.x*m)/4.,(cy+1.-ta.y)/2.);vC=col.rgb;vec4 mvPosition=viewMatrix*vec4(w,1.);gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,`${FAR_LIT}uniform sampler2D tr;varying vec2 vU;varying vec3 vC,vR,vF;varying float vH;
+#include <fog_pars_fragment>
+void main(){vec4 q=texture2D(tr,vU);vec2 z=vU*vec2(1024.,512.);vec2 a=dFdx(z),b=dFdy(z);float l=max(0.,.5*log2(max(dot(a,a),dot(b,b))));if(q.a*(1.+l*.22)<.46)discard;
+ vec2 m=q.gb*2.-1.;vec3 n=normalize(vR*m.x+vec3(0.,m.y+.12,0.)+vF*sqrt(max(.04,1.-dot(m,m))));vec3 al=vC*q.r*q.r*1.25;
+ float s=dot(n,fSun);vec3 c=al*(F_SC*(max(s,0.)*.92+.10+.16*max(-dot(vF,fSun),0.)*q.r)+mix(F_GD,F_SK,n.y*.5+.5)*mix(.55,1.,vH));gl_FragColor=vec4(c,1.);
+#include <fog_fragment>
+}`,{u:{tr:FTX.tr},d:{FARFOGK:FKP,VRFOGK:FKV},p:{side:THREE.DoubleSide}});
+  const m=new THREE.Mesh(g,FTM_);m.matrixAutoUpdate=false;FAR.g.add(m);return m;}
+// ---- 木におおわれた山。真上から見た森の絵を、形の向きと合わせて照らす
+let FHM=null;
+function farHillMat(){farTex();return FHM||(FHM=farMat(`attribute vec4 col;varying vec3 vN,vW;varying vec4 vC;
+#include <fog_pars_vertex>
+void main(){vN=normal;vW=position;vC=col;vec4 mvPosition=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,`${FAR_LIT}uniform sampler2D cn;varying vec3 vN,vW;varying vec4 vC;
+#include <fog_pars_fragment>
+void main(){vec3 N=normalize(vN);vec4 q=texture2D(cn,vW.xz/48.),e=texture2D(cn,vW.zx/211.+.37),h=texture2D(cn,vW.xz/900.+.1);float rk=vC.a;
+ // 岩：急な所。横から見た絵で、縦に伸びないようにする
+ vec2 w=abs(N.xz);vec4 k=texture2D(cn,w.x>w.y?vW.zy/33.:vW.xy/33.);
+ rk=smoothstep(.42,.60,rk+(e.r-.42)*.75);vec3 T=vec3(q.g*2.-1.,0.,1.-q.b*2.);vec3 n=normalize(N+T*mix(.85,.0,rk)+vec3(k.g-.5,(k.b-.5)*.8,k.g-.5)*rk*1.5);
+ vec3 al=vC.rgb*q.r*q.r*.86*mix(vec3(.80,.96,.90),vec3(1.16,1.04,.86),clamp((q.a-.5)*2.,0.,1.))*(.82+.46*e.r)*(.74+.62*h.r);
+ al=mix(al,mix(vec3(.17,.155,.135),vec3(.27,.25,.22),e.g)*(.5+1.1*k.r),rk);
+ vec3 c=al*(F_SC*max(dot(n,fSun),0.)*smoothstep(-.08,.22,dot(N,fSun))+mix(F_GD,F_SK,n.y*.5+.5)*mix(.62+.5*q.r,.8,rk));gl_FragColor=vec4(c,1.);
+#include <fog_fragment>
+}`,{u:{cn:FTX.cn},d:{FARFOGK:FKP,VRFOGK:FKV}}));}
+// o：q0 内側の四角の半分の幅、r1 外の半径、h(x,z,外へ何 m) 高さ、rock 岩の出やすさ、cx,cz 中心
+function farHillMesh(o){const AR=o.ar||(HQN?480:236),RR=o.rr||(HQN?64:38),P=[],C=[],I=[],cx=o.cx||0,cz=o.cz||0,n0=mulberry32(31);
+  const rad=(a,t)=>{const c=Math.cos(a),s=Math.sin(a),b=o.q0/Math.max(Math.abs(c),Math.abs(s));return b+(o.r1-b)*Math.pow(t,1.55);};
+  for(let i=0;i<=RR;i++)for(let j=0;j<AR;j++){const a=(j+(i&1)*.5)/AR*Math.PI*2,r=rad(a,i/RR),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;P.push(x,farHillY(o,x,z)+(i>3?(n0()-.5)*Math.min(7,r*.006):0)-(i===0?.4:0),z);}
+  for(let i=0;i<RR;i++)for(let j=0;j<AR;j++){const j1=(j+1)%AR,a=i*AR+j,b=i*AR+j1,c=a+AR,d=b+AR;if(i&1)I.push(a,b,d,a,d,c);else I.push(a,b,c,b,d,c);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const N=g.attributes.normal,col=new Uint8Array(N.count*4),T=o.tint||[.30,.42,.17];
+  if(N.getY(5)<0)console.warn('hill');for(let k=0;k<N.count;k++){const v=.8+.42*NAT.n3(P[k*3]/70,3,P[k*3+2]/70),ny=N.getY(k),w=NAT.n3(P[k*3]/160+9,1,P[k*3+2]/160);const c=[(T[0]+.10*w)*v,T[1]*v,T[2]*v];col[k*4]=c[0]*255;col[k*4+1]=c[1]*255;col[k*4+2]=c[2]*255;col[k*4+3]=clamp((1-ny)*(o.rock||1)+(o.top?Math.max(0,P[k*3+1]-o.top)*.004:0),0,1)*255;}
+  g.setAttribute('col',new THREE.BufferAttribute(col,4,true));g.computeBoundingSphere();const m=new THREE.Mesh(g,farHillMat());m.matrixAutoUpdate=false;m.frustumCulled=false;FAR.g.add(m);return m;}
+function farHillY(o,x,z){const X=x-(o.cx||0),Z=z-(o.cz||0),q=Math.max(Math.abs(X),Math.abs(Z))-o.q0,r=Math.hypot(X,Z);if(q<=0)return o.y0||0;return o.h(x,z,q,r);}
+const fsm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+const fridge=(x,z,s,o)=>{const v=1-Math.abs(NAT.fbm(x/s+o,0,z/s+o*2.3,4)*2-1);return v*v;};
+// ---- 送電線：鉄塔と、たるんだ電線
+function farPylon(b,x,y,z,yaw,H){b.at(x,y,z,yaw,b=>{const c=[.50,.52,.53],w=H*.105,t=H*.018,hw=k=>w*(1-k)+t*k,n=6;const P=(sx,sz,k)=>[sx*hw(k),k*H,sz*hw(k)];for(const [sx,sz] of [[1,1],[-1,1],[1,-1],[-1,-1]])b.beam(P(sx,sz,0),P(sx,sz,1),.32,c,.2);
+    for(let i=0;i<n;i++){const a=i/n,e=(i+1)/n;for(const [p,q] of [[[1,1],[-1,1]],[[-1,-1],[1,-1]],[[1,-1],[1,1]],[[-1,1],[-1,-1]]]){b.beam(P(p[0],p[1],a),P(q[0],q[1],e),.16,c);}}
+    for(const [k,L] of [[.66,.17],[.79,.14],[.92,.11]])for(const s of [1,-1]){b.beam([s*hw(k),k*H,0],[s*H*L,k*H+.4,0],.3,c,.16);b.beam([s*hw(k+.05),k*H+H*.05,0],[s*H*L,k*H+.4,0],.18,c,.12);b.beam([s*H*L,k*H+.4,0],[s*H*L,k*H-1.8,0],.22,[.75,.78,.76]);}});}
+function farLine(pts,H){const yaw=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],c=pts[Math.min(pts.length-1,i+1)];yaw.push(Math.atan2(c[0]-a[0],c[2]-a[2]));farPylon(fsec(pts[i][0],pts[i][2]),pts[i][0],pts[i][1],pts[i][2],yaw[i],H);}
+  for(let i=0;i+1<pts.length;i++){const A=pts[i],B=pts[i+1],b=fsec((A[0]+B[0])/2,(A[2]+B[2])/2);for(const [k,L] of [[.66,.17],[.79,.14],[.92,.11]])for(const s of [1,-1]){const e=(p,y)=>[p[0]+Math.cos(y)*s*H*L,p[1]+k*H-1.8,p[2]-Math.sin(y)*s*H*L],a=e(A,yaw[i]),c=e(B,yaw[i+1]);let q=a;const N=7;for(let j=1;j<=N;j++){const t=j/N,g=4*t*(1-t)*H*.13,p=[a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t-g,a[2]+(c[2]-a[2])*t];b.beam(q,p,.13,[.13,.14,.15]);q=p;}}}}
+// ---- 鳥：羽ばたいて輪を描く（1 回で全部描く）
+let FBDM=null;
+function farBirds(n,cx,cy,cz,R,col,s){const P=[],A=[],B=[];for(let i=0;i<n;i++){const a=[fr(0,6.28),fr(.4,1)*R,fr(-.25,.25)*R*.4+cy,fr(.5,1)*(FR()<.5?1:-1)],b=[cx+fr(-.4,.4)*R,cz+fr(-.4,.4)*R,fr(0,6.28),s*fr(.8,1.2)];for(const t of [[[0,0,.35],[0,0,-.3],[1,0,.05]],[[0,0,.35],[-1,0,.05],[0,0,-.3]],[[1,0,.05],[.0,0,-.3],[1.9,0,-.25]],[[-1,0,.05],[-1.9,0,-.25],[0,0,-.3]]])for(const v of t){P.push(...v);A.push(...a);B.push(...b);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('ba',new THREE.Float32BufferAttribute(A,4));g.setAttribute('bb',new THREE.Float32BufferAttribute(B,4));
+  if(!FBDM)FBDM=farMat(`attribute vec4 ba,bb;uniform float fTime;varying vec3 vN;
+#include <fog_pars_vertex>
+void main(){float t=ba.x+fTime*ba.w*9./ba.y,g=smoothstep(-.2,.5,sin(fTime*.7+bb.z*3.)),f=sin(fTime*(8.+bb.z)+bb.z*9.)*g*.6+.16,k=abs(position.x);vec3 p=position;p.y+=k*f;p.x*=1.-.12*abs(f);
+ float b=.28*sign(ba.w);p.xy=mat2(cos(b),sin(b),-sin(b),cos(b))*p.xy;float y=-t-(ba.w<0.?3.14159:0.);p.xz=vec2(p.x*cos(y)+p.z*sin(y),-p.x*sin(y)+p.z*cos(y));vN=vec3(0.,1.,0.);
+ vec3 w=vec3(bb.x+cos(t)*ba.y,ba.z+sin(fTime*.3+bb.z)*2.,bb.y+sin(t)*ba.y)+p*bb.w;vec4 mvPosition=viewMatrix*vec4(w,1.);gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,`${FAR_LIT}uniform vec3 bc;varying vec3 vN;
+#include <fog_pars_fragment>
+void main(){gl_FragColor=vec4(bc*((gl_FrontFacing?1.:.0)*F_SC*max(fSun.y,0.)+(gl_FrontFacing?F_SK:F_GD+F_SK*.3)),1.);
+#include <fog_fragment>
+}`,{u:{bc:{value:new V3()}},d:{FARFOGK:FKP,VRFOGK:FKV},p:{side:THREE.DoubleSide}});
+  FBDM.uniforms.bc.value.set(...col);const m=new THREE.Mesh(g,FBDM);m.frustumCulled=false;m.matrixAutoUpdate=false;FAR.g.add(m);}
+// ================= 住宅地 =================
+const FHW=[[.80,.78,.72],[.74,.70,.62],[.86,.84,.80],[.66,.62,.56],[.78,.74,.70],[.62,.55,.46],[.70,.73,.74]],FHR=[[.20,.22,.25],[.30,.18,.14],[.24,.26,.30],[.17,.18,.19],[.36,.24,.19],[.19,.26,.33]];
+function farHouses(b,cx,cz,p,T){for(const ex of [-1,1])for(const ez of [-1,1]){if(FR()>p)continue;const x=cx+ex*8.4+fr(-1,1),z=cz+ez*8.4+fr(-1,1),w=fr(8.5,11.5),d=fr(7,8.8),h=FR()<.82?fr(5.4,6.2):fr(3,3.4),rot=FR()<.5;b.house(x,z,w,d,h,fr(1.5,2.4),fpick(FHW),fpick(FHR),rot);FSH.push([x,z,rot?d:w,rot?w:d,h+1]);
+    if(FR()<.45)b.house(x+(rot?0:ex*3.4),z+(rot?ez*3.4:0),4.6,5.6,2.9,1.1,fpick(FHW),fpick(FHR),!rot);if(FR()<.6)T.push([x+fr(3,6)*(FR()<.5?-1:1),0,z+fr(5,7)*(FR()<.5?-1:1),fr(.35,.62),4+(FR()*4|0)]);}}
+function farField(b,cx,cz){const ax=FR()<.5,n=2+(FR()*3|0),k=FR();for(let i=0;i<n;i++){const a=-16.4+32.8*i/n+.35,e=-16.4+32.8*(i+1)/n-.35,g=FR(),wt=k<.16,c=wt?[.20,.25,.25]:k<.62?[.30+.05*g,.45+.06*g,.15]:k<.8?[.55+.06*g,.50+.04*g,.20]:g<.5?[.40,.31,.21]:[.27,.42,.18];
+    const q=ax?[[cx-16.4,cz+e],[cx+16.4,cz+e],[cx+16.4,cz+a],[cx-16.4,cz+a]]:[[cx+a,cz+16.4],[cx+e,cz+16.4],[cx+e,cz-16.4],[cx+a,cz-16.4]];b.quad(...q.map(v=>[v[0],wt?.06:.16+.25*g,v[1]]),c,wt?9:8);
+    if(!wt&&k>.8)for(let j=0;j<5;j++){const t=a+(e-a)*(j+.5)/5;ax?b.box(cx,.1,cz+t,32,.55,.6,[.22,.38,.15],{st:8,f:20}):b.box(cx+t,.1,cz,.6,.55,32,[.22,.38,.15],{st:8,f:19});}}}
+function farVinyl(b,cx,cz){for(let i=-2;i<=2;i++){const x=cx+i*6.4,N=5;for(let j=0;j<N;j++){const a=Math.PI*j/N,e=Math.PI*(j+1)/N;b.quad([x+Math.cos(a)*2.7,Math.sin(a)*2.6,cz+14],[x+Math.cos(a)*2.7,Math.sin(a)*2.6,cz-14],[x+Math.cos(e)*2.7,Math.sin(e)*2.6,cz-14],[x+Math.cos(e)*2.7,Math.sin(e)*2.6,cz+14],[.78,.82,.82],0);}for(const s of [1,-1])b.quad([x-2.7*s,0,cz+14*s],[x+2.7*s,0,cz+14*s],[x+1.7*s,2.4,cz+14*s],[x-1.7*s,2.4,cz+14*s],[.70,.74,.74],0);}}
+function farSuburb(){const T=[],K=4,o={q0:468,r1:1650,cx:10,cz:10,rock:.62,top:150,tint:[.22,.35,.13],h:(x,z,q,r)=>fsm(10,360,q)*(176*fridge(x,z,430,3.1)+58*NAT.fbm(x/190+2,0,z/190,4))*(1-.3*fsm(1100,1650,r))-3+2.4*fsm(0,40,q)};
+  for(let i=-K;i<GN+K;i++)for(let j=-K;j<GN+K;j++){if(i>=-1&&i<=GN&&j>=-1&&j<=GN)continue;const cx=ORG+PITCH*i+BS+17,cz=ORG+PITCH*j+BS+17,b=fsec(cx,cz),g=FR(),d=Math.max(Math.abs(cx-10),Math.abs(cz-10))-300;
+    if(g<.50-d*.0012)farHouses(b,cx,cz,.9,T);else if(g<.80)farField(b,cx,cz);else if(g<.86)farVinyl(b,cx,cz);else if(g<.95){b.quad([cx-16.4,.12,cz+16.4],[cx+16.4,.12,cz+16.4],[cx+16.4,.12,cz-16.4],[cx-16.4,.12,cz-16.4],[.20,.29,.13],8);for(let k=0;k<13;k++)T.push([cx+fr(-15,15),0,cz+fr(-15,15),fr(.6,1.05),FR()*8|0]);}
+    else{farTower(b,cx,cz,fr(24,31),fr(20,30),fr(10,24),fFace(cx,cz),true);}}
+  // 山のふもとの木、送電線、煙、鳥
+  const N=HQN?1900:950;for(let i=0,t=0;i<N&&t<N*4;t++){const a=fr(0,6.283),r=fr(478,900),x=10+Math.cos(a)*r*1.2,z=10+Math.sin(a)*r*1.2,q=Math.max(Math.abs(x-10),Math.abs(z-10))-468;if(q<6||q>430)continue;const y=farHillY(o,x,z);if(y<2&&FR()<.7)continue;T.push([x,y-.4,z,fr(.7,1.25),FR()<.45?FR()*3|0:4+(FR()*4|0)]);i++;}
+  farHillMesh(o);farTrees(T);
+  const L=[];for(let k=-6;k<=6;k++){const x=k*165+60,z=-404-26*Math.abs(k)*.6-(k&1)*8;L.push([x,Math.max(0,farHillY(o,x,z)),z]);}farLine(L,50);farRed0(L,50);
+  farSmoke([[-640,-430,.9],[520,560,1.1],[-420,820,1.3],[860,-160,1]]);farBirds(HQN?16:10,40,48,-60,60,[.03,.03,.035],.9);}
+function farRed0(L,H){for(const p of L)FAR.red.push([p[0],p[1]+H+1,p[2]]);}
+// ================= 森 =================
+function farForest(){const T=[],q0=MAP+52,o={q0,r1:2100,rock:.70,top:190,tint:[.20,.33,.13],h:(x,z,q,r)=>fsm(6,420,q)*(250*fridge(x,z,470,1.7)+74*NAT.fbm(x/200+5,0,z/200,4))*(1-.25*fsm(1300,2100,r))-1.5+1.5*fsm(0,30,q)};
+  const N=HQN?3600:1700;for(let i=0;i<N;i++){const s=FR()*4|0,q=22+Math.pow(FR(),1.7)*330,u=fr(-1,1)*(MAP+q),v=MAP+q,x=s===0?u:s===1?u:s===2?v:-v,z=s===0?v:s===1?-v:u;T.push([x,farHillY(o,x,z)-.3,z,fr(.85,1.5),FR()<.68?FR()*3|0:3+(FR()*5|0)]);}
+  farHillMesh(o);farTrees(T);
+  const L=[];for(let k=-5;k<=5;k++){const z=k*190+30,x=436+22*Math.sin(k*1.7);L.push([x,Math.max(0,farHillY(o,x,z)),z]);}farLine(L,54);
+  // 尾根の上のレーダー基地
+  let bx=0,by=-1,bz=0;for(let i=0;i<240;i++){const a=fr(3.7,5.0),r=fr(560,900),x=Math.cos(a)*r,z=Math.sin(a)*r,y=farHillY(o,x,z);if(y>by){by=y;bx=x;bz=z;}}farRadar(bx,by-2,bz);
+  farSmoke([[-560,300,1],[380,-760,1.2],[760,520,1.3]]);farBirds(HQN?14:9,-40,42,-60,70,[.03,.03,.035],1);}
+function farRadar(x,y,z){const b=fsec(x,z);b.at(x,y,z,.4,b=>{b.box(0,-6,0,46,9,30,[.52,.52,.49],{roof:[.40,.40,.39]});b.box(-15,3,-5,12,6,12,[.66,.66,.63],{st:2,roof:[.4,.4,.4]});for(const [u,w,R] of [[8,-3,9],[19,8,5.5]]){b.cyl(u,3,w,R*.62,R*.62,4,10,[.60,.60,.58]);const N=6,M=12,c=[.86,.87,.86];let P=null;for(let i=0;i<=N;i++){const t=-.55+(Math.PI/2+.55)*i/N,Q=[];for(let j=0;j<=M;j++){const a=j/M*Math.PI*2;Q.push(b.v(u+Math.cos(t)*Math.cos(a)*R,3+4+R*.55+Math.sin(t)*R,w-Math.cos(t)*Math.sin(a)*R,Math.cos(t)*Math.cos(a),Math.sin(t),-Math.cos(t)*Math.sin(a),c,0));}if(P)for(let j=0;j<M;j++)b.I.push(P[j],P[j+1],Q[j+1],P[j],Q[j+1],Q[j]);P=Q;}}
+    b.beam([-18,3,8],[-18,44,8],1.6,[.70,.20,.14],.5);b.beam([-18,18,8],[-18,26,8],1.65,[.86,.86,.84],1.2);b.beam([-22,30,8],[-14,30,8],.5,[.8,.8,.8]);});FAR.red.push([x-18,y+46,z+8]);}
+// ================= 渓谷 =================
+// 川の出入り口：がけを V 字に切り、北（上流）はダム、南（下流）は谷と赤い橋
+const fgNotch=(side,u)=>{if(side>1)return 1;const c=side===0?riverX(MAP+40):-riverX(-MAP-40),d=Math.abs(u-c);return side===0?fsm(13,58,d):fsm(20,64,d);};
+function fgHt(side,u){return (58+42*NAT.fbm(u/90+side*7,0,3.1,4)+18*NAT.fbm(u/23+side*3,1,0,3));}
+function fgTop(side,u,f){return fgHt(side,u)*fgNotch(side,u)+(4*(NAT.fbm(u/20,f*3,side+5,3)-.5)+f*6)*Math.max(.12,fgNotch(side,u));}
+function farCliffs(){const NU=HQN?240:140,NT=HQN?36:24,TT=HQN?7:4,o0=MAP+12,U0=-MAP-97,U1=MAP+97;
+  for(let side=0;side<4;side++){const P=[],C=[],I=[],R=NT+TT;for(let i=0;i<=NU;i++){const u=U0+(U1-U0)*i/NU,nk=fgNotch(side,u),Ht=fgHt(side,u)*nk,bt=11*(NAT.fbm(u/44+side*3,2,1.7,3)-.5)*2+4*(NAT.fbm(u/15+side*5,4,.7,2)-.5)*2;
+      for(let j=0;j<=R;j++){let v,y,m;if(j<=NT){const f=j/NT;y=f*Ht;const sy=y+2.4*NAT.n3(u/46,side,1)*2;let st=0;for(const [H,A] of [[13.5,3.1],[5.2,1.15]]){const k=((sy/H)%1+1)%1;st+=A*(fsm(0,.18,k)-k);}
+            v=o0+4+f*8+bt*(.35+.65*(1-f*.4))*Math.min(1,Ht/30)+st+2.6*(NAT.fbm(u/11,y/8,side,3)-.5)*2-8.5*Math.pow(Math.max(0,1-y/17),2)*(.6+.8*NAT.n3(u/19,side,5));v=Math.max(v,MAP+2.5);m=0;}
+          else{const f=(j-NT)/TT;y=fgTop(side,u,f);v=o0+12+bt*.6+f*80;m=1;}
+          const x=side===0?u:side===1?-u:side===2?v:-v,z=side===0?v:side===1?-v:side===2?-u:u;P.push(x,y-1.6,z);C.push(m*255,0,0,255);}}
+    for(let i=0;i<NU;i++)for(let j=0;j<R;j++){const a=i*(R+1)+j,b=a+R+1;I.push(a,a+1,b,b,a+1,b+1);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('col',new THREE.BufferAttribute(new Uint8Array(C),4,true));g.setIndex(I);g.computeVertexNormals();g.computeBoundingSphere();const m=new THREE.Mesh(g,farCliffMat());m.matrixAutoUpdate=false;FAR.g.add(m);}}
+let FCM=null;
+function farCliffMat(){farTex();if(FCM)return FCM;fetch('fp/x/cliff.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{const t=new THREE.Texture(i);t.flipY=false;t.premultiplyAlpha=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true;FTX.cl.value=t;}).catch(()=>{});
+  return FCM=farMat(`attribute vec4 col;varying vec3 vN,vW;varying vec4 vC;
+#include <fog_pars_vertex>
+void main(){vN=normal;vW=position;vC=col;vec4 mvPosition=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,`${FAR_LIT}uniform sampler2D cl,cn;varying vec3 vN,vW;varying vec4 vC;
+#include <fog_pars_fragment>
+void main(){vec3 N=normalize(vN);bool X=abs(N.x)>abs(N.z);vec2 p=vec2(X?vW.z:vW.x,-vW.y);vec4 q=texture2D(cl,p/26.),e=texture2D(cl,p.yx*vec2(1.,-1.)/7.3+.31),f=texture2D(cl,p/vec2(150.,61.)+.7),h=texture2D(cn,vW.xz/48.),j=texture2D(cn,vW.xz/170.+.3);
+ vec3 Tx=X?vec3(0.,0.,1.):vec3(1.,0.,0.);vec2 m=(q.gb-.5)*2.+(e.gb-.5)*.9;vec3 n=normalize(N+(Tx*m.x+vec3(0.,m.y,0.))*.95);
+ float y=vW.y+(f.r-.5)*9.,b=sin(y*.62)*.5+sin(y*1.7+1.)*.3+sin(y*.21)*.6;vec3 al=mix(vec3(.265,.225,.180),vec3(.40,.365,.315),clamp(.45+b*.42+(f.g-.5),0.,1.));al=mix(al,vec3(.29,.20,.145),smoothstep(.55,.9,f.b)*.55);
+ float cv=q.a*mix(1.,e.a,.55);al*=(.40+1.05*q.r)*(.62+.62*e.r)*mix(.42,1.,cv);al*=mix(1.,.62,smoothstep(.52,.74,texture2D(cl,vec2(p.x/9.,p.y/140.)).r)*smoothstep(.2,.0,N.y));
+ float gr=smoothstep(.50,.74,N.y+(j.r-.42)*.55+m.y*.12);gr=max(gr,vC.r*smoothstep(.3,.6,N.y));vec3 g=vec3(.29,.41,.16)*h.r*h.r*1.15*(.7+.7*j.r);al=mix(al,g,gr);n=normalize(mix(n,N+vec3(h.g*2.-1.,0.,1.-h.b*2.)*.9,gr));
+ float ao=mix(.55,1.,smoothstep(0.,34.,vW.y))*mix(cv,1.,.35);vec3 c=al*(F_SC*max(dot(n,fSun),0.)*smoothstep(-.06,.18,dot(N,fSun))*mix(.55,1.,cv)+mix(F_GD,F_SK,n.y*.5+.5)*ao);gl_FragColor=vec4(c,1.);
+#include <fog_fragment>
+}`,{u:{cl:FTX.cl,cn:FTX.cn},d:{FARFOGK:FKP,VRFOGK:FKV}});}
+FTX.cl={value:(()=>{const t=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t;})()};
+// 水の幕（滝・ダムの放水）。L は [x,z,上の y,下の y,幅,向き]
+let FWF=null;
+function farFalls(L){const P=[],U=[],I=[];for(const [x,z,y1,y0,w,yaw,sp] of L){const c=Math.cos(yaw),s=Math.sin(yaw),N=8,i0=P.length/3,H=y1-y0;for(let i=0;i<=N;i++){const t=i/N,y=y1-H*t,o=(sp||2)*Math.pow(t,1.5),k=.72+.5*t;for(const e of [-1,1]){P.push(x+c*e*w*.5*k+s*o,y,z-s*e*w*.5*k+c*o);U.push((e*.5+.5)*w*.14+x,t*H);}}for(let i=0;i<N;i++){const a=i0+i*2;I.push(a,a+2,a+1,a+1,a+2,a+3);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeBoundingSphere();if(!FWF)FWF=farMat(`varying vec2 vU;
+#include <fog_pars_vertex>
+void main(){vU=uv;vec4 mvPosition=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,`${FAR_LIT}uniform sampler2D cl;varying vec2 vU;
+#include <fog_pars_fragment>
+void main(){float t=sqrt(max(vU.y,0.))*3.1-fTime*1.9;float a=texture2D(cl,vec2(vU.x*.9,t*.045)).r,b=texture2D(cl,vec2(vU.x*2.3+.4,t*.09)).r,k=smoothstep(.28,.72,a*.6+b*.55);float al=smoothstep(.0,.35,k)*.92;if(al<.03)discard;vec3 c=mix(vec3(.38,.46,.48),vec3(.86,.90,.92),k)*(F_SC*.34+F_SK*.72);gl_FragColor=vec4(c,al);
+#include <fog_fragment>
+}`,{u:{cl:FTX.cl},d:{FARFOGK:FKP,VRFOGK:FKV},p:{transparent:true,depthWrite:false,side:THREE.DoubleSide}});const m=new THREE.Mesh(g,FWF);m.matrixAutoUpdate=false;m.renderOrder=1.5;FAR.g.add(m);}
+function farDam(){const z0=-MAP-46,cx=riverX(z0),H=66,b=fsec(cx,z0),C=[.60,.59,.56],N=18,W=62,dy=[.50,.49,.46];const X=t=>cx+(t-.5)*2*W,Z=(t,k)=>z0-13*(1-Math.pow((t-.5)*2,2))+k*17;for(let i=0;i<N;i++){const a=i/N,e=(i+1)/N;for(let j=0;j<4;j++){const y0=H*j/4,y1=H*(j+1)/4,k0=Math.pow(1-j/4,1.6),k1=Math.pow(1-(j+1)/4,1.6),v=.94+.10*FR();b.quad([X(a),y0-2,Z(a,k0)],[X(e),y0-2,Z(e,k0)],[X(e),y1-2,Z(e,k1)],[X(a),y1-2,Z(a,k1)],[C[0]*v,C[1]*v,C[2]*v],0);}
+    b.quad([X(a),H-2,Z(a,0)],[X(e),H-2,Z(e,0)],[X(e),H-2,Z(e,0)-8],[X(a),H-2,Z(a,0)-8],dy,0);b.quad([X(a),H-2,Z(a,0)+.3],[X(e),H-2,Z(e,0)+.3],[X(e),H-.6,Z(e,0)+.3],[X(a),H-.6,Z(a,0)+.3],[.66,.65,.62],0);}
+  for(const t of [.33,.44,.56,.67]){const x=X(t),z=Z(t,0);b.box(x,H-9,z+.6,1.8,17,5,C);b.box(x,H+8,z-2,5,3.4,6,[.72,.72,.70],{roof:[.35,.42,.46]});}for(const t of [.385,.5,.615])b.box(X(t),H-9,Z(t,0)+1,6.2,6.5,.8,[.55,.20,.14]);
+  farFalls([[X(.5),Z(.5,.02)+1.5,H-10,-1,7,0,17],[X(.385),Z(.385,.02)+1.5,H-10,-1,7,0,17],[X(.615),Z(.615,.02)+1.5,H-10,-1,7,0,17]]);}
+function farArch(){const z=MAP+52,cx=riverX(z)+2,y=47,b=fsec(cx,z),R=[.62,.13,.10],W=66;b.box(cx,y,z,W*2+16,1.6,9,[.50,.50,.48],{roof:[.24,.24,.25]});for(const s of [1,-1]){b.box(cx,y+1.6,z+s*4.3,W*2+16,1.1,.25,R);let p=null;const N=14;for(let i=0;i<=N;i++){const t=i/N,x=cx+(t-.5)*2*W,h=y-2-30*Math.pow((t-.5)*2,2),q=[x,h,z+s*3.6];if(p){b.beam(p,q,1.7,R);b.beam([p[0],p[1]-3.2,p[2]],[q[0],q[1]-3.2,q[2]],1.1,R);b.beam(p,[q[0],q[1]-3.2,q[2]],.5,R);}b.beam(q,[x,y,z+s*3.6],.7,R);b.beam(q,[q[0],q[1]-3.2,q[2]],.6,R);if(s>0)b.beam(q,[x,h,z-3.6],.5,R);p=q;}}}
+function farGorge(){const T=[],q0=MAP+84,o={q0,y0:30,r1:2300,rock:1.0,top:210,tint:[.21,.33,.13],h:(x,z,q,r)=>{const vl=z>0?fsm(24,150,Math.abs(x-riverX(Math.min(z,MAP+90)))):fsm(40,180,Math.abs(x-riverX(-MAP-90)));return vl*(34+58*fsm(0,46,q)+fsm(30,470,q)*(290*fridge(x,z,480,6.3)+80*NAT.fbm(x/200+5,0,z/200,4)))*(1-.2*fsm(1500,2300,r))+(z<0?(1-vl)*58:-1.2);}};
+  const o0=MAP+12,N=HQN?2600:1250;for(let i=0;i<N;i++){const side=FR()*4|0,u=fr(-MAP-88,MAP+88),f=.03+Math.pow(FR(),1.5)*.95;if(fgNotch(side,u)<.45)continue;const bt=11*(NAT.fbm(u/44+side*3,2,1.7,3)-.5)*2+4*(NAT.fbm(u/15+side*5,4,.7,2)-.5)*2,v=o0+12+bt*.6+f*80,y=fgTop(side,u,f)-1.9;T.push([side===0?u:side===1?-u:side===2?v:-v,y,side===0?v:side===1?-v:side===2?-u:u,fr(.6,1.3),FR()<.7?FR()*4|0:4+(FR()*4|0)]);}
+  for(let i=0;i<N*.35;i++){const a=fr(0,6.283),r=fr(420,760),x=Math.cos(a)*r*1.15,z=Math.sin(a)*r*1.15,q=Math.max(Math.abs(x),Math.abs(z))-q0;if(q<12)continue;T.push([x,farHillY(o,x,z)-.5,z,fr(.8,1.4),FR()*4|0]);}
+  farCliffs();farHillMesh(o);farTrees(T);farDam();farArch();
+  // 横のがけの細い滝
+  const F=[];for(const [side,u,w] of [[2,-120,5],[3,70,6],[2,190,3.5]]){const bt=11*(NAT.fbm(u/44+side*3,2,1.7,3)-.5)*2+4*(NAT.fbm(u/15+side*5,4,.7,2)-.5)*2,v=o0+7+bt*.35,y=fgHt(side,u);F.push([side===2?v:-v,side===2?-u:u,y-1,-1,w,side===2?-Math.PI/2:Math.PI/2,7]);}farFalls(F);
+  farSmoke([[-820,360,1.3],[640,-700,1.4]]);farBirds(HQN?12:8,60,78,20,80,[.05,.045,.04],1.3);}
+// ================= 港 =================
+const FCT=[[.52,.19,.14],[.17,.27,.42],[.22,.34,.27],[.66,.38,.17],[.5,.51,.52],[.8,.8,.78],[.38,.25,.17],[.22,.43,.46],[.13,.17,.27]];
+function farCrane(b,x,z,c){const w=[.84,.84,.82],y=30;b.at(x,0,z,0,b=>{for(const a of [-8,8])for(const e of [-7,7])b.beam([a,0,e],[a,y,e],1.4,c);for(const a of [-8,8])b.beam([a,y,-7],[a,y,7],1.3,c);for(const e of [-7,7]){b.beam([-8,y,e],[8,y,e],1.3,c);b.beam([-8,12,e],[8,12,e],1,c);}
+    b.beam([-22,y+5,0],[52,y+5,0],2.2,c,1.5);b.beam([0,y,-6],[0,y+26,0],1.2,c,.9);b.beam([0,y,6],[0,y+26,0],1.2,c,.9);b.beam([0,y+26,0],[46,y+6,0],.45,w);b.beam([0,y+26,0],[24,y+6,0],.45,w);b.beam([0,y+26,0],[-20,y+6,0],.45,w);b.box(-13,y+6,0,10,4.6,6,w);b.box(20,y+1.2,0,3,2.4,2.6,[.2,.25,.3]);});FAR.red.push([x,y+27.5,z]);}
+function farTank(b,x,z,r,h,c){b.cyl(x,0,z,r,r,h,14,c||[.80,.80,.77],{roof:[.70,.70,.68]});b.cyl(x,h,z,r*.98,r*.2,h*.12,14,[.74,.74,.72],{cap:0});FSH.push([x,z,r*1.8,r*1.8,h]);}
+function farStack(b,x,z,h,r,y){const n=6;for(let i=0;i<n;i++){const a=i/n,e=(i+1)/n,q=k=>r*(1-.42*k),top=i>=n-4;b.cyl(x,(y||0)+h*a,z,q(a),q(e),h/n,10,top&&(i&1)?[.70,.17,.12]:[.76,.75,.72],{cap:i===n-1?1:0});}FAR.red.push([x,(y||0)+h+1.5,z],[x+r,(y||0)+h*.55,z]);}
+function farPlant(b,x,z,w,d,y){y=y||0;for(let i=0;i<9;i++){const px=x+fr(-.45,.45)*w,pz=z+fr(-.45,.45)*d;b.box(px,y,pz,fr(8,26),fr(6,20),fr(8,24),fpick([[.55,.57,.56],[.62,.60,.55],[.42,.47,.50],[.50,.44,.38]]),{st:5});}
+  for(let i=0;i<7;i++){const px=x+fr(-.45,.45)*w,pz=z+fr(-.45,.45)*d,h=fr(18,46);b.cyl(px,y,pz,fr(1.4,3),fr(1.2,2.6),h,8,[.68,.69,.68]);b.beam([px+3,y,pz],[px+3,y+h*.9,pz],.5,[.45,.47,.48]);for(let k=1;k<5;k++)b.box(px,y+h*k/5,pz,7,.4,7,[.42,.44,.45]);}
+  for(let i=0;i<5;i++){const pz=z+(i/4-.5)*d*.9;b.box(x,y+5.5,pz,w*.95,.9,2.2,[.52,.53,.52]);for(let k=0;k<8;k++)b.box(x+(k/7-.5)*w*.92,y,pz,.5,5.5,1.8,[.4,.42,.42],{f:15});}}
+// 船。船首は +z。kind 0 貨物船　1 タンカー　2 護衛艦
+function farShip(b,x,z,yaw,L,kind,tilt){const B=L*(kind===2?.115:.15),D=L*(kind===2?.035:.055),hc=kind===2?[.44,.47,.49]:kind?[.42,.13,.10]:fpick([[.10,.17,.30],[.12,.12,.13],[.16,.30,.24]]),dk=kind===2?[.36,.38,.39]:[.34,.25,.20],W=[.86,.86,.83];
+  b.at(x,-1.7,z,yaw,b=>{const S=[[-.5,.78],[-.42,.95],[.18,1],[.34,.78],[.44,.40],[.5,.03]];for(let i=0;i+1<S.length;i++){const [a,p]=S[i],[e,q]=S[i+1],h0=D*(1+Math.max(0,a-.2)*1.5),h1=D*(1+Math.max(0,e-.2)*1.5),bp=B/2*p,bq=B/2*q,k=kind===2?.9:.86;
+      for(const s of [1,-1]){const A=[s*bp*k,-1,a*L],C=[s*bq*k,-1,e*L],E=[s*bq,h1,e*L],F=[s*bp,h0,a*L];s>0?b.quad(C,A,F,E,hc,0):b.quad(A,C,E,F,hc,0);}b.quad([-bp,h0,a*L],[bp,h0,a*L],[bq,h1,e*L],[-bq,h1,e*L],dk,0);}
+    b.quad([-B/2*.67,-1,-L/2],[B/2*.67,-1,-L/2],[B/2*.78,D,-L/2],[-B/2*.78,D,-L/2],hc,0);
+    if(kind===0){for(let zc=-.30;zc<.36;zc+=.062)for(let c=0;c<4;c++){const n=2+(FR()*4|0),w=B*.9/4;if(zc>.27&&(c===0||c===3))continue;b.box((c-1.5)*w,D+1,zc*L,w*.96,n*2.6,L*.057,fpick(FCT),{f:31});}b.box(0,D,-.40*L,B*.86,L*.10,L*.055,W,{st:2,fh:2.8});b.box(0,D+L*.10,-.40*L,B*1.02,3,L*.04,W,{st:2});b.box(0,D,-.455*L,B*.3,L*.115,L*.03,[.16,.22,.40]);}
+    else if(kind===1){b.box(0,D,-.41*L,B*.8,L*.075,L*.06,W,{st:2,fh:2.8});b.box(0,D+L*.075,-.41*L,B,3,L*.04,W,{st:2});b.box(0,D,-.46*L,B*.26,L*.10,L*.03,[.55,.16,.10]);b.box(0,D+.5,.02*L,1.4,1.6,L*.72,[.55,.50,.42]);for(const q of [-.18,0,.2])b.beam([0,D,q*L],[0,D+14,q*L],1,[.8,.78,.7]);}
+    else{const G=[.50,.53,.55];b.box(0,D,.06*L,B*.72,L*.055,L*.14,G,{st:0});b.box(0,D+L*.055,.075*L,B*.62,L*.035,L*.075,G);b.box(0,D+L*.075,.105*L,B*.5,1.4,L*.012,[.08,.10,.12]);b.beam([0,D+L*.09,.03*L],[0,D+L*.20,.02*L],2,G,.5);b.beam([-B*.3,D+L*.15,.024*L],[B*.3,D+L*.15,.024*L],.7,G);b.box(0,D,-.10*L,B*.6,L*.05,L*.10,G);b.box(0,D+L*.05,-.09*L,B*.3,L*.035,L*.04,[.34,.36,.37]);b.box(0,D,-.27*L,B*.7,L*.045,L*.12,G);b.box(0,D+1,.27*L,B*.3,3.4,L*.035,G);b.beam([0,D+3,.28*L],[0,D+5,.35*L],.6,G);}});if(kind===2)FAR.red.push([x,D+L*.2,z]);}
+function farLight(b,x,z,h,c){b.cyl(x,1,z,h*.13,h*.09,h,10,c,{band:c});b.cyl(x,1+h*.42,z,h*.121,h*.107,h*.2,10,[.9,.9,.88],{cap:0});b.cyl(x,1+h,z,h*.13,h*.13,h*.05,10,[.3,.3,.3]);b.cyl(x,1+h*1.05,z,h*.07,h*.07,h*.14,8,[.95,.92,.75],{st:7});b.cyl(x,1+h*1.19,z,h*.09,.05,h*.08,8,c);}
+function farPort(){const B=BX_,Y=132,T=[];farBlocks({tall:120,mid:50,cl:[[-700,-560,300,1],[-560,620,260,.8]],skip:(x,z)=>x>Y-22});farOutskirts(.2,[[-1500,-900,420,1],[-900,1500,380,.9]],Y+1,120);farHighway();const L=[];for(let i=-13;i<GN-2;i++)if(i<0?((i%3)+3)%3===2:art(i))L.push(i);farCars(L,110,Y);farRoads(L,Y);farGround('town',1000,3300,-.4,B);
+  // 岸壁の続き（南北へ）：倉庫、コンテナ、クレーン、タンク
+  const con=[.40,.40,.38];for(const s of [1,-1]){const z0=s>0?301:-281,z1=s*1010,zc=(z0+z1)/2,D=Math.abs(z1-z0);for(let k=0;k<10;k++){const a=z0+(z1-z0)*k/10,e=z0+(z1-z0)*(k+1)/10,v=fr(.92,1.06),lo=Math.min(a,e),hi=Math.max(a,e);fsec(216,(a+e)/2).quad([Y,.04,hi],[B+1,.04,hi],[B+1,.04,lo],[Y,.04,lo],[con[0]*v,con[1]*v,con[2]*v],8);fsec(B,(a+e)/2).quad([B+1.2,-5,hi],[B+1.2,-5,lo],[B+1.2,.1,lo],[B+1.2,.1,hi],[.46,.45,.42],0);}
+    for(let k=0;k<5;k++){const z=z0+s*(60+k*118);farCrane(fsec(B,z),B-14,z,k&1?[.66,.15,.11]:[.16,.34,.56]);}
+    for(let z=22;z<330;z+=26)for(let c=0;c<5;c++)for(let q=0;q<3;q++){if(FR()<.24)continue;const x=212+c*13,n=1+(FR()*4|0),zz=z0+s*(z+q*2.8);for(let k=0;k<n;k++)fsec(x,zz).box(x,k*2.6,zz,12.2,2.55,2.44,fpick(FCT),{f:k===n-1?31:15});if(q===1)FSH.push([x,zz,12.2,8,n*2.2]);}
+    for(let k=0;k<4;k++){const z=z0+s*(40+k*74);fsec(168,z).box(168,0,z,54,13,40,fpick([[.62,.66,.68],[.55,.50,.42],[.42,.50,.56],[.66,.64,.60]]),{st:5,roof:fpick([[.34,.42,.50],[.44,.44,.43],[.46,.30,.24]])});FSH.push([168,z,54,40,13]);}
+    for(let i=0;i<3;i++)for(let j=0;j<4;j++)farTank(fsec(200,z0+s*400),168+i*42,z0+s*(382+j*44),fr(14,17),fr(11,17));farPlant(fsec(210,z0+s*620),214,z0+s*620,130,110);farStack(fsec(180,z0+s*600),176,z0+s*590,92,5);farStack(fsec(196,z0+s*600),200,z0+s*604,92,5);}
+  // 沖の防波堤と灯台、ブイ
+  const cs=[.58,.57,.54];for(const [z0,z1,x] of [[-560,-70,610],[70,540,640]]){for(let z=z0;z<z1;z+=24){const b=fsec(x,z);b.box(x,-3,z+12,11,6.2+fr(-.1,.1),23.7,cs,{roof:[.52,.51,.49]});b.box(x+4.6,3,z+12,1.8,2.2,23.7,cs);for(let k=0;k<3;k++)farBlob(b,x+9+fr(-1,3),-4,z+4+k*8,fr(2.6,3.6),fr(5,7),[.42,.42,.40]);}}
+  farLight(fsec(610,-70),610,-82,19,[.72,.13,.10]);farLight(fsec(640,70),640,84,19,[.90,.90,.88]);FAR.red.push([610,24,-82],[640,24,84]);
+  for(let k=0;k<8;k++){const x=360+(k>>1)*66,z=(k&1?1:-1)*(34+k*3),b=fsec(x,z),c=k&1?[.14,.46,.22]:[.72,.14,.10];b.cyl(x,-1.9,z,1.5,1.5,1.1,8,c);b.cyl(x,-.8,z,.9,.25,3.2,6,c);if(!(k&1))FAR.red.push([x,3.2,z]);}
+  // 船
+  farShip(fsec(520,-300),520,-318,.35,190,0);farShip(fsec(980,130),980,150,1.9,240,0);farShip(fsec(1200,-260),1220,-300,2.6,210,1);farShip(fsec(760,420),790,470,2.9,150,2);farShip(fsec(900,560),930,640,2.9,150,2);farShip(fsec(460,300),470,330,-.5,46,1);
+  // 対岸：工場と煙突、つり橋
+  const b1=fsec(1900,-300);for(const [x0,x1,z0,z1] of [[1750,2700,-1500,-260],[1880,2700,-260,900],[1500,2500,1250,2300]])fsec((x0+x1)/2,(z0+z1)/2).box((x0+x1)/2,-3,(z0+z1)/2,x1-x0,5,z1-z0,[.36,.37,.33],{roof:[.33,.36,.29]});
+  for(const [x,z] of [[1820,-1150],[1830,-860],[1810,-520],[1940,-60],[1930,320],[1960,660],[1580,1500],[1600,1900]]){const b=fsec(x,z);farPlant(b,x+60,z,170,190,2);for(let k=0;k<4;k++)b.cyl(x-20+fr(-10,20),2,z+(k-1.5)*52,20,20,18,12,[.78,.78,.75]);farStack(b,x+70,z+fr(-70,70),fr(120,190),7,2);if(FR()<.7)farStack(b,x+95,z+fr(-70,70),fr(110,170),6.5,2);}
+  for(let k=0;k<70;k++){const z=fr(-1450,860),x=fr(2050,2600);fsec(x,z).box(x,2,z,fr(24,60),fr(14,70),fr(24,50),fpick(FWALL),{st:fpick([1,2,3]),kn:(FR()*9|0)*16,f:18|(z>0?8:4)});}
+  farBridge([560,-1010],[1760,-1180]);
+  farTurb([[430,560],[470,690],[520,820],[590,945],[700,1050]],78);
+  farHillMesh({q0:1,r1:250,ar:64,rr:12,cx:1120,cz:700,rock:.8,tint:[.21,.33,.13],h:(x,z,q,r)=>58*Math.pow(Math.max(0,1-r/250),.8)*(.55+.9*NAT.fbm(x/70,0,z/70,3))-4});farHillMesh({q0:1,r1:150,ar:48,rr:9,cx:900,cz:-620,rock:.9,tint:[.21,.33,.13],h:(x,z,q,r)=>34*Math.pow(Math.max(0,1-r/150),.7)*(.55+.9*NAT.fbm(x/50,0,z/50,3))-4});
+  for(let k=0;k<(HQN?150:80);k++){const a=fr(0,6.28),r=Math.sqrt(FR())*190,x=1120+Math.cos(a)*r,z=700+Math.sin(a)*r,y=58*Math.pow(Math.max(0,1-r/250),.8)*(.55+.9*NAT.fbm(x/70,0,z/70,3))-4;if(y>3)T.push([x,y-1,z,fr(.7,1.2),FR()*8|0]);}farTrees(T);
+  farSmoke([[-640,-430,1],[1900,-560,1.6],[-300,860,1.2],[1650,1700,1.7],[1235,-310,1.1]]);farBirds(HQN?22:14,330,16,-40,42,[.78,.79,.80],.95);farBirds(HQN?12:8,360,22,170,36,[.78,.79,.80],.95);}
+// 斜張橋
+function farBridge(A,B){const dx=B[0]-A[0],dz=B[1]-A[1],L=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz),b=fsec((A[0]+B[0])/2,(A[1]+B[1])/2),W=[.80,.81,.80],H=175,Y=46;b.at(A[0],0,A[1],yaw,b=>{b.box(0,Y,L/2,24,3.4,L+600,[.62,.63,.62],{roof:[.28,.28,.29]});for(let z=-280;z<L+300;z+=70){if(z>L*.2&&z<L*.8)continue;b.box(0,-4,z,9,Y+4,5,[.60,.60,.58],{f:15});}
+    for(const t of [.28,.72]){const z=L*t;for(const s of [1,-1]){b.beam([s*17,-4,z],[s*15,Y,z],7,W,6);b.beam([s*15,Y,z],[s*3,H,z],6,W,4);for(let k=1;k<=9;k++)for(const e of [1,-1])b.beam([s*4,H-4-k*5,z],[s*11.5,Y+3,z+e*k*L*.0235],.75,[.88,.88,.86]);}b.box(0,Y-6,z,34,4,6,W);b.box(0,H-46,z,16,4,5,W);}});for(const t of [.28,.72])FAR.red.push([A[0]+dx*t,H+3,A[1]+dz*t],[A[0]+dx*t,H*.6,A[1]+dz*t]);}
+// 風車：羽根は頂点の計算で回す
+let FTBM=null;
+function farTurb(L,H){const P=[],N=[],C=[],A=[],I=[];for(const [x,z] of L){const b=fsec(x,z);b.cyl(x,-4,z,2.6,1.5,H+4,10,[.84,.85,.85]);b.box(x,H-1.6,z,8,3.4,3.4,[.82,.83,.83]);b.box(x,-4,z,12,7,12,[.55,.54,.52]);FAR.red.push([x+2,H+3,z]);const ph=fr(0,6.28);
+    for(let k=0;k<3;k++){const a=k*2.0944,c=Math.cos(a),s=Math.sin(a),R=H*.56,V=[[0,-.8],[.2,-1.7],[1,-.22],[1,.12],[.2,.8],[0,.8]];const i0=P.length/3;for(const [r,w] of V){const y=r*R,q=w;P.push(-5.4,y*c-q*s,y*s+q*c);N.push(-127,0,0);C.push(225,226,226,0);A.push(x,H,z,ph);}for(let i=1;i<5;i++)I.push(i0,i0+i,i0+i+1);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(N),3,true));g.setAttribute('col',new THREE.BufferAttribute(new Uint8Array(C),4,true));g.setAttribute('ta',new THREE.Float32BufferAttribute(A,4));g.setIndex(I);if(!FTBM)FTBM=farMat(`attribute vec4 col,ta;uniform float fTime;varying vec3 vN;varying vec4 vC;varying vec2 vU;varying float vY;varying vec3 vW;
+#include <fog_pars_vertex>
+void main(){float a=ta.w+fTime*1.15,c=cos(a),s=sin(a);vec3 p=vec3(position.x,position.y*c-position.z*s,position.y*s+position.z*c)+ta.xyz;vN=normal;vC=col;vU=vec2(0.);vY=30.;vW=p;vec4 mvPosition=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,FAR_FS,{d:{FARFOGK:FKP,VRFOGK:FKV},p:{side:THREE.DoubleSide}});const m=new THREE.Mesh(g,FTBM);m.frustumCulled=false;m.matrixAutoUpdate=false;FAR.g.add(m);}
 // ================= 組み立て =================
 function farClear(){for(const m of FAR.g.children){if(m.geometry&&!m.geometry.userData.keep)m.geometry.dispose();}FAR.g.children.length=0;FAR.bg=FAR.lights=FAR.smoke=null;FAR.type='';FAR.red=[];FAR.sh=null;FAR.shK='';FSH=[];}
 function farBuild(type){farClear();FAR.type=type;if(type==='underground')return;const R0=RND$;FR=mulberry32(9000+Object.keys(ENV).indexOf(type)*77);
   try{FB=[];for(let i=0;i<FSEC;i++)FB.push(new FarBuf(6000));
     if(type==='city'||type==='highrise'){const hi=type==='highrise';farBlocks({tall:hi?170:130,mid:hi?84:56,cl:hi?[[640,-520,360,1],[-620,300,300,.8],[300,700,260,.9],[-300,-760,320,.8]]:[[700,-560,300,1],[-720,420,260,.8],[420,760,220,.7]]});farOutskirts(.2,[[1500,-900,420,1],[-1300,1200,380,.9],[-1700,-500,360,.8],[600,1700,340,.8]]);farHighway();farSmoke([[-520,-610,.9],[560,430,1.15],[-880,240,1],[930,-260,1.3],[120,930,1],[-260,-1180,1.4]]);const L=[];for(let i=-13;i<=GN+13;i++)if(i<0||i>GN?(hi?i%2===0:((i%3)+3)%3===2):art(i))L.push(i);farCars(L,150);farRoads(L);farGround('town',1000,3300,-.4);}
+    else if(type==='suburb')farSuburb();else if(type==='forest')farForest();else if(type==='gorge')farGorge();else if(type==='port')farPort();
     farFlush();farRed();farBackdrop(type);
-  }finally{RND$=R0;FB=null;}}
-function farWeather(w,name){const U=FU,K={clear:[.62,.74],cloudy:[.70,.78],overcast:[.86,.9],rain:[1,1],dusk:[.72,.8],night:[.86,.86]}[name]||[.7,.8];U.fBz.value=K[0];U.fHz.value=K[1];
+  }finally{RND$=R0;FB=null;}if(REALX&&REALX.scan)REALX.scan();}
+function farWeather(w,name){const U=FU,K={clear:[.62,.74],cloudy:[.70,.78],overcast:[.86,.9],rain:[1,1],dusk:[.72,.8],night:[.86,.86]}[name]||[.7,.8];U.fBz.value=K[0];U.fHz.value=K[1]*(FAR.type==='port'?.74:FAR.type==='gorge'?.9:1);
   U.fNight.value=w.night?1:0;U.fEm.value=w.night?1:name==='dusk'?.5:name==='rain'?.4:name==='overcast'?.16:.0;}
 function farFrame(){const g=FAR.g;g.visible=!(VR.on&&VR.lobby);if(!g.visible||!g.children.length)return;if(FAR.bg)FAR.bg.renderOrder=VR.on?3:-.5;const U=FU,si=sun.intensity,hi=hemi.intensity;U.fSun.value.copy(SUN_OFF).normalize();U.fSunC.value.set(sun.color.r*si,sun.color.g*si,sun.color.b*si);U.fSky.value.set(hemi.color.r*hi,hemi.color.g*hi,hemi.color.b*hi);U.fGnd.value.set(hemi.groundColor.r*hi,hemi.groundColor.g*hi,hemi.groundColor.b*hi);U.fHor.value.set(REALU.fogB.x,REALU.fogB.y,REALU.fogB.z);U.fTime.value=time%1000;
   U.fSunK.value=si;FAR.sunK=[U.fSun.value.x.toFixed(2),U.fSun.value.y.toFixed(2),U.fSun.value.z.toFixed(2),si>.06?1:0].join();if(FAR.shK!==FAR.sunK)farShadows();}
