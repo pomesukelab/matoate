@@ -1,0 +1,9 @@
+// スマホ：同じ場面を、省く道と全部たどる道で続けて描き、描いた物の並びが同じかを比べる。NODRAW=1 node soloph_run.mjs ./phdraw.mjs
+const {ev,S}=X;await S(4000);
+await ev(()=>{const P=WebGL2RenderingContext.prototype;window.DL=null;let fb=0,id=0;const bf=P.bindFramebuffer;P.bindFramebuffer=function(t,f){fb=f?(f.__i||(f.__i=++id)):0;return bf.call(this,t,f);};let pr=0,vao=0,buf=new Map();const up=P.useProgram;P.useProgram=function(p){pr=p?(p.__i||(p.__i=++id)):0;return up.call(this,p);};const bv=P.bindVertexArray;P.bindVertexArray=function(p){vao=p?(p.__i||(p.__i=++id)):0;return bv.call(this,p);};
+ for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])P[k]=function(...a){if(window.DL)DL.push([fb,pr,vao,...a].join());};});
+const cmp=n=>ev(n=>{const v=__vr,sc=v.worldGroup_.parent,PH=v.PH_,R=v.renderer_,gl=R.getContext(),run=()=>{window.DL=[];R.render(sc,v.camera);const d=DL;window.DL=null;return d;};
+ run();const a=run(),nd=[];gl.vrV=false;const t=v.G.time;sc.traverse(o=>{if(o.vrND){nd.push(o);o.vrND=false;}});v.G.time=0;const b=run();v.G.time=t;gl.vrV=true;for(const o of nd)o.vrND=true;
+ let d=0;for(let i=0;i<Math.max(a.length,b.length);i++)if(a[i]!==b[i])d++;const A=new Map();for(const x of a)A.set(x,(A.get(x)||0)+1);let only=0;for(const x of b){const k=A.get(x)||0;if(k)A.set(x,k-1);else only++;}return n+' 省く道 '+a.length+' 全部 '+b.length+' 並びの違い '+d+' 片方だけ '+only+' 印の骨 '+nd.length;},n);
+console.log(await cmp('立ち止まる'));await ev(()=>{__vr.P.invuln=1e9;__vr.joy_.vy=-1;});for(let i=0;i<4;i++){await S(900);await ev(i=>{__vr.P.yaw+=1.4;},i);await S(200);console.log(await cmp('走る'+i));}
+await ev(()=>{const p=__vr.P.pos;for(const b of __vr.buildings_())if(Math.hypot(b.minX-p.x,b.minZ-p.z)<60)__vr.boom_((b.minX+b.maxX)/2,3,(b.minZ+b.maxZ)/2,14,99999);});await S(900);console.log(await cmp('崩れる'));

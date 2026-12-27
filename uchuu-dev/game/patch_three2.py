@@ -213,4 +213,86 @@ r("""		function projectObject(object, camera, groupOrder, sortObjects) {
 # 骨の計算と転送は、動かしていないコマでは省く
 r("""						if (object.skeleton.frame !== info.render.frame) {""","""						if (object.skeleton.vrStill === true) { // 前のコマのまま
 						} else if (object.skeleton.frame !== info.render.frame) {""")
+# ---- 毎コマの確かめを減らす（描く物も絵も同じ）
+# 頂点の列：前に送った版のままなら、覚え書き（WeakMap）を引かない
+r("""		function update(attribute, bufferType) {
+			if (attribute.isGLBufferAttribute) {""","""		function update(attribute, bufferType) {
+			if (attribute.vrB === buffers && attribute.vrU === attribute.version) return;
+			if (attribute.isGLBufferAttribute) {""")
+r("""				updateBuffer(data.buffer, attribute, bufferType);
+				data.version = attribute.version;
+			}
+""","""				updateBuffer(data.buffer, attribute, bufferType);
+				data.version = attribute.version;
+			}
+
+			attribute.vrB = buffers;
+			attribute.vrU = attribute.version;
+""")
+r("""				gl.deleteBuffer(data.buffer);
+				buffers.delete(attribute);""","""				gl.deleteBuffer(data.buffer);
+				buffers.delete(attribute);
+				attribute.vrB = undefined;""")
+# 頂点の設定：形の中身が入れ替わったときだけ確かめ直す（gl.vrV を立てたスマホだけ。VR は 1 コマに 1 回の vrF）
+r("""				if (gl.vrF === undefined || state.vrF !== gl.vrF) {
+					state.vrF = gl.vrF;""","""				const vf = gl.vrV === true ? geometry.vrV : gl.vrF;
+
+				if (vf === undefined || state.vrF !== vf || state.vrI !== index) {
+					state.vrF = vf;
+					state.vrI = index;""")
+r("""			this.type = 'BufferGeometry';
+""","""			this.type = 'BufferGeometry';
+			this.vrV = 0;
+""")
+r("""		setAttribute(name, attribute) {
+			this.attributes[name] = attribute;""","""		setAttribute(name, attribute) {
+			this.vrV++;
+			this.attributes[name] = attribute;""")
+r("""		deleteAttribute(name) {
+			delete this.attributes[name];""","""		deleteAttribute(name) {
+			this.vrV++;
+			delete this.attributes[name];""")
+# 同じ材質を「束」と「1 個ずつ」で交互に使うとき、組み合わせごとの計算式をおぼえておく（元は毎回、選び直していた）
+r("""			let needsProgramChange = false;
+
+			if (material.version""","""			let needsProgramChange = false;
+			const vrK = (object.isInstancedMesh === true ? object.instanceColor !== null ? 2 : 1 : 0) + (vertexAlphas ? 4 : 0);
+
+			if (materialProperties.vrK !== undefined && materialProperties.vrK !== vrK) {
+				const e = materialProperties.vrKs[vrK];
+
+				if (e !== undefined && e.uniforms === materialProperties.uniforms && e.version === material.version) {
+					for (let i = 0; i < vrKeep.length; i++) materialProperties[vrKeep[i]] = e[vrKeep[i]];
+
+					materialProperties.vrK = vrK;
+				}
+			}
+
+			if (material.version""")
+r("""				program = getProgram(material, scene, object);
+			}
+
+			let refreshProgram""","""				program = getProgram(material, scene, object);
+				const ks = materialProperties.vrKs || (materialProperties.vrKs = []),
+							e = ks[vrK] || (ks[vrK] = {});
+
+				for (let i = 0; i < vrKeep.length; i++) e[vrKeep[i]] = materialProperties[vrKeep[i]];
+
+				e.uniforms = materialProperties.uniforms;
+				e.version = material.version;
+				materialProperties.vrK = vrK;
+			}
+
+			let refreshProgram""")
+r("""		function setProgram(camera, scene, material, object) {""","""		const vrKeep = ['currentProgram', 'uniformsList', 'environment', 'fog', 'envMap', 'needsLights', 'lightsStateVersion', 'outputEncoding', 'instancing', 'instancingColor', 'numClippingPlanes', 'numIntersection', 'vertexAlphas', 'vrMode', 'vrOn'];
+
+		function setProgram(camera, scene, material, object) {""")
+# 影：何も付いていない骨はたどらない（vrND。本描画では前からそうしている）
+r("""			if (object.visible === false) return;
+			const visible = object.layers.test(camera.layers);
+
+			if (visible && (object.isMesh""","""			if (object.visible === false || object.vrND === true) return;
+			const visible = object.layers.test(camera.layers);
+
+			if (visible && (object.isMesh""")
 open('tv/three-vr.js','w',encoding='utf-8').write(s)

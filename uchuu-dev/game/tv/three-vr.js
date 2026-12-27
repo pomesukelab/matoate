@@ -7428,6 +7428,7 @@
 			this.uuid = generateUUID();
 			this.name = '';
 			this.type = 'BufferGeometry';
+			this.vrV = 0;
 			this.index = null;
 			this.attributes = {};
 			this.morphAttributes = {};
@@ -7461,11 +7462,13 @@
 		}
 
 		setAttribute(name, attribute) {
+			this.vrV++;
 			this.attributes[name] = attribute;
 			return this;
 		}
 
 		deleteAttribute(name) {
+			this.vrV++;
 			delete this.attributes[name];
 			return this;
 		}
@@ -9542,10 +9545,12 @@
 			if (data) {
 				gl.deleteBuffer(data.buffer);
 				buffers.delete(attribute);
+				attribute.vrB = undefined;
 			}
 		}
 
 		function update(attribute, bufferType) {
+			if (attribute.vrB === buffers && attribute.vrU === attribute.version) return;
 			if (attribute.isGLBufferAttribute) {
 				const cached = buffers.get(attribute);
 
@@ -9570,6 +9575,9 @@
 				updateBuffer(data.buffer, attribute, bufferType);
 				data.version = attribute.version;
 			}
+
+			attribute.vrB = buffers;
+			attribute.vrU = attribute.version;
 		}
 
 		return {
@@ -10666,8 +10674,11 @@
 					bindVertexArrayObject(currentState.object);
 				}
 
-				if (gl.vrF === undefined || state.vrF !== gl.vrF) {
-					state.vrF = gl.vrF;
+				const vf = gl.vrV === true ? geometry.vrV : gl.vrF;
+
+				if (vf === undefined || state.vrF !== vf || state.vrI !== index) {
+					state.vrF = vf;
+					state.vrI = index;
 					updateBuffers = needsUpdate(geometry, index);
 					if (updateBuffers) saveCache(geometry, index);
 				}
@@ -14388,7 +14399,7 @@
 		}
 
 		function renderObject(object, camera, shadowCamera, light, type) {
-			if (object.visible === false) return;
+			if (object.visible === false || object.vrND === true) return;
 			const visible = object.layers.test(camera.layers);
 
 			if (visible && (object.isMesh || object.isLine || object.isPoints)) {
@@ -18206,6 +18217,8 @@
 			materialProperties.vrOn = parameters.vrLit;
 		}
 
+		const vrKeep = ['currentProgram', 'uniformsList', 'environment', 'fog', 'envMap', 'needsLights', 'lightsStateVersion', 'outputEncoding', 'instancing', 'instancingColor', 'numClippingPlanes', 'numIntersection', 'vertexAlphas', 'vrMode', 'vrOn'];
+
 		function setProgram(camera, scene, material, object) {
 			if (scene.isScene !== true) scene = _emptyScene; // scene could be a Mesh, Line, Points, ...
 
@@ -18231,6 +18244,17 @@
 
 
 			let needsProgramChange = false;
+			const vrK = (object.isInstancedMesh === true ? object.instanceColor !== null ? 2 : 1 : 0) + (vertexAlphas ? 4 : 0);
+
+			if (materialProperties.vrK !== undefined && materialProperties.vrK !== vrK) {
+				const e = materialProperties.vrKs[vrK];
+
+				if (e !== undefined && e.uniforms === materialProperties.uniforms && e.version === material.version) {
+					for (let i = 0; i < vrKeep.length; i++) materialProperties[vrKeep[i]] = e[vrKeep[i]];
+
+					materialProperties.vrK = vrK;
+				}
+			}
 
 			if (material.version === materialProperties.__version) {
 				if (materialProperties.vrMode !== (_this.vrLit === true)) {
@@ -18264,6 +18288,14 @@
 
 			if (needsProgramChange === true) {
 				program = getProgram(material, scene, object);
+				const ks = materialProperties.vrKs || (materialProperties.vrKs = []),
+							e = ks[vrK] || (ks[vrK] = {});
+
+				for (let i = 0; i < vrKeep.length; i++) e[vrKeep[i]] = materialProperties[vrKeep[i]];
+
+				e.uniforms = materialProperties.uniforms;
+				e.version = material.version;
+				materialProperties.vrK = vrK;
 			}
 
 			let refreshProgram = false;

@@ -211,6 +211,18 @@ r("""  NET.code=code;NET.role='guest';
 r("function renderCoop(){\n  const el=$('coop');if(!el)return;","function renderCoop(){if(VR.on)UI.dirty=true;if(NET.on&&NET.matePeer&&G.state==='playing')return;\n  const el=$('coop');if(!el)return;")
 r("p.textContent='開いている部屋が見つかりません。相手の画面に出ている部屋番号を入れて「番号で参加」でも入れます。';","p.textContent=NET.R&&NET.R.p2p?'相手の画面に出ている4桁の番号を入れて、「番号で参加」を押してください。Quest の人は、VRの作戦室の「二人」で部屋を作れます。':'開いている部屋が見つかりません。相手の画面に出ている部屋番号を入れて「番号で参加」でも入れます。';")
 r("st.textContent='この画面では通信が使えません。claude.aiで公開されたこのページを、相手にも共有して開いてもらってください（相手もClaudeにログインし、このページに招待されている必要があります）。';","st.textContent='このブラウザでは通信が使えません。';")
+# 隊員の手と腰の計算：同じ答えのまま、骨の位置の計算し直しを減らす（元は指 1 節ごとに、手と腕の骨を全部計算し直していた）
+r('''function rotWorld(bone,q){bone.getWorldQuaternion(_q2);_q2.premultiply(q);const pq=new THREE.Quaternion();bone.parent.getWorldQuaternion(pq);bone.quaternion.copy(pq.invert().multiply(_q2));bone.updateMatrixWorld(true);}''','''function rotWorld(bone,q){bone.getWorldQuaternion(_q2);_q2.premultiply(q);const pq=new THREE.Quaternion();bone.parent.getWorldQuaternion(pq);bone.quaternion.copy(pq.invert().multiply(_q2));bone.updateMatrixWorld(true);}
+// rotWorld と同じ答え。親の位置が最新のときに使い、先の骨は計算し直さない（あとでまとめて）
+const _rp=new V3(),_rs=new V3(),_rq=new THREE.Quaternion(),_rq2=new THREE.Quaternion(),_c1=new V3(),_c2=new V3(),_c3=new V3(),_c4=new V3();
+function rotLite(bone,q){bone.updateWorldMatrix(false,false);bone.matrixWorld.decompose(_rp,_q2,_rs);_q2.premultiply(q);bone.parent.matrixWorld.decompose(_rp,_rq,_rs);bone.quaternion.copy(_rq.invert().multiply(_q2));bone.updateWorldMatrix(false,false);}''')
+r('''function curl(fi,sign,amt){for(const ch of fi){for(let k=0;k<ch.length;k++){const b=ch[k];if(!b)continue;b.parent.updateMatrixWorld(true);b.updateMatrixWorld(true);
+  const nx=ch[k+1]||b.children[0];if(!nx)continue;const d=wp(nx).sub(wp(b)).normalize();const h=ch[0].parent;const fd=wp(ch[0]).sub(wp(h));
+  const hp=wp(h),f1=wp(fi[1][0]).sub(hp),ac=wp(fi[0][0]).sub(wp(fi[3][0]));const pn=new V3().crossVectors(f1,ac).normalize().multiplyScalar(sign);
+  const ax=new V3().crossVectors(d,pn).normalize();rotWorld(b,new THREE.Quaternion().setFromAxisAngle(ax,amt*(k===0?.45:.55)));}}}''','''function curl(fi,sign,amt){const P=(v,o)=>v.setFromMatrixPosition(o.matrixWorld);let h=null;const pn=new V3();for(const ch of fi){const h0=ch[0].parent;if(h0!==h){h=h0;h.updateMatrixWorld(true);P(_c4,h);P(_c1,fi[1][0]).sub(_c4);P(_c2,fi[0][0]).sub(P(_c3,fi[3][0]));pn.crossVectors(_c1,_c2).normalize().multiplyScalar(sign);}
+  for(let k=0;k<ch.length;k++){const b=ch[k];if(!b)continue;const nx=ch[k+1]||b.children[0];if(k)b.updateMatrixWorld(true);if(!nx)continue;
+  P(_c1,nx).sub(P(_c2,b)).normalize();rotLite(b,_rq2.setFromAxisAngle(_c3.crossVectors(_c1,pn).normalize(),amt*(k===0?.45:.55)));}ch[0].updateMatrixWorld(true);}}''')
+r('''    rotWorld(b.pelvis,_yq.setFromAxisAngle(_Y,sk.tw));rotWorld(b.spine_01,_yq.setFromAxisAngle(_Y,-sk.tw*.35));rotWorld(b.spine_02,_yq.setFromAxisAngle(_Y,-sk.tw*.35));rotWorld(b.spine_03,_yq.setFromAxisAngle(_Y,-sk.tw*.3));}''','''    rotLite(b.pelvis,_yq.setFromAxisAngle(_Y,sk.tw));rotLite(b.spine_01,_yq.setFromAxisAngle(_Y,-sk.tw*.35));rotLite(b.spine_02,_yq.setFromAxisAngle(_Y,-sk.tw*.35));rotLite(b.spine_03,_yq.setFromAxisAngle(_Y,-sk.tw*.3));b.pelvis.updateMatrixWorld(true);}''')
 exec(open('patch_net.py',encoding='utf-8').read())
 exec(open('patch_tum.py',encoding='utf-8').read())
 exec(open('patch_fpv.py',encoding='utf-8').read())

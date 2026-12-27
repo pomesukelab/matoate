@@ -59,6 +59,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 公開する一式で起動するか（`pub.sh` のあと） | `node pubtest.mjs`（`FLAT=1` でスマホ表示）|
 | スマホの描画の量を前の版と比べる | `node wt.mjs 前の版.html index.html` |
 | スマホの計算時間の内わけ | `node wp.mjs 前の版.html index.html` |
+| スマホで省いた計算の答えが正しいか（`part_phone.js` や three を変えたとき） | `NODRAW=1 node soloph_run.mjs ./phchk.mjs` と `./phdraw.mjs`（違いが全部 0 なら通過）|
 
 絵を撮るには `X.shot('名前')`（VR・スマホ 1 人）や `C.shot(C.A,'名前')`（二人）。`t/名前.png` を自分で開いて確かめる。描画なしで速く動かすときは `NODRAW=1`、二人のときは `DRAW=none|vr|ph`。
 
