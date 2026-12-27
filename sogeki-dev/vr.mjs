@@ -3,7 +3,7 @@ export default async X=>{const {ev,S,shot}=X;const st=()=>ev(()=>{const s=__sg;r
  const btn=async(h,id,ms=350)=>{await ev(([h,id])=>dev.controllers[h].updateButtonValue(id,1),[h,id]);await S(ms);await ev(([h,id])=>dev.controllers[h].updateButtonValue(id,0),[h,id]);await S(ms);};
  // 板のボタンを指す
  const point=async n=>{await ev(n=>{const s=__sg,b=s.btns[n],V=s.EYE.constructor,q=s.cam.quaternion.constructor;s.scene.updateMatrixWorld(true);const w=s.panel.localToWorld(new V(((b.x+b.w/2)/1200-.5)*.72,(.5-(b.y+b.h/2)/900)*.54,0)),rg=s.cam.parent,c=dev.controllers.right,p=s.hands.right.c.position,l=rg.worldToLocal(w).sub(p).normalize(),r=new q().setFromUnitVectors(new V(0,0,-1),l);c.quaternion.set(r.x,r.y,r.z,r.w);},n);await S(500);await btn('right','trigger');};
- await S(500);await ev(()=>document.querySelector('#vr').click());await S(2500);console.log('入る',await st());await shot('vr0');
+ await S(+(process.env.W0||500));await ev(()=>document.querySelector('#vr').click());await S(2500);console.log('入る',await st());await shot('vr0');
  await point(1);console.log('選ぶ',await st());await shot('vr1');await point(0);await S(300);await ev(()=>{__sg.R.wait=.02;});await S(1200);console.log('始める',await st());
  await btn('right','squeeze');console.log('持つ',await st());
  await ev(()=>{const c=dev.controllers.right;c.position.x-=.012;});await S(800);console.log('手を左へ（銃口は右へ）',await st());

@@ -51,8 +51,8 @@ def cloud():                                   # 薄い雲（つなぎ目なし�
     g=a*.75+b*.45; g=g[(y+w).astype(int)%n,(x+np.roll(w,300,0)).astype(int)%n]
     Image.fromarray((sm(.1,2.5,g)*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.8)).save(f'{OUT}/cloud.jpg',quality=88)
 
-def plant(name,kind):
-    S=3;n=512*S; im=Image.new('RGBA',(n,n),(0,0,0,0)); d=ImageDraw.Draw(im); q=np.random.default_rng(3 if kind=='bush' else 5)
+def plant(name,kind,sd=None):
+    S=3;n=512*S; im=Image.new('RGBA',(n,n),(0,0,0,0)); d=ImageDraw.Draw(im); q=np.random.default_rng(sd or (3 if kind=='bush' else 5))
     if kind=='grass':
         for i in range(330):
             x=n*(.5+q.normal()*.12); y=n; L=n*(.35+.6*q.random()); a=q.normal()*.34; w=S*(1.6+2*q.random()); k=q.normal()*.5; c=np.array([190,164,104])*(.6+.55*q.random())
@@ -76,4 +76,36 @@ def plant(name,kind):
     c=a[...,:3]; bl=Image.fromarray(np.concatenate([np.clip(c*al,0,255),al*255],-1).astype(np.uint8)).filter(ImageFilter.GaussianBlur(12)); b=np.array(bl).astype(float)
     m=(c*al).sum((0,1))/al.sum(); f=np.where(b[...,3:]>6,b[...,:3]/np.maximum(b[...,3:]/255,.02),m); c=np.where(al>.05,c,np.clip(f,0,255))
     Image.fromarray(np.concatenate([c,al*255],-1).astype(np.uint8)).save(f'{OUT}/{name}',quality=86,exact=True)
-ground();wood();cloth();grit();cloud();plant('bush.webp','bush');plant('grass.webp','grass')
+
+def warp(z,wx,wy,k):
+    n=len(z);y,x=np.mgrid[0:n,0:n].astype(np.float32);x=x+wx*k;y=y+wy*k;i=np.floor(x).astype(int);j=np.floor(y).astype(int);u=x-i;v=y-j;g=lambda a,b:z[b%n,a%n]
+    return (g(i,j)*(1-u)+g(i+1,j)*u)*(1-v)+(g(i,j+1)*(1-u)+g(i+1,j+1)*u)*v
+def rock():                                    # 遠い山肌：水の流れた筋と、がけの層
+    n=1024;h=np.zeros((n,n));a=1.;wx,wy=noise(n,2,1),noise(n,2,1);prev=np.ones((n,n))
+    for o in range(6):
+        b=noise(n,2.2,4*2**o,1.2,.7);q=1-np.sqrt(np.abs(warp(b,wx,wy,26/(o+1)))+.02);h+=a*q*(.35+.65*prev);prev=np.clip(.5+q,0,1);a*=.56
+    h=(h-h.mean())/h.std();f=np.fft.fftfreq(n)[:,None]**2+np.fft.rfftfreq(n)[None]**2;cav=h-np.fft.irfft2(np.fft.rfft2(h)*np.exp(-2*np.pi**2*81*f),s=(n,n))
+    t=noise(n,1.6,2);st=np.sin((np.mgrid[0:n,0:n][0]/n*2*np.pi*22)+noise(n,2.2,2)*2.2)
+    c=mix(np.broadcast_to(C(150,124,98),(n,n,3)),C(112,92,76),sm(-.6,1.2,cav*1.5));c=mix(c,C(178,152,120),sm(.1,1.4,-cav*1.5));c=mix(c,C(134,104,80),sm(.3,1,st)*sm(.2,1.2,h)*.55);c=mix(c,C(120,116,82),sm(.6,2,t)*sm(.3,-.8,h)*.5)
+    save(c*(1+.05*noise(n,.5,60))[...,None],'rock_c.jpg',84);save(normal(h,3.2),'rock_n.jpg',82)
+def paint(name,base,seed):                     # 何度も撃たれて塗り直した鉄板
+    global R;R=np.random.default_rng(seed);n=512;t=noise(n,1.5,2);f=noise(n,.8,16);c=np.broadcast_to(base,(n,n,3)).copy();c=mix(c,base*.8,sm(0,2,t));c*=(1+.03*f)[...,None]
+    y,x=np.mgrid[0:n,0:n];ch=np.zeros((n,n));dk=np.zeros((n,n));cen=[]
+    for i in range(42):
+        cx,cy=(.5+R.normal()*.2)*n,(.5+R.normal()*.22)*n;r=4+R.random()*7;d=np.hypot(x-cx,y-cy);an=np.arctan2(y-cy,x-cx);k=r*(1+.16*np.sin(an*4+i)+.08*np.sin(an*9+i*3));ch=np.maximum(ch,sm(k*1.08,k*.9,d));dk=np.maximum(dk,sm(k*2.6,k*.8,d)*(.45+.35*np.sin(an*13+i)))
+    met=mix(np.broadcast_to(C(118,114,108),(n,n,3)),C(122,82,56),sm(-.3,1.4,t+f*.4));c=mix(c,C(120,112,100),dk*.75);c=mix(c,met,ch)
+    e=np.minimum(np.minimum(x,n-1-x),np.minimum(y,n-1-y));w=sm(16,2,e+f*5);c=mix(c,C(112,74,50),w*.8)
+    run=sm(.9,2.4,noise(n,1.2,3,.25,3.))*sm(0,n,y);c=mix(c,C(128,84,54),run*.6);save(c,name,86)
+def armtan():                                  # 迷彩服を砂漠の色に
+    B=os.path.join(OUT,'..','..','uchuu','fp');a=np.asarray(Image.open(B+'/arm_c.jpg').convert('RGB')).astype(float)/255;g=a[:,1024:];l=g.mean(-1);wm=np.clip((g[...,0]-g[...,1])*9+.5,0,1)
+    c=np.stack([np.interp(l,[0,.16,.3,.42,.6],q) for q in ([.2,.38,.56,.70,.82],[.15,.29,.46,.60,.73],[.11,.20,.33,.46,.60])],-1);a[:,1024:]=c*(1-.1*wm[...,None]);b=a[:,:1024];a[:,:1024]=np.clip(b*np.array([1.75,1.5,1.18])+.012,0,1)
+    save(a,'arm_c.jpg',85)
+    for q,s in(('arm_n',(1536,768)),('arm_m',(512,256))): Image.open(f'{B}/{q}.jpg').resize(s,Image.LANCZOS).save(f'{OUT}/{q}.jpg',quality=88,subsampling=0)
+    for q in('sky_clear','sky_dusk'): Image.open(f'{B}/x/{q}.jpg').resize((3072,512),Image.LANCZOS).save(f'{OUT}/{q}.jpg',quality=84,subsampling=0)
+    import shutil;D=os.path.join(OUT,'..','m');os.makedirs(D,exist_ok=True);shutil.copy(B+'/arm.bin',D);shutil.copy(B+'/LICENSE-glove.txt',D)
+    for k in('SCB','VHW'):
+        for e in('.bin','_c.jpg','_n.jpg','_m.jpg'):shutil.copy(f'{B}/veh/p/v_{k}{e}',D)
+import sys
+if len(sys.argv)>1: [eval(a) for a in sys.argv[1:]]
+else:
+    ground();wood();cloth();grit();plant('bush.webp','bush');plant('grass.webp','grass');plant('bush2.webp','bush',9);plant('grass2.webp','grass',12);rock();paint('paint_w.jpg',C(214,208,194),21);paint('paint_g.jpg',C(92,104,66),22);armtan()
