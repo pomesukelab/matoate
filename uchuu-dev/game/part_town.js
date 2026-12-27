@@ -24,6 +24,10 @@ function twMerge(){if(VR.on||QUEST||!GRIDMAP[MAPTYPE])return;
   if(gone.size){worldGroup.children=worldGroup.children.filter(o=>{if(!gone.has(o))return true;o.parent=null;return false;});}TWN=[a,z];}
 let TWN=null;
 
+// 交差点の板：真ん中（出撃の場所）から斜めにまっすぐ見ると、板の角がちょうどカメラの真横に来て、試験の環境では絵の位置の計算がつぶれ、
+// 板の全部が灰色一色になっていた。左右のそろわない所で分けておき、大きな三角形の角が真横に来ないようにする
+function twPlate(g){const p=g.attributes.position,u=g.attributes.uv,X=[-10,-5.3,-1.1,4.6,10],Y=[-10,-6.1,-1.8,3.7,10];for(let i=0;i<p.count;i++){const x=X[Math.round((p.getX(i)+10)/5)],y=Y[Math.round((p.getY(i)+10)/5)];p.setXY(i,x,y);u.setXY(i,(x+10)/20,(y+10)/20);}return g;}
+
 // ================= 同じ形の物を、見えている分だけ描く（スマホと PC） =================
 // 電柱・木・街灯・信号・塀・生け垣・家・コンテナなど。前は 160m の区画ごと、または地図の全部をまとめて描いていた。
 // 種類ごとに全部の置き場所を持っておき、画面に入る物だけを前に詰めて描く。近くは細かい形、遠くは粗い形、影は影の届く所だけ。

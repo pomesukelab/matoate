@@ -25,3 +25,5 @@ s=s[:i]+"""  RP.pole=lo=>{const g=GB(),bx=(k,x0,y0,z0,x1,y1,z1,c)=>{const V=(i,j
     return g.build();};
 """+s[j:]
 r("  defBkG('pole',REALP.pole(),[.25,5,.25],4);","  defBkG('pole',REALP.pole(),[.25,5,.25],4);{const l=BK.pole.lod=REALP.pole(1);l.userData.keep=true;}")
+# 交差点の板（出撃の場所の足もと）
+r("const g=new THREE.PlaneGeometry(RW,RW);g.rotateX(-Math.PI/2);const m=shade(new THREE.Mesh(g,over?INT_B:INT_M)","const g=twPlate(new THREE.PlaneGeometry(RW,RW,4,4));g.rotateX(-Math.PI/2);const m=shade(new THREE.Mesh(g,over?INT_B:INT_M)")
