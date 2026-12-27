@@ -169,5 +169,5 @@ H=>{const W=hsC('#b9bba9'),K=hsC('#4c7597'),w=hsC('#6b5a48'),z=2.9;H.fr=hsC('#a7
 ];
 const HSI=new THREE.Matrix4();
 function hsBuild(k,h){const H=hsNew(5000+k*31);HSD[k](H);return H.done(h);}
-function hsAdd(cx,cz,v,yaw,roofI,tint){const [w,d,h,rh]=HV[v],k=v*3+roofI,key='hs'+k;if(!IB[key])ibDef(key,hsBuild(k,h),[hsMat(),REALB.mats.glassMat]);
+function hsAdd(cx,cz,v,yaw,roofI,tint){const [w,d,h,rh]=HV[v],k=v*3+roofI,key='hs'+k;if(!IB[key]){const g=hsBuild(k,h);g.userData.vr={d0:36,d1:85};ibDef(key,g,[hsMat(),REALB.mats.glassMat]);}
   return instBuilding(cx,cz,w,d,h,yaw,[{key,m:HSI,c:tint}],{top:h+rh*.55,hp:150+h*10,col:new THREE.Color(.62,.58,.52),ao:1.5});}

@@ -99,7 +99,8 @@ function vwPrepMat(m){for(const x of vwMats(m))if(x)x.needsUpdate=true;} // r128
 function vwBkSets(){for(const n in BK){const d=BK[n],L=d.items;if(!L.length)continue;const N=L.length,M=new Float32Array(N*16),C=new Float32Array(N*3),R=new Float32Array(N),b=d.base.boundingSphere||(d.base.computeBoundingSphere(),d.base.boundingSphere),br=b.radius+b.center.length();
     L.forEach((it,i)=>{_wqt.setFromAxisAngle(_wpv.set(0,1,0),it.yaw);_wpv.set(it.x,it.gy==null?(it.gy=groundY(it.x,it.z)):it.gy,it.z);_wmx.compose(_wpv,_wqt,_wsc.setScalar(it.s));_wmx.toArray(M,i*16);const t=it.tint;C[i*3]=t?t.r:1;C[i*3+1]=t?t.g:1;C[i*3+2]=t?t.b:1;R[i]=br*it.s;});
     const tr=vwTri(d.base),geos=[];let far=br>5?230:br>2?170:br>1?90:60;
-    if(d.baseLo){geos.push([d.base,15],[d.baseLo,46]);if(d.baseLo2)geos.push([vwSimp2(d.baseLo2),1e9]);}
+    if(d.lodT)geos.push([d.base,16],[d.lodT,1e9]);
+    else if(d.baseLo){geos.push([d.base,15],[d.baseLo,46]);if(d.baseLo2)geos.push([vwSimp2(d.baseLo2),1e9]);}
     else{geos.push([d.base,tr>600?16:tr>200?24:40]);if(tr>200)geos.push([vwSimp(d.base,tr>1500?.22:.35,.02),tr>600?48:70]);if(tr>500)geos.push([vwSimp(d.base,tr>1500?.05:.12,.08),1e9]);else geos[geos.length-1][1]=1e9;}
     const s=vwSet({name:n,n:N,M,C,R,mat:d.mat,geos,far,items:L});vwPrepMat(d.mat);
     if(!(MOB&&br<1.1)&&d.solid!==false||d.baseLo||br>1.4){const sg=d.baseLo||geos[Math.min(1,geos.length-1)][0],sh=new THREE.InstancedMesh(sg,d.mat,N);sh.instanceMatrix.array.set(M);sh.count=N;sh.matrixAutoUpdate=false;const im=L[0].im||d.inst;if(im&&im.customDepthMaterial)sh.customDepthMaterial=im.customDepthMaterial;s.sh=sh;VW.casters.push(sh);}}}
@@ -107,9 +108,9 @@ function vwBkSets(){for(const n in BK){const d=BK[n],L=d.items;if(!L.length)cont
 function vwSimp2(g){const key=g.uuid+'|t';if(VSM.has(key))return VSM.get(key);const S=window.MOPT&&MOPT.MeshoptSimplifier;let out=g;if(S&&VW.mok&&g.groups.length>1){const a=g.groups[0],b=g.groups[1],I=g.index.array,src=new Uint32Array(I.slice(a.start,a.start+a.count));let r=src;try{r=S.simplify(src,g.attributes.position.array,3,Math.max(30,Math.floor(a.count*.10/3)*3),.2,['Prune'])[0];}catch(e){}
     const J=new Uint32Array(r.length+b.count);J.set(r);for(let i=0;i<b.count;i++)J[r.length+i]=I[b.start+i];out=new THREE.BufferGeometry();for(const k in g.attributes)out.setAttribute(k,g.attributes[k]);out.setIndex(new THREE.BufferAttribute(J,1));out.addGroup(0,r.length,0);out.addGroup(r.length,b.count,1);out.boundingSphere=g.boundingSphere;out.userData.keep=true;}
   VSM.set(key,out);return out;}
-function vwGenSet(im){const g=im.geometry,n=im.count,mt=wnMats(g,im.material),mats=vwMats(mt);if(!g.boundingSphere)g.computeBoundingSphere();const b=g.boundingSphere,br=b.radius+b.center.length(),tr=vwTri(g),tp=mats.some(m=>m.transparent),geos=[[g,1e9]];
-  if(tr>260&&!tp&&mats.every(m=>!m.alphaTest)){geos[0][1]=br>6?55:26;geos.push([vwSimp(g,.3,.03),br>6?1e9:60]);if(br<=6)geos.push([vwSimp(g,.08,.1),1e9]);}
-  const s=vwSet({name:'gen',n,im,M:null,C:null,R:null,br,mat:mt,geos,far:br>9?1e9:br>4?230:br>1.5?120:br>.7?60:34,ro:im.renderOrder});vwPrepMat(mt);im.layers.set(VRHID);
+function vwGenSet(im){const g=im.geometry,n=im.count,mt=wnMats(g,im.material),mats=vwMats(mt);if(!g.boundingSphere)g.computeBoundingSphere();const b=g.boundingSphere,br=b.radius+b.center.length(),tr=vwTri(g),tp=mats.some(m=>m.transparent),U=g.userData.vr||{},geos=[[g,1e9]]; // U：住宅地の家や庭のように、数が多くて細かい形の、切りかえる距離（d0・d1）と描く遠さ（far）
+  if(tr>260&&!tp&&mats.every(m=>!m.alphaTest)){geos[0][1]=U.d0||(br>6?55:26);geos.push([vwSimp(g,.3,.03),U.d1||(br>6?1e9:60)]);if(U.d1)geos.push([vwSimp(g,.16,.07),1e9]);else if(br<=6)geos.push([vwSimp(g,.08,.1),1e9]);}
+  const s=vwSet({name:'gen',n,im,M:null,C:null,R:null,br,mat:mt,geos,far:U.far||(br>9?1e9:br>4?230:br>1.5?120:br>.7?60:34),ro:im.renderOrder});vwPrepMat(mt);im.layers.set(VRHID);
   if(im.castShadow&&!tp&&br>.9){im.matrixWorld.identity();VW.casters.push(im);s.sh=im;}}
 // ---- 車や自販機など、押せば動く物
 const VP={by:new Map(),list:[],sh:null},PPN={n:0,x:new Float32Array(1024),z:new Float32Array(1024),r:new Float32Array(1024)};

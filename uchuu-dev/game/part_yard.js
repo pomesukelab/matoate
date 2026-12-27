@@ -72,7 +72,7 @@ let GYR=[];
 function gyAdd(x,z,yaw,sx,sz,k){const R=sgRnd(x,z,9);GYQ.push([k==null?R()*5|0:k,x,z,yaw,sx,sz,.86+.2*R()]);}
 function gyDone(){const Q=GYQ;GYQ=[];GYR=[];if(!Q.length)return;const M=q=>_m.compose(_p.set(q[1],0,q[2]),_q.setFromAxisAngle(_v1.set(0,1,0),q[3]),_s.set(q[4],1,q[5]));
   for(const q of Q){const e=M(q).elements;for(const [a,b,c,d] of GYG[q[0]]){const X=[a,b].flatMap(x=>[c,d].map(v=>e[0]*x-e[8]*v+e[12])),Z=[a,b].flatMap(x=>[c,d].map(v=>e[2]*x-e[10]*v+e[14]));GYR.push([Math.min(...X),Math.max(...X),Math.min(...Z),Math.max(...Z)]);}}
-  for(let k=0;k<GYF.length;k++){const L=Q.filter(q=>q[0]===k);if(!L.length)continue;const mk=lo=>{const Y=gyNew(900+k*17);Y.curb();GYF[k](Y,lo);return Y.done();},f=k===5,im=new THREE.InstancedMesh(mk(),gyMat(),L.length);im.frustumCulled=false;
+  for(let k=0;k<GYF.length;k++){const L=Q.filter(q=>q[0]===k);if(!L.length)continue;const mk=lo=>{const Y=gyNew(900+k*17);Y.curb();GYF[k](Y,lo);return Y.done();},f=k===5,im=new THREE.InstancedMesh(mk(),gyMat(),L.length);im.frustumCulled=false;im.geometry.userData.vr=f?{d0:46,d1:95,far:360}:{d0:42,d1:75,far:130}; // 原点は道のふちなので、奥行き（19m）の分だけ遠くに取る
     L.forEach((q,i)=>{im.setMatrixAt(i,M(q));im.setColorAt(i,_col.setRGB(q[6],q[6],q[6]));});shade(im,false,true);if(twTake(im,f?{name:'畑',lo:twOn()?mk(1):null,d0:MOB?42:90,cast:false}:{name:'庭',d1:MOB?80:150,cast:false}))worldGroup.add(im);}}
 // ---- 学校の校庭：白線の入った砂の地面と、ゴール、鉄棒、ジャングルジム、朝礼台、旗ざお（1 回の描画）。当たり判定はない（前のゴールの柱と同じ）
 let SCHT=null;
@@ -119,4 +119,4 @@ function pkGeo(t){const Y=gyNew(610+t*13),{R,H}=Y,B=Y.box,S=t?'#a89a86':'#aaa79d
   for(const [x,v,dx,dv] of [[-12.5,-2.6,1,0],[4.5,-2.9,1,0],[2.7,7.5,0,1],[-2.7,-14,0,1]])for(let i=0;i<8;i++)Y.bush(x+dx*i*.72,v+dv*i*.72,.33,.34+R()*.1,i%3===1?fl[(i+t)%5]:'#4a6b2f',5);
   return Y.done();}
 let PKG=[];
-function pkDone(){if(!parks.length||!GRIDMAP[MAPTYPE])return;for(let t=0;t<2;t++){const L=parks.filter((_,k)=>k%2===t);if(!L.length)continue;if(!PKG[t]){PKG[t]=pkGeo(t);PKG[t].userData.keep=true;}const im=new THREE.InstancedMesh(PKG[t],gyMat(),L.length);im.frustumCulled=false;L.forEach(([x,z],i)=>{im.setMatrixAt(i,_m.makeTranslation(x+PKC[0],0,z+PKC[1]));im.setColorAt(i,_col.setRGB(1,1,1));});shade(im,!MOB,true);if(twTake(im,{name:'公園',d1:MOB?150:260,cast:!MOB}))worldGroup.add(im);}}
+function pkDone(){if(!parks.length||!GRIDMAP[MAPTYPE])return;for(let t=0;t<2;t++){const L=parks.filter((_,k)=>k%2===t);if(!L.length)continue;if(!PKG[t]){PKG[t]=pkGeo(t);PKG[t].userData.keep=true;PKG[t].userData.vr={d0:45,d1:100,far:320};}const im=new THREE.InstancedMesh(PKG[t],gyMat(),L.length);im.frustumCulled=false;L.forEach(([x,z],i)=>{im.setMatrixAt(i,_m.makeTranslation(x+PKC[0],0,z+PKC[1]));im.setColorAt(i,_col.setRGB(1,1,1));});shade(im,!MOB,true);if(twTake(im,{name:'公園',d1:MOB?150:260,cast:!MOB}))worldGroup.add(im);}}
