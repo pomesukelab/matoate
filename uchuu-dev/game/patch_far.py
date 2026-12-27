@@ -24,3 +24,5 @@ r("wm.position.set(B+450,-1.7,0)","wm.position.set(B+1800,-1.7,0)")
 # 渓谷のがけは作り直した物（farCliffs）を使う。川は下流の谷の先まで流す
 i=s.index("  // cliffs around the valley (visual wall"); j=s.index("  // rock pillars and boulders as cover",i); s=s[:i]+s[j:]
 r("for(let z=-MAP-60;z<=MAP+60;z+=5)pts.push([riverX(z),z]);","for(let z=-MAP-60;z<=MAP+430;z+=z>MAP+60?20:5)pts.push([riverX(z),z]);")
+# VR の水は、空の色を映す（lit_chunk.js の VRWTR）
+r("if(n)m.normalScale&&m.normalScale.set(.8,.8);waterMats.push(m);return m;}","if(n)m.normalScale&&m.normalScale.set(.8,.8);m.defines=Object.assign({},m.defines,{VRWTR:''});m.userData.vrPlain=false;waterMats.push(m);return m;}")
