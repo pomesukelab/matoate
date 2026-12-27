@@ -8,3 +8,7 @@
 - 投げやすさは `index.html` の「調整する値」で変えられます
 
 Quest 3 のエミュレーターで動作を確認しています。実機では未検証です。
+
+## 宇宙防衛軍（VR・スマホ）
+
+もう 1 つのゲーム。遊ぶ：https://pomesukelab.github.io/matoate/uchuu/ 。元のファイルは `uchuu-dev/`、作り方と決まりごとは `CLAUDE.md` にあります。

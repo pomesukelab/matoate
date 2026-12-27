@@ -1,0 +1,8 @@
+// 爆風を受けた虫の動きを、コマ送りで並べる
+const {p,ev,S,shot,view}=X;const fs=await import('fs');const T=process.env.TY||'ant',D=+(process.env.DM||5),N=+(process.env.N||24),ST=+(process.env.ST||50),R=+(process.env.RR||9);
+await ev(()=>{__vr.fpvToggle_();__vr.P.invuln=1e9;__vr.gunPivot_.visible=false;});await S(1500);
+await ev(([T])=>{const v=__vr;v.renderer_.setAnimationLoop(null);v.G.pending=[];for(const e of v.enemies)e.hidden=true,e.dead=true,e.deathT=-1;let t=v.lastT_();window.CK=t;for(let i=0;i<4;i++)v.frame_(CK+=16);
+ const px=10,pz=-34;v.P.pos.set(px,0,pz);v.P.vel.set(0,0,0);v.P.yaw=0;v.P.pitch=-.03;v.G.zoom=true;v.gunPivot_.parent.visible=true;window.E8=[];for(let i=0;i<6;i++){const a=i/6*6.28+.3,r=[3.5,6,8.5][i%3];const e=v.spawnEnemy(T,px+Math.cos(a)*r,pz+33+Math.sin(a)*r);e.aggro=true;e.yaw=Math.atan2(px-e.pos.x,pz-e.pos.z);E8.push(e);}for(let i=0;i<3;i++)v.frame_(CK+=16);for(const e of E8){e.vel.set(0,0,0);e.spd=.001;e.cd=99;e.webCd=99;e.jumpT=99;}},[T]);
+await ev(([D,R])=>{const v=__vr;v.boom_(10,.3,-1,R,D);},[D,R]);
+const fr=[];for(let i=0;i<N;i++){const d=await ev(st=>{const v=__vr;let n=Math.round(st/16.67);while(n-->0)v.frame_(CK+=16.67);const c=v.renderer_.domElement,o=document.createElement('canvas');o.width=420;o.height=236;o.getContext('2d').drawImage(c,0,0,420,236);return [o.toDataURL('image/jpeg',.85),E8.map(e=>(e.dead?'死':e.tum||0)).join(''),E8.map(e=>e.pos.y.toFixed(1)).join()];},ST);fr.push(d);}
+fr.forEach((d,i)=>fs.writeFileSync('/tmp/tb/'+String(i).padStart(2,'0')+'.jpg',Buffer.from(d[0].split(',')[1],'base64')));console.log(fr.map((d,i)=>i*ST+'ms '+d[1]+' '+d[2]).join('\n'));

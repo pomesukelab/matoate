@@ -1,0 +1,6 @@
+import {l,clk,point,waitPlay} from './lib.mjs';const {ev,S,st,btn,shot,p,errs}=X;
+await clk("mis1");await clk("出撃");await waitPlay();await S(1200);await ev(()=>{const v=__vr;dev.quaternion.set(0,Math.sin(.6),0,Math.cos(.6));});await S(900);await shot('w0');await ev(()=>dev.quaternion.set(0,0,0,1));
+await ev(()=>{const v=__vr;for(let i=0;i<40;i++){const a=i/40*6.28,e=v.spawnEnemy(i%4===0?'spider':i%5===0?'acid':'ant',v.P.pos.x+Math.cos(a)*(30+i%5*8),v.P.pos.z+Math.sin(a)*(30+i%5*8));e.aggro=true;}v.P.maxhp=v.P.hp=99999;});await S(1500);
+const c=await p.context().newCDPSession(p);await c.send('HeapProfiler.enable');await ev(()=>{window.__f0=__vr.renderer.info.render.frame;});await c.send('HeapProfiler.startSampling',{samplingInterval:4096,includeObjectsCollectedByMajorGC:true,includeObjectsCollectedByMinorGC:true});await S(9000);const {profile}=await c.send('HeapProfiler.stopSampling');const fr=await ev(()=>__vr.renderer.info.render.frame-window.__f0);
+const o={};let T=0;const w=n=>{const k=(n.callFrame.functionName||'anon')+':'+n.callFrame.lineNumber;o[k]=(o[k]||0)+n.selfSize;T+=n.selfSize;(n.children||[]).forEach(w);};w(profile.head);
+console.log('frames',fr,'KB/frame',(T/fr/1024).toFixed(0));Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,22).forEach(([k,v])=>console.log((v/fr/1024).toFixed(1)+'KB',k));

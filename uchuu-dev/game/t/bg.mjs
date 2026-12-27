@@ -1,0 +1,7 @@
+// 格納庫の扉の外に見せる街の絵を、ゲームの街から描く
+import fs from 'fs';import {l,waitPlay} from './lib.mjs';const {ev,S,st,shot,errs}=X;await ev(m=>{__vr.VRS.help=false;__vr.VRstart(m);},+(process.env.M||1));await waitPlay();await S(3000);
+await ev(()=>{const v=__vr;for(const e of v.enemies)e.pos.x+=600;for(const n of v.npcs)n.m.root.visible=false;v.P.maxhp=v.P.hp=1e6;});
+const B=JSON.parse(process.env.V||'[[10,10,0],[10,10,1.5708],[10,10,3.1416],[10,10,-1.5708]]');let i=0;for(const [x,z,y] of B){await ev(([x,z,y])=>{const v=__vr;v.P.pos.x=x;v.P.pos.z=z;const a=y-v.VR.yaw;dev.quaternion.set(0,Math.sin(a/2),0,Math.cos(a/2));},[x,z,y]);await S(2500);
+ const d=await ev(([x,z,y])=>{const v=__vr,R=v.renderer,gl=R.getContext(),W=2048,H=1024,RT=new v.VL.st.rt.constructor(W,H),cam=v.VR.cam.clone();cam.copy(v.camera);cam.fov=30.8;cam.aspect=2;cam.near=.5;cam.far=2500;cam.updateProjectionMatrix();cam.position.set(x,1.6,z);cam.rotation.set(.149,y,0,'YXZ');cam.updateMatrixWorld(true);cam.layers.mask=1;
+  const e=R.xr.enabled;R.xr.enabled=false;const h=v.VR.rig.visible;v.VR.rig.visible=false;R.setRenderTarget(RT);R.clear();v.VL.env=true;v.vlDraw(cam);v.VL.env=false;const px=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);R.setRenderTarget(null);R.xr.enabled=e;v.VR.rig.visible=h;let s='';for(let i=0;i<px.length;i+=32768)s+=String.fromCharCode(...px.subarray(i,i+32768));return btoa(s);},[x,z,y]);fs.writeFileSync('/tmp/bg'+(i++)+'.raw',Buffer.from(d,'base64'));}
+console.log([...new Set(errs)].filter(e=>!e.includes('ERR_FAILED')).slice(0,3));

@@ -1,0 +1,9 @@
+// つながるか・同じ作戦に入れるか・街が同じか
+const {A,B,S,st}=C;
+await A.evaluate(()=>{__vr.hostRoom();});for(let i=0;i<20;i++){await S(500);if((await A.evaluate(()=>!!__vr.NET.room)))break;}console.log('部屋',JSON.stringify(await st(A)));const code=await A.evaluate(()=>__vr.NET.code);
+await B.tap('#enterBtn');await S(1200);await B.tap('#coopBtn');await S(500);await B.evaluate(c=>{const e=document.querySelector('#coopCode');e.value=c;},code);await B.tap('#coopJoin');for(let i=0;i<30;i++){await S(500);if((await st(B)).mate)break;}
+console.log('参加',JSON.stringify(await st(A)),'\n    ',JSON.stringify(await st(B)));
+const t0=Date.now();await A.evaluate(m=>__vr.VRstart(m),+(process.env.ML||1));for(let i=0;i<120;i++){await S(1000);const a=await st(A),b=await st(B);if(a.s==='playing'&&!a.load&&b.s==='playing'&&b.t>1)break;}console.log('出撃',((Date.now()-t0)/1000|0)+'秒\n  ',JSON.stringify(await st(A)),'\n  ',JSON.stringify(await st(B)));
+const W=p=>p.evaluate(()=>{const v=__vr,H=L=>{let h=0;for(const s of L)for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return L.length+':'+h;},f=x=>Math.round(x*20);const o={};o.建物=H(v.buildings.map(b=>[f(b.minX),f(b.maxX),f(b.minZ),f(b.maxZ),f(b.top||0),b.state|0].join()));for(const k in v.BK)if(v.BK[k].items.length)o[k]=H(v.BK[k].items.map(i=>[f(i.x),f(i.z)].join()));o.物=H(v.props_().map(p=>[p.kind,f(p.mesh.position.x/4),f(p.mesh.position.z/4)].join()));o.橋=H((v.bridges_()||[]).map(b=>[f(b.c.x),f(b.c.z)].join()));o.階段=H(v.VST.list.map(s=>[f(s.gate.x),f(s.gate.z),f(s.p.h)].join()));o.戦車=v.VEH.list.map(t=>[f(t.pos.x),f(t.pos.z)].join()).join('/');return o;});
+const a=await W(A),c=await W(B),ks=[...new Set([...Object.keys(a),...Object.keys(c)])];console.log('街の比べ：同じ',ks.filter(k=>a[k]===c[k]).length,'違う',ks.filter(k=>a[k]!==c[k]).map(k=>k+' '+a[k]+' / '+c[k]).join(' | '));
+await S(4000);console.log('4秒後\n  ',JSON.stringify(await st(A)),'\n  ',JSON.stringify(await st(B)));

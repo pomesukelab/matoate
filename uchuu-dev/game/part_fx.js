@@ -1,0 +1,53 @@
+// ---- 爆発と煙（VR）。流れの計算で作ったコマの絵（自作）を板に貼り、太陽の向きに合わせて 6 方向の明るさを組み合わせる
+const XF={t:0,ok:false,max:120,list:[],m:null,A:null,B:null,C:null,acc:0,wind:new V3(.7,0,.35),ord:[]};
+function xfLoad(){if(XF.t)return;XF.t=1;const L=async(u,fl)=>{const b=await (await fetch(u)).blob(),i=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:'flipY'}),t=new THREE.Texture(i);t.flipY=false;t.premultiplyAlpha=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;};
+  Promise.all([L('fp/x/fx_a.webp'),L('fp/x/fx_b.jpg')]).then(([a,b])=>xfInit(a,b)).catch(()=>{XF.t=0;});}
+function xfInit(a,b){
+  const g=new THREE.InstancedBufferGeometry(),n=XF.max;g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0],3));g.setIndex([0,1,2,0,2,3]);
+  for(const k of ['A','B','C']){const q=XF[k]=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);q.setUsage(THREE.DynamicDrawUsage);g.setAttribute('i'+k,q);}g.instanceCount=0;
+  const m=new THREE.ShaderMaterial({uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,REALFOGU,{xa:{value:null},xb:{value:null},xG:{value:9}}]),transparent:true,depthWrite:false,fog:true,
+    vertexShader:`attribute vec4 iA,iB,iC;uniform vec3 xH,fxSun;varying vec2 vU;varying vec4 vB;varying vec3 vT,vLl;varying float vG;
+#include <fog_pars_vertex>
+void main(){vec3 F=xH-iA.xyz;F/=max(length(F),.001);vec3 X=normalize(vec3(F.z+.00001,0.,-F.x)),Y=cross(F,X);float c=cos(iB.x),s=sin(iB.x);vec3 X2=X*c+Y*s,Y2=Y*c-X*s;float S=abs(iA.w),fl=sign(iA.w);
+ vec3 P=iA.xyz+(X2*position.x+Y2*(position.y+(iB.y<36.?.185:.1)))*S;vU=vec2(position.x*fl+.5,position.y+.5);vB=iB;vT=iC.rgb;vLl=vec3(dot(fxSun,X2)*fl,dot(fxSun,Y2),dot(fxSun,F));vG=(P.y-iC.a)/(S*.10+.05);
+ vec4 mvPosition=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,
+    fragmentShader:`uniform sampler2D xa,xb;uniform vec3 fxA,fxS;uniform float xG;varying vec2 vU;varying vec4 vB;varying vec3 vT,vLl;varying float vG;
+#include <fog_pars_fragment>
+void main(){float f=floor(vB.y),b=vB.y-f,h=min(f+1.,vB.y<36.?35.:47.);vec2 u=clamp(vU,.006,.994),K=vec2(.125,.1666667),p0=(vec2(mod(f,8.),5.-floor(f*.125+.001))+u)*K,p1=(vec2(mod(h,8.),5.-floor(h*.125+.001))+u)*K;
+ vec4 a=mix(texture2D(xa,p0),texture2D(xa,p1),b);float al=a.a*vB.z*clamp(vG,0.,1.);if(al<.004)discard;vec3 e=mix(texture2D(xb,p0).rgb,texture2D(xb,p1).rgb,b);
+ vec3 l=normalize(vLl),p=max(l,0.),n=max(-l,0.);p*=p;n*=n;float s=p.x*a.r+n.x*a.g+p.y*a.b+n.y*e.g+p.z*e.r+n.z*e.g;
+ vec3 c=vT*(fxS*s*.95+fxA*(.34+.46*a.b+.2*e.r));
+ if(vB.w>0.){float q=e.b*e.b*vB.w,k=clamp(q*3.3,0.,1.),j=clamp((q-.3)*1.6,0.,1.);c*=1.-.72*clamp(q*5.,0.,1.);c+=mix(mix(vec3(1.,.15,.01),vec3(1.,.36,.035),k),vec3(1.,.76,.36),j)*pow(q,1.12)*xG;}
+ gl_FragColor=vec4(c,al);
+#include <fog_fragment>
+}`});
+  const U=m.uniforms;U.xa.value=a;U.xb.value=b;U.xH={value:new V3()};U.fxSun={value:REALU.sunDir};U.fxA={value:REALU.fxA};U.fxS={value:REALU.fxS};
+  const o=XF.m=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;scene.add(o);XF.g=g;XF.ok=true;smoke.emit=function(...a){if(VR.on)xfSmoke(...a);else PSys.prototype.emit.apply(this,a);};}
+function xfAdd(o){const L=XF.list;if(L.length>=XF.max-2){let w=0,v=-1;for(let i=0;i<L.length;i++){const q=L[i],k=(q.k?1:0)+Math.max(0,q.age)/q.life;if(k>v){v=k;w=i;}}L.splice(w,1);}
+  o.age=-(o.delay||0);o.drag=o.drag||0;o.rise=o.rise||0;o.spin=o.spin||0;o.heat=o.heat||0;o.fl=RND$()<.5?1:-1;if(o.gy===undefined)o.gy=groundY(o.x,o.z);L.push(o);return o;}
+const xfN=n=>Math.max(1,Math.round(n*clamp(VW.dq||1,.5,1.15)));
+function xfBoom(p,R){const gy=groundY(p.x,p.z),low=p.y-gy<R*.6,k=R/8,big=R>6.5;
+  addFX(GLOW,p.x,p.y+.8,p.z,0,0,0,R*1.5,R*2.4,.16,'flash');
+  xfAdd({k:0,x:p.x,y:p.y+R*.12,z:p.z,vx:0,vy:R*.10,vz:0,drag:1,s0:R*2.5,s1:R*2.75,life:1.5,al:1,heat:1,roll:rand(-.3,.3),r:.10,g:.088,b:.08,gy});
+  for(let i=0,n=xfN(big?3:1);i<n;i++){const a=i/n*6.28+rand(-.6,.6),d=R*rand(.35,.6);xfAdd({k:0,delay:rand(.03,.13),x:p.x+Math.cos(a)*d,y:p.y+R*rand(0,.35),z:p.z+Math.sin(a)*d,vx:Math.cos(a)*R*.4,vy:R*rand(.05,.35),vz:Math.sin(a)*R*.4,drag:2.4,s0:R*rand(1.2,1.6),s1:R*rand(1.6,2),life:rand(1.05,1.4),al:1,heat:1,roll:rand(-.8,.8),r:.12,g:.11,b:.1,gy});}
+  for(let i=0,n=xfN(big?5:2);i<n;i++){const c=rand(.085,.15);xfAdd({k:1,f0:.12,delay:rand(.3,.75),x:p.x+rand(-.5,.5)*R,y:p.y+R*rand(.35,.95),z:p.z+rand(-.5,.5)*R,vx:rand(-1,1),vy:rand(2.2,4.6)*k,vz:rand(-1,1),drag:.45,rise:.5,s0:R*rand(1.3,1.8),s1:R*rand(2.4,3.3),life:rand(3.2,5.4),al:.8,roll:rand(-3.1,3.1),spin:rand(-.12,.12),r:c*1.04,g:c,b:c*.96,gy:gy-9});}
+  if(low){for(let i=0,n=xfN(big?6:3);i<n;i++){const a=i/n*6.28+rand(-.3,.3),v=rand(9,15)*k;xfAdd({k:1,f0:0,x:p.x+Math.cos(a)*R*.25,y:gy+R*.08,z:p.z+Math.sin(a)*R*.25,vx:Math.cos(a)*v,vy:rand(.4,1.4),vz:Math.sin(a)*v,drag:2.1,s0:R*.35,s1:R*rand(1.1,1.5),life:rand(1.5,2.4),al:.6,roll:rand(-.6,.6),r:.30,g:.265,b:.21,gy});}
+    const r=RINGS[ringI];ringI=(ringI+1)%RINGS.length;r.m.position.set(p.x,floorAt(p.x,p.z)+.12,p.z);r.t=0;r.R=R*2.4;r.m.visible=true;splat(p.x,floorAt(p.x,p.z),p.z,R*rand(1.1,1.5),[.06,.05,.045],25);}}
+// 建物が崩れるときの砂ぼこり
+function xfFall(b,dt){const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,S=clamp(Math.min(b.w,b.d)*.55,4,11);const dust=(a,del,v,y)=>{const ex=Math.cos(a)*b.w*.5,ez=Math.sin(a)*b.d*.5,c=rand(.27,.36);xfAdd({k:1,f0:.02,delay:del,x:cx+ex,y,z:cz+ez,vx:Math.cos(a)*v,vy:rand(.6,2.2),vz:Math.sin(a)*v,drag:.9,s0:S*.8,s1:S*rand(2,2.7),life:rand(4,6),al:.82,roll:rand(-3,3),spin:rand(-.1,.1),r:c,g:c*.92,b:c*.8,gy:0});};
+  if(!b.xf){b.xf=1;b.xfT=0;for(let i=0,n=xfN(10);i<n;i++)dust(i/n*6.28+rand(-.2,.2),rand(.1,.7),rand(4,8),S*.25);}
+  b.xfT+=dt;if(b.xfT>.24&&b.t<2.5){b.xfT=0;const a=rand(0,6.28),y=Math.max(1,b.h-(b.h-1.4)*Math.pow(Math.min(1,b.t/2.6),2));dust(a,0,rand(2,5),rand(.1,.9)*y);}}
+// 元の点の煙を置き換える：数を減らし、1 つを大きく
+function xfSmoke(x,y,z,vx,vy,vz,life,r,g,b){if(RND$()>(XF.list.length>70?.12:.24))return;const L=v=>Math.pow(Math.max(v,0),2.1)*.8,s=rand(.8,1.2);xfAdd({k:1,f0:.06,x,y,z,vx,vy:vy+.4,vz,drag:1.2,rise:.8,s0:1.3*s,s1:3.9*s,life:life*1.5,al:.62,roll:rand(-3,3),spin:rand(-.3,.3),r:L(r),g:L(g),b:L(b),gy:-1e4});}
+function xfUpdate(dt){if(!XF.ok)return;if(XF.ts!==undefined)dt*=XF.ts;const L=XF.list,H=XF.m.material.uniforms.xH.value;H.copy(camera.position);XF.m.material.uniforms.xG.value=9/Math.max(.6,Math.pow(VLU.vrEx.y/.9,.7));
+  for(let i=L.length-1;i>=0;i--){const f=L[i];if(f.age>=0&&!f.sn)f.sn=1;else f.age+=dt;if(f.age>=f.life){L.splice(i,1);continue;}if(f.age<0)continue;const dr=Math.exp(-f.drag*dt);f.vx*=dr;f.vz*=dr;f.vy=f.vy*dr+f.rise*dt;const w=f.k?Math.min(1,f.age*.5):0;f.x+=(f.vx+XF.wind.x*w)*dt;f.y+=f.vy*dt;f.z+=(f.vz+XF.wind.z*w)*dt;f.d=Math.hypot(f.x-H.x,f.y-H.y,f.z-H.z);}
+  const O=XF.ord;O.length=0;for(const f of L)if(f.age>=0)O.push(f);O.sort((a,b)=>b.d-a.d);let n=0,cov=0;const A=XF.A.array,B=XF.B.array,C=XF.C.array;
+  for(const f of O){const t=f.age/f.life,s=f.s0+(f.s1-f.s0)*(1-(1-t)*(1-t));let al,fr;
+    if(f.k){const q=f.f0+(1-f.f0)*t;fr=36+11*q;al=f.al*Math.min(1,t/.07)*(1-clamp((t-.72)/.28,0,1));}else if(f.fr1){fr=f.fr0+(f.fr1-f.fr0)*t;al=f.al*(1-t*t*.6);}else{fr=35*Math.pow(t,.82);al=f.al*(1-clamp((t-.6)/.4,0,1));}
+    const r=s*.42;al*=clamp((f.d-r*(f.nf||.35))/(r*.85),0,1);if(al<.01)continue;f.cv=Math.min(1,Math.pow(s*.33/Math.max(f.d,.4),2));cov+=f.cv;const o=n*4;A[o]=f.x;A[o+1]=f.y;A[o+2]=f.z;A[o+3]=s*f.fl;B[o]=f.roll+f.spin*f.age;B[o+1]=fr;B[o+2]=al;B[o+3]=f.heat;C[o]=f.r;C[o+1]=f.g;C[o+2]=f.b;C[o+3]=f.gy;n++;}
+  // 画面をおおう量の上限。超えたら、古い煙から早めに消す
+  let ov=cov-4.6*Math.pow(VW.dq||1,2);XF.cov=cov;if(ov>0){const q=O.filter(f=>f.k&&f.cv>.05&&f.age/f.life<.7).sort((a,b)=>b.age/b.life-a.age/a.life);for(const f of q){f.life=Math.min(f.life,Math.max(f.age/.72,f.age+.2));ov-=f.cv;if(ov<=0)break;}}
+  XF.g.instanceCount=n;XF.m.visible=n>0;if(n)for(const k of ['A','B','C']){XF[k].updateRange.count=n*4;XF[k].needsUpdate=true;}}
+function xfClear(){XF.list.length=0;if(XF.m){XF.m.visible=false;XF.g.instanceCount=0;}}

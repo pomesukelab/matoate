@@ -1,0 +1,88 @@
+# 宇宙防衛軍（VR・スマホ）と、部屋で的当て
+
+このリポジトリには、ブラウザで遊ぶゲームが 2 つ入っている。`main` に入れると、GitHub Pages で数分後に公開される。
+
+| 場所 | 中身 | 公開先 |
+|---|---|---|
+| `uchuu/` | **宇宙防衛軍**の公開用の一式（作られた物。直接は直さない） | https://pomesukelab.github.io/matoate/uchuu/ |
+| `uchuu-dev/` | 宇宙防衛軍の**元のファイル**と道具と試験。直すのはここ | — |
+| `index.html` | 部屋で的当て（1 ファイル。そのまま直す） | https://pomesukelab.github.io/matoate/ |
+
+宇宙防衛軍は、地球防衛軍風の 3D シューティング。Quest 3 のブラウザ（WebXR）では VR、iPhone や PC では普通の画面で遊ぶ。二人プレイは Quest が部屋を作り、もう一人はスマホで参加する。
+
+## はじめに読む
+
+1. このファイル
+2. `uchuu-dev/NOTES.md`：作業の記録。先頭の「いまの状態」に、進行中の作業と残っている課題がある
+
+作業を終えるときは `NOTES.md` の「いまの状態」と記録を更新する。
+
+## 作り方
+
+```bash
+bash uchuu-dev/setup.sh          # 新しい作業場所で 1 回だけ。約 1 分
+cd /home/claude/uvr2             # = uchuu-dev/game（setup.sh がつなぐ）
+python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確認
+```
+
+`game/index.html` は元になった「写実版」（15MB）。**これは変更しない。**`patch.py` が、写実版への置き換え `r(元,新)` と `part_*.js` の連結で `t/index.html` を作る。置き換えの元の文字列が見つからないと、その場で止まる。
+
+| ファイル | 内容 |
+|---|---|
+| `patch.py`、`patch_net.py`、`patch_tum.py`、`patch_fpv.py` | 写実版への置き換え（全体、二人プレイ、爆風、一人称）|
+| `part_a.js`、`part_b.js`、`part_c.js`、`part_d.js` | VR の表示、作戦室の画面、手とボタンの入力、毎コマの流れ |
+| `part_fp.js`、`part_fpg.js` | 一人称の銃と手 |
+| `part_lit.js`、`lit_chunk.js`、`part_env.js`、`part_fx.js` | VR 用の軽い光、空、煙と爆発 |
+| `part_world.js`、`part_cull.js`、`part_win.js`、`part_grass.js`、`part_hole.js`、`part_stair.js`、`part_hangar.js` | 街の描画、間引き、窓、草、弾の跡、非常階段、格納庫の作戦室 |
+| `part_tank.js`、`part_crew.js` | 戦車、機銃、二人乗り、車両の視点 |
+| `part_net.js` | 二人プレイの通信（PeerJS）|
+| `part_phys.js`、`part_enemy.js`、`part_tumble.js`、`part_warm.js`、`part_phone.js` | 物理計算、敵の描画、飛ばされた敵の動き、出撃前の用意、スマホを軽くする |
+| `tv/three-vr.js` | three.js r128 を VR 用に改造した物。`patch_three2.py` で作り、esbuild で `three-vr.min.js` にする |
+
+模型と絵は `uchuu/fp/` にできあがった物がある。作り直すときだけ `setup.sh model` を実行し、`asset/work` で `python3 mkw.py <ファイル> <関数…>`（形）→ `python3 bake_veh.py <名前…>`（色と影の焼き付け、1 つ 1〜4 分）。戦車は `bake_tank.py`、銃は `bake.py`。下見は `pvv.py`。`asset/work/out` は `uchuu/fp` そのものなので、焼き直すと公開用の絵が変わる。
+
+## 試験
+
+エミュレーターで動かす（GPU なし、1 秒に数コマ）。**同時に 1 本だけ**動かす。`cd /home/claude/uvr2/t` で実行し、最後の行の「エラー」が空なら通過。
+
+| 確かめること | コマンド |
+|---|---|
+| VR の入る・出撃・一時停止・終わる・入り直す | `node test2.mjs ./u7.mjs` |
+| VR の戦車と機銃 | `node test2.mjs ./mg.mjs` |
+| スマホ 1 人（戦車、一人称） | `node soloph.mjs && NODRAW=1 node soloph_run.mjs ./s5.mjs` |
+| 二人プレイの通し | `node coop.mjs ./c3.mjs`、地図ごとは `./c6.mjs` |
+| 同じ戦車に二人 | `node coop.mjs ./c7.mjs`、自動操縦は `./c10.mjs` |
+| 公開する一式で起動するか（`pub.sh` のあと） | `node pubtest.mjs`（`FLAT=1` でスマホ表示）|
+| スマホの描画の量を前の版と比べる | `node wt.mjs 前の版.html index.html` |
+| スマホの計算時間の内わけ | `node wp.mjs 前の版.html index.html` |
+
+絵を撮るには `X.shot('名前')`（VR・スマホ 1 人）や `C.shot(C.A,'名前')`（二人）。`t/名前.png` を自分で開いて確かめる。描画なしで速く動かすときは `NODRAW=1`、二人のときは `DRAW=none|vr|ph`。
+
+## 公開
+
+1. 上の試験を通す
+2. `./pub.sh` で `uchuu/` に写す → `cd t && node pubtest.mjs`
+3. `uchuu/` と `uchuu-dev/` をいっしょにコミットして `main` に入れる
+4. `gh api "repos/pomesukelab/matoate/actions/runs?per_page=1"` で、公開の成功を確かめる
+
+実機での確認は、公開したページをユーザーが Quest 3 と iPhone で開いて行う。
+
+## 守ること
+
+ユーザーが決めたことと、直してほしいと言われたこと。変えるときは先に聞く。
+
+- **スマホ版を重くしない。**公開の前に、前の版と `wt.mjs`・`wp.mjs` で比べる。目安は、出撃直後で 90 万面、計算 21ms（この環境での値）
+- 一人称で見えるのは、腕と武器だけ（胸や脚は出さない）。歩くときの手の揺れは小さく
+- 車両では、クロスヘアを出さない。砲や機銃が今向いている所の輪だけを出す
+- VR のレーダーや体力の表示は、画面に固定する
+- スマホの画面は、スクロール、拡大、文字の選択をさせない
+- 建物に登るのは、壁ではなく非常階段で
+- 爆発で敵が不自然にひっくり返らないようにする。車両には重さを感じる動きを付ける
+- 操作ボタンは、視点を動かす指の邪魔にならない所に置く
+- 遊ぶのは無料。クレジットの表記は消さない（MBROLA の声 jp1・jp3 は無料で配る物に限って使える。手袋は SteamVR の BSD 3-Clause、meshoptimizer と PeerJS と three.js は MIT）
+- 「写実版」のアーティファクト（claude.ai）は変更しない
+- パスワードや鍵をコミットしない。このリポジトリは公開で、メモも誰でも読める
+
+## 報告のしかた
+
+日本語で短く。できたこと、見てほしい所、次の候補を書く。推測と、確かめたことを分ける。Quest 3 と iPhone の実機でしか分からないことは「未確認」と書く。

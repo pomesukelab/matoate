@@ -1,0 +1,9 @@
+// 相方が運転しているときの、動きのなめらかさ（ゲームの 1 コマごとに測る）
+import {go,calm,wait,pl} from './go.mjs';const {A,B,S,st}=C;const L=(k,o)=>console.log(k,typeof o==='string'?o:JSON.stringify(o));
+await go(1);await calm();await wait(async()=>await A.evaluate(()=>__vr.VTanks.size>0)&&await B.evaluate(()=>__vr.VTanks.size>0),30000);
+const near=p=>p.evaluate(()=>{const v=__vr.VEH.list[0];__vr.P.pos.set(v.pos.x+3.4,v.pos.y,v.pos.z);__vr.P.vel.set(0,0,0);});
+const an=R=>{const sp=[],dj=[];for(let i=1;i<R.length;i++)sp.push(Math.hypot(R[i][1]-R[i-1][1],R[i][2]-R[i-1][2])/R[i][0]);for(let i=1;i<sp.length;i++)dj.push(Math.abs(sp[i]-sp[i-1]));const q=a=>{a=[...a].sort((x,y)=>x-y);return [.5,.95,.99,1].map(k=>a[Math.min(a.length-1,a.length*k|0)].toFixed(2)).join(' / ');};const f=R.map(r=>r[0]*1000).sort((a,b)=>a-b);return `コマ ${R.length}（中央 ${f[f.length>>1].toFixed(0)}ms 最長 ${f[f.length-1].toFixed(0)}ms）速さ ${q(sp)}　1コマの変化 50/95/99/100%：${q(dj)} m/s`;};
+await near(A);await near(B);await S(500);await A.evaluate(()=>__vr.vehToggle());await S(500);await B.evaluate(()=>__vr.vehToggle());await S(700);L('席',await A.evaluate(()=>[__vr.CO.h,__vr.CO.g]));
+await A.evaluate(()=>{const v=__vr.VEH.list[0];v.pos.set(10,0,-60);v.yaw=0;dev.controllers.left.updateAxes('thumbstick',.0,-1);});await S(1500);await B.evaluate(()=>{window.TRG=[];});await S(4000);L('Quest が運転 → スマホ',an(await B.evaluate(()=>TRG)));
+await A.evaluate(()=>dev.controllers.left.updateAxes('thumbstick',0,0));await S(1500);await B.evaluate(()=>__vr.coSwap());await S(700);await B.evaluate(()=>{const v=__vr.VEH.list[0];v.pos.set(10,0,-60);v.yaw=0;__vr.joy.vy=-1;});await S(1500);await A.evaluate(()=>{window.TRG=[];});await S(4000);L('スマホが運転 → Quest',an(await A.evaluate(()=>TRG)));
+await B.evaluate(()=>{__vr.joy.vx=.6;});await A.evaluate(()=>{window.TRG=[];});await S(3000);L('曲がりながら',an(await A.evaluate(()=>TRG)));

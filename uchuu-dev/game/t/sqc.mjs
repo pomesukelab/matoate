@@ -1,0 +1,3 @@
+import {l,waitPlay} from './lib.mjs';const {ev,S,st,shot,errs}=X;await ev(()=>{__vr.VRstart(1);});await waitPlay();await S(1500);
+console.log(await ev(()=>JSON.stringify(__vr.npcs.map(n=>{const U=n.m.root.userData;return [Math.round((U.vd||0)*10)/10,U.lod,U.vrOut,(U.sk||[]).map(([m,g])=>[(g.index?g.index.count:g.attributes.position.count)/3,(m.geometry.index?m.geometry.index.count:0)/3,m.visible,m.layers.mask])];}))));
+console.log(await ev(()=>{const n=__vr.npcs[0],o=[];for(const [m,g] of n.m.root.userData.sk){for(const [k,e] of [[.42,.02],[.25,.02],[.25,.04],[.12,.05],[.05,.1]]){const a=__vr.vwSimp(g,k+1e-4,e);o.push([k,e,a.index.count/3]);}}return JSON.stringify(o);}));

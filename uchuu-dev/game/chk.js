@@ -1,0 +1,1 @@
+const s=require('fs').readFileSync('t/index.html','utf8');let bad=0;for(const q of s.matchAll(/<script(?![^>]*(?:src|json))[^>]*>([\s\S]*?)<\/script>/g)){try{new (require('vm').Script)(q[1]);}catch(e){bad=1;console.log('構文',e.message,e.stack.split('\n').slice(0,4).join('|').slice(0,500));}}console.log(bad?'NG':'構文 ok');

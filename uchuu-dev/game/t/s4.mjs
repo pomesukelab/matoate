@@ -1,0 +1,5 @@
+// 寄りの絵：止めてから、好きな所から見る
+const {p,ev,S,shot,view}=X;const V=(process.env.V||'a').split(',');
+await ev(()=>{__vr.coSeats_(1,2);});await view(.35,-.06);await S(3500);await view(.35,-.06);await S(1500);if(V.includes('a'))await shot('sp_a');
+const cam=async(n,pos,tg,fov)=>{await ev(([pos,tg,fov])=>{const v=__vr,T=v.THREE_,t=v.VTanks.get(v.VEH.list[0]);v.renderer_.setAnimationLoop(null);t.root.updateMatrixWorld(true);const a=new T.Vector3(...pos).applyMatrix4(t.tur.matrixWorld),b=new T.Vector3(...tg).applyMatrix4(t.tur.matrixWorld);v.camera.position.copy(a);v.camera.lookAt(b);v.camera.fov=fov;v.camera.near=.05;v.camera.updateProjectionMatrix();v.camera.updateMatrixWorld(true);for(let i=0;i<3;i++)v.REALX_.render();},[pos,tg,fov]);await S(200);await shot(n);};
+if(V.includes('b'))await cam('sp_b',[1.6,4.0,1.4],[-.4,2.9,-.5],50);if(V.includes('c'))await cam('sp_c',[-2.4,3.6,-.2],[-.7,2.85,-.7],46);if(V.includes('d'))await cam('sp_d',[-.8,3.9,-2.9],[-.6,2.9,-.4],48);if(V.includes('e'))await cam('sp_e',[-5,3.4,5.5],[0,1.6,0],46);

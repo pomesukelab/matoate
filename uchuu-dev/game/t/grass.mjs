@@ -1,0 +1,6 @@
+// 芝：庭や公園へ立って見る
+import {l,waitPlay} from './lib.mjs';const {ev,S,st,shot,errs}=X;
+await ev(m=>{__vr.VRstart(m);},+(process.env.ML||0));await waitPlay();await S(1500);await ev(()=>{__vr.VRS.help=false;for(const e of __vr.enemies)e.dead=true;});
+const C=await ev(()=>{const G=__vr.GSS,o=[];if(!G.ok)return [];for(let r=8;r<120&&o.length<3;r+=1.7)for(let a=0;a<6.28;a+=.37){const x=__vr.P.pos.x+Math.cos(a)*r,z=__vr.P.pos.z+Math.sin(a)*r,m=G.M[((z-G.x0)*G.k|0)*G.S+((x-G.x0)*G.k|0)];if(!m)continue;let w=255;if(m===1){const T=G.tile,t=T.S,P=56,u=((x-G.x0)/P%1*t)|0,v=((z-G.x0)/P%1*t)|0;w=T.A[(v*t+u)*4+3];}if(w>200&&!o.some(q=>Math.hypot(q[0]-x,q[1]-z)<14)&&!__vr.buildings.some(b=>x>b.minX-1.5&&x<b.maxX+1.5&&z>b.minZ-1.5&&z<b.maxZ+1.5)){o.push([x,z]);break;}}return o;});
+console.log(JSON.stringify(C));let k=0;for(const c of C)for(const [y,p] of [[.4,-.18],[2.2,-.75]]){await ev(([c,y,p])=>{__vr.P.pos.set(c[0],0,c[1]);const a=Math.sin(y/2),b=Math.cos(y/2),q=Math.sin(p/2),f=Math.cos(p/2);dev.quaternion.set(b*q,a*f,-a*q,b*f);},[c,y,p]);await S(1600);console.log(k,await ev(()=>[__vr.GSS.n,__vr.GSS.m&&__vr.GSS.m.visible]),(await st()).tris);await shot('g'+k++);}
+console.log([...new Set(errs)].filter(e=>!e.includes('ERR_FAILED')).slice(0,3));

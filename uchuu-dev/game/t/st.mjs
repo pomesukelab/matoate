@@ -1,0 +1,2 @@
+const {ev,S,st,shot,errs}=X;import {waitPlay} from './lib.mjs';
+for(const m of (process.env.ML||'1,0,5,7').split(',').map(Number)){await ev(m=>__vr.VRstart(m),m);await waitPlay();console.log(m,await ev(()=>{const v=__vr,B=v.buildings.filter(b=>b.stairs),P=v.P.pos;const D=B.map(b=>[Math.round(Math.hypot((b.minX+b.maxX)/2-P.x,(b.minZ+b.maxZ)/2-P.z)),+b.h.toFixed(1),b.stairs.br.length]).sort((a,b)=>a[0]-b[0]);return v.MAPTYPE+' 建物'+v.buildings.filter(b=>b.lod||b.insts).length+' 階段つき'+B.length+' 近い順 '+JSON.stringify(D.slice(0,10));}));}

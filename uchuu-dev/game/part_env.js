@@ -1,0 +1,41 @@
+// ---- 近くを漂うほこりと火の粉（奥行きが分かる）、太陽のまぶしさ
+const VN={m:null,u:null,emb:0,gl:null,an:0};
+function vnInit(){const N=280,g=new THREE.InstancedBufferGeometry(),s=new Float32Array(N*4);for(let i=0;i<N*4;i++)s[i]=Math.random();for(let i=0;i<N;i++)s[i*4+3]=(i+.5)/N;
+  g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);g.setAttribute('sd',new THREE.InstancedBufferAttribute(s,4));g.instanceCount=N;
+  VN.u={H:{value:new V3()},S:{value:VLU.vrSun},T:{value:0},K:{value:new THREE.Vector4(.5,0,0,0)},C:{value:new V3(1,1,1)}};
+  const m=VN.m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:VN.u,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,
+    vertexShader:`attribute vec4 sd;uniform vec3 H,S,C;uniform float T;uniform vec4 K;varying vec2 q;varying vec3 c;void main(){float r=fract(sd.w*77.7),e=step(sd.w,K.y);vec3 B=vec3(17.,8.,17.),v=mix(vec3(.3,-.04-.05*r,.16),vec3(.5,.9+1.1*r,.25),e);
+ vec3 p=sd.xyz*B+v*T*(.6+.8*r)+vec3(sin(T*.7+sd.w*400.),sin(T*.9+sd.w*700.),cos(T*.6+sd.w*550.))*mix(.22,.4,e);p=mod(p-H+B*.5,B)-B*.5;float d=length(p),z=mix(.0032+.0042*r,.007+.005*r,e),w=max(z,d*.0010),a=smoothstep(.45,1.2,d)*(1.-smoothstep(4.6,8.,d))*min(1.,z*z/(w*w)*1.4);
+ float f=pow(max(dot(p/max(d,.01),S),0.),6.);c=mix(C*(K.x*(.32+1.5*f)),vec3(1.,.36,.07)*(1.1+.5*sin(T*17.+sd.w*900.)),e)*a;if(e<.5&&sd.w>K.z)c*=0.;
+ vec4 o=viewMatrix*vec4(H+p,1.);o.xy+=position.xy*w;q=position.xy;gl_Position=dot(c,c)>0.?projectionMatrix*o:vec4(2.,2.,2.,1.);}`,
+    fragmentShader:`varying vec2 q;varying vec3 c;void main(){float r=max(0.,1.-dot(q,q));gl_FragColor=vec4(c*r,1.);}`}));m.frustumCulled=false;m.renderOrder=5;m.visible=false;scene.add(m);
+  const s2=VN.gl=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{c:{value:new V3()}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,vertexShader:'varying vec2 q;void main(){q=position.xy;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=vec4(p.xy,p.w*.99998,p.w);}',
+    fragmentShader:'uniform vec3 c;varying vec2 q;void main(){float r=length(q),h=max(0.,1.-r);gl_FragColor=vec4(c*(exp(-r*r*70.)*.55+h*h*h*.30+h*h*h*h*h*h*.35),1.);}'}));s2.frustumCulled=false;s2.renderOrder=4.5;s2.visible=false;scene.add(s2);}
+function vnFrame(dt){if(!VN.m)vnInit();const u=VN.u,n=REALU.night.x,ug=MAPTYPE==='underground',rain=rainMesh.visible,nat=MAPTYPE==='forest'||MAPTYPE==='gorge',on=!VR.lobby;
+  let hot=0;for(const f of XF.list)if(f.heat>0)hot+=.10;for(const p of props)if(p.fireT>0&&Math.abs(p.mesh.position.x-camera.position.x)+Math.abs(p.mesh.position.z-camera.position.z)<30)hot+=.03;VN.emb+=(Math.min(.5,hot)-VN.emb)*Math.min(1,dt*(hot>VN.emb?1.6:.22));
+  u.H.value.copy(camera.position);u.T.value=(u.T.value+dt)%5000;const C=VLU.vrSunC,m=Math.max(C.x,C.y,C.z,.001),k=rain?0:ug?.16:n>.9?.12:n>.4?.62:nat?.5:.36;u.C.value.set(.35+.65*C.x/m,.35+.65*C.y/m,.35+.65*C.z/m);u.K.value.set(k,VN.emb,nat||ug?1:.75,0);VN.m.visible=on&&(k>0||VN.emb>.004);
+  // 太陽のまわりの光のにじみ。建物に隠れた所には描かない
+  const G_=VN.gl,s=VLU.vrSun,st=on&&!ug&&!rain&&n<.9?clamp((m-.6)/1.6,0,1):0;G_.visible=st>.02;if(G_.visible){const R=s.y<.3?30:20;G_.position.copy(camera.position).addScaledVector(s,60);G_.scale.setScalar(R);G_.lookAt(camera.position);G_.material.uniforms.c.value.set(C.x/m*st,C.y/m*st*.94,C.z/m*st*.86);}}
+// ---- 音の立体化：頭の向きに合わせて、鳴っている場所から聞こえるようにする
+function vaListen(){if(!AC)return;const L=AC.listener,c=camera.position;_vd.set(0,0,-1).applyQuaternion(camera.quaternion);const x=_vd.x,y=_vd.y,z=_vd.z;_vd.set(0,1,0).applyQuaternion(camera.quaternion);
+  if(L.positionX){L.positionX.value=c.x;L.positionY.value=c.y;L.positionZ.value=c.z;L.forwardX.value=x;L.forwardY.value=y;L.forwardZ.value=z;L.upX.value=_vd.x;L.upY.value=_vd.y;L.upZ.value=_vd.z;}else if(L.setPosition){L.setPosition(c.x,c.y,c.z);L.setOrientation(x,y,z,_vd.x,_vd.y,_vd.z);}}
+function vaPlay(name,pos,o){o=o||{};const b=SFX.buf[name];if(!b||!AC)return false;const c=camera.position,px=pos.x,py=pos.y||0,pz=pos.z,d=Math.hypot(px-c.x,py-c.y,pz-c.z),gain=(o.gain||1)*clamp(1/(1+d/(o.ref||20)),.025,1);if(VN.an>34&&gain<.12)return true;
+  const s=AC.createBufferSource();s.buffer=b;s.playbackRate.value=o.rate||1;let node=s;const lp=clamp(18000-d*95,900,18000);if(lp<16000){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;f.Q.value=.5;node.connect(f);node=f;}
+  const g=AC.createGain();g.gain.value=gain;node.connect(g);let out=g;if(d>.8){const p=AC.createPanner();p.panningModel=VN.an<14?'HRTF':'equalpower';p.distanceModel='linear';p.rolloffFactor=0;if(p.positionX){p.positionX.value=px;p.positionY.value=py;p.positionZ.value=pz;}else p.setPosition(px,py,pz);g.connect(p);out=p;}
+  out.connect(sfxBus());VN.an++;s.onended=()=>{VN.an--;out.disconnect();};s.start(AC.currentTime+d/343,SFX.off[name]||0);return true;}
+// ---- 薬莢：右へ飛び、床で跳ねて転がる。連射すると銃口から薄い煙が出る
+const VS={m:null,L:[],k:0,pk:0};
+function vsInit(){const P_=[[.0001,0],[.0044,0],[.0047,.0008],[.0047,.0018],[.0039,.0024],[.0039,.0032],[.0047,.0040],[.0045,.034],[.0031,.038],[.0031,.0445],[.0027,.0445],[.0027,.036]].map(p=>new THREE.Vector2(p[0]*1.25,(p[1]-.022)*1.25)),g=new THREE.LatheGeometry(P_,9);g.computeVertexNormals();
+  const m=VS.m=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:0xd8a850,metalness:1,roughness:.32,side:THREE.DoubleSide}),30);m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.castShadow=false;scene.add(m);}
+const _vsv=new V3(),_vsw=new V3(),_vsq=new THREE.Quaternion(),_vsq2=new THREE.Quaternion(),_vsm=new M4(),_vss=new V3(1,1,1);
+function vsFire(w){if(!w||VEH.cur||!FPR.gun.visible)return;if(!VS.m)vsInit();const g=FPR.gun;g.updateWorldMatrix(true,false);g.matrixWorld.decompose(_vsv,_vsq,_vsw);
+  if(w.kind==='gun'){const big=w.model==='sg'?1.9:w.model==='sr'?1.7:1;{const e=FPR.cur&&FPR.cur.h.meta.eject;if(e)FPR.inn.localToWorld(_vsw.set(e[0],e[1],e[2]));else _vsw.set(.024,.046,-.075).applyQuaternion(_vsq).add(_vsv);}const o={p:_vsw.clone(),v:_vsw.set(rand(1.5,2.2),rand(1.1,1.9),rand(.1,.5)).applyQuaternion(_vsq).clone().add(P.vel),q:_vsq.clone().multiply(_vsq2.setFromAxisAngle(_vsw.set(1,0,0),-Math.PI/2)),a:new V3(rand(-1,1),rand(-1,1),rand(-1,1)).normalize(),w:rand(12,26),t:0,b:0,s:big,f:null};if(VS.L.length>=30)VS.L.shift();VS.L.push(o);}
+  if(XF.ok&&(++VS.k%3===0||w.kind!=='gun')){const m=muzzle(_vsw);xfAdd({k:1,f0:.1,x:m.x,y:m.y,z:m.z,vx:P.vel.x*.6+rand(-.15,.15),vy:rand(.25,.6),vz:P.vel.z*.6+rand(-.15,.15),drag:1.5,rise:.5,s0:w.kind==='gun'?.10:.35,s1:w.kind==='gun'?.55:1.8,life:rand(.7,1.1),al:.20,roll:rand(-3,3),r:.42,g:.42,b:.42,gy:-1e4,nf:.25});}}
+function vsFrame(dt){const L=VS.L;if(!VS.m)return;let n=0;for(let i=L.length-1;i>=0;i--){const o=L[i];o.t+=dt;if(o.t>6)L.splice(i,1);}
+  for(const o of L){if(o.b<3){o.v.y-=9.8*dt;o.p.addScaledVector(o.v,dt);if(o.f===null||(o.t*8|0)!==((o.t-dt)*8|0))o.f=P.onGround&&Math.abs(o.p.x-P.pos.x)+Math.abs(o.p.z-P.pos.z)<3.5?P.pos.y:floorAt(o.p.x,o.p.z);if(o.rf){const v=o.rf,dx=o.p.x-v.pos.x,dz=o.p.z-v.pos.z,c=Math.cos(v.turYaw),s=Math.sin(v.turYaw);o.f=Math.abs(dx*c-dz*s)<1.3&&Math.abs(dx*s+dz*c+.3)<1.8?v.pos.y+2.23:v.pos.y;}const fy=o.f+.006*o.s;_vsq.setFromAxisAngle(o.a,o.w*dt);o.q.premultiply(_vsq);
+      if(o.p.y<fy&&o.v.y<0){o.p.y=fy;o.b++;if(o.b===1&&AC&&(VS.pk=(VS.pk+1)%2)===0)tn({f:rand(3200,4600),f2:rand(2600,3400),dur:.05,type:'triangle',vol:.018});o.v.y*=-.32;o.v.x*=.5;o.v.z*=.5;o.w*=.5;
+        if(o.b>=3||o.v.y<.35){o.b=3;const y=Math.random()*6.28;o.q.setFromEuler(new THREE.Euler(Math.PI/2,0,y,'YXZ'));o.q.setFromAxisAngle(_vsw.set(0,1,0),y).multiply(_vsq2.setFromAxisAngle(_vsw.set(1,0,0),Math.PI/2));}}}
+    _vsm.compose(o.p,o.q,_vss.setScalar(o.s));VS.m.setMatrixAt(n++,_vsm);}
+  VS.m.count=n;VS.m.visible=n>0;if(n)VS.m.instanceMatrix.needsUpdate=true;}
+// ---- 銃口の火：爆発のコマの初めを、小さく短く
+function vsFlash(p,d,big){if(!big&&Math.random()<.3)return;const s=(big?.55:.21)*rand(.85,1.2);xfAdd({k:0,fr0:1.5,fr1:7,x:p.x+d.x*s*.12,y:p.y+d.y*s*.12,z:p.z+d.z*s*.12,vx:P.vel.x,vy:0,vz:P.vel.z,drag:0,s0:s*.8,s1:s*1.35,life:big?.075:.034,al:1,heat:1.5,roll:rand(-3.1,3.1),r:.05,g:.05,b:.05,gy:-1e4,nf:.01});addFX(GLOW,p.x+d.x*.05,p.y+d.y*.05,p.z+d.z*.05,0,0,0,s*.7,s*.5,big?.08:.04,'flash');}

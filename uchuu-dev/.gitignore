@@ -1,0 +1,15 @@
+node_modules
+__pycache__
+/game/t/index.html
+/game/t/fp
+/game/t/fp_veh
+/game/t/peerjs.min.js
+/game/t/*.png
+/game/t/*.log
+/game/art
+/game/pub*.html
+/asset/work/out
+/asset/work/geo
+/asset/work/bakelib.so
+/asset/fx/boom
+/asset/sky/cloud

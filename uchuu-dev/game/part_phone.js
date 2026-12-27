@@ -1,0 +1,14 @@
+// ================= スマホを軽くする =================
+// 遠い隊員と車を粗い形に替える（1 人 7.5 万面のまま描いていた）。Quest 側と同じ考え方。粗い形は、1 コマに 1 つずつ作る
+const PH={t:0,job:0,on:PHONE&&!QUEST},phSim=(g,k,e)=>{if(!VSM.has(g.uuid+'|'+k)){if(PH.job)return null;PH.job=1;}return vwSimp(g,k,e);};
+function phSkin(sk,d,arm){if(!sk)return;const k=!PH.on||!VW.mok?1:d<2.5?.42:d<6?.22:d<16?.1:d<34?.045:.02,K=arm?k+10:k;if(sk.phK===K||sk.phK===undefined&&K===1)return;const L=[];for(const m of [sk.body,sk.gear]){const g=m.userData.g0||(m.userData.g0=m.geometry),q=k===1?g:phSim(g,k,k<.05?.12:k<.2?.05:.02);if(!q)return;L.push(arm?phArm(q,sk):q);}sk.body.geometry=L[0];sk.gear.geometry=L[1];sk.phK=K;if(sk===TP.sk)phShade(sk,arm);}
+// 自分の一人称では、腕だけを描く（胸や脚の面を除いた形）。影は、描かない全身の形に落とさせる
+const ARMG=new Map();
+function phArm(g,sk){let h=ARMG.get(g.uuid);if(h)return h;const ok=sk.body.skeleton.bones.map(b=>/^(upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)/.test(b.name)),J=g.attributes.skinIndex.array,Q=g.attributes.skinWeight.array,n=g.attributes.position.count,a=new Uint8Array(n);
+  for(let i=0;i<n;i++){let s=0,t=0;for(let c=i*4;c<i*4+4;c++){t+=Q[c];if(ok[J[c]])s+=Q[c];}a[i]=s>t*.86?1:0;}
+  const I=g.index.array,o=[];for(let i=0;i<I.length;i+=3)if(a[I[i]]&&a[I[i+1]]&&a[I[i+2]])o.push(I[i],I[i+1],I[i+2]);h=new THREE.BufferGeometry();for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);h.setIndex(n>65535?new THREE.BufferAttribute(new Uint32Array(o),1):new THREE.BufferAttribute(new Uint16Array(o),1));h.boundingSphere=g.boundingSphere;h.userData.keep=true;ARMG.set(g.uuid,h);return h;}
+function phShade(sk,arm){const b=sk.body;if(arm&&!sk.sh){sk.shC=b.castShadow;const g=b.userData.g0,s=sk.sh=new THREE.SkinnedMesh(VW.mok?vwSimp(g,.045,.12):g,new THREE.MeshBasicMaterial({skinning:true,colorWrite:false,depthWrite:false}));s.frustumCulled=false;s.castShadow=sk.shC;b.parent.add(s);s.bind(b.skeleton,b.bindMatrix);}if(!sk.sh)return;sk.sh.visible=!!arm;b.castShadow=sk.gear.castShadow=!arm&&sk.shC;}
+function phOwn(){const sk=TP.sk;if(!sk||VR.on||G.state==='title')return;const arm=FP.on||!!(FPV&&VEH.cur&&VTanks.has(VEH.cur)),c=camera.position;phSkin(sk,arm?0:Math.hypot(P.pos.x-c.x,P.pos.y+1-c.y,P.pos.z-c.z),arm);}
+function phLod(dt){phOwn();if(!PH.on||VR.on||!VW.mok||G.state==='title')return;const more=PH.job;PH.job=0;if((PH.t-=dt)>0&&!more)return;PH.t=.2;const cx=camera.position.x,cy=camera.position.y,cz=camera.position.z,D=p=>Math.hypot(p.x-cx,p.y+1-cy,p.z-cz);
+  if(RP&&RP.m.T.sk)phSkin(RP.m.T.sk,D(RP.pos));for(const n of npcs)if(n.m&&n.m.T&&n.m.T.sk)phSkin(n.m.T.sk,D(n.m.root.position));
+  for(const p of props){const m=p.mesh;if(!m||!m.visible)continue;const U=m.userData;if(m.geometry!==U.g0&&m.geometry!==U.gl){U.g0=m.geometry;U.gl=null;U.big=vwTri(m.geometry)>400;}if(!U.big)continue;const d=D(m.position),k=d<11?0:d<32?.2:.045,q=k?phSim(U.g0,k,k>.1?.02:.09):U.g0;if(q&&m.geometry!==q){m.geometry=q;U.gl=q;}}}

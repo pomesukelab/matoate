@@ -1,0 +1,2 @@
+import {l,waitPlay} from './lib.mjs';const {ev,S,errs}=X;
+for(const m of [0,1,2,3,4,21,15,23,24,9]){await ev(m=>{__vr.VRstart(m);},m);await waitPlay();console.log(m,await ev(()=>{const s=__vr.REALX.sky,f=v=>[v.x,v.y,v.z].map(x=>+x.toFixed(3)).join();return ['sun',f(s.sunDir.value),'moon',f(s.moonDir.value),'cover',s.cover.value,'cSun',s.cSun.value.toArray().map(v=>+v.toFixed(2)).join(),'cAmb',s.cAmb.value.toArray().map(v=>+v.toFixed(2)).join(),'light',f(__vr.VLU.vrSun),'night',s.night.value].join(' ');}));}

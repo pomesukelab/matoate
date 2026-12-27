@@ -1,0 +1,70 @@
+// ---- がれきの物理計算を軽くする：動いている物がないコマは計算しない。あるときも、周りの建物だけを調べる
+const VRB={sum:-1,cells:new Map(),big:[],dyn:[],bp:null,cm:null,cp:null,busy:0,f:new Float32Array(4096)};
+const vrHit=(a,b)=>a.lowerBound.x<=b.upperBound.x&&a.upperBound.x>=b.lowerBound.x&&a.lowerBound.y<=b.upperBound.y&&a.upperBound.y>=b.lowerBound.y&&a.lowerBound.z<=b.upperBound.z&&a.upperBound.z>=b.lowerBound.z;
+// 体のちぎれた部分(vk=3)は建物と地面だけに当てる。動く物が多いときは、死体(1)とがれき(2)どうしも当てない（車などの物とは当てる）
+function vrPairs(w,p1,p2){const B=w.bodies,dyn=VRB.dyn;dyn.length=0;let sum=0,aw=0;
+  for(let i=0;i<B.length;i++){const b=B[i];if(b.type===CANNON.Body.STATIC)sum+=b.id*7+1;else if(b.sleepState!==2){if(b.aabbNeedsUpdate)b.computeAABB();dyn.push(b);if(b.vk!==3)aw++;}}
+  VRB.busy=aw;const na=dyn.length;for(let i=0;i<B.length;i++){const b=B[i];if(b.type!==CANNON.Body.STATIC&&b.sleepState===2&&b.vk!==3){if(b.aabbNeedsUpdate)b.computeAABB();dyn.push(b);}}
+  if(sum!==VRB.sum){VRB.sum=sum;VRB.cells.clear();VRB.big.length=0;
+    for(const b of B){if(b.type!==CANNON.Body.STATIC)continue;b.computeAABB();const l=b.aabb.lowerBound,u=b.aabb.upperBound;
+      if(!(u.x-l.x<90&&u.z-l.z<90)){VRB.big.push(b);continue;}
+      for(let i=Math.floor(l.x/16);i<=Math.floor(u.x/16);i++)for(let j=Math.floor(l.z/16);j<=Math.floor(u.z/16);j++){const k=i*4096+j;let L=VRB.cells.get(k);if(!L)VRB.cells.set(k,L=[]);L.push(b);}}}
+  const many=aw>14,N=dyn.length;if(VRB.f.length<N*4)VRB.f=new Float32Array(N*8);const F=VRB.f;for(let i=0;i<N;i++){const q=dyn[i].aabb,o=i*4;F[o]=q.lowerBound.x;F[o+1]=q.upperBound.x;F[o+2]=q.lowerBound.z;F[o+3]=q.upperBound.z;}
+  for(let i=0;i<na;i++){const d=dyn[i],A=d.aabb;
+    for(const b of VRB.big)if(b.shapes[0].type===CANNON.Shape.types.PLANE?A.lowerBound.y<b.position.y+.02:vrHit(A,b.aabb)){p1.push(d);p2.push(b);}
+    const i0=Math.floor(A.lowerBound.x/16),i1=Math.floor(A.upperBound.x/16),j0=Math.floor(A.lowerBound.z/16),j1=Math.floor(A.upperBound.z/16);
+    for(let ci=i0;ci<=i1;ci++)for(let cj=j0;cj<=j1;cj++){const L=VRB.cells.get(ci*4096+cj);if(L)for(const b of L)if(b._vs!==d&&vrHit(A,b.aabb)){b._vs=d;p1.push(d);p2.push(b);}}
+    for(let q=p1.length-1;q>=0&&p1[q]===d;q--)p2[q]._vs=null;
+    if(d.vk===3)continue;const lx=A.lowerBound.x,ux=A.upperBound.x,lz=A.lowerBound.z,uz=A.upperBound.z,f=many&&d.vk;
+    for(let j=i+1;j<N;j++){const o=j*4;if(F[o]>ux||F[o+1]<lx||F[o+2]>uz||F[o+3]<lz)continue;const e=dyn[j];if(e.vk===3||f&&e.vk)continue;if(vrHit(A,e.aabb)){p1.push(d);p2.push(e);}}}}
+// ---- 箱どうし、箱と地面の当たり判定。元の部品（一般の多面体用）と同じ答えを、箱だけの式で出す
+const BX={A:new Float64Array(9),B:new Float64Array(9),R:new Float64Array(9),Q:new Float64Array(9),a:new Float64Array(3),b:new Float64Array(3),t:new Float64Array(3),p:new Float64Array(60),o:new Float64Array(60)};
+function bxRot(q,m){const x=q.x,y=q.y,z=q.z,w=q.w;m[0]=1-2*(y*y+z*z);m[1]=2*(x*y+z*w);m[2]=2*(x*z-y*w);m[3]=2*(x*y-z*w);m[4]=1-2*(x*x+z*z);m[5]=2*(y*z+x*w);m[6]=2*(x*z+y*w);m[7]=2*(y*z-x*w);m[8]=1-2*(x*x+y*y);}
+function bxClip(p,n,o,k,lim){ // |座標k| が lim 以下の部分だけ残す
+  for(let s=1;s>=-1;s-=2){let m=0;for(let i=0;i<n;i++){const a=i*3,b=((i+1)%n)*3,da=s*p[a+k]-lim,db=s*p[b+k]-lim;
+      if(da<=0){o[m]=p[a];o[m+1]=p[a+1];o[m+2]=p[a+2];m+=3;}
+      if((da<0&&db>0)||(da>0&&db<0)){const f=da/(da-db);o[m]=p[a]+(p[b]-p[a])*f;o[m+1]=p[a+1]+(p[b+1]-p[a+1])*f;o[m+2]=p[a+2]+(p[b+2]-p[a+2])*f;m+=3;}}
+    n=m/3;for(let i=0;i<m;i++)p[i]=o[i];if(!n)return 0;}
+  return n;}
+function bxFric(N,n){N.createFrictionFromAverage(n);const F=N.frictionResult,L=F.length;if(L>1&&n>1)for(let i=L-2;i<L;i++){F[i].minForce*=n;F[i].maxForce*=n;}}
+function vrBoxBox(si,sj,xi,xj,qi,qj,bi,bj){
+  const {A,B,R,Q,a,b,t,p,o}=BX,ha=si.halfExtents,hb=sj.halfExtents;a[0]=ha.x;a[1]=ha.y;a[2]=ha.z;b[0]=hb.x;b[1]=hb.y;b[2]=hb.z;
+  bxRot(qi,A);bxRot(qj,B);const dx=xj.x-xi.x,dy=xj.y-xi.y,dz=xj.z-xi.z;let best=1e9,kind=-1,d;
+  for(let i=0;i<3;i++){const i3=i*3,ax=A[i3],ay=A[i3+1],az=A[i3+2];t[i]=dx*ax+dy*ay+dz*az;
+    for(let j=0;j<3;j++){const j3=j*3,v=ax*B[j3]+ay*B[j3+1]+az*B[j3+2];R[i3+j]=v;Q[i3+j]=Math.abs(v);}
+    d=a[i]+b[0]*Q[i3]+b[1]*Q[i3+1]+b[2]*Q[i3+2]-Math.abs(t[i]);if(d<0)return;if(d<best){best=d;kind=i;}}
+  for(let j=0;j<3;j++){d=b[j]+a[0]*Q[j]+a[1]*Q[3+j]+a[2]*Q[6+j]-Math.abs(t[0]*R[j]+t[1]*R[3+j]+t[2]*R[6+j]);if(d<0)return;if(d<best-1e-9){best=d;kind=3+j;}}
+  for(let i=0;i<3;i++){const i1=(i+1)%3,i2=(i+2)%3;for(let j=0;j<3;j++){const r=R[i*3+j],l2=1-r*r;if(l2<1e-4)continue;const j1=(j+1)%3,j2=(j+2)%3;
+    d=a[i1]*Q[i2*3+j]+a[i2]*Q[i1*3+j]+b[j1]*Q[i*3+j2]+b[j2]*Q[i*3+j1]-Math.abs(t[i2]*R[i1*3+j]-t[i1]*R[i2*3+j]);if(d<0)return;d/=Math.sqrt(l2);if(d*1.03+.004<best){best=d;kind=6+i*3+j;}}}
+  // 離す向き s（j から i へ）
+  let sx,sy,sz;if(kind<3){const k=kind*3;sx=A[k];sy=A[k+1];sz=A[k+2];}else if(kind<6){const k=kind*3-9;sx=B[k];sy=B[k+1];sz=B[k+2];}
+  else{const u=((kind-6)/3|0)*3,v=(kind%3)*3;sx=A[u+1]*B[v+2]-A[u+2]*B[v+1];sy=A[u+2]*B[v]-A[u]*B[v+2];sz=A[u]*B[v+1]-A[u+1]*B[v];const l=1/Math.sqrt(sx*sx+sy*sy+sz*sz);sx*=l;sy*=l;sz*=l;}
+  if(sx*dx+sy*dy+sz*dz>0){sx=-sx;sy=-sy;sz=-sz;}
+  let jb=0,vb=0,ia=0,va=0;for(let k=0;k<3;k++){const u=B[k*3]*sx+B[k*3+1]*sy+B[k*3+2]*sz,v=A[k*3]*sx+A[k*3+1]*sy+A[k*3+2]*sz;if(Math.abs(u)>Math.abs(vb)){vb=u;jb=k;}if(Math.abs(v)>Math.abs(va)){va=v;ia=k;}}
+  const sb=vb>0?1:-1,sa=va>0?-1:1,j1=(jb+1)%3,j2=(jb+2)%3,i1=(ia+1)%3,i2=(ia+2)%3;
+  for(let q=0;q<4;q++){const u=q===0||q===3?b[j1]:-b[j1],v=q<2?b[j2]:-b[j2];for(let k=0;k<3;k++)p[q*3+k]=t[k]+sb*b[jb]*R[k*3+jb]+u*R[k*3+j1]+v*R[k*3+j2];}
+  let n=bxClip(p,4,o,i1,a[i1]);if(n)n=bxClip(p,n,o,i2,a[i2]);if(!n)return;
+  let m=0;for(let i=0;i<n;i++){const dp=sa*p[i*3+ia]-a[ia];if(dp<=0){o[m*4]=p[i*3];o[m*4+1]=p[i*3+1];o[m*4+2]=p[i*3+2];o[m*4+3]=dp;m++;}}if(!m)return;
+  let keep=-1;if(m>4){keep=0;for(let w=0;w<4;w++){let bi_=0,bv=-1e9;for(let i=0;i<m;i++){const u=o[i*4+i1],v=o[i*4+i2],s=(w<2?u+v:u-v)*(w&1?-1:1)-o[i*4+3]*.5;if(s>bv){bv=s;bi_=i;}}keep|=1<<bi_;}}
+  const nx=sa*A[ia*3],ny=sa*A[ia*3+1],nz=sa*A[ia*3+2],ox=xi.x-bi.position.x,oy=xi.y-bi.position.y,oz=xi.z-bi.position.z,qx=xi.x-bj.position.x,qy=xi.y-bj.position.y,qz=xi.z-bj.position.z;let c=0;
+  for(let i=0;i<m;i++){if(!(keep&1<<i))continue;const u=o[i*4],v=o[i*4+1],w=o[i*4+2],dp=o[i*4+3],x=u*A[0]+v*A[3]+w*A[6],y=u*A[1]+v*A[4]+w*A[7],z=u*A[2]+v*A[5]+w*A[8];
+    const r=this.createContactEquation(bi,bj,si,sj);r.ni.set(-sx,-sy,-sz);r.ri.set(x-nx*dp+ox,y-ny*dp+oy,z-nz*dp+oz);r.rj.set(x+qx,y+qy,z+qz);this.result.push(r);c++;}
+  if(c)bxFric(this,c);}
+function vrPlaneBox(si,sj,xi,xj,qi,qj,bi,bj){ // si=平面 sj=箱
+  const {A,B}=BX,h=sj.halfExtents;bxRot(qi,A);bxRot(qj,B);const nx=A[6],ny=A[7],nz=A[8],D=(xj.x-xi.x)*nx+(xj.y-xi.y)*ny+(xj.z-xi.z)*nz;
+  const u=(B[0]*nx+B[1]*ny+B[2]*nz)*h.x,v=(B[3]*nx+B[4]*ny+B[5]*nz)*h.y,w=(B[6]*nx+B[7]*ny+B[8]*nz)*h.z;if(D-Math.abs(u)-Math.abs(v)-Math.abs(w)>0)return;let c=0;
+  for(let i=0;i<8;i++){const a=i&1?1:-1,b=i&2?1:-1,e=i&4?1:-1,dp=D+a*u+b*v+e*w;if(dp>0)continue;const x=a*h.x*B[0]+b*h.y*B[3]+e*h.z*B[6],y=a*h.x*B[1]+b*h.y*B[4]+e*h.z*B[7],z=a*h.x*B[2]+b*h.y*B[5]+e*h.z*B[8];
+    const r=this.createContactEquation(bi,bj,si,sj);r.ni.set(nx,ny,nz);r.ri.set(xj.x+x-nx*dp-bi.position.x,xj.y+y-ny*dp-bi.position.y,xj.z+z-nz*dp-bi.position.z);r.rj.set(xj.x+x-bj.position.x,xj.y+y-bj.position.y,xj.z+z-bj.position.z);this.result.push(r);c++;}
+  if(c)bxFric(this,c);}
+function vrPhysOn(){if(!PHYS||VRB.bp)return;VRB.bp=PHYS.broadphase;VRB.cm=PHYS.collisionMatrix;VRB.cp=PHYS.collisionMatrixPrevious;VRB.sum=-1;
+  const b=new CANNON.Broadphase();b.collisionPairs=vrPairs;PHYS.broadphase=b;const N=PHYS.narrowphase,T=CANNON.Shape.types;N[T.BOX|T.BOX]=N.boxBox=vrBoxBox;N[T.PLANE|T.BOX]=N.planeBox=vrPlaneBox;
+  PHYS.collisionMatrix=PHYS.collisionMatrixPrevious={get:()=>true,set(){},reset(){},setNumObjects(){}};} // 衝突の通知はこのゲームでは使っていない
+function vrPhysOff(){if(!VRB.bp)return;const N=PHYS.narrowphase,T=CANNON.Shape.types;delete N[T.BOX|T.BOX];delete N.boxBox;delete N[T.PLANE|T.BOX];delete N.planeBox;
+  PHYS.broadphase=VRB.bp;PHYS.collisionMatrix=VRB.cm;PHYS.collisionMatrixPrevious=VRB.cp;VRB.cm.setNumObjects(PHYS.bodies.length);VRB.cp.setNumObjects(PHYS.bodies.length);VRB.bp=null;}
+const vrAwake=b=>b&&b.sleepState!==2;
+function vrPhys(dt){ // スマホや PC も同じ計算を使う（元の部品は、物の数の 2 乗に比例して毎コマ重い）
+  if(VR.on)vwPropPos();
+  if(!debris.some(d=>vrAwake(d.body))&&!GIBS.some(g=>vrAwake(g.body))&&!props.some(p=>vrAwake(p.body))&&!enemies.some(e=>vrAwake(e.body))){VRB.t=0;return;}
+  VRB.t=(VRB.t||0)+dt;if(VRB.t<1/50)return;const h=Math.min(VRB.t,1/30);PHYS.step(h);VRB.t=0;
+  // ほとんど止まっているのに揺れ続けて眠らない物は、少し待って眠らせる
+  const lim=VRB.busy>14?.4:.16,wt=VRB.busy>14?.35:.8;for(const b of PHYS.bodies){if(b.type!==CANNON.Body.DYNAMIC||b.sleepState===2)continue;const v=b.velocity,w=b.angularVelocity;if(v.x*v.x+v.y*v.y+v.z*v.z+(w.x*w.x+w.y*w.y+w.z*w.z)*.15<lim){b._q=(b._q||0)+h;if(b._q>wt){b._q=0;b.sleep();}}else b._q=0;}}

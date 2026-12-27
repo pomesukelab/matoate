@@ -1,0 +1,7 @@
+import {l,clk,point,waitPlay} from './lib.mjs';const {ev,S,st,btn,shot,p,errs}=X;
+await clk('EASY');await clk('mis1');await clk('出撃');await waitPlay();await S(1000);
+await ev(()=>{const g=__vr.renderer.getContext();for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','clear'])g[k]=()=>{};});await S(5000);
+const c=await p.context().newCDPSession(p);await c.send('Profiler.enable');await c.send('Profiler.setSamplingInterval',{interval:200});await ev(()=>{window.__f0=__vr.VR.fn;});await c.send('Profiler.start');await S(6000);const {profile}=await c.send('Profiler.stop');const fr=await ev(()=>__vr.VR.fn-window.__f0);
+const N=new Map(profile.nodes.map(n=>[n.id,n])),par=new Map(),self=new Map();for(const n of profile.nodes)for(const k of n.children||[])par.set(k,n.id);profile.samples.forEach((id,i)=>self.set(id,(self.get(id)||0)+profile.timeDeltas[i]));
+const nm=n=>(n.callFrame.functionName||'anon')+':'+n.callFrame.url.split('/').pop().slice(0,12)+':'+n.callFrame.lineNumber;
+for(const w of ['getParameter','texImage2D','bufferSubData','updateMatrixWorld']){const o={};for(const n of profile.nodes)if(n.callFrame.functionName===w){let s=[],q=n.id;for(let i=0;i<6&&par.has(q);i++){q=par.get(q);s.push(nm(N.get(q)));}const k=s.join(' < ');o[k]=(o[k]||0)+(self.get(n.id)||0);}console.log('##',w);Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,6).forEach(([k,v])=>console.log((v/1000/fr).toFixed(3),k));}

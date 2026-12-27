@@ -1,0 +1,10 @@
+// 日の当たる側から
+const {ev,cam}=X;const only=process.env.K?process.env.K.split(','):['scout','apc','mlrs'];
+await ev(()=>{const v=__vr;v.VEH.list[0].pos.set(200,0,200);v.scene_.traverse(o=>{if(o.isSprite)o.visible=false;});v.player_.visible=false;window.NP=v.npcs.map(n=>n.m.root);for(const n of v.npcs)if(n.m.T.sk)for(let i=0;i<14;i++)v.SKIN_.update(n.m.T.sk,.08,{hs:0,rel:null});for(const r of NP)r.position.y=-50;
+ window.PUT=(k,yaw,men)=>{for(const q in CARS)CARS[q].root.visible=q===k;const r=CARS[k].root;r.position.set(10,0,10);r.rotation.set(0,yaw,0);r.updateMatrixWorld(true);NP.forEach((m,i)=>{const p=men[i];if(!p){m.position.y=-50;return;}const w=r.localToWorld(new v.THREE_.Vector3(p[0],0,p[1]));m.position.set(w.x,0,w.z);m.rotation.y=yaw+(p[2]||0);m.updateMatrixWorld(true);});};window.L2W=(k,p)=>CARS[k].root.localToWorld(new __vr.THREE_.Vector3(...p)).toArray();});
+const L=(k,p)=>ev(([k,p])=>L2W(k,p),[k,p]);
+const A={scout:{y:Math.PI+.35,men:[[-1.2,3.3,.6]],f:[[4.6,1.7,4.6],[0,.95,.1],38],b:[[4.4,2.3,-5.0],[0,1.0,-.3],38],c:[[1.5,2.2,.95],[-.3,1.05,.15],52],e:[[-.42,1.72,-.20],[-.38,1.28,6],80]},
+ apc:{y:Math.PI+.35,men:[[-1.6,4.9,.6]],f:[[6.4,2.0,7.0],[0,1.2,.4],38],b:[[6.4,3.4,-7.0],[0,1.25,-.4],38],c:[[3.2,3.8,3.4],[0,2.2,-.1],46],e:[[0,2.04+.62+.76,-.28],[0,2.6,12],78]},
+ mlrs:{y:Math.PI+.35,men:[[-1.5,5.1,.6]],f:[[6.8,2.0,7.2],[0,1.5,.2],38],b:[[6.6,3.3,-7.4],[0,1.5,-.6],38],c:[[3.6,3.2,-4.9],[0,2.2,-1.9],46],e:[[0,2.66+.76,2.64],[0,2.6,14],78]}};
+for(const k of only){const a=A[k];await ev(([k,y,m])=>PUT(k,y,m),[k,a.y,a.men]);if(k==='apc')await ev(()=>{CARS.apc.tur.rotation.y=.22;CARS.apc.gun.rotation.x=-.05;});if(k==='mlrs')await ev(()=>{CARS.mlrs.raise(.62);CARS.mlrs.tur.rotation.y=.28;});
+ for(const s of (process.env.S||'fbce').split('')){const [p,t,f]=a[s];if(s==='e')await ev(k=>{NP.forEach(m=>m.position.y=-50);if(k==='mlrs'){CARS.mlrs.tur.rotation.y=0;CARS.mlrs.raise(0);}if(k==='apc')CARS.apc.tur.rotation.y=0;},k);await cam('v_'+k+'_'+s,await L(k,p),await L(k,t),f);}}

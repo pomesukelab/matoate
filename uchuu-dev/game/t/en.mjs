@@ -1,0 +1,2 @@
+import {l,clk,point,waitPlay} from './lib.mjs';const {ev,S,st,btn,shot,p,errs}=X;
+console.log(await ev(()=>JSON.stringify({m:__vr.meshes.map((a,i)=>a.map(m=>[m.name,m.geometry.index?m.geometry.index.count/3:m.geometry.attributes.position.count/3,Object.keys(m.geometry.attributes).join(),m.material.type,m.instanceMatrix.count,!!m.material.map,!!m.material.bumpMap,!!m.material.normalMap])),lod:__vr.LODM.map(m=>m&&[m.geometry.index?m.geometry.index.count/3:m.geometry.attributes.position.count/3])})));
