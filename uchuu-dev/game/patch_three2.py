@@ -295,4 +295,26 @@ r("""			if (object.visible === false) return;
 			const visible = object.layers.test(camera.layers);
 
 			if (visible && (object.isMesh""")
+# 1 個も無い束（出ていない敵、火花など）：描く命令は出ないのに、材質と頂点の設定だけを毎コマしていた。初めの 1 回と、光や材質が変わったときに用意をすませたら、
+# あとは 64 コマに 1 回だけ通す（あとから届いた絵を送っておくため。初めて出たコマで止まらないように）。gl.vrV を立てたスマホだけ
+r("""		function projectObject(object, camera, groupOrder, sortObjects) {
+""","""		function vrEmpty(object) {
+			const m = object.material,
+						v = (Array.isArray(m) ? m.length : m.version) + currentRenderState.state.lights.state.version * 4096;
+			if (object.vrZm === m && object.vrZv === v && (info.render.frame + object.id & 63) !== 0) return true;
+			object.vrZm = m;
+			object.vrZv = v;
+			return false;
+		}
+
+		function projectObject(object, camera, groupOrder, sortObjects) {
+""")
+r("""				} else if (object.isMesh || object.isLine || object.isPoints) {
+					if (object.isSkinnedMesh) {""","""				} else if (object.isInstancedMesh === true && object.count === 0 && _gl.vrV === true && vrEmpty(object)) { // 用意ずみの、0 個の束
+				} else if (object.isMesh || object.isLine || object.isPoints) {
+					if (object.isSkinnedMesh) {""")
+r("""				if ((object.castShadow || object.receiveShadow && type === VSMShadowMap) && (!object.frustumCulled || _frustum.intersectsObject(object))) {
+					object.modelViewMatrix.multiplyMatrices(shadowCamera.matrixWorldInverse, object.matrixWorld);""","""				if ((object.castShadow || object.receiveShadow && type === VSMShadowMap) && (!object.frustumCulled || _frustum.intersectsObject(object)) && !(object.isInstancedMesh === true && object.count === 0 && object.vrZs === true && _renderer.getContext().vrV === true)) {
+					object.vrZs = true;
+					object.modelViewMatrix.multiplyMatrices(shadowCamera.matrixWorldInverse, object.matrixWorld);""")
 open('tv/three-vr.js','w',encoding='utf-8').write(s)

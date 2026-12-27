@@ -14403,7 +14403,8 @@
 			const visible = object.layers.test(camera.layers);
 
 			if (visible && (object.isMesh || object.isLine || object.isPoints)) {
-				if ((object.castShadow || object.receiveShadow && type === VSMShadowMap) && (!object.frustumCulled || _frustum.intersectsObject(object))) {
+				if ((object.castShadow || object.receiveShadow && type === VSMShadowMap) && (!object.frustumCulled || _frustum.intersectsObject(object)) && !(object.isInstancedMesh === true && object.count === 0 && object.vrZs === true && _renderer.getContext().vrV === true)) {
+					object.vrZs = true;
 					object.modelViewMatrix.multiplyMatrices(shadowCamera.matrixWorldInverse, object.matrixWorld);
 
 					const geometry = _objects.update(object);
@@ -17999,6 +18000,15 @@
 			}
 		};
 
+		function vrEmpty(object) {
+			const m = object.material,
+						v = (Array.isArray(m) ? m.length : m.version) + currentRenderState.state.lights.state.version * 4096;
+			if (object.vrZm === m && object.vrZv === v && (info.render.frame + object.id & 63) !== 0) return true;
+			object.vrZm = m;
+			object.vrZv = v;
+			return false;
+		}
+
 		function projectObject(object, camera, groupOrder, sortObjects) {
 			if (object.visible === false || object.vrND === true) return;
 			const visible = object.layers.test(camera.layers);
@@ -18033,6 +18043,7 @@
 					}
 
 					currentRenderList.push(object, null, object.material, groupOrder, _vector3.z, null);
+				} else if (object.isInstancedMesh === true && object.count === 0 && _gl.vrV === true && vrEmpty(object)) { // 用意ずみの、0 個の束
 				} else if (object.isMesh || object.isLine || object.isPoints) {
 					if (object.isSkinnedMesh) {
 						// update skeleton only once in a frame

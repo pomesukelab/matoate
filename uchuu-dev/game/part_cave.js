@@ -1,6 +1,7 @@
 // ================= 地底：岩肌、床、鍾乳石、水晶、卵、作業灯 =================
 // 太陽が届かないので、明かり（入口、作業灯、水晶、光るきのこ、卵、発煙筒）の一覧から、岩と床の頂点ごとに「届く光の色と向き」を先に計算しておく（cvBake）。
-// 毎コマ計算する光は、動く物のための 2 つだけ（cvFrame）。形は 48m ごとに分けて、見えている所だけを描く
+// 毎コマ計算する光は、動く物のための 2 つだけ（cvFrame）。形は 48m ごとの区画に分けて、近い所だけを描く。
+// Quest は区画ごとに描く。ほかは描く回数を減らすため、材質ごとに 1 つの形にまとめて、近い区画の範囲だけを 1 回で描く（cvJoin）
 const UG={ch:[],src:[],F:[],t:0,n:0},CVM=[],CVR=[],CVN=24,UGT=()=>VR.on||QUEST?[1.2,1.35,1.55]:[6,7,8];
 const cvSm=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v);};
 // 奥へ行くほど岩の色が変わる：灰茶 → 青みの灰（水晶） → 赤茶（巣）
@@ -98,6 +99,12 @@ function cvSky(){const [c,x]=cv(512,256),R=mulberry32(91),g=x.createLinearGradie
   [['#b8c6cc',150,26],['#93a6a2',164,20],['#6f8470',180,13]].forEach(([k,y,h],j)=>{x.fillStyle=k;x.beginPath();x.moveTo(0,256);for(let i=0;i<=512;i+=4)x.lineTo(i,y-h*(NAT.fbm(i*.012*(j+1)+j*9,2,3,4)*2-.6));x.lineTo(512,256);x.fill();});
   const e=x.createLinearGradient(0,176,0,256);e.addColorStop(0,'#8b8a72');e.addColorStop(1,'#b5a88c');x.fillStyle=e;x.fillRect(0,190,512,66);for(let i=0;i<160;i++){const y=192+R()*R()*60,s=(y-184)*.16;x.fillStyle=`rgba(${70+R()*50|0},${80+R()*40|0},${50+R()*30|0},.35)`;x.beginPath();x.ellipse(R()*512,y,s*2.4,s*.6,0,0,7);x.fill();}
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;}
+// 区画の形を、材質ごとに 1 つにつなぐ。userData.cvS は、区画ごとの始まりの番号
+function cvJoin(ch){UG.J=[];const K=new Map();ch.forEach((h,k)=>{for(const m of h.o){let L=K.get(m.material);if(!L)K.set(m.material,L=[]);L[k]=m;}h.o=[];});
+  for(const [mt,L] of K){const G=ch.map((h,k)=>L[k]&&L[k].geometry),F=G.filter(Boolean),nv=F.reduce((a,g)=>a+g.attributes.position.count,0),ni=F.reduce((a,g)=>a+g.index.count,0),g=new THREE.BufferGeometry(),I=nv>65535?new Uint32Array(ni):new Uint16Array(ni),S=[];
+    for(const k in F[0].attributes){const a=F[0].attributes[k],A=new a.array.constructor(nv*a.itemSize);let o=0;for(const q of F){A.set(q.attributes[k].array,o);o+=q.attributes[k].array.length;}g.setAttribute(k,new THREE.BufferAttribute(A,a.itemSize,a.normalized));}
+    let o=0,v=0;for(const q of G){S.push(o);if(!q)continue;const J=q.index.array;for(let i=0;i<J.length;i++)I[o+i]=J[i]+v;o+=J.length;v+=q.attributes.position.count;}S.push(o);g.setIndex(new THREE.BufferAttribute(I,1));g.computeBoundingSphere();
+    const m=new THREE.Mesh(g,mt);m.renderOrder=L.find(Boolean).renderOrder;m.frustumCulled=false;m.userData.cvS=S;worldGroup.add(m);UG.J.push(m);if(mt===CVM[1])groundMesh=m;}}
 // ---- 洞くつ全体
 function cvBuild(C){NXG.on=false;nxDefs();const S=C.smp,N=S.length,LN=C.L,R=mulberry32(7700),q=MOB?.9:1.3,SEG=HQN?68:48,COL=HQN?52:38,nf=NAT.fbm,n3=NAT.n3,J=12,NR=N+J*2,halo=[],K=Math.ceil((N-1)/CVN),ch=[];
   UG.src=[];UG.F=[];UG.n=0;UG.sh=null;UG.wm=[];UG.wn=30;for(let k=0;k<K;k++)ch.push({r:cvG(),f:cvG(),g:cvG(),m:new SgB(),s:[]});UG.ch=ch;
@@ -149,8 +156,8 @@ function cvBuild(C){NXG.on=false;nxDefs();const S=C.smp,N=S.length,LN=C.L,R=mulb
   // 2 つ目の広間：崩れた天井の穴から、外の光が差しこむ。下にがれきと草
   {const i=idx(C.cs[1]+3),w=wv(i,Math.round(SEG*.40)),lx=2.5,lz=-3,gy=C.y(w[0]+lx,w[2]+lz),n=18,P=[0,0,0],I=[],hr=3.4;UG.sh={x:w[0],z:w[2],y1:w[1]-.5,y0:gy,r0:hr*.9,r1:6.2,lx,lz,k:3.4,c:[.92,1.0,1.02]};
     const N_=new V3(w[3],w[4],w[5]),A=new V3().crossVectors(N_,new V3(1,0,0)).normalize(),B=new V3().crossVectors(N_,A);for(let k=0;k<=n;k++){const a=(k%n)/n*6.28319,q=hr*(.50+.95*n3(Math.cos(a)*2.3+4,Math.sin(a)*2.3,2.2));P.push(A.x*Math.cos(a)*q+B.x*Math.sin(a)*q,A.y*Math.cos(a)*q+B.y*Math.sin(a)*q,A.z*Math.cos(a)*q+B.z*Math.sin(a)*q);if(k)I.push(0,k,k+1);}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xa9c3d2,fog:false,side:THREE.DoubleSide}));m.position.set(w[0]+w[3]*.9,w[1]+w[4]*.9,w[2]+w[5]*.9);m.userData.vrGlow=true;worldGroup.add(m);UG.wm.push(m);
-    const h=w[1]-gy,cg=new THREE.CylinderGeometry(hr*.8,6.0,h,24,1,true);{const p=cg.attributes.position;for(let k=0;k<p.count;k++){const t=.5-p.getY(k)/h;p.setX(k,p.getX(k)+lx*t);p.setZ(k,p.getZ(k)+lz*t);}}const cm=new THREE.Mesh(cg,cvShaft());cm.position.set(w[0],gy+h/2,w[2]);cm.renderOrder=6;cm.userData.vrGlow=true;worldGroup.add(cm);UG.wm.push(cm);halo.push([m.position.x,m.position.y,m.position.z,7,[.10,.115,.12]]);
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xa9c3d2,fog:false,side:THREE.DoubleSide}));m.position.set(w[0]+w[3]*.9,w[1]+w[4]*.9,w[2]+w[5]*.9);m.userData.vrGlow=true;m.userData.ci=i;worldGroup.add(m);UG.wm.push(m);
+    const h=w[1]-gy,cg=new THREE.CylinderGeometry(hr*.8,6.0,h,24,1,true);{const p=cg.attributes.position;for(let k=0;k<p.count;k++){const t=.5-p.getY(k)/h;p.setX(k,p.getX(k)+lx*t);p.setZ(k,p.getZ(k)+lz*t);}}const cm=new THREE.Mesh(cg,cvShaft());cm.position.set(w[0],gy+h/2,w[2]);cm.renderOrder=6;cm.userData.vrGlow=true;cm.userData.ci=i;worldGroup.add(cm);UG.wm.push(cm);halo.push([m.position.x,m.position.y,m.position.z,7,[.10,.115,.12]]);
     src(i,w[0]+lx,gy+1.6,w[2]+lz,[.86,.96,.98],1.7,7);src(i,w[0],w[1]-2,w[2],[.86,.96,1.0],1.6,5);
     for(let k=0;k<13;k++){const a=k/13*6.28319+.2*R(),q=hr*(.78+.35*R()),x=w[0]+(A.x*Math.cos(a)+B.x*Math.sin(a))*q,y=w[1]+(A.y*Math.cos(a)+B.y*Math.sin(a))*q,z=w[2]+(A.z*Math.cos(a)+B.z*Math.sin(a))*q,H=1.2+3.6*R()*R();cvCone(at(i).r,x+w[3]*.4,y+w[4]*.2+.5,z+w[5]*.4,H,H*.06+.05,-1,[.42,.50,.30],0,R);} // 穴のふちから下がる根
     for(let j=0;j<26;j++){const a=R()*6.28,d=5.4*Math.sqrt(R()),x=w[0]+lx+Math.cos(a)*d,z=w[2]+lz+Math.sin(a)*d,s=(.18+1.1*Math.pow(R(),2))*(1.2-d/8);_q.setFromEuler(_e.set((R()-.5)*.8,R()*6.28,(R()-.5)*.8));cvPut(at(i).r,cvRock(R()*6|0,s<.6),x,C.y(x,z)+s*.1,z,_q,s*(.8+.5*R()),s*(.7+.4*R()),s*(.8+.5*R()),col(i,1),0,.2);}
@@ -171,18 +178,20 @@ function cvBuild(C){NXG.on=false;nxDefs();const S=C.smp,N=S.length,LN=C.L,R=mulb
    for(let k=0;k<4;k++)for(const e of [-1,1])pb('sbag',37.2-.45*k,e*(5.4+k*2.05),e*.12*k);
    const h=C.cs[1];for(const [n,s,o,a] of [['mtent',h-4,-24,1.6],['sup',h+3,-21,.2],['sup',h+5,-23,.9],['gen',h-9,22,-2.6],['sup',h-6,20,.5],['barr',h+18,-11,.1],['barr',h+18,11,-.1],['csign',h+20,-8.4,Math.PI],['csign',h+20,8.4,Math.PI]])pb(n,s,o,a);for(let k=0;k<3;k++)for(const e of [-1,1])pb('sbag',h+18-.4*k,e*(3.6+k*2.05),e*.12*k);}
   // 入口：外の景色と、差しこむ光
-  {const p=S[0],bx=p.x-p.tx*MD,bz=p.z-p.tz*MD,m=new THREE.Mesh(new THREE.PlaneGeometry(64,32),new THREE.MeshBasicMaterial({map:cvSky(),color:0xb4b4b4,fog:false}));m.position.set(bx-p.tx*9,p.y+7.4,bz-p.tz*9);m.lookAt(p.x,p.y+7.4,p.z);m.userData.vrGlow=true;worldGroup.add(m);UG.wm.push(m);
+  {const p=S[0],bx=p.x-p.tx*MD,bz=p.z-p.tz*MD,m=new THREE.Mesh(new THREE.PlaneGeometry(64,32),new THREE.MeshBasicMaterial({map:cvSky(),color:0xb4b4b4,fog:false}));m.position.set(bx-p.tx*9,p.y+7.4,bz-p.tz*9);m.lookAt(p.x,p.y+7.4,p.z);m.userData.vrGlow=true;m.userData.ci=0;worldGroup.add(m);UG.wm.push(m);
    src(0,bx+p.tx*2,p.y+5,bz+p.tz*2,[.80,.92,1.08],6.5,8);src(0,p.x+p.tx*15,p.y+8,p.z+p.tz*15,[.74,.88,1.06],1.5,15);halo.push([bx+p.tx*2,p.y+4.5,bz+p.tz*2,15,[.085,.10,.115]]);}
   const gt=UGT();for(const n in BK)for(const t of BK[n].items){const y=C.y(t.x,t.z)+1.2;let a=0,b=0,c=0;for(const s of UG.src){const d2=(s.x-t.x)**2+(s.y-y)**2+(s.z-t.z)**2;if(d2>s.R2)continue;const q=1-d2/s.R2,e=q*q*s.k/(1+d2/s.r2)*.5;a+=s.c[0]*e;b+=s.c[1]*e;c+=s.c[2]*e;}t.tint=new THREE.Color(1+Math.min(9,a*gt[0]),1+Math.min(9,b*gt[1]),1+Math.min(9,c*gt[2]));}
   // 明るさを計算して、区画ごとの形にする
   groundMesh=null;ch.forEach((h,k)=>{const t=(k+.5)/K,am=[cvMix(.050,.044,t)+.020*cvSm(.6,.9,t),.046-.012*t,cvMix(.050,.030,t)+.022*cvSm(.2,.45,t)*(1-cvSm(.6,.8,t))],i0=k*CVN,i1=i0+CVN,L=UG.src.filter(s=>s.i>i0-s.R*.62-4&&s.i<i1+s.R*.62+4);
-    cvBake(h.f,L,am);cvBake(h.r,L,am);h.o=[cvMesh(h.f,1),cvMesh(h.r,0),cvMesh(h.g,2)];if(h.m.I.length){const b=h.m,G={P:b.P,N:b.N,A:new Array(b.P.length/3).fill(1)};cvBake(G,L,am);const g=b.geo();g.setAttribute('aL',new THREE.BufferAttribute(G.L,3));const m=new THREE.Mesh(g,cvIron());m.renderOrder=-1;h.o.push(m);}h.o=h.o.filter(Boolean);for(const m of h.o)worldGroup.add(m);if(!groundMesh)groundMesh=h.o[0];h.f=h.r=h.g=h.m=null;h.i=i0+CVN/2;});
+    cvBake(h.f,L,am);cvBake(h.r,L,am);h.o=[cvMesh(h.f,1),cvMesh(h.r,0),cvMesh(h.g,2)];if(h.m.I.length){const b=h.m,G={P:b.P,N:b.N,A:new Array(b.P.length/3).fill(1)};cvBake(G,L,am);const g=b.geo();g.setAttribute('aL',new THREE.BufferAttribute(G.L,3));const m=new THREE.Mesh(g,cvIron());m.renderOrder=-1;h.o.push(m);}h.o=h.o.filter(Boolean);if(QUEST){for(const m of h.o)worldGroup.add(m);if(!groundMesh)groundMesh=h.o[0];}h.f=h.r=h.g=h.m=null;h.i=i0+CVN/2;});
+  UG.J=null;if(!QUEST)cvJoin(ch);
   const H=cvHalo(halo);if(H)worldGroup.add(H);UG.sp=cvSpore(MOB?170:320);worldGroup.add(UG.sp);
   for(let k=0;k<2;k++){const L=new THREE.PointLight(0xffffff,0,30.5,1.7);L.userData.realLin=true;worldGroup.add(L);UG.F.push({L,s:null,k:0});}}
 const cvMix=(a,b,t)=>a+(b-a)*t;
 // 毎コマ：遠い区画を隠し、いちばん近い明かり 2 つを、動く物を照らす本物の光にする（入れ替わるときは、弱めてから移す）
 function cvFrame(){if(!UG.F.length)return;const T=REALU.time.x,dt=clamp(T-UG.t,0,.1),p=camera.position;UG.t=T;
   if(UG.n++%8===0||Math.abs(p.x-UG.px)+Math.abs(p.z-UG.pz)>6){UG.px=p.x;UG.pz=p.z;const i=CAVE.near(p.x,p.z).i;UG.ci=i/CAVE.smp.length;for(const h of UG.ch){const v=Math.abs(h.i-i)<100;for(const m of h.o)m.visible=v;}
+    if(UG.J){const n=UG.ch.length,a=UG.ch.findIndex(h=>Math.abs(h.i-i)<100);let b=n-1;while(b>a&&Math.abs(UG.ch[b].i-i)>=100)b--;for(const m of UG.J){const S=m.userData.cvS;m.geometry.setDrawRange(S[a],S[b+1]-S[a]);}}for(const m of UG.wm)m.visible=UG.wn>0||Math.abs(m.userData.ci-i)<130;
     let a=null,b=null,A=0,B=0;for(const s of UG.src){const w=s.k/(1+((s.x-p.x)**2+(s.y-p.y)**2+(s.z-p.z)**2)/(s.r2*3));if(w>A){b=a;B=A;a=s;A=w;}else if(w>B){b=s;B=w;}}UG.w=[a,b];}
   if(UG.wn>0){const on=--UG.wn>0;for(const m of UG.wm)m.frustumCulled=!on;} // 奥で初めて見える物の計算式を、始めのうちに作っておく
   if(UG.sp){const u=UG.sp.material.uniforms,t=UG.ci||0,a=cvSm(.14,.34,t),b=cvSm(.55,.78,t);u.o.value.copy(p);u.c.value.setRGB(cvMix(cvMix(.050,.020,a),.20,b),cvMix(cvMix(.044,.120,a),.060,b),cvMix(cvMix(.036,.105,a),.014,b));u.s.value=VR.on?46:Math.max(16,renderer.domElement.height*.026);}

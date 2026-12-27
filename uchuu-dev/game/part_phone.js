@@ -28,8 +28,12 @@ const phForget=o=>{o.phE=-1;};
 function phWorld(W){W.updateMatrix();const w=W.matrixWorld.elements,k0=PH.wm||(PH.wm=new Float64Array(16));W.matrixWorld.multiplyMatrices(W.parent.matrixWorld,W.matrix);W.matrixWorldNeedsUpdate=false;for(let i=0;i<16;i++)if(k0[i]!==w[i]){k0.set(w);PH.wn=(PH.wn|0)+1;break;}
   const C=W.children,n=C.length,V=PH.vis;let m=0;for(let i=0;i<n;i++){const c=C[i];if(!c.visible)continue;if(c.isGroup){const D=c.children;let a=false;for(let j=0;j<D.length;j++)if(D[j].visible){a=true;break;}if(!a)continue;}phTree(c,W);V[m++]=c;}V.length=m;PH.fast=true;
   for(let k=Math.ceil(n/90);k>0;k--){_phK=(_phK+1)%n;const c=C[_phK];if(c){_wgu.call(c,true);c.traverse(phForget);}}if(PH.ren){PH.all=C;W.children=V;}}
+// 隊員と自分には、隠してある部品（昔の形の体、持っていない銃）が 1 人に 70〜130 個付いている。それは計算しないで、見えている物だけにする（16 コマに 1 回は全部）。
+// 部品の場所を使う所（弾の出る所など）は、その場で計算し直してから読んでいるので、ずれない。入れ物ごと隠れているとき（倒れた隊員）は、今までどおり全部
+function phScene(S){const C=S.children;S.updateMatrix();S.matrixWorld.copy(S.matrix);S.matrixWorldNeedsUpdate=false;for(let i=0,n=C.length;i<n;i++){const c=C[i];if(c.isGroup&&c.visible&&(c===player||c!==worldGroup&&c.updateMatrixWorld===_wgu)&&(PH.nu+i&15)!==0)phAll(c);else c.updateMatrixWorld(false);}}
+const phAll=o=>{o.updateMatrix();o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix);o.matrixWorldNeedsUpdate=false;const C=o.children;for(let i=0,n=C.length;i<n;i++)if(C[i].visible)phUp(C[i]);};
 if(PH.on){PH.vis=[];PH.ep=0;PH.wn=0;renderer.getContext().vrV=true;
-  scene.updateMatrixWorld=function(f){PH.in=!f&&!VR.on&&!!VW.mok&&G.state!=='title'&&G.time>2.5;if(!PH.in){PH.ep++;PH.fast=false;}_wgu.call(this,f);PH.in=false;PH.nu=(PH.nu|0)+1;};
+  scene.updateMatrixWorld=function(f){PH.in=!f&&!VR.on&&!!VW.mok&&G.state!=='title'&&G.time>2.5;if(PH.in)phScene(this);else{PH.ep++;PH.fast=false;_wgu.call(this,f);}PH.in=false;PH.nu=(PH.nu|0)+1;};
   const ren=renderer.render;renderer.render=function(s,c){PH.ren=s===scene;try{ren.call(this,s,c);}finally{PH.ren=false;if(PH.all){worldGroup.children=PH.all;PH.all=null;}}};
   // 画面に入るか：動いていない物の球（世界での中心と半径）は、おぼえておく。形の球が変わったら計算し直す
   const FP_=THREE.Frustum.prototype,hit=FP_.intersectsObject,S_=new THREE.Sphere();FP_.intersectsObject=function(o){if(!PH.fast||o.phE!==PH.ep||!o.isMesh)return hit.call(this,o);const g=o.geometry;if(g.boundingSphere===null)g.computeBoundingSphere();const b=g.boundingSphere,bc=b.center;let q=o.phS;
