@@ -12,6 +12,7 @@ const hsCut=(P,v0,v1)=>{const f=(Q,s,c)=>{const R=[];for(let i=0;i<Q.length;i++)
 function hsNew(seed){
   const R=mulberry32(seed),A=[0,1].map(()=>({p:[],n:[],u:[],c:[],a:[],i:[]})),Z=[0,0,0,0],H={R,fr:hsC('#2a2b2e'),fnd:hsC('#a5a39d'),st:'S',col:[1,1,1]};
   const fan=(s,V,n,U,C,ax)=>{const S=A[s],o=S.p.length/3;V.forEach((v,k)=>{if(H.q){S.p.push(v[2],v[1],-v[0]);S.n.push(n[2],n[1],-n[0]);}else{S.p.push(v[0],v[1],v[2]);S.n.push(n[0],n[1],n[2]);}S.u.push(U[k][0],U[k][1]);const c=C[k]||C;S.c.push(c[0],c[1],c[2]);S.a.push(...(ax||Z));});for(let k=1;k+1<V.length;k++)S.i.push(o,o+k,o+k+1);};
+  H.fan=fan;
   // H.q=1 の間は、まん中のまわりに 90 度回して置く（正面を向いた切妻に使う）
   // 平らな面：mp(u,v) で 3 次元へ。絵の帯の高さごとに切って貼る。b は帯の始まり、cut はほかに切る高さ、sh(v) は明るさ
   H.face=(mp,n,P,st,col,o)=>{o=o||{};const T=HSS[st],h=T[2],b=o.b||0,sh=o.sh,vs=P.map(q=>q[1]),lo=Math.min(...vs),hi=Math.max(...vs),L=[lo,hi];for(let k=Math.ceil((lo-b)/h-1e-4);b+k*h<hi-1e-3;k++)if(b+k*h>lo+1e-3)L.push(b+k*h);for(const c of o.cut||[])if(c>lo+.02&&c<hi-.02)L.push(c);L.sort((x,y)=>x-y);
@@ -80,7 +81,7 @@ function hsNew(seed){
     if(o.fut){const [a,w,c]=o.fut,C=hsC(c);H.box(a,y+h-.62,z1,a+w,y+h+.10,z1+.07,C,55);H.box(a,y+h+.06,z1-t-.05,a+w,y+h+.12,z1+.07,C,4);}};
   H.step=(x0,x1,z0,z1,h,c)=>H.box(x0,0,z0,x1,h,z1,c||hsC('#8d857b'),55);
   H.post=(x,z,y0,y1,w,c)=>H.box(x-w/2,y0,z-w/2,x+w/2,y1,z+w/2,c,51);
-  H.pot=(x,z,s,c)=>{H.box(x-.16*s,0,z-.16*s,x+.16*s,.26*s,z+.16*s,hsC(c||'#8a5a3e'),55);const g=hsC('#3f5a2a');for(let k=0;k<4;k++){const a=k*1.571+.4,b=a+1.571,r=.27*s,y0=.24*s,y1=.8*s;fan(0,[[x+Math.cos(b)*r,y0,z+Math.sin(b)*r],[x+Math.cos(a)*r,y0,z+Math.sin(a)*r],[x,y1,z]],[Math.cos(a+.785)*.8,.6,Math.sin(a+.785)*.8],[[.1,.39],[.2,.39],[.15,.38]],[hsX(g,.7),hsX(g,.7),hsX(g,1.35)]);}};
+  H.pot=(x,z,s,c)=>{H.box(x-.16*s,0,z-.16*s,x+.16*s,.26*s,z+.16*s,hsC(c||'#8a5a3e'),55);const g=hsC('#6b8a45');for(let k=0;k<4;k++){const a=k*1.571+.4,b=a+1.571,r=.27*s,y0=.24*s,y1=.8*s;fan(0,[[x+Math.cos(b)*r,y0,z+Math.sin(b)*r],[x+Math.cos(a)*r,y0,z+Math.sin(a)*r],[x,y1,z]],[Math.cos(a+.785)*.8,.6,Math.sin(a+.785)*.8],[[.1,.39],[.2,.39],[.15,.38]],[hsX(g,.7),hsX(g,.7),hsX(g,1.35)]);}};
   H.tank=(x,z,c)=>{const n=8,r=.19,C=hsC(c||'#8f979a');for(let k=0;k<n;k++){const a=k/n*6.2832,b=(k+1)/n*6.2832,p=(q,y)=>[x+Math.cos(q)*r,y,z+Math.sin(q)*r];fan(0,[p(b,0),p(a,0),p(a,1.12),p(b,1.12)],[Math.cos((a+b)/2),0,Math.sin((a+b)/2)],[[.1,.39],[.12,.39],[.12,.40],[.1,.40]],[C,C,C,C]);}H.box(x-.1,1.12,z-.1,x+.1,1.32,z+.1,hsX(C,.8),55);};
   H.shed=(x0,x1,z0,z1,h,c)=>{const C=hsC(c||'#98a29c');H.box(x0,0,z0,x1,h,z1,C,51);H.box(x0-.06,h,z0-.06,x1+.06,h+.1,z1+.06,hsX(C,.7),63);for(let x=x0+.02;x<x1;x+=(x1-x0)/3)H.box(x,.1,z1,x+.03,h-.1,z1+.02,hsX(C,.6),49);};
   // でき上がり：頂点をまとめ、箱のまん中を 0 にする
