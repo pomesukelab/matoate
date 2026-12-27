@@ -1,0 +1,12 @@
+// 車両 3 台：置き場所、乗る、走る、曲がる、撃つ、席を替わる、降りる（スマホ 1 人。node soloph.mjs のあと soloph_run.mjs で）
+const {p,ev,S,shot,view}=X;const only=(process.env.K||'scout,apc,mlrs,tank').split(',');
+for(let i=0;i<60;i++){if(await ev(()=>__vr.VTanks_.size)===4)break;await S(1000);}
+console.log('置き場所',await ev(()=>JSON.stringify(__vr.VEH.list.map(v=>[v.kind,v.pos.x.toFixed(1),v.pos.y.toFixed(2),v.pos.z.toFixed(1),__vr.VTanks_.has(v)?'形あり':'形なし']))),'読み込み',await ev(()=>__vr.VKA.ld));
+const q=()=>ev(()=>{const v=__vr.VEH.cur||window.LV,T=__vr.VTanks_.get(v);window.LV=v;return JSON.stringify({k:v.kind,cur:!!__vr.VEH.cur,mg:!!v.mg,x:+v.pos.x.toFixed(1),y:+v.pos.y.toFixed(2),z:+v.pos.z.toFixed(1),yaw:+v.yaw.toFixed(2),sp:+v.spd.toFixed(1),st:+(v.st||0).toFixed(2),mag:v.mag,am:v.ammo,mga:v.mgA,hp:v.hp|0,pit:+v.pitch.toFixed(2),tur:+v.turYaw.toFixed(2),roll:+(T.ro||0).toFixed(3),rk:__vr.rockets_().length,wn:document.querySelector('#w0').textContent,am2:document.querySelector('#ammo').textContent+document.querySelector('#mag').textContent,sw:document.querySelector('#bSwap').textContent});});
+await ev(()=>{__vr.P.invuln=1e9;__vr.G.pending=[{type:'ant',n:1,t:99999}];});
+for(const k of only){await ev(k=>{const v=__vr,t=v.VEH.list.find(q=>q.kind===k);window.LV=t;const s=__vr.VKD[k].hw+1.2;v.P.pos.set(t.pos.x+Math.cos(t.yaw)*s,t.pos.y,t.pos.z-Math.sin(t.yaw)*s);v.P.vel.set(0,0,0);},k);await S(500);
+  console.log('--',k,'近い',await ev(()=>__vr.VEH.near&&__vr.VEH.near.kind),await ev(()=>document.querySelector('#toast').textContent));await ev(()=>__vr.vehToggle_());await S(500);console.log('乗る',await q());
+  await ev(()=>{__vr.joy_.vy=-1;});await S(2500);console.log('走る',await q());await ev(()=>{__vr.joy_.vx=.8;});await S(1500);console.log('右へ',await q());await ev(()=>{__vr.joy_.vx=0;__vr.joy_.vy=0;});await S(900);
+  await ev(()=>{__vr.P.pitch=-.05;__vr.input.fire=true;});await S(1800);console.log('撃つ',await q());await ev(()=>{__vr.input.fire=false;});await S(300);
+  await ev(()=>__vr.swap_());await S(400);await ev(()=>{__vr.input.fire=true;});await S(1200);await ev(()=>{__vr.input.fire=false;});console.log('席を替える',await q());await ev(()=>__vr.swap_());await S(300);
+  await ev(()=>{__vr.joy_.vy=1;});await S(1500);await ev(()=>{__vr.joy_.vy=0;});console.log('後ろへ',await q());await ev(()=>__vr.vehToggle_());await S(400);console.log('降りる',await q(),await ev(()=>[__vr.P.pos.x.toFixed(1),__vr.P.pos.z.toFixed(1)].join()));}

@@ -1,0 +1,2 @@
+import {waitPlay} from './lib.mjs';const {ev,S}=X;await ev(m=>{__vr.VRstart(m);},1);await waitPlay();await S(3000);
+console.log(await ev(()=>__vr.VEH.list.map(v=>{const T=__vr.VTanks.get(v);const n=g=>(g.index?g.index.count:g.attributes.position.count)/3|0;if(!T.Lo)return v.kind+' lod'+T.lod+' '+T.L.map(([o,G,m])=>(o.isInstancedMesh?o.count+'×':'')+G.map(n).join('/')+(m?'銃':'')).join('  ');return v.kind+' lod'+T.lod+' 距離'+v.pos.distanceTo(__vr.P.pos).toFixed(0)+' '+T.Lo.map(([o,G])=>(o.isInstancedMesh?o.count+'×':'')+G.map(n).join('/')).join('  ');}).join('\n')));

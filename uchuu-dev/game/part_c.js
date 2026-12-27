@@ -9,8 +9,8 @@ const VRdot=(()=>{const m=vrFlat(new THREE.RingGeometry(.55,1,24),0xffffff,.9,50
 const VRbar=(()=>{const m=vrFlat(new THREE.RingGeometry(.86,1,32),0xffc21a,.95,50);scene.add(m);m.visible=false;return m;})(),_bo=new V3(),_bd=new V3();
 function vrReticle(){
   // 戦車：砲が実際に向いている所（黄色い輪）。砲塔は重いので、手の向きに遅れてついてくる。主砲のときは、狙いの白い点は出さない
-  const mg=mgMuzzle(_vo,_mB);VRbar.visible=!!(!mg&&VEH.cur&&G.state==='playing'&&tkMuzzle(_bo,_bd));if(VRbar.visible){if((VR.barT^=1))VR.bd=rayWorld(_bo,_bd,.2,400).t;const d=Math.min(VR.bd||80,160);VRbar.position.copy(_bo).addScaledVector(_bd,d);VRbar.quaternion.copy(camera.quaternion);VRbar.scale.setScalar(VRbar.position.distanceTo(camera.position)*.022);}
-  const show=G.state==='playing'&&P.downT<=0&&!VSC.on&&!VRbar.visible;VRdot.visible=show;if(!show)return;const A=mg?_mB:VR.aim;if(!mg)muzzle(_vo);else if(VR.rayT)VR.hd=rayWorld(VR.R.getWorldPosition(_bo),VR.aim,.2,320).t;
+  const mg=mgMuzzle(_vo,_mB);const mk=!mg&&VEH.cur&&vkMark(VEH.cur);VRbar.visible=!!(!mg&&VEH.cur&&G.state==='playing'&&(mk||tkMuzzle(_bo,_bd)));if(VRbar.visible){if(mk)VRbar.position.copy(mk);else{if((VR.barT^=1))VR.bd=rayWorld(_bo,_bd,.2,400).t;const d=Math.min(VR.bd||80,160);VRbar.position.copy(_bo).addScaledVector(_bd,d);}VRbar.quaternion.copy(camera.quaternion);VRbar.scale.setScalar(VRbar.position.distanceTo(camera.position)*.022);}
+  const show=G.state==='playing'&&P.downT<=0&&!VSC.on&&!VRbar.visible&&(!VEH.cur||!!mg);VRdot.visible=show;if(!show)return;const A=mg?_mB:VR.aim;if(!mg)muzzle(_vo);else if(VR.rayT)VR.hd=rayWorld(VR.R.getWorldPosition(_bo),VR.aim,.2,320).t;
   if((VR.rayT^=1)){const h=rayWorld(_vo,A,.2,320);VR.rd=h.t;VRdot.material.color.setHex(G.hitT>0?0xff4b3a:h.kind==='enemy'?0xffc21a:0xffffff);}
   const d=Math.min(VR.rd||60,120);VRdot.position.copy(_vo).addScaledVector(A,d);VRdot.quaternion.copy(camera.quaternion);VRdot.scale.setScalar(Math.max(.012,VRdot.position.distanceTo(camera.position)*(VEH.cur?.018:.011)));
 }
@@ -49,7 +49,7 @@ function vrRot(x,z,o){const c=Math.cos(VR.yaw),s=Math.sin(VR.yaw);o[0]=x*c+z*s;o
 // 歩いているときは頭の真下が P.pos。座って見る場面（作戦室・一時停止・結果・戦車）では rig を止め、頭だけが動く
 function vrMode(m){if(m===VR.mode)return;if(m==='walk'){vrRot(VR.hx-VR.ox,VR.hz-VR.oz,_r2);P.pos.x+=_r2[0];P.pos.z+=_r2[1];}VR.ox=VR.hx;VR.oz=VR.hz;VR.mode=m;}
 function vrPlace(){
-  fpPlace();  const w=VR.mode==='walk';vrRot(w?VR.hx:VR.ox,w?VR.hz:VR.oz,_r2);VR.rig.position.set(P.pos.x-_r2[0],VR.y+VR.hOff+VR.seat,P.pos.z-_r2[1]);VR.rig.rotation.set(0,VR.yaw,0);VR.rig.updateMatrixWorld(true);
+  fpPlace();  const w=VR.mode==='walk';vrRot(w?VR.hx:VR.ox,w?VR.hz:VR.oz,_r2);VR.rig.position.set(P.pos.x+(VR.sx||0)-_r2[0],VR.y+VR.hOff+VR.seat,P.pos.z+(VR.sz||0)-_r2[1]);VR.rig.rotation.set(0,VR.yaw,0);VR.rig.updateMatrixWorld(true);
   camera.position.set(VR.hx,VR.hy,VR.hz).applyMatrix4(VR.rig.matrixWorld);camera.quaternion.copy(VR.rig.quaternion).multiply(VR.hq);camera.updateMatrixWorld(true);
   VR.R.getWorldQuaternion(_vq);VR.aim.set(0,0,-1).applyQuaternion(_vq);
 }

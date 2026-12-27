@@ -1,0 +1,1 @@
+import {waitPlay} from './lib.mjs';const {ev,S}=X;await ev(m=>{__vr.VRstart(m);},1);await waitPlay();for(let i=0;i<40;i++){if(await ev(()=>__vr.VTanks.size===__vr.VEH.list.length))break;await S(1000);}await S(6000);console.log(await ev(()=>__mem.sum()+'\n'+__mem.top(60)));

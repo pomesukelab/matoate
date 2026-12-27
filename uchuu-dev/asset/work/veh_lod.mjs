@@ -1,0 +1,16 @@
+// 車両の形を、ゲームで読む形に直す：距離ごとに粗くした面の並びを先に作り、1 つのファイルにまとめる
+//   node veh_lod.mjs           out/veh/*.bin（焼き付けの出力）→ out/veh/v_*.bin（Quest）と out/veh/p/v_*.bin（スマホ）
+import fs from 'fs';
+const D=new URL('.',import.meta.url).pathname,O=D+'out/veh/';globalThis.window=globalThis;(0,eval)(fs.readFileSync('/home/claude/uvr2/t/meshopt.js','utf8')+';globalThis.MOPT=MOPT;');const S=MOPT.MeshoptSimplifier;await S.ready;
+// 名前: [Quest の粗さ（0=そのまま）, スマホの粗さ]
+const K={SCB:[[.20,.10,.045],[.46,.15,.08,.04]],APH:[[.22,.105,.05],[.42,.15,.08,.04]],APT:[[.24,.115,.06],[.46,.17,.09,.05]],MLH:[[.22,.105,.05],[.36,.15,.08,.04]],MLT:[[.24,.115,.06],[.36,.17,.09,.05]],VHW:[[.24,.12,.07],[.30,.14,.09,.05]]},ER=[.004,.016,.034,.07];
+function read(k){const b=fs.readFileSync(O+k+'.bin'),n=b.readUInt32LE(0),h=JSON.parse(b.subarray(4,4+n).toString());let o=4+n;const v=h.v,take=(A,c)=>{const q=new A(b.buffer.slice(b.byteOffset+o,b.byteOffset+o+v*c*A.BYTES_PER_ELEMENT));o+=v*c*A.BYTES_PER_ELEMENT;return q;};const P=take(Int16Array,4),N=take(Int8Array,4),T=take(Int8Array,4),U=take(Uint16Array,2);const I=h.i32?new Uint32Array(b.buffer.slice(b.byteOffset+o,b.byteOffset+o+h.i*4)):new Uint16Array(b.buffer.slice(b.byteOffset+o,b.byteOffset+o+h.i*2));return {h,P,N,T,U,I:Uint32Array.from(I)};}
+function simp(M,ix,ratio,err){const n=M.h.v,p=new Float32Array(n*3),a=new Float32Array(n*3);for(let i=0;i<n;i++)for(let c=0;c<3;c++){p[i*3+c]=M.P[i*4+c]/32767*M.h.s+M.h.c[c];a[i*3+c]=M.N[i*4+c]/127;}return S.simplifyWithAttributes(ix,p,3,a,3,[.25,.25,.25],null,Math.max(12,Math.floor(ix.length*ratio/3)*3),err,['Permissive','Prune'])[0];}
+function write(f,M,parts){ // parts: Map 部品番号 → [面の並び…]。使う頂点だけを、使う順に並べる
+  const mp=new Map(),I=[],Q=[];for(const [id,L] of parts){const l=[];for(const x of L){l.push([I.length,x.length]);for(const v of x){let q=mp.get(v);if(q===undefined)mp.set(v,q=mp.size);I.push(q);}}Q.push({id,l});}
+  const n=mp.size,src=[...mp.keys()],P=new Int16Array(n*4),N=new Int8Array(n*4),T=new Int8Array(n*4),U=new Uint16Array(n*2);src.forEach((v,i)=>{for(let c=0;c<4;c++){P[i*4+c]=M.P[v*4+c];N[i*4+c]=M.N[v*4+c];T[i*4+c]=M.T[v*4+c];}U[i*2]=M.U[v*2];U[i*2+1]=M.U[v*2+1];});
+  if(n>65535)throw new Error('頂点が多すぎる '+n);let h=JSON.stringify({v:n,i:I.length,s:M.h.s,c:M.h.c,meta:M.h.meta,parts:Q});while((4+Buffer.byteLength(h))%4)h+=' ';const H=Buffer.from(h),L=Buffer.alloc(4);L.writeUInt32LE(H.length,0);const b=Buffer.concat([L,H,...[P,N,T,U,Uint16Array.from(I)].map(a=>Buffer.from(a.buffer))]);fs.writeFileSync(f,b);
+  return `頂点 ${n} 面 `+parts.size+'部品 '+[0,1,2,3].map(l=>Math.round([...parts.values()].reduce((s,x)=>s+(x[Math.min(l,x.length-1)]||[]).length/3,0))).join('/')+` ${b.length>>10}KB`;}
+fs.mkdirSync(O+'p',{recursive:true});for(const k of process.argv.length>2?process.argv.slice(2):Object.keys(K)){const M=read(k),by=new Map();for(let i=0;i<M.I.length;i+=3){const id=M.P[M.I[i]*4+3];if(!by.has(id))by.set(id,[]);by.get(id).push(M.I[i],M.I[i+1],M.I[i+2]);}
+  const A=new Map(),B=new Map();for(const [id,l] of [...by].sort((a,b)=>a[0]-b[0])){const ix=Uint32Array.from(l),t=ix.length/3,few=t<260;A.set(id,[ix,...K[k][0].map((r,q)=>simp(M,ix,few?Math.min(1,r*2.4):r,ER[q+1]))]);B.set(id,K[k][1].map((r,q)=>simp(M,ix,few?Math.min(1,r*2.4):r,ER[q])));}
+  console.log(k,'Quest',write(O+'v_'+k+'.bin',M,A),'｜スマホ',write(O+'p/v_'+k+'.bin',M,B));}

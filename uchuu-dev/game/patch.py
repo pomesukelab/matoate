@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','b','cull','lit','world','win','grass','hole','fx','env','enemy','tank','hangar','stair','phys','c','warm','net','crew','tumble','phone','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','b','cull','lit','world','win','grass','hole','fx','env','enemy','tank','veh','hangar','stair','phys','c','warm','net','crew','tumble','phone','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -214,4 +214,5 @@ r("st.textContent='この画面では通信が使えません。claude.aiで公�
 exec(open('patch_net.py',encoding='utf-8').read())
 exec(open('patch_tum.py',encoding='utf-8').read())
 exec(open('patch_fpv.py',encoding='utf-8').read())
+exec(open('patch_veh.py',encoding='utf-8').read())
 open('t/index.html','w',encoding='utf-8').write(s)
