@@ -176,7 +176,7 @@ r("VEH.cur=v;G.zoom=false;v.turYaw=P.yaw;","VEH.cur=v;G.zoom=false;v.mg=false;if
 r("toast(`${v.name}に乗車（もう一度押すと降車）`)","toast(VR.on&&VTanks.has(v)?`${VRS.lefty?'Y':'B'} で、主砲と機銃を切り替え`:`${v.name}に乗車（もう一度押すと降車）`)")
 # ループ
 r("\nfunction frame(now){\n  requestAnimationFrame(frame);\n",vr+"\nfunction frame(now,xf){\n")
-r("tuneCap(dt,rawDt);\n  if(G.state==='paused'){REALX.render();return;}","tuneCap(dt,rawDt);\n  const VX=VR.on&&xf;if(VX){vrRead(xf,dt,rawDt);uiTick(dt);vrMessage(dt);}\n  if(G.state==='paused'){if(VX){vrStill();vrDraw();}else REALX.render();return;}")
+r("tuneCap(dt,rawDt);\n  if(G.state==='paused'){REALX.render();return;}","tuneCap(dt,rawDt);\n  const VX=VR.on&&xf;if(VX){vrRead(xf,dt,rawDt);uiTick(dt);vrMessage(dt);if(VR.warm>0&&!NET.on)dt=Math.min(dt,.001);}\n  if(G.state==='paused'){if(VX){vrStill();vrDraw();}else REALX.render();return;}")
 r("titleAmbience(dt);updateEnemies(dt,time);","if(VX){P.pos.set(0,600,0);P.vel.set(0,0,0);P.onGround=true;vrAfter(dt);}else{titleAmbience(dt);updateEnemies(dt,time);}")
 r("    updateCamera(dt);\n    if(G.state==='playing'||","    if(VX)vrAfter(dt);else updateCamera(dt);\n    if(G.state==='playing'||")
 r("  if(!(G.state==='title'&&TVIEW==='brief'&&(TTL.sk=!TTL.sk)))REALX.render();\n","  if(VX)vrDraw();else if(!(G.state==='title'&&TVIEW==='brief'&&(TTL.sk=!TTL.sk)))REALX.render();\n")

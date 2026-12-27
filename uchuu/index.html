@@ -10406,10 +10406,11 @@ function vwGenSet(im){const g=im.geometry,n=im.count,mt=wnMats(g,im.material),ma
 // ---- 車や自販機など、押せば動く物
 const VP={by:new Map(),list:[],sh:null},PPN={n:0,x:new Float32Array(1024),z:new Float32Array(1024),r:new Float32Array(1024)};
 function vwPropPos(){const n=Math.min(1024,props.length);PPN.n=n;for(let i=0;i<n;i++){const p=props[i],q=propPos(p);PPN.x[i]=q.x;PPN.z[i]=q.z;PPN.r[i]=p.r+1.6;}}
+function vwPropSet(g,mt){const key=g.uuid+'|'+(Array.isArray(mt)?mt.map(q=>q.uuid).join():mt.uuid);let S=VP.by.get(key);if(!S){if(!g.boundingSphere)g.computeBoundingSphere();const tr=vwTri(g),big=g.boundingSphere.radius>1.4,geos=[[g,tr>400?(big?15:9):1e9]];
+          if(tr>400)geos.push([vwSimp(g,.2,.02),big?44:22],[vwSimp(g,.045,.09),1e9]);S={g,mat:mt,geos,br:g.boundingSphere.radius+g.boundingSphere.center.length(),far:big?200:70,k:new Int32Array(geos.length),cap:big?14:24};S.ims=geos.map(([q])=>vwIM(q,mt,S.cap));VP.by.set(key,S);vwPrepMat(mt);}return S;}
 function vwProps(cx,cz,see){for(const S of VP.by.values())S.k.fill(0);
   for(const p of props){const m=p.mesh;if(!m||!m.visible)continue;if(m.layers.mask===1){m.layers.set(VRHID);}const g=m.geometry,mt=m.material;let S=p.vS;
-    if(!S||S.g!==g||S.mat!==mt){const key=g.uuid+'|'+(Array.isArray(mt)?mt.map(q=>q.uuid).join():mt.uuid);S=VP.by.get(key);if(!S){if(!g.boundingSphere)g.computeBoundingSphere();const tr=vwTri(g),big=g.boundingSphere.radius>1.4,geos=[[g,tr>400?(big?15:9):1e9]];
-          if(tr>400)geos.push([vwSimp(g,.2,.02),big?44:22],[vwSimp(g,.045,.09),1e9]);S={g,mat:mt,geos,br:g.boundingSphere.radius+g.boundingSphere.center.length(),far:big?200:70,k:new Int32Array(geos.length),cap:big?14:24};S.ims=geos.map(([q])=>vwIM(q,mt,S.cap));VP.by.set(key,S);vwPrepMat(mt);}p.vS=S;}
+    if(!S||S.g!==g||S.mat!==mt){S=vwPropSet(g,mt);p.vS=S;}
     const e=m.matrixWorld.elements,dx=e[12]-cx,dz=e[14]-cz,d=see(dx,dz,S.br,S.far);if(d<0)continue;let l=0;while(l<S.geos.length-1&&d>S.geos[l][1]*VW.lq)l++;const im=S.ims[l],k=S.k[l];if(k>=im.instanceMatrix.count){S.ims[l]=vwGrow(im);continue;}im.instanceMatrix.array.set(e,k*16);S.k[l]=k+1;}
   for(const S of VP.by.values())for(let l=0;l<S.ims.length;l++){const im=S.ims[l],k=S.k[l];im.count=k;im.visible=k>0;if(k){im.instanceMatrix.updateRange.count=k*16;im.instanceMatrix.needsUpdate=true;}}}
 function vwGrow(im){const n=im.instanceMatrix.count*2,q=vwIM(im.geometry,im.material,n,im.renderOrder);CULL.grp.remove(im);im.dispose&&im.dispose();return q;}
@@ -10846,7 +10847,7 @@ function tkSplit(g,k){const P=g.attributes.pt.array,I=g.index.array,o=[];for(let
   const cp=(nm,s,A,nz)=>{const a=new A(n*s),t=g.attributes[nm];src.forEach((v,i)=>{for(let c=0;c<s;c++)a[i*s+c]=t.isInterleavedBufferAttribute?t.data.array[v*t.data.stride+t.offset+c]:t.array[v*t.itemSize+c];});h.setAttribute(nm,new THREE.BufferAttribute(a,s,nz));};
   cp('position',3,Float32Array);{const t=g.attributes.normal,a=new Int8Array(n*4);src.forEach((v,i)=>{for(let c=0;c<3;c++)a[i*4+c]=t.data.array[v*4+c];});h.setAttribute('normal',new THREE.BufferAttribute(a,4,true));}cp('tg',4,Int8Array,true);cp('uv',2,Uint16Array,true);h.setIndex(new THREE.BufferAttribute(n>65535?ix:new Uint16Array(ix),1));h.computeBoundingBox();h.computeBoundingSphere();h.userData.keep=true;return h;}
 async function tkLoad(){if(TK.ld)return;TK.ld=1;try{const L=async k=>{const u='fp/tank/'+k,w=QUEST||VR.on?u:'fp/tank/p/'+k,[b,c,n,m]=await Promise.all([fetch(u+'.bin').then(r=>{if(!r.ok)throw new Error(k);return r.arrayBuffer();}),fpTex(w+'_c.jpg',8),fpTex(w+'_n.jpg',4),fpTex(w+'_m.jpg',2)]);const {g,h}=fpGeo(b);return {g,h,mat:tkMat({c,n,m},k==='TKH'?19.9:k==='TKT'?14.3:5.3)};};
-    const [H,T,W,M]=await Promise.all([L('TKH'),L('TKT'),L('TKW'),L('TKM')]);TK.M={mat:M.mat,meta:M.h.meta,g:[0,1,2,3,4].map(k=>tkSplit(M.g,k))};TK.H={mat:H.mat,g:tkSplit(H.g,0)};TK.T={mat:T.mat,h:T.h,g:[0,1,2].map(k=>tkSplit(T.g,k))};const C=W.h.meta.centers;TK.W={mat:W.mat,meta:W.h.meta,g:C.map((c,k)=>{const q=tkSplit(W.g,k),A=q.attributes.position.array;for(let i=0;i<A.length;i++)A[i]-=c[i%3];q.computeBoundingBox();q.computeBoundingSphere();return q;})};TK.ld=2;}catch(e){TK.ld=0;console.warn('戦車の絵を読めませんでした',e);}}
+    const [H,T,W,M]=await Promise.all([L('TKH'),L('TKT'),L('TKW'),L('TKM')]);TK.M={mat:M.mat,meta:M.h.meta,g:[0,1,2,3,4].map(k=>tkSplit(M.g,k))};TK.H={mat:H.mat,g:tkSplit(H.g,0)};TK.T={mat:T.mat,h:T.h,g:[0,1,2].map(k=>tkSplit(T.g,k))};const C=W.h.meta.centers;TK.W={mat:W.mat,meta:W.h.meta,g:C.map((c,k)=>{const q=tkSplit(W.g,k),A=q.attributes.position.array;for(let i=0;i<A.length;i++)A[i]-=c[i%3];q.computeBoundingBox();q.computeBoundingSphere();return q;})};if(VR.on)for(const a of [H,T,W,M])VKA.q.push(...['c','n','m'].map(k=>a.mat.userData.tk[0][k]));TK.ld=2;}catch(e){TK.ld=0;console.warn('戦車の絵を読めませんでした',e);}}
 // 履帯の通り道：車輪の円に外から接する線と弧をつなぐ
 function tkPath(M,dy){const r=.0265,w0=M.rw[0],w1=M.rw[M.rw.length-1],C=[[w1,.42+dy(w1),.335+r],[w0,.42+dy(w0),.335+r],[M.idl[2],M.idl[1],.300+r],[M.spr[2],M.spr[1],.262+r]],P=[],n=C.length,T=[];
   for(let i=0;i<n;i++){const a=C[i],b=C[(i+1)%n],dz=b[0]-a[0],dy_=b[1]-a[1],d=Math.hypot(dz,dy_),th=Math.atan2(dy_,dz),be=Math.asin((b[2]-a[2])/d),an=th-Math.PI/2-be;T.push([an,[a[0]+Math.cos(an)*a[2],a[1]+Math.sin(an)*a[2]],[b[0]+Math.cos(an)*b[2],b[1]+Math.sin(an)*b[2]]]);}
@@ -11144,18 +11145,18 @@ function vkRocket(a,vis){const p0=new V3(a[0],a[1],a[2]),d=new V3(a[3],a[4],a[5]
 function vkFly(r,dt){r.pu=Math.min(1,r.pu+dt/r.pT);const u=Math.pow(r.pu,1.12),q=1-u,[a,b,c,d]=r.path,k0=q*q*q,k1=3*q*q*u,k2=3*q*u*u,k3=u*u*u;r.vel.copy(r.pos);r.pos.set(a.x*k0+b.x*k1+c.x*k2+d.x*k3,a.y*k0+b.y*k1+c.y*k2+d.y*k3,a.z*k0+b.z*k1+c.z*k2+d.z*k3);r.vel.subVectors(r.pos,r.vel).divideScalar(Math.max(dt,1e-4));return r.pu>=1;}
 // 飛んでいるロケット弾は、まとめて 1 回で描く
 let VKR=null;
-function vkRocketsDraw(){let n=0;for(const r of rockets)if(r.path)n++;if(!n){if(VKR&&VKR.m.visible)VKR.m.visible=VKR.f.visible=false;return;}
-  if(!VKR){const lz=(p,s)=>{const g=new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(q[0],q[1])),s||12);g.rotateX(Math.PI/2);return g.toNonIndexed();},L=[[lz([[0,-.72],[.085,-.72],[.105,-.66],[.105,.40],[0,.40]]),[.20,.22,.15]],[lz([[.107,.18],[.107,.24]]),[.75,.52,.05]],[lz([[.105,.40],[.085,.62],[.045,.80],[0,.88]]),[.07,.07,.07]]];for(let i=0;i<4;i++){const g=new THREE.BoxGeometry(.012,.20,.26);g.translate(0,.17,-.58);g.rotateZ(i*Math.PI/2+.785);L.push([g.toNonIndexed(),[.13,.14,.10]]);}
+function vkrMake(){if(VKR)return;const lz=(p,s)=>{const g=new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(q[0],q[1])),s||12);g.rotateX(Math.PI/2);return g.toNonIndexed();},L=[[lz([[0,-.72],[.085,-.72],[.105,-.66],[.105,.40],[0,.40]]),[.20,.22,.15]],[lz([[.107,.18],[.107,.24]]),[.75,.52,.05]],[lz([[.105,.40],[.085,.62],[.045,.80],[0,.88]]),[.07,.07,.07]]];for(let i=0;i<4;i++){const g=new THREE.BoxGeometry(.012,.20,.26);g.translate(0,.17,-.58);g.rotateZ(i*Math.PI/2+.785);L.push([g.toNonIndexed(),[.13,.14,.10]]);}
     const P_=[],N_=[],C_=[];for(const [g,c] of L){P_.push(...g.attributes.position.array);N_.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)C_.push(...c);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P_,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N_,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C_,3));
     const f=new THREE.ConeGeometry(.12,1.5,9,1,true);f.rotateX(-Math.PI/2);f.translate(0,0,-1.45);const mk=(g,m)=>{const o=new THREE.InstancedMesh(g,m,48);o.frustumCulled=false;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);o.castShadow=o.receiveShadow=false;scene.add(o);return o;};
-    VKR={m:mk(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.15,side:THREE.DoubleSide})),f:mk(f,new THREE.MeshBasicMaterial({color:0xffa24a,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}))};}
+    VKR={m:mk(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.15,side:THREE.DoubleSide})),f:mk(f,new THREE.MeshBasicMaterial({color:0xffa24a,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}))};for(const o of [VKR.m,VKR.f]){o.count=0;o.visible=false;}}
+function vkRocketsDraw(){let n=0;for(const r of rockets)if(r.path)n++;if(!n){if(VKR&&VKR.m.visible)VKR.m.visible=VKR.f.visible=false;return;}vkrMake();
   n=0;for(const r of rockets){if(!r.path||n>=48)continue;_w1.copy(r.vel).normalize();_wq.setFromUnitVectors(_wz,_w1);_wm.compose(r.pos,_wq,_w11);VKR.m.setMatrixAt(n,_wm);const s=.8+RND$()*.5;_wm.compose(r.pos,_wq,_w2.set(s,s,.7+RND$()*.7));VKR.f.setMatrixAt(n++,_wm);}for(const o of [VKR.m,VKR.f]){o.count=n;o.visible=true;o.instanceMatrix.needsUpdate=true;}}
 function vkHorn(){if(!AC||!master)return;const T=AC.currentTime,g=AC.createGain();g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(.20,T+.02);g.gain.setValueAtTime(.20,T+.42);g.gain.exponentialRampToValueAtTime(.001,T+.55);const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=2400;f.connect(g);g.connect(master);for(const q of [392,494]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=q;o.connect(f);o.start(T);o.stop(T+.6);}}
 // ---- 砲の印：主砲と機関砲は、砲が向いている所。ロケット弾は、落ちる場所。席に武器が無ければ出さない
 function vkMark(v){const T=VTanks.get(v);if(!T||v.mg||v.kind!=='mlrs'||!T.fp||v.fd===undefined)return null;return _w1.copy(T.fp).setY(T.fp.y+.6);}
 // ---- 弾の表示：武器の名前、今の数、全体の数、交換中か、その進み
 function vkAmmo(v){const D=vkD(v);if(v.mg)return {n:MGW.name,a:v.mgA===undefined?MGW.mag:v.mgA,b:MGW.mag,r:v.mgR>0,p:1-(v.mgR||0)/MGR,t:'弾帯交換'};if(v.kind==='tank')return {n:'戦車砲',a:v.ammo,b:TANK.ammo,r:v.rl>.05,p:1-v.rl/2.4,t:'装填'};if(!D.mag)return {n:'速さ',a:Math.round(Math.abs(v.spd)*3.6),b:'km/h',r:false,p:1,t:''};return {n:D.wn,a:v.mag,b:v.ammo,r:v.rl>0,p:1-v.rl/D.rl,t:'装填'};}
-const vkReady=v=>v.kind==='tank'?TK.ld===2:TK.ld===2&&VKA.ok.has(v.kind)&&VKA.m.has('VHW');
+const vkReady=v=>(!VR.on||!VKA.q.length)&&(v.kind==='tank'?TK.ld===2:TK.ld===2&&VKA.ok.has(v.kind)&&VKA.m.has('VHW')); // VR では、絵を 1 枚ずつ送り終えてから出す（まとめて送ると止まる）
 // ---- 部品をまとめる：[形, 行列] の並び → 1 つの形。使う頂点だけを集める
 const vkIn=(o,p)=>{for(let q=o;q;q=q.parent)if(q===p)return true;return false;};
 function vkJoin(L){let n=0,m=0;const S=L.map(([g,M])=>{const I=g.index.array,mp=new Int32Array(g.attributes.position.count).fill(-1),src=[];for(let i=0;i<I.length;i++)if(mp[I[i]]<0){mp[I[i]]=src.length;src.push(I[i]);}n+=src.length;m+=I.length;return {g,M,I,mp,src};}),P=new Float32Array(n*3),N=new Int8Array(n*4),T=new Int8Array(n*4),U=new Uint16Array(n*2),X=n>65535?new Uint32Array(m):new Uint16Array(m),v=new V3(),R=new THREE.Matrix3();let o=0,q=0;
@@ -11169,7 +11170,7 @@ function vkRest(){const Q=TK.ld===2&&tkLods();if(!Q)return;if(!VKM){const p=TK.M
   const n=[0,0];for(const [v,T] of VTanks)for(const m of T.G){const r=!v.dead&&T.root.visible&&T.lmg>0&&!m.use&&Math.abs(wrapPi(m.y-m.S.s))<.004&&Math.abs(m.p-.10)<.004&&m.rc<.01;if(m.Y.visible===r)m.Y.visible=!r;if(r){const k=T.lmg-1;m.Y.updateWorldMatrix(true,false);if(n[k]<8)VKM[k].setMatrixAt(n[k]++,m.Y.matrixWorld);}}
   VKM.forEach((o,k)=>{o.count=n[k];o.visible=n[k]>0;if(n[k])o.instanceMatrix.needsUpdate=true;});}
 // ---- 毎コマ：ロケット弾の絵、隊員の押し出し、絵を 1 枚ずつ GPU へ送る
-function vkFrame(dt){VKA.job=0;vkRest();vkRocketsDraw();if(VKA.q.length&&VTanks.size)renderer.initTexture(VKA.q.shift());if(!input.fire)for(const v of VEH.list)v.hn=0;if(G.state==='playing')for(const n of npcs)if(n.alive&&n.pos)vkWalls(n.pos,.40);}
+function vkFrame(dt){VKA.job=0;vkRest();vkRocketsDraw();if(VKA.q.length&&(VR.on?!VR.lobby:VTanks.size))renderer.initTexture(VKA.q.shift());if(!input.fire)for(const v of VEH.list)v.hn=0;if(G.state==='playing')for(const n of npcs)if(n.alive&&n.pos)vkWalls(n.pos,.40);}
 // 近くの車両の名前を、1 回だけ知らせる（スマホ）
 let _vkN=null;function vkNear(){const v=VEH.near;if(v===_vkN)return;_vkN=v;if(v&&!VR.on&&!VEH.cur&&G.state==='playing')toast(v.name+'に乗れる');}
 // ---- VR：席が替わったときは一瞬だけ暗くして、目の場所を移す
@@ -11443,20 +11444,31 @@ function vrPause(){if(G.state!=='playing')return;pause();uiOpen('pause');}
 function vrResume(){uiClose();resume();}
 
 // ---- 途中で初めて出る物（敵の近い形、煙と火、薬きょう、弾の跡、がれき、ほかの武器など）の計算式と形を、出撃の読み込みの終わりに用意しておく。遊んでいる途中で用意すると、その間だけ画面が止まる
-const VWU={b:[],g:null,t:0,z:new M4().makeScale(0,0,0)};
+const VWU={b:[],f:[],g:null,t:0,t2:0,z:new M4().makeScale(0,0,0)};
 function vwmExtra(){const g=VWU.g=new THREE.Group();g.visible=false;g.scale.setScalar(1e-5);scene.add(g);const q=new THREE.PlaneGeometry(1,1);q.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(12).fill(1),3));q.deleteAttribute('uv');
   if(!RUBM){RUBM=concMat().clone();RUBM.vertexColors=true;RUBM.color=new THREE.Color(1,1,1);}vrRub(RUBM,true);debrisMesh.material=vrRub(debrisMesh.material.clone(),false);const m=new THREE.Mesh(q,RUBM);m.frustumCulled=false;const l=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(6),3)),boltMat);l.frustumCulled=false;g.add(m,l);}
-function vwmOn(){const B=VWU.b;B.length=0;if(!VWU.g)vwmExtra();if(!VS.m)vsInit();
+// 戦車と車両：読み込みが遅れると、操作できるようになってから、初めて視界に入ったコマで計算式と 100MB 近い絵の用意が重なって止まる。そろうまで読み込み画面で待ち、向きに関係なく 1 回描いておく
+function vwmCars(){return TK.ld===1||VKA.ld===1||VKA.q.length>0||VEH.list.some(v=>!VTanks.has(v)&&vkReady(v));}
+// 街灯や標識などは、折れて初めて「折れた物」の形（距離別の粗い形も）と計算式が作られる。爆発のコマで作ると止まるので、この地図にある種類を先に作る
+function vwmBreak(){const g=VWU.g,s=new Set();for(let i=g.children.length-1;i>=0;i--)if(g.children[i].userData.vwK)g.remove(g.children[i]);
+  const add=(q,mt)=>{vwPropSet(q,mt);const k=vwMats(mt).map(m=>m.uuid).join();if(s.has(k))return;s.add(k);const m=shade(new THREE.Mesh(q,mt),true,true);m.userData.vwK=true;m.frustumCulled=false;g.add(m);};
+  for(const n in BK){const d=BK[n];if(d.items.length&&d.ctr)add(d.ctr,d.mat);}const c=props.find(p=>p.kind==='car');if(c)add(c.mesh.geometry,burntMat);} // 最後は、爆発して焼けた車
+function vwmOn(){const B=VWU.b;B.length=0;if(!VWU.g)vwmExtra();if(!VS.m)vsInit();vkrMake();if(VR.warm===3)vwmBreak();
+  for(let i=0;i<3&&VKA.q.length;i++)renderer.initTexture(VKA.q.shift());
+  for(const T of VTanks.values()){VWU.f.push([T.root,T.root.frustumCulled,T.root.visible]);T.root.visible=true;T.root.traverse(o=>{if(o.isMesh){VWU.f.push([o,o.frustumCulled,o.visible]);o.frustumCulled=false;o.visible=true;}});}
+  const tiny=o=>{if(!o.visible){B.push([o,false,undefined,null,0,o.scale.x]);o.visible=true;o.scale.setScalar(1e-5);}};tiny(VRhd);
   const show=o=>{if(o&&!o.visible){B.push([o,0,o.count,null,0,null]);o.visible=true;}};
   const inst=m=>{if(!m||!m.isInstancedMesh||(m.visible&&m.count>0))return;B.push([m,m.visible,m.count,null,0,null]);m.setMatrixAt(0,VWU.z);m.instanceMatrix.needsUpdate=true;m.count=1;m.visible=true;};
   const igeo=(m,k)=>{if(!m||(m.visible&&m.geometry.instanceCount>0))return;const g=m.geometry;B.push([m,m.visible,m.count,g,g.instanceCount,null]);for(const a of k){const q=g.attributes[a];q.setXYZW(0,0,0,0,0);q.needsUpdate=true;}g.instanceCount=1;m.visible=true;};
   VWU.g.position.copy(camera.position);show(VWU.g);show(VRvig);VWU.g.updateMatrixWorld(true);
-  for(const L of VE.L)for(const m of L)inst(m);for(const m of VE.sh)inst(m);inst(VE.wing);inst(VS.m);inst(debrisMesh);inst(rebarMesh);inst(VH.c);igeo(VH.g,['ip','iq','ib']);igeo(XF.m,['A','B','C'].map(k=>'i'+k));
-  for(const s of VW.sets)for(const q of s.ims)if(q!==s.im)inst(q);
+  for(const L of VE.L)for(const m of L)inst(m);for(const m of VE.sh)inst(m);inst(VE.wing);inst(VS.m);inst(VKR.m);inst(VKR.f);inst(debrisMesh);inst(rebarMesh);inst(VH.c);igeo(VH.g,['ip','iq','ib']);igeo(XF.m,['A','B','C'].map(k=>'i'+k));
+  for(const s of VW.sets)for(const q of s.ims)if(q!==s.im)inst(q);for(const S of VP.by.values())S.ims.forEach(inst);
   for(const c of FPR.cache.values())if(c.ok&&c.g&&!c.g.visible){B.push([c.g,false,undefined,null,0,c.g.scale.x]);c.g.visible=true;c.g.scale.setScalar(1e-5);}
   scene.updateMatrixWorld();}
-function vwmOff(){for(const [o,v,n,g,k,s] of VWU.b){o.visible=!!v;if(n!==undefined)o.count=n;if(g)g.instanceCount=k;if(s!==null)o.scale.setScalar(s);}VWU.b.length=0;
+function vwmOff(){for(const [o,c,v] of VWU.f){o.frustumCulled=c;o.visible=v;}VWU.f.length=0;for(const [o,v,n,g,k,s] of VWU.b){o.visible=!!v;if(n!==undefined)o.count=n;if(g)g.instanceCount=k;if(s!==null)o.scale.setScalar(s);}VWU.b.length=0;
   if(VR.warm===1&&performance.now()<VWU.t&&!W.st.every(w=>{const k=fpKey(w);return !k||(FPR.cache.get(k)||{}).ok;}))return; // 持っていく武器がそろうまで、少しだけ待つ
+  if(!VWU.t2){VWU.t2=performance.now()+(NET.on?3000:8000);VWU.n=0;}VWU.n++; // 計算式を作る重い最初のコマが終わってから数える
+  if(VR.warm===1&&(performance.now()<VWU.t2||VWU.n<200)&&vwmCars())return; // 戦車と車両の形と絵がそろうまで待つ
   if(--VR.warm<=0){VR.warm=0;VR.loading=false;}}
 // ---- がれき：割れた面は砂利まじりの断面と鉄筋、もとの面はコンクリートの肌。塊といっしょに動く座標で貼る
 function vrRub(m,st){if(m.userData.vrRb)return m;m.userData.vrRb=true;const prev=m.onBeforeCompile,pk=m.customProgramCacheKey();m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);if(!renderer.vrLit)return;
@@ -11716,7 +11728,7 @@ const VTM={};function vrT(k){const t=performance.now();if(VTM.k)VTM[VTM.k]=Math.
 function vrStart(i){uiClose();VR.loading=true;VR.overT=0;setTimeout(()=>{if(!VR.on)return;for(const k in VTM)delete VTM[k];
   vrT('世界');VR.lobby=false;VR.room.visible=false;hgShow(false);worldGroup.visible=true;startGame(i);if(CULL.grp)CULL.grp.visible=true;VR.mode='seat';VR.seat=0;VR.cal=false;VR.hurt=null;VR.near=null;VRC.q=1;ALIVE_CAP=130;veInit();tkOff();
   vrT('準備');vlInit();VL.on=true;REALX.scan();vrT('街');if(!VR.dump)vrCullOn();gsBuild();vrT('空');vrSky(true);vrT('奥まり');vlAO();vlStatic();VL.lt=0;VLPT.length=0;vrT('映り');fpEnv(P.pos.clone().setY(P.pos.y+1.6));vrT('');
-  VR.n=(VR.n||0)+1;VR.helpT=VR.n<3?40:0;VR.warm=3;VWU.t=performance.now()+1800;},350);for(const w of save.loadout.map(wstat)){const k=fpKey(w);if(k)fpGun(k);}}
+  VR.n=(VR.n||0)+1;VR.helpT=VR.n<3?40:0;VR.warm=3;VWU.t=performance.now()+1800;VWU.t2=0;},350);for(const w of save.loadout.map(wstat)){const k=fpKey(w);if(k)fpGun(k);}}
 async function vrEnter(){
   const b=$('vrBtn');b.disabled=true;initAudio();
   try{
@@ -11748,7 +11760,7 @@ window.__vr={VKA,VKD,vkMine,vkDist,CO,coBoard,coSwap,coMe,coMate,coAuth,TKL:tkLo
 
 function frame(now,xf){
   let dt=(now-lastT)/1000;lastT=now;const rawDt=dt;if(dt>.05)dt=.05;if(dt<0)dt=0;tuneCap(dt,rawDt);
-  const VX=VR.on&&xf;if(VX){vrRead(xf,dt,rawDt);uiTick(dt);vrMessage(dt);}
+  const VX=VR.on&&xf;if(VX){vrRead(xf,dt,rawDt);uiTick(dt);vrMessage(dt);if(VR.warm>0&&!NET.on)dt=Math.min(dt,.001);}
   if(G.state==='paused'){if(VX){vrStill();vrDraw();}else REALX.render();return;}
   time+=dt;
   if(G.state==='title'){

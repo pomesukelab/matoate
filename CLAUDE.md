@@ -52,6 +52,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | VR の戦車と機銃 | `node test2.mjs ./mg.mjs` |
 | スマホ 1 人（戦車、一人称） | `node soloph.mjs && NODRAW=1 node soloph_run.mjs ./s5.mjs` |
 | スマホ 1 人で車両 4 台（乗る、走る、撃つ、席替え） | `NODRAW=1 node soloph_run.mjs ./x1.mjs`、地図ごとの置き場所は `./x10.mjs` |
+| VR の爆発で止まらないか（操作中に計算式が作られない） | `W=480 H=320 K=tank,scout node test2.mjs ./x18.mjs`（「計算式の合計」が 0 なら通過）|
 | VR で車両 3 台 | `node test2.mjs ./x3.mjs`（`K=scout,apc,mlrs`。絵は `w_*.png`）|
 | 二人プレイの通し | `node coop.mjs ./c3.mjs`、地図ごとは `./c6.mjs` |
 | 同じ車両に二人、別々の車両 | `node coop.mjs ./c7.mjs`（戦車）、`./c15.mjs`（ほかの 3 台）、`./c17.mjs`（弾が相方に見えるか）、自動操縦は `./c10.mjs` |

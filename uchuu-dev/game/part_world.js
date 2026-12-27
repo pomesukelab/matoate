@@ -114,10 +114,11 @@ function vwGenSet(im){const g=im.geometry,n=im.count,mt=wnMats(g,im.material),ma
 // ---- 車や自販機など、押せば動く物
 const VP={by:new Map(),list:[],sh:null},PPN={n:0,x:new Float32Array(1024),z:new Float32Array(1024),r:new Float32Array(1024)};
 function vwPropPos(){const n=Math.min(1024,props.length);PPN.n=n;for(let i=0;i<n;i++){const p=props[i],q=propPos(p);PPN.x[i]=q.x;PPN.z[i]=q.z;PPN.r[i]=p.r+1.6;}}
+function vwPropSet(g,mt){const key=g.uuid+'|'+(Array.isArray(mt)?mt.map(q=>q.uuid).join():mt.uuid);let S=VP.by.get(key);if(!S){if(!g.boundingSphere)g.computeBoundingSphere();const tr=vwTri(g),big=g.boundingSphere.radius>1.4,geos=[[g,tr>400?(big?15:9):1e9]];
+          if(tr>400)geos.push([vwSimp(g,.2,.02),big?44:22],[vwSimp(g,.045,.09),1e9]);S={g,mat:mt,geos,br:g.boundingSphere.radius+g.boundingSphere.center.length(),far:big?200:70,k:new Int32Array(geos.length),cap:big?14:24};S.ims=geos.map(([q])=>vwIM(q,mt,S.cap));VP.by.set(key,S);vwPrepMat(mt);}return S;}
 function vwProps(cx,cz,see){for(const S of VP.by.values())S.k.fill(0);
   for(const p of props){const m=p.mesh;if(!m||!m.visible)continue;if(m.layers.mask===1){m.layers.set(VRHID);}const g=m.geometry,mt=m.material;let S=p.vS;
-    if(!S||S.g!==g||S.mat!==mt){const key=g.uuid+'|'+(Array.isArray(mt)?mt.map(q=>q.uuid).join():mt.uuid);S=VP.by.get(key);if(!S){if(!g.boundingSphere)g.computeBoundingSphere();const tr=vwTri(g),big=g.boundingSphere.radius>1.4,geos=[[g,tr>400?(big?15:9):1e9]];
-          if(tr>400)geos.push([vwSimp(g,.2,.02),big?44:22],[vwSimp(g,.045,.09),1e9]);S={g,mat:mt,geos,br:g.boundingSphere.radius+g.boundingSphere.center.length(),far:big?200:70,k:new Int32Array(geos.length),cap:big?14:24};S.ims=geos.map(([q])=>vwIM(q,mt,S.cap));VP.by.set(key,S);vwPrepMat(mt);}p.vS=S;}
+    if(!S||S.g!==g||S.mat!==mt){S=vwPropSet(g,mt);p.vS=S;}
     const e=m.matrixWorld.elements,dx=e[12]-cx,dz=e[14]-cz,d=see(dx,dz,S.br,S.far);if(d<0)continue;let l=0;while(l<S.geos.length-1&&d>S.geos[l][1]*VW.lq)l++;const im=S.ims[l],k=S.k[l];if(k>=im.instanceMatrix.count){S.ims[l]=vwGrow(im);continue;}im.instanceMatrix.array.set(e,k*16);S.k[l]=k+1;}
   for(const S of VP.by.values())for(let l=0;l<S.ims.length;l++){const im=S.ims[l],k=S.k[l];im.count=k;im.visible=k>0;if(k){im.instanceMatrix.updateRange.count=k*16;im.instanceMatrix.needsUpdate=true;}}}
 function vwGrow(im){const n=im.instanceMatrix.count*2,q=vwIM(im.geometry,im.material,n,im.renderOrder);CULL.grp.remove(im);im.dispose&&im.dispose();return q;}

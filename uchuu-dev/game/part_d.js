@@ -27,7 +27,7 @@ const VTM={};function vrT(k){const t=performance.now();if(VTM.k)VTM[VTM.k]=Math.
 function vrStart(i){uiClose();VR.loading=true;VR.overT=0;setTimeout(()=>{if(!VR.on)return;for(const k in VTM)delete VTM[k];
   vrT('世界');VR.lobby=false;VR.room.visible=false;hgShow(false);worldGroup.visible=true;startGame(i);if(CULL.grp)CULL.grp.visible=true;VR.mode='seat';VR.seat=0;VR.cal=false;VR.hurt=null;VR.near=null;VRC.q=1;ALIVE_CAP=130;veInit();tkOff();
   vrT('準備');vlInit();VL.on=true;REALX.scan();vrT('街');if(!VR.dump)vrCullOn();gsBuild();vrT('空');vrSky(true);vrT('奥まり');vlAO();vlStatic();VL.lt=0;VLPT.length=0;vrT('映り');fpEnv(P.pos.clone().setY(P.pos.y+1.6));vrT('');
-  VR.n=(VR.n||0)+1;VR.helpT=VR.n<3?40:0;VR.warm=3;VWU.t=performance.now()+1800;},350);for(const w of save.loadout.map(wstat)){const k=fpKey(w);if(k)fpGun(k);}}
+  VR.n=(VR.n||0)+1;VR.helpT=VR.n<3?40:0;VR.warm=3;VWU.t=performance.now()+1800;VWU.t2=0;},350);for(const w of save.loadout.map(wstat)){const k=fpKey(w);if(k)fpGun(k);}}
 async function vrEnter(){
   const b=$('vrBtn');b.disabled=true;initAudio();
   try{
