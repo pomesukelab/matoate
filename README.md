@@ -12,3 +12,7 @@ Quest 3 のエミュレーターで動作を確認しています。実機では
 ## 宇宙防衛軍（VR・スマホ）
 
 もう 1 つのゲーム。遊ぶ：https://pomesukelab.github.io/matoate/uchuu/ 。元のファイルは `uchuu-dev/`、作り方と決まりごとは `CLAUDE.md` にあります。
+
+## 狙撃訓練場（VR・スマホ・PC）
+
+射撃台から 100〜800 m の的をねらう訓練のゲーム。遊ぶ：https://pomesukelab.github.io/matoate/sogeki/ 。弾の数値はゲーム用の架空の物です。説明は `sogeki-dev/README.md`。

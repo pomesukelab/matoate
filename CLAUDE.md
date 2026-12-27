@@ -1,12 +1,13 @@
 # 宇宙防衛軍（VR・スマホ）と、部屋で的当て
 
-このリポジトリには、ブラウザで遊ぶゲームが 2 つ入っている。`main` に入れると、GitHub Pages で数分後に公開される。
+このリポジトリには、ブラウザで遊ぶゲームが 3 つ入っている。`main` に入れると、GitHub Pages で数分後に公開される。
 
 | 場所 | 中身 | 公開先 |
 |---|---|---|
 | `uchuu/` | **宇宙防衛軍**の公開用の一式（作られた物。直接は直さない） | https://pomesukelab.github.io/matoate/uchuu/ |
 | `uchuu-dev/` | 宇宙防衛軍の**元のファイル**と道具と試験。直すのはここ | — |
 | `index.html` | 部屋で的当て（1 ファイル。そのまま直す） | https://pomesukelab.github.io/matoate/ |
+| `sogeki/` | 狙撃訓練場（そのまま直す。説明と試験は `sogeki-dev/README.md`） | https://pomesukelab.github.io/matoate/sogeki/ |
 
 宇宙防衛軍は、地球防衛軍風の 3D シューティング。Quest 3 のブラウザ（WebXR）では VR、iPhone や PC では普通の画面で遊ぶ。二人プレイは Quest が部屋を作り、もう一人はスマホで参加する。
 
