@@ -8556,7 +8556,7 @@ function updateCamera(dt){
   const dir=tmpC.copy(desired).sub(pivot);const L=dir.length();dir.divideScalar(L);
   let t=L;for(const b of buildings){if(b.state!==0)continue;const h=rayBox(pivot,dir,b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}
   if(CAVE){const h=caveRayLimit(pivot,dir,t+2);if(h<t+1.2)t=Math.max(.4,h-1.2);}
-  camera.position.copy(pivot).addScaledVector(dir,t);
+  camera.position.copy(pivot).addScaledVector(dir,t);if(VEH.cur&&t<8)camera.position.y+=(1-t/8)*2.9;
   if(G.state!=='title')clampB(camera.position,BOUNDS.path?.5:BOUNDS.circle?-5:-1.1); // keep the camera inside the perimeter wall
   {const gy=groundY(camera.position.x,camera.position.z)+.4;if(camera.position.y<gy)camera.position.y=gy;}
   const sh=reduceMotion?G.shake*.3:G.shake;
@@ -11139,7 +11139,7 @@ function vkCannon(v,T,own){const m=new V3(),d=new V3();T.root.position.copy(v.po
 function vkSalvo(v,T,k){T.root.position.copy(v.pos);T.root.updateMatrixWorld(true);const o=T.tb[MLO[k]].clone().applyMatrix4(T.gun.matrixWorld),d=new V3(0,0,1).transformDirection(T.gun.matrixWorld),r=(1.2+v.fd*.018)*Math.sqrt(RND$())*1.7,a=RND$()*6.283,t=new V3(T.fp.x+Math.sin(a)*r,0,T.fp.z+Math.cos(a)*r);t.y=floorAt(t.x,t.z);const A=[o.x,o.y,o.z,d.x,d.y,d.z,t.x,t.y,t.z,.75+v.fd/66].map(x=>+x.toFixed(2));vkRocket(A,false);if(NET.on){if(NET.host)hostEv('mr',...A);else guestEv('mr',...A);}T.pv+=.22*Math.cos(v.turYaw-v.yaw);T.rv+=.18*Math.sin(v.turYaw-v.yaw);T.hv-=.10;vrBuzz('gun',.9,110);vrBuzz('sup',.9,110);G.shake=Math.max(G.shake,.16);}
 function vkRocket(a,vis){const p0=new V3(a[0],a[1],a[2]),d=new V3(a[3],a[4],a[5]),p3=new V3(a[6],a[7],a[8]),L=Math.hypot(p3.x-p0.x,p3.z-p0.z),hx=(p3.x-p0.x)/(L||1),hz=(p3.z-p0.z)/(L||1),p1=p0.clone().addScaledVector(d,L*.40+7),p2=new V3(p3.x-hx*L*.10,p3.y+L*.30+9,p3.z-hz*L*.10),m=new THREE.Object3D();for(let i=0;i<5;i++)m.add(new THREE.Object3D());m.position.copy(p0);scene.add(m);
   rockets.push({mesh:m,pos:p0.clone(),vel:d.clone().multiplyScalar(60),life:a[9]+1.5,R:6.6,dmg:vis?0:400*vkLv(),grav:0,home:false,tgt:null,spd:60,smoke:true,vis,path:[p0,p1,p2,p3],pu:0,pT:a[9]});
-  const g=vis?.7*clamp(1-p0.distanceTo(P.pos)/160,.05,1):1;if(!playS('rl',{gain:.95*g,rate:rand(.82,.96)}))sfx.rocket();nz({f:900,f2:160,vol:.22*g,dur:.55});muzzleLight.position.copy(p0);muzzleLight.intensity=5;flashLight.position.copy(p0);flashLight.intensity=Math.max(flashLight.intensity,5);
+  const g=vis?.7*clamp(1-p0.distanceTo(P.pos)/160,.05,1):1;if(!playS('rl',{gain:.95*g,rate:rand(.82,.96)}))sfx.rocket();nz({f:900,f2:160,vol:.22*g,dur:.55});muzzleLight.position.copy(p0);muzzleLight.intensity=5;flashLight.position.copy(p0);flashLight.intensity=Math.max(flashLight.intensity,1.6);
   for(let i=0;i<7;i++){const s=rand(5,13);smoke.emit(p0.x-d.x*3.4,p0.y-d.y*3.4,p0.z-d.z*3.4,-d.x*s+rand(-1.6,1.6),-d.y*s*.6+rand(-.2,1),-d.z*s+rand(-1.6,1.6),rand(.7,1.5),.62,.60,.57);}}
 function vkFly(r,dt){r.pu=Math.min(1,r.pu+dt/r.pT);const u=Math.pow(r.pu,1.12),q=1-u,[a,b,c,d]=r.path,k0=q*q*q,k1=3*q*q*u,k2=3*q*u*u,k3=u*u*u;r.vel.copy(r.pos);r.pos.set(a.x*k0+b.x*k1+c.x*k2+d.x*k3,a.y*k0+b.y*k1+c.y*k2+d.y*k3,a.z*k0+b.z*k1+c.z*k2+d.z*k3);r.vel.subVectors(r.pos,r.vel).divideScalar(Math.max(dt,1e-4));return r.pu>=1;}
 // 飛んでいるロケット弾は、まとめて 1 回で描く

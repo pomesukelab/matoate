@@ -29,6 +29,8 @@ r("const tgtDist=VEH.cur?15:G.zoom","const tgtDist=VEH.cur?vkD(VEH.cur).cam[0]:G
 # 座って運転する姿勢と、両手の形
 r("let clip=st.dead||st.down?'Death01':","let clip=st.sit&&TPL.clips.Driving_Loop?'Driving_Loop':st.dead||st.down?'Death01':")
 r("return {load,attach,update,get ready(){return !!TPL;}};","return {load,attach,update,arms:crewArms,get ready(){return !!TPL;}};")
+# 建物が後ろに迫って視点が近づいたときは、車両の中に入らないよう、屋根の上へ上げる
+r("  camera.position.copy(pivot).addScaledVector(dir,t);\n","  camera.position.copy(pivot).addScaledVector(dir,t);if(VEH.cur&&t<8)camera.position.y+=(1-t/8)*2.9;\n")
 # レーダー：乗れる車両を青い四角で
 r("  for(const e of enemies){if(e.dead)continue;plot(e.pos.x,e.pos.z,","  for(const v of VEH.list)if(!v.dead&&v!==VEH.cur&&VTanks.has(v))plot(v.pos.x,v.pos.z,'#6fb8ff',8,true);\n  for(const e of enemies){if(e.dead)continue;plot(e.pos.x,e.pos.z,")
 # 読み込み：戦車のあとに
