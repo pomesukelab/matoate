@@ -3,7 +3,7 @@ const VWU={b:[],f:[],g:null,t:0,t2:0,z:new M4().makeScale(0,0,0)};
 function vwmExtra(){const g=VWU.g=new THREE.Group();g.visible=false;g.scale.setScalar(1e-5);scene.add(g);const q=new THREE.PlaneGeometry(1,1);q.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(12).fill(1),3));q.deleteAttribute('uv');
   if(!RUBM){RUBM=concMat().clone();RUBM.vertexColors=true;RUBM.color=new THREE.Color(1,1,1);}vrRub(RUBM,true);debrisMesh.material=vrRub(debrisMesh.material.clone(),false);const m=new THREE.Mesh(q,RUBM);m.frustumCulled=false;const l=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(6),3)),boltMat);l.frustumCulled=false;g.add(m,l);}
 // 戦車と車両：読み込みが遅れると、操作できるようになってから、初めて視界に入ったコマで計算式と 100MB 近い絵の用意が重なって止まる。そろうまで読み込み画面で待ち、向きに関係なく 1 回描いておく
-function vwmCars(){return TK.ld===1||VKA.ld===1||VKA.q.length>0||VEH.list.some(v=>!VTanks.has(v)&&vkReady(v));}
+function vwmCars(){return EN.ld===1||TK.ld===1||VKA.ld===1||VKA.q.length>0||VEH.list.some(v=>!VTanks.has(v)&&vkReady(v));}
 // 街灯や標識などは、折れて初めて「折れた物」の形（距離別の粗い形も）と計算式が作られる。爆発のコマで作ると止まるので、この地図にある種類を先に作る
 function vwmBreak(){const g=VWU.g,s=new Set();for(let i=g.children.length-1;i>=0;i--)if(g.children[i].userData.vwK)g.remove(g.children[i]);
   const add=(q,mt)=>{vwPropSet(q,mt);const k=vwMats(mt).map(m=>m.uuid).join();if(s.has(k))return;s.add(k);const m=shade(new THREE.Mesh(q,mt),true,true);m.userData.vwK=true;m.frustumCulled=false;g.add(m);};
@@ -16,7 +16,7 @@ function vwmOn(){const B=VWU.b;B.length=0;if(!VWU.g)vwmExtra();if(!VS.m)vsInit()
   const inst=m=>{if(!m||!m.isInstancedMesh||(m.visible&&m.count>0))return;B.push([m,m.visible,m.count,null,0,null]);m.setMatrixAt(0,VWU.z);m.instanceMatrix.needsUpdate=true;m.count=1;m.visible=true;};
   const igeo=(m,k)=>{if(!m||(m.visible&&m.geometry.instanceCount>0))return;const g=m.geometry;B.push([m,m.visible,m.count,g,g.instanceCount,null]);for(const a of k){const q=g.attributes[a];q.setXYZW(0,0,0,0,0);q.needsUpdate=true;}g.instanceCount=1;m.visible=true;};
   VWU.g.position.copy(camera.position);show(VWU.g);show(VRvig);VWU.g.updateMatrixWorld(true);
-  for(const L of VE.L)for(const m of L)inst(m);for(const m of VE.sh)inst(m);inst(VE.wing);inst(VS.m);inst(VKR.m);inst(VKR.f);inst(debrisMesh);inst(rebarMesh);inst(VH.c);igeo(VH.g,['ip','iq','ib']);igeo(XF.m,['A','B','C'].map(k=>'i'+k));
+  for(const L of VE.L)for(const m of L)inst(m);for(const m of VE.sh)inst(m);inst(VE.wing);for(const L of EN.L)L.forEach(inst);EN.S.forEach(inst);EN.W.forEach(inst);inst(VS.m);inst(VKR.m);inst(VKR.f);inst(debrisMesh);inst(rebarMesh);inst(VH.c);igeo(VH.g,['ip','iq','ib']);igeo(XF.m,['A','B','C'].map(k=>'i'+k));
   for(const s of VW.sets)for(const q of s.ims)if(q!==s.im)inst(q);for(const S of VP.by.values())S.ims.forEach(inst);
   for(const c of FPR.cache.values())if(c.ok&&c.g&&!c.g.visible){B.push([c.g,false,undefined,null,0,c.g.scale.x]);c.g.visible=true;c.g.scale.setScalar(1e-5);}
   scene.updateMatrixWorld();}

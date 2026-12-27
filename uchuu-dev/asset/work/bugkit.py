@@ -1,7 +1,7 @@
 # 虫の模型づくりの道具。体の部品を「輪を並べた面」（u=まわり、v=長さ）で作り、同じ (u,v) の升目へ質感を直接焼く。
 # 面が式で決まっているので、距離別の粗い形は、升目を粗く取り直すだけで作れる（崩れない）。
 # 座標：x=左+, y=上+, z=前+。大きさは、ゲームの元の虫と同じ（足もと y=0）
-import math,json,os,time,struct,cv2
+import math,json,os,time,struct,gzip,cv2
 import numpy as np
 from scipy.interpolate import PchipInterpolator,CubicSpline
 from bake import fbm as _fbm,worley as _worley,ss,lin,srgb,unit,hemi,rays,cast,basis
@@ -40,7 +40,7 @@ def cone(a): return a
 class Ctx: pass
 class Part:
     """f: (u,v)→位置。size=(横,縦) は 2048 の絵での画素数。disp(c)→形のふくらみ、mat(c)→質感。lod=[(まわりの数, 長さの数 or 位置の並び)|None]×4
-    inst=[dict(f=…, id=部位の番号, k=ひざから先か(0/1), mir=左右反転)]"""
+    inst=[dict(f=…, id=部位の番号, k=ひざから先か(0/1), mir=左右反転, fl={段:その段だけの f})]"""
     def __init__(s,name,f,size,lod,mat,disp=None,inst=None,wrap=True,flip=False,occ=True):
         s.name=name; s.f=f; s.w,s.h=size; s.lod=lod; s.mat=mat; s.disp=disp; s.inst=inst or [dict()]; s.wrap=wrap; s.occ=occ
         for q in s.inst: q.setdefault('f',f); q.setdefault('id',0); q.setdefault('k',0); q.setdefault('mir',False)
@@ -64,10 +64,12 @@ def lic(shape,du,dv,L=14,seed=1,wrap=True,gr=1.): # 流れに沿って伸ばし�
 class Bug:
     def __init__(s,name,S=2048): s.name=name; s.S=S; s.parts=[]; s.hairs=[]; s.piv=[None]*16; s.meta={}; s.sw=[]
     def add(s,p): s.parts.append(p); return p
-    def pivot(s,i,hip,knee=None,ph=0,mode=0): s.piv[i]=dict(h=[float(x) for x in hip],k=[float(x) for x in (knee if knee is not None else hip)],ph=float(ph),m=mode)
+    def pivot(s,i,hip,knee=None,ph=0,mode=0,foot=None):
+        s.piv[i]=dict(h=[float(x) for x in hip],k=[float(x) for x in (knee if knee is not None else hip)],ph=float(ph),m=mode)
+        if foot is not None: s.piv[i]['f']=[float(x) for x in foot]
     def swatch(s,name,rgb0,rgb1): s.sw.append((name,rgb0,rgb1)) # 毛の色（根元→先）
-    # 毛：部品の面の上に、三角形 1 枚の毛を生やす。dens(u,v,P,N)→0..1、len=長さ、lean=後ろへ寝かせる量、lv=[近い形に出す割合…]
-    def hair(s,part,n,length,width,sw=0,lean=.8,dens=None,lv=(1,.35,0,0),seed=1,jit=.35,dirf=None,each=True): s.hairs.append(dict(p=part,n=n,l=length,w=width,sw=sw,lean=lean,d=dens,lv=lv,seed=seed,j=jit,dirf=dirf,each=each))
+    # 毛：部品の面の上に、三角形 1 枚の毛を生やす。dens(u,v,P,N)→0..1、len=長さ、lean=後ろへ寝かせる量、lv=[近い形に出す割合]。離れると 1 画素より細くなって点に見えるので、いちばん近い形だけに生やす
+    def hair(s,part,n,length,width,sw=0,lean=.8,dens=None,lv=(1,.35,0,0),seed=1,jit=.35,dirf=None,each=True): s.hairs.append(dict(p=part,n=n,l=length,w=width,sw=sw,lean=lean,d=dens,lv=(lv[0],0,0,0),seed=seed,j=jit,dirf=dirf,each=each))
     # ---- 絵の割り付け
     def pack(s,pad=6):
         S=s.S; R=[]; it=sorted(s.parts,key=lambda p:(-p.h,-p.w)); x=y=0; rh=0; sw=len(s.sw)*24
@@ -121,19 +123,19 @@ class Bug:
     # ---- 形：距離ごとの升目
     def mesh(s,out):
         S=s.S; P_,N_,T_,U_,A_=[],[],[],[],[]; I=[[] for _ in range(4)]; nv=0; rnd=np.random.default_rng(9)
-        def emit(P,N,T,sg,U,ids,k,F,l,mir,fl=0):
+        def emit(P,N,T,sg,U,ids,k,F,l,mir,fl=0,w_=0):
             nonlocal nv
             m=np.array([-1.,1,1]) if mir else np.ones(3); P=P*m; N=N*m; T=T*m; sg=-sg if mir else sg; F=F[:,::-1] if mir else F; n=len(P)
-            P_.append(P); N_.append(N); T_.append(np.concatenate([T,np.full((n,1),sg)],1)); U_.append(U); A_.append(np.tile([[ids,255*k,fl,0]],(n,1))); I[l].append(F+nv); nv+=n
+            P_.append(P); N_.append(N); T_.append(np.concatenate([T,np.full((n,1),sg)],1)); U_.append(U); A_.append(np.tile([[ids,255*k,fl,w_]],(n,1))); I[l].append(F+nv); nv+=n
         for p in s.parts:
             for q in p.inst:
                 for l in range(4):
                     L_=q.get('lod',p.lod)[l]
                     if L_ is None: continue
-                    nu,vl=L_; vl=np.array([.1,.9]) if np.ndim(vl)==0 and vl==1 else np.linspace(0,1,vl+1) if np.ndim(vl)==0 else np.asarray(vl,float); u=np.linspace(0,1,nu+1); U,V=np.meshgrid(u,vl); P,N,T=p.frame(q['f'],U,V); e=1.5e-3; vc=np.clip(V,6e-3,1-6e-3); dv=p.surf(q['f'],U,vc+e)-p.surf(q['f'],U,vc-e); sg=1. if np.median((np.cross(N,T)*dv).sum(-1))>0 else -1.
+                    nu,vl=L_; vl=np.array([.1,.9]) if np.ndim(vl)==0 and vl==1 else np.linspace(0,1,vl+1) if np.ndim(vl)==0 else np.asarray(vl,float); u=np.linspace(0,1,nu+1); U,V=np.meshgrid(u,vl); f_=q.get('fl',{}).get(l,q['f']); P,N,T=p.frame(f_,U,V); e=1.5e-3; vc=np.clip(V,6e-3,1-6e-3); dv=p.surf(f_,U,vc+e)-p.surf(f_,U,vc-e); sg=1. if np.median((np.cross(N,T)*dv).sum(-1))>0 else -1.
                     w=nu+1; r=len(vl); ii=np.arange(w*r).reshape(r,w); a,b,c,d=ii[:-1,:-1],ii[:-1,1:],ii[1:,:-1],ii[1:,1:]; F=np.concatenate([np.stack([a,c,b],-1).reshape(-1,3),np.stack([b,c,d],-1).reshape(-1,3)]); X=P.reshape(-1,3); fn=np.cross(X[F[:,1]]-X[F[:,0]],X[F[:,2]]-X[F[:,0]]); ok=np.linalg.norm(fn,axis=1)>1e-8; F=F[ok]; fn=fn[ok]
                     if np.median((fn*N.reshape(-1,3)[F[:,0]]).sum(1))<0: F=F[:,::-1]
-                    uv=np.stack([(p.x+U*p.w)/S,(p.y+V*p.h)/S],-1).reshape(-1,2); emit(X,N.reshape(-1,3),T.reshape(-1,3),sg,uv,q['id'],q['k'],F,l,q['mir'])
+                    uv=np.stack([(p.x+U*p.w)/S,(p.y+V*p.h)/S],-1).reshape(-1,2); emit(X,N.reshape(-1,3),T.reshape(-1,3),sg,uv,q['id'],q['k'],F,l,q['mir'],w_=q.get('w',0))
         nh=[0]*4
         for h in s.hairs:
             p=h['p']; r=np.random.default_rng(h['seed'])
@@ -155,5 +157,5 @@ class Bug:
         for f in F: lo.append([sum(len(x) for x in fl)*3,len(f)*3]); fl.append(f)
         big=n>65535; I_=np.concatenate(fl).astype(np.uint32 if big else np.uint16).reshape(-1)
         hd=dict(v=n,i=len(I_),i32=bool(big),s=sc,c=[float(x) for x in cen],lod=lo,piv=s.piv,meta=s.meta); j=json.dumps(hd,separators=(',',':')).encode(); j+=b' '*((4-(4+len(j))%4)%4)
-        p4=np.zeros((n,4),np.int16); p4[:,:3]=np.round((P[o]-cen)/sc*32767); n4=np.zeros((n,4),np.int8); n4[:,:3]=np.round(N[o]*127); t4=np.round(T[o]*127).astype(np.int8); b=struct.pack('<I',len(j))+j+p4.tobytes()+n4.tobytes()+t4.tobytes()+np.round(np.clip(U[o],0,1)*65535).astype(np.uint16).tobytes()+A[o].tobytes()+I_.tobytes(); open(f'{out}/{s.name}.bin','wb').write(b)
+        p4=np.zeros((n,4),np.int16); p4[:,:3]=np.round((P[o]-cen)/sc*32767); n4=np.zeros((n,4),np.int8); n4[:,:3]=np.round(N[o]*127); t4=np.round(T[o]*127).astype(np.int8); b=gzip.compress(struct.pack('<I',len(j))+j+p4.tobytes()+n4.tobytes()+t4.tobytes()+np.round(np.clip(U[o],0,1)*65535).astype(np.uint16).tobytes()+A[o].tobytes()+I_.tobytes(),9,mtime=0); open(f'{out}/{s.name}.bin','wb').write(b)
         return f'頂点 {n} 三角 '+'/'.join(str(len(f)) for f in F)+f' 毛 {nh} {len(b)>>10}KB'

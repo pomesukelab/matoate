@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','b','cull','lit','world','win','grass','hole','fx','env','enemy','tank','veh','hangar','stair','phys','c','warm','net','crew','tumble','phone','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','b','cull','lit','world','win','grass','hole','fx','env','enemy','en','tank','veh','hangar','stair','phys','c','warm','net','crew','tumble','phone','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -49,7 +49,7 @@ s=s[:i]+"""function rayBox(o,d,b){
   if(t1<0)return -1;return t0>0?t0:0;
 }
 const ENR=[];
-function enemyReach(e){const mi=e.def.mesh;if(ENR[mi]===undefined){if(!_lsOK){buildLegSpheres();_lsOK=true;}let m=0;for(const a of SPH[mi])m=Math.max(m,Math.hypot(a[0],a[1],a[2])+a[3]);for(const a of LEGSPH[mi]||[])m=Math.max(m,Math.hypot(a[0],a[1],a[2])+a[3]);ENR[mi]=m+.1;}return ENR[mi]*e.s;}"""+s[j:]
+function enemyReach(e){const mi=e.def.mesh,qi=e.type==='queen'?6:mi;if(ENR[qi]===undefined){if(!_lsOK){buildLegSpheres();_lsOK=true;}let m=0;for(const a of enSph(e))m=Math.max(m,Math.hypot(a[0],a[1],a[2])+a[3]);for(const a of LEGSPH[mi]||[])m=Math.max(m,Math.hypot(a[0],a[1],a[2])+a[3]);ENR[qi]=m+.1;}return ENR[qi]*e.s;}"""+s[j:]
 r("continue;}if(skip&&skip.has(e))continue;\n    const n=enemySpheres(e,sphBuf);","continue;}if(skip&&skip.has(e))continue;\n    if(raySphere(o,d,e.pos,enemyReach(e))<0)continue;\n    const n=enemySpheres(e,sphBuf);")
 # ---- VR の光の方式と、街の組み直し
 r("})();\nlet PR=PR_MAX;renderer.setPixelRatio(PR);","})();\n"+open('lit_chunk.js',encoding='utf-8').read()+"let PR=PR_MAX;renderer.setPixelRatio(PR);")
@@ -67,9 +67,12 @@ r("granite:wallMat('granite',.4)};","granite:wallMat('granite',.4)};if(QUEST||VR
 r("shopMats[shopI],type==='glass'||type==='office'?MW.granite:MW.conc];","shopMats[shopI],type==='glass'||type==='office'?MW.trimG||MW.granite:MW.trim||MW.conc];")
 r("  const CS=128,cells=new Map();","  const CS=VR.on?64:128,cells=new Map();")
 r("  X.scan=scan;","  X.scan=scan;X.up=()=>{if(frameN%600===0)scan();frameN++;linLights();SK.time.value=time;REALU.time.x=time;};X.skyMat=skyMatR;")
+# 敵の当たり判定：新しい模型の脚のひざと足先、女王の大きな腹に合わせる
+r("fz=Math.cos(e.yaw),mi=e.def.mesh,list=SPH[mi];","fz=Math.cos(e.yaw),mi=e.def.mesh,list=enSph(e);")
+r("const F=LEGREACH[mi];\n","const F=LEGREACH[mi],J=(meshes[mi]&&meshes[mi][0].geometry.userData.legs)||null;\n  if(J)for(const q of J){const k=q.k,f=q.f;L.push([k[0]*.94,k[1]*.94,k[2],.62],[k[0]*.42+f[0]*.58,k[1]*.42+f[1]*.58,k[2]*.42+f[2]*.58,.55]);}else\n")
 # 敵：VR では細かさ別に描く
 i=s.index("function syncEnemyMeshes(time){"); j=s.index("  shadowMesh.count=sh;shadowMesh.instanceMatrix.needsUpdate=true;\n",i); b=s[i+len("function syncEnemyMeshes(time){\n"):j+len("  shadowMesh.count=sh;shadowMesh.instanceMatrix.needsUpdate=true;\n")]
-s=s[:i]+"function syncEnemyMeshes(time){\n  if(VR.on&&VE.ok)vrEnemies(time);else{\n"+b+"  }\n"+s[i+len("function syncEnemyMeshes(time){\n")+len(b):]
+s=s[:i]+"function syncEnemyMeshes(time){\n  if(EN.wq&&!VR.on)enWarm();if(EN.ok)enSync(time);else if(VR.on&&VE.ok)vrEnemies(time);else{\n"+b+"  }\n"+s[i+len("function syncEnemyMeshes(time){\n")+len(b):]
 # 敵の殻の凹凸：画素の差分で作ると VR では粒々に見えるので、傾きの絵を先に作って読む
 r("const bugInject=sh=>{\n","""const _bnT=new Map();function bugNrmOf(t){let q=_bnT.get(t);if(q)return q;const im=t.image,S=im.width,d=im.getContext('2d').getImageData(0,0,S,S).data,o=new Uint8Array(S*S*4),H=(x,y,c)=>d[((y&(S-1))*S+(x&(S-1)))*4+c]/255,E=v=>Math.round(clamp(v,-1,1)*127+128);
   for(let y=0;y<S;y++){const r=(S-1-y);for(let x=0;x<S;x++){const k=(y*S+x)*4;for(const c of [0,1]){o[k+c*2]=E((H(x-1,r,c)-H(x+1,r,c))*3);o[k+c*2+1]=E((H(x,r+1,c)-H(x,r-1,c))*3);}}}
