@@ -111,7 +111,11 @@ function farTower(b,x,z,w,d,h,f,near){const kn=(FR()*FR()*15.9|0)*16,g=FR(),st=h
   else{b.box(x,0,z,w,h,d,col,{st,kn,f,roof,fh,bw});FSH.push([x,z,w,d,h]);}
   if(near||h>50){const q=fr(.28,.5);b.box(x+fr(-.18,.18)*w,h,z+fr(-.18,.18)*d,w*q,fr(2.6,5),d*q,fpick(FROOF),{f});if(near&&FR()<.6)b.box(x+fr(-.3,.3)*w,h,z+fr(-.3,.3)*d,fr(1.5,3.5),fr(1.2,2.4),fr(1.5,3.5),[.66,.67,.67],{f});}
   if(h>90&&FR()<.7){b.beam([x,h+3,z],[x,h+fr(14,30),z],.9,[.75,.3,.22],.3);FAR.red.push([x,h+22,z]);}else if(h>62)FAR.red.push([x+w*.4,h+1,z+d*.4]);
-  if(near&&h<46&&FR()<.22){const c2=fpick([[.72,.16,.13],[.12,.30,.62],[.86,.62,.12],[.90,.90,.88],[.10,.46,.34]]),ww=Math.min(w*.8,12);const ax=Math.abs(x)>Math.abs(z);b.box(x+(ax?-Math.sign(x)*w*.42:0),h+1.4,z+(ax?0:-Math.sign(z)*d*.42),ax?.5:ww,4.6,ax?ww:.5,c2,{f:15&f,st:7});}}
+  if(near&&h<46&&FR()<.22){const c2=fpick([[.72,.16,.13],[.12,.30,.62],[.86,.62,.12],[.90,.90,.88],[.10,.46,.34]]),ww=Math.min(w*.8,12);const ax=Math.abs(x)>Math.abs(z);b.box(x+(ax?-Math.sign(x)*w*.42:0),h+1.4,z+(ax?0:-Math.sign(z)*d*.42),ax?.5:ww,4.6,ax?ww:.5,c2,{f:15&f,st:7});FBB.push([x+(ax?-Math.sign(x)*(w*.42+.27):0),h+3.7,z+(ax?0:-Math.sign(z)*(d*.42+.27)),ax?-Math.sign(x):0,ax?0:-Math.sign(z),ww*.97,FR()*9|0]);}}
+// 屋上の広告の絵（街の看板と同じ絵。part_sign.js）
+let FBB=[];
+function farBoards(){if(!FBB.length)return;sgLoad();const P=[],U=[],I=[];for(const [x,y,z,nx,nz,w,k] of FBB){const r=k<7?SGA.h(k):SGA.b(k-7),a=w/2,b=2.2,tx=nz,tz=-nx,i=P.length/3;P.push(x-tx*a,y-b,z-tz*a,x+tx*a,y-b,z+tz*a,x+tx*a,y+b,z+tz*a,x-tx*a,y+b,z-tz*a);U.push(r[0],r[3],r[2],r[3],r[2],r[1],r[0],r[1]);I.push(i,i+1,i+2,i,i+2,i+3);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeBoundingSphere();const m=new THREE.Mesh(g,farTexMat(SGT,{d:{FLIT:'0.;c+=fLin(texture2D(map,vU).rgb)*fEm*.9'}}));m.matrixAutoUpdate=false;FAR.g.add(m);}
 function farBlocks(o){const K=o.K||12,cl=o.cl||[];
   const gq=(b,cx,cz)=>{const g=FR(),v=fr(.20,.34),c=g<.72?[v,v,v*1.02]:g<.86?[.30,.36,.20]:[.44,.39,.31];b.quad([cx-16.2,.09,cz+16.2],[cx+16.2,.09,cz+16.2],[cx+16.2,.09,cz-16.2],[cx-16.2,.09,cz-16.2],c,8);};
   for(const q of buildings)if(q.hp===Infinity&&q.h>5&&(q.maxX<ORG||q.minX>BX_||q.maxZ<ORG||q.minZ>BX_))FSH.push([(q.minX+q.maxX)/2,(q.minZ+q.maxZ)/2,q.maxX-q.minX,q.maxZ-q.minZ,q.top]);
@@ -154,10 +158,15 @@ void main(){vec3 c=fLin(texture2D(map,vU).rgb)*(F_SC*max(fSun.y,0.)*.92+F_SK*.92
 }`,{u:{map:{value:t}},d:Object.assign({FARFOGK:FKP,VRFOGK:FKV,FLIT:'step(.62,fH(floor(vW.xz*.09)))*.10'},(o&&o.d)||{}),p:(o&&o.p)||{}});FTM.set(t,m);return m;}
 // 建物の影。太陽の向きは作戦の天気で決まるので、天気が決まってから作る。地面と同じ色を、空の明かりだけで塗る（重なっても濃くならない）
 let FSH=[];
-function farShadows(){if(FAR.sh){FAR.g.remove(FAR.sh);FAR.sh.geometry.dispose();FAR.sh=null;}FAR.shK=FAR.sunK;const d=FU.fSun.value;if(!FSH.length||d.y<.08||FU.fSunK.value<.06)return;const kx=-d.x/d.y,kz=-d.z/d.y,n=FSH.length,P_=new Float32Array(n*18),I=new (n*6>65535?Uint32Array:Uint16Array)(n*12),q=[];
-  FSH.forEach((s,i)=>{const [x,z,w,e]=s,h=Math.min(s[4],110),a=w/2,b=e/2,ox=kx*h,oz=kz*h,sx=ox<0?-1:1,sz=oz<0?-1:1,p=[[-sx*a,-sz*b],[sx*a,-sz*b],[sx*a+ox,-sz*b+oz],[sx*a+ox,sz*b+oz],[-sx*a+ox,sz*b+oz],[-sx*a,sz*b]];
-    for(let k=0;k<6;k++){P_[i*18+k*3]=x+p[k][0];P_[i*18+k*3+1]=.1;P_[i*18+k*3+2]=z+p[k][1];}for(let k=0;k<4;k++){I[i*12+k*3]=i*6;I[i*12+k*3+1]=i*6+k+1;I[i*12+k*3+2]=i*6+k+2;}});
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P_,3));g.setIndex(new THREE.BufferAttribute(I,1));g.computeBoundingSphere();
+function farShadows(){if(FAR.sh){FAR.g.remove(FAR.sh);FAR.sh.geometry.dispose();FAR.sh=null;}FAR.shK=FAR.sunK;const d=FU.fSun.value;if(!FSH.length||d.y<.08||FU.fSunK.value<.06)return;const kx=-d.x/d.y,kz=-d.z/d.y,P_=[],I=[],A=ORG-.75,B=BX_+.75;
+  const put=q=>{const o=P_.length/3;for(const [x,z] of q)P_.push(x,.1,z);for(let k=1;k<q.length-1;k++)I.push(o,o+k,o+k+1);},
+    // 塀の中（遊べる範囲）には塗らない。ここは無地の色で上から塗るので、中の道路の模様が消えてしまう
+    cut=(q,a,v,s)=>{const r=[];for(let k=0;k<q.length;k++){const u=q[k],w=q[(k+1)%q.length],d=(u[a]-v)*s,e=(w[a]-v)*s;if(d>=0)r.push(u);if(d*e<0){const t=d/(d-e);r.push([u[0]+(w[0]-u[0])*t,u[1]+(w[1]-u[1])*t]);}}return r;};
+  for(const [x,z,w,e,H] of FSH){const h=Math.min(H,110),a=w/2,b=e/2,ox=kx*h,oz=kz*h,sx=ox<0?-1:1,sz=oz<0?-1:1,p=[[-sx*a,-sz*b],[sx*a,-sz*b],[sx*a+ox,-sz*b+oz],[sx*a+ox,sz*b+oz],[-sx*a+ox,sz*b+oz],[-sx*a,sz*b]].map(v=>[v[0]+x,v[1]+z]),X=p.map(v=>v[0]),Z=p.map(v=>v[1]);
+    if(Math.max(...X)<=A||Math.min(...X)>=B||Math.max(...Z)<=A||Math.min(...Z)>=B){put(p);continue;}
+    const m=cut(cut(p,0,A,1),0,B,-1);for(const q of [cut(p,0,A,-1),cut(p,0,B,1),cut(m,1,A,-1),cut(m,1,B,1)])if(q.length>2)put(q);}
+  if(!I.length)return;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P_),3));g.setIndex(new THREE.BufferAttribute(new (P_.length/3>65535?Uint32Array:Uint16Array)(I),1));g.computeBoundingSphere();
   if(!FAR.shM)FAR.shM=farMat(`varying vec3 vW;
 #include <fog_pars_vertex>
 void main(){vW=position;vec4 mvPosition=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
@@ -495,12 +504,12 @@ void main(){float a=ta.w+fTime*1.15,c=cos(a),s=sin(a);vec3 p=vec3(position.x,pos
 #include <fog_vertex>
 }`,FAR_FS,{d:{FARFOGK:FKP,VRFOGK:FKV},p:{side:THREE.DoubleSide}});const m=new THREE.Mesh(g,FTBM);m.frustumCulled=false;m.matrixAutoUpdate=false;FAR.g.add(m);}
 // ================= 組み立て =================
-function farClear(){for(const m of FAR.g.children){if(m.geometry&&!m.geometry.userData.keep)m.geometry.dispose();}FAR.g.children.length=0;FAR.bg=FAR.lights=FAR.smoke=null;FAR.type='';FAR.red=[];FAR.sh=null;FAR.shK='';FSH=[];}
+function farClear(){for(const m of FAR.g.children){if(m.geometry&&!m.geometry.userData.keep)m.geometry.dispose();}FAR.g.children.length=0;FAR.bg=FAR.lights=FAR.smoke=null;FAR.type='';FAR.red=[];FAR.sh=null;FAR.shK='';FSH=[];FBB=[];}
 function farBuild(type){farClear();FAR.type=type;if(type==='underground')return;const R0=RND$;FR=mulberry32(9000+Object.keys(ENV).indexOf(type)*77);
   try{FB=[];for(let i=0;i<FSEC;i++)FB.push(new FarBuf(6000));
     if(type==='city'||type==='highrise'){const hi=type==='highrise';farBlocks({tall:hi?170:130,mid:hi?84:56,cl:hi?[[640,-520,360,1],[-620,300,300,.8],[300,700,260,.9],[-300,-760,320,.8]]:[[700,-560,300,1],[-720,420,260,.8],[420,760,220,.7]]});farOutskirts(.2,[[1500,-900,420,1],[-1300,1200,380,.9],[-1700,-500,360,.8],[600,1700,340,.8]]);farHighway();farSmoke([[-520,-610,.9],[560,430,1.15],[-880,240,1],[930,-260,1.3],[120,930,1],[-260,-1180,1.4]]);const L=[];for(let i=-13;i<=GN+13;i++)if(i<0||i>GN?(hi?i%2===0:((i%3)+3)%3===2):art(i))L.push(i);farCars(L,150);farRoads(L);farGround('town',1000,3300,-.4);}
     else if(type==='suburb')farSuburb();else if(type==='forest')farForest();else if(type==='gorge')farGorge();else if(type==='port')farPort();
-    farFlush();farRed();farBackdrop(type);
+    farFlush();farBoards();farRed();farBackdrop(type);
   }finally{RND$=R0;FB=null;}if(REALX&&REALX.scan)REALX.scan();}
 function farWeather(w,name){const U=FU,K={clear:[.62,.74],cloudy:[.70,.78],overcast:[.86,.9],rain:[1,1],dusk:[.72,.8],night:[.86,.86]}[name]||[.7,.8];U.fBz.value=K[0];U.fHz.value=K[1]*(FAR.type==='port'?.74:FAR.type==='gorge'?.78:1);
   U.fNight.value=w.night?1:0;U.fEm.value=w.night?1:name==='dusk'?.5:name==='rain'?.4:name==='overcast'?.16:.0;}

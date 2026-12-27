@@ -6,6 +6,21 @@
 const SGT=(()=>{const c=document.createElement('canvas');c.width=c.height=4;const x=c.getContext('2d');x.fillStyle='#8a8a86';x.fillRect(0,0,4,4);const t=new THREE.Texture(c);t.flipY=false;t.encoding=THREE.sRGBEncoding;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true;return t;})();
 let SGL=false;
 function sgLoad(){if(SGL)return;SGL=true;fetch('fp/x/signs.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{SGT.dispose();SGT.image=i;SGT.needsUpdate=true;}).catch(()=>{});}
+// 店の窓の奥の絵（スマホと PC。横は奥・まん中・手前、縦は店の種類）と、それを描く計算。VR は part_win.js
+const SGS={value:(()=>{const c=document.createElement('canvas');c.width=c.height=4;const t=new THREE.Texture(c);t.flipY=false;t.encoding=THREE.LinearEncoding;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=2;t.needsUpdate=true;return t;})()};
+function sgShopLoad(){if(SGS.ld||QUEST||VR.on)return;SGS.ld=true;fetch('fp/x/shops_s.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{const t=SGS.value;t.dispose();t.image=i;t.needsUpdate=true;}).catch(()=>{});}
+const WNS=`
+// X ガラスの上の場所（m）、W 幅、kd 店の種類、d 見る向き（横、縦、奥）、px 1 画素の大きさ、ds 目からの距離、nt 夜の度合い
+vec3 wnShop(vec2 X,float W,float kd,vec3 d,float px,float ds,float nt){vec3 lo=vec3(-.15,-.3,-1.),hi=vec3(W+.15,3.1,5.),o=vec3(X,0.),D=mix(vec3(-1.),vec3(1.),step(0.,d))*max(abs(d),vec3(1e-4)),tt=(mix(lo,hi,step(0.,d))-o)/D;float t=min(min(tt.x,tt.y),tt.z);vec3 p=o+D*t,c;
+ bool dk=kd==2.||kd==3.||kd==7.;vec2 us=1./vec2(W+.3,3.4);float lp=0.;
+ #define WST(X,Y,Z,C) texture2DLodEXT(wSh,vec2((C+clamp((X),.012,.988))*.3330078,(kd+clamp(1.-(Y),.015,.985))*.125),clamp(log2(px*(1.+(Z)/ds)*42.)-.3,0.,5.))
+ if(tt.y<tt.x&&tt.y<tt.z){float f=px*2.;if(d.y>0.){c=dk?vec3(.10,.065,.04):vec3(.42);vec2 q=dk?vec2(fract(p.x/1.6)-.5,fract(p.z/1.5)-.5)*1.55:vec2(abs(fract(p.x/2.)-.5)*2.,abs(fract(p.z/1.6+.1)-.5)*1.6);lp=dk?clamp((.09-length(q))/f+.5,0.,1.):clamp((.86-q.x)/f+.5,0.,1.)*clamp((.10-q.y)/f+.5,0.,1.);}
+  else{vec2 q=abs(fract(p.xz/.5)-.5);c=(dk?vec3(.09,.065,.05):kd==6.?vec3(.26,.20,.14):vec3(.40,.40,.385))*(1.-.22*smoothstep(.485,.5,max(q.x,q.y))*clamp(1.4-px*60.,0.,1.))*(.55+.45*smoothstep(.0,.7,abs(p.z-2.6)))*(.6+.4*smoothstep(0.,.8,5.-p.z));}}
+ else{bool b=tt.z<tt.x;c=WST(b?(p.x+.15)*us.x:.06+p.z*.09,(p.y+.3)*us.y,t,0.).rgb;c*=c*(b?1.:.8);}
+ c*=.62;float z=2.55/D.z;vec3 q=o+D*z;if(z<t){vec4 m=WST((q.x+.15)*us.x,(q.y+.3)*us.y,z,1.);m.a=clamp((m.a-.5)*1.6+.5,0.,1.);c=mix(c,m.rgb*m.rgb*.74,m.a);}
+ z=.5/D.z;q=o+D*z;if(z<t){vec4 m=WST((q.x+.15)*us.x,(q.y+.3)*us.y,z,2.);m.a=clamp((m.a-.5)*1.6+.5,0.,1.);c=mix(c,m.rgb*m.rgb*.86,m.a);lp*=1.-m.a;}
+ return (c*1.9+vec3(1.,.96,.88)*lp*1.5)*mix(vec3(.80),vec3(.92,.84,.72),nt);}
+`;
 // 上の段（v が .625 より上）は、夜と夕方に自分で光る看板
 const sgMat=()=>{const m=new THREE.MeshStandardMaterial({map:SGT,roughness:.52,metalness:.05});
   m.onBeforeCompile=sh=>{sh.uniforms.sgNight={value:REALU.night};sh.fragmentShader='uniform vec4 sgNight;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(step(vUv.y,.625)*sgNight.x*1.15);');};m.customProgramCacheKey=()=>'sign1';return m;};
@@ -58,9 +73,9 @@ function sgHeli(G,w,d,h){const s=Math.min(9.5,Math.min(w,d)/2-.5),y=h+4.1,t=y+.3
   for(const x of [-1,1])for(const z of [-1,1])G.box(x*(s-.35)-.12,t,z*(s-.35)-.12,x*(s-.35)+.12,t+.22,z*(s-.35)+.12,6,55);}
 // 看板を出してよい場所か：ほかの建物、空中の通路、非常階段、高架の柱などに重ならない
 function sgFree(x,z,r,b){const I=(a,c,d,e)=>x>a-r&&x<c+r&&z>d-r&&z<e+r;for(const o of buildings)if(o!==b&&I(o.minX,o.maxX,o.minZ,o.maxZ))return false;for(const o of bridges)if(I(o.minX,o.maxX,o.minZ,o.maxZ))return false;
-  for(const q of VST.list)if(q.p&&(I(...q.p.r)||I(...q.p.gr)))return false;for(const o of blocked){const w=o[1]-o[0],d=o[3]-o[2];if(w<1&&d>200||d<1&&w>200)continue;if(I(...o))return false;}return true;}
+  if(VR.on||NET.seed!=null)for(const q of VST.list)if(q.p&&(I(...q.p.r)||I(...q.p.gr)))return false;for(const o of blocked){const w=o[1]-o[0],d=o[3]-o[2];if(w<1&&d>200||d<1&&w>200)continue;if(I(...o))return false;}return true;}
 const SGQ={city:.9,highrise:.62,port:.6,suburb:.75};
-function sgTown(){if(!GRIDMAP[MAPTYPE])return;sgLoad();const D=SGQ[MAPTYPE]||.6;let nb=0;
+function sgTown(){if(!GRIDMAP[MAPTYPE])return;sgLoad();sgShopLoad();const D=SGQ[MAPTYPE]||.6;let nb=0;
   for(const b of buildings){if(!b.ty||b.ty==='shed'||b.ty==='house'||b.state!==0||b.hp===Infinity||b.h<6.5)continue;
     const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,i=Math.floor((cx-ORG)/PITCH),j=Math.floor((cz-ORG)/PITCH),x0=ORG+PITCH*i+BS,z0=ORG+PITCH*j+BS,R=sgRnd(cx,cz),g=new SgB(),G=new SgB(),hw=b.w/2,hd=b.d/2,h=b.h,shop=b.sp,pt=!!YX0&&cx>YX0;if(pt)continue;
     // 道に面した壁：[原点, 横の向き, 手前の向き, 長さ, 道までの近さ, 道の番号, 番号]
@@ -149,10 +164,11 @@ function sgStreet(){if(!GRIDMAP[MAPTYPE])return;sgDefs();const T=MAPTYPE,sub=T==
     // 左側通行：縦の道は、左端が北へ、右端が南へ走る車。横の道は、上の端が東へ、下の端が西へ
     if(A&&r<(sub?.10:.15)){const [x,z]=W(1.15,vert===(sd<0)?BS+24.6:BS+7.4),yaw=vert?(sd<0?0:Math.PI):(sd<0?-Math.PI/2:Math.PI/2),e=W(3.6,vert===(sd<0)?BS+24.6:BS+7.4);if(ok(x,z,.35)){trees(e[0],e[1],4.4);put(q<.4?'gsA':q<.75?'gsB':'gsC',x,z,yaw,.35);}}
     else if(A&&r<(sub?.24:.30)){const a=BS+15.6,[x,z]=W(.35,a),[px,pz]=W(1.35,a-3.1);if(!isBlocked(x,z,1.7)&&!solid(x,z,.8)){trees(x,z,3);const it=ok(px,pz,.25)&&put(q<.5?'bshA':'bshB',x,z,toRoad,.9);if(it)put('bstop',px,pz,along,.25);}}
-    if(s<.13){const [x,z]=W(A?.75:RES.a-1.05,BS+18.4);put('hydr',x,z,along,.25);}
-    if(!A&&!sub&&q>.93){const [x,z]=W(.9,BS+12);put('nboard',x,z,toRoad,.9);}
+    // 細い道は、端から 5m が建物と庭、その先 1.5m が歩道（RES）
+    if(s<.13){const [x,z]=W(A?.75:RES.a+.32,BS+18.4);put('hydr',x,z,along,.25);}
+    if(!A&&!sub&&q>.86){const [x,z]=W(RES.a+.28,BS+12);put('nboard',x,z,toRoad,.5);}
     // 住宅地のかどの鏡
-    if(sub&&!A&&q>.70){const [x,z]=W(RES.a-.75,BS+1.2);put('mirr',x,z,vert?(sd<0?2.36:-2.36):(sd<0?.79:2.36),.2);}}}
+    if(sub&&!A&&q>.62){const [x,z]=W(RES.a+.34,art(t)?21.1:RES.b+.75),c=vert?[R0+10,T0+10]:[T0+10,R0+10];put('mirr',x,z,Math.atan2(c[0]-x,c[1]-z),.2);}}}
   // 公園：避難場所の標識、掲示板、テントと物資
   parks.forEach(([x0,z0],k)=>{put('evac',x0+11.8,z0-.7,Math.PI,.5);if(k%2===0)put('nboard',x0+20.4,z0+32.7,0,1);if(k%3===0){let ty=0;for(const [a,b] of [[8,23],[24,9],[23,23],[8,9]]){if(ty)break;const x=x0+a,z=z0+b;trees(x,z,3.4);if(ok(x,z,2)){put('tent',x,z,b>16?Math.PI:0,2);put('sup',x+(a>16?-3.4:3.4),z+.4,b>16?Math.PI:0,.9);put('sup',x+(a>16?-3.2:3.2),z-1.3,.3,.8);ty=1;}}}});
   // 塀ぎわの検問所：大通りの突き当たり
