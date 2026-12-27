@@ -10,7 +10,7 @@ vec3 enY(vec3 v,float t){float c=cos(t),s=sin(t);return vec3(c*v.x+s*v.z,v.y,c*v
 void enPose(inout vec3 p,inout vec3 n,inout vec3 t){int i=int(aL.x+.5);if(i==0)return;vec4 H=eH[i],K=eK[i];float m=K.w,am=aAnim.y,y=0.,l=0.,k=0.,sd=H.x<0.?-1.:1.,ph=aAnim.x+H.w;vec2 d=K.xz-H.xz;d/=max(length(d),1e-4);vec3 A=vec3(-d.y,0.,d.x);
  if(m<1.5){if(mod(floor(aGone/exp2(float(i-1))+.01),2.)>.5){p=H.xyz;return;}
 #ifdef EN_MECH
-  float a=sin(ph)*.5*am;l=a*aL.w;A=vec3(-1.,0.,0.);k=max(0.,cos(ph))*.55*am;if(H.w<-50.)k=0.;
+  l=sin(ph)*.5*am*aL.w*.01;A=vec3(-1.,0.,0.);k=max(0.,cos(ph))*.5*am;
 #else
   if(am<-1.5){float q=fract(H.w*3.7+float(i)*.37+aAnim.x);l=-.30+.25*q;k=1.25+.45*q;y=sd*(q-.5)*.5;}
   else if(am<0.){float e=-am,a=clamp(aAnim.x,0.,1.),b=clamp(aAnim.x-1.,0.,1.);y=sd*mix(mix(.5,.1,a),-.18,b)*e;l=-mix(mix(.5,-.10,a),.38,b)*e;k=-mix(mix(.30,-.45,a),.40,b)*e;}
@@ -31,6 +31,7 @@ function enMat(t,h,o){o=o||{};const U=enUni(h),df={EN_STEP:(o.step||.26).toFixed
   m.onBeforeCompile=sh=>{sh.uniforms.enN={value:t.n};sh.uniforms.enM={value:t.m};enVert(sh,U,true);
     sh.fragmentShader='uniform sampler2D enN,enM;varying vec3 vTg;varying vec2 vEn;vec3 enQ,enA;\n'+sh.fragmentShader
       .replace('#include <roughnessmap_fragment>','enQ=texture2D(enN,vUv).rgb;enA=texture2D(enM,vUv).rgb;\n#ifdef VRLIT\nfloat roughnessFactor=clamp(enQ.b,.06,1.);\n#else\nfloat roughnessFactor=clamp(enQ.b,.12,1.);\n#endif\n').replace('#include <metalnessmap_fragment>',o.mech?'float metalnessFactor=enA.g;':'float metalnessFactor=0.;')
+      .replace('#include <emissivemap_fragment>',o.mech?'totalEmissiveRadiance+=enA.b*enA.b*vec3(2.2,.10,.045);':'')
       .replace('#include <normal_fragment_maps>','{vec3 n0=normal,t0=vTg-n0*dot(vTg,n0);t0=dot(t0,t0)>1e-6?normalize(t0):normalize(vec3(n0.y,-n0.x,.001));vec3 b0=cross(n0,t0)*(vEn.x<0.?-1.:1.);vec2 q=(enQ.xy*2.-1.004)*EN_NK;normal=normalize(t0*q.x+b0*q.y+n0*sqrt(max(.04,1.-dot(q,q))));}')
       .replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n{float ao=mix(1.,enA.r,.85);reflectedLight.directDiffuse*=mix(1.,enA.r,.35);\n#ifdef VRLIT\nreflectedLight.directDiffuse*=ao;\n#endif\nreflectedLight.directSpecular*=mix(1.,enA.r,.7);\n#ifndef EN_MECH\nfloat fz=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);fz*=fz;reflectedLight.directDiffuse*=1.+enA.g*fz*2.2;\n#endif\n#ifndef VRLIT\nreflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(3.));\n#endif\n}')
       .replace('#include <aomap_fragment>','#include <aomap_fragment>\n#ifndef VRLIT\nreflectedLight.indirectDiffuse*=enA.r;reflectedLight.indirectSpecular*=enA.r;\n#endif\n');};

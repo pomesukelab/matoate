@@ -5,7 +5,7 @@ CF={'SCB':dict(kind='hull',mud=(1.02,.50),soot=[(-.74,.54,-2.24,.30)]),'APH':dic
 def run(k,S,out='out/veh',centers=None):
     cf=CF[k]; kd=cf['kind']
     t0=time.time(); os.makedirs(out,exist_ok=True); d=np.load(f'geo/{k}.npz'); J=json.load(open(f'geo/{k}.json')); rng=np.random.default_rng(5)
-    P=d['pos'].reshape(-1,3,3); N=d['nor'].reshape(-1,3,3); mat=d['mat']; part=d['part']; piece=d['piece']; E=d['edge']; Ng=unit(np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]))
+    P=d['pos'].reshape(-1,3,3); N=d['nor'].reshape(-1,3,3); mat=d['mat']; part=d['part']; piece=d['piece']; E=d['edge']; sc_=cf.get('sc',1.); P=P*np.float32(sc_); E=np.concatenate([E[:,:1],E[:,1:]*np.float32(sc_)],1) if len(E) and sc_!=1 else E; Ng=unit(np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]))
     sc=rays(P); vis=np.zeros(len(P),bool)
     for b in np.array([[1/3,1/3,1/3],[.8,.1,.1],[.1,.8,.1],[.1,.1,.8]]):
         o=(P*b[None,:,None]).sum(1)+Ng*2e-4; D=hemi(Ng,40,rng,False); q=cast(sc,np.repeat(o,40,0),D.reshape(-1,3)).reshape(-1,40); vis|=(q>1e3).any(1)
@@ -33,36 +33,36 @@ def run(k,S,out='out/veh',centers=None):
     if len(E): e6=np.ascontiguousarray(E[:,1:7].astype(np.float32)); ep=np.ascontiguousarray(E[:,0].astype(np.int32)); L.edgedist(m,fp(X),fp(pc),len(E),fp(e6),fp(ep),ctypes.c_float(.03),fp(ed)); ed=ed*1000
     t2=time.time(); y=X[:,1]; up=np.clip(Nn[:,1],0,1); vert=1-np.abs(Nn[:,1])
     n1=fbm(X,2.6,4,11); n2=fbm(X,17,4,23); n3=fbm(X,190,2,37); n4=fbm(X,70,3,41); n5=fbm(X,.9,3,55)
-    B={'olive':((.074,.090,.041),.72,.0),'dark':((.036,.037,.036),.58,.35),'steel':((.105,.100,.094),.46,.75),'rubber':((.018,.018,.0185),.90,0),'black':((.006,.006,.006),.9,0),'tan':((.150,.128,.078),.92,0),'wood':((.24,.14,.066),.70,0),'brass':((.55,.36,.15),.35,1),'copper':((.42,.19,.095),.34,1),'lens':((.012,.022,.030),.06,.0),'red':((.30,.02,.012),.25,0),'warn':((.45,.20,.02),.25,0),'accent':((.074,.090,.041),.72,0),'grip':((.03,.03,.03),.8,0)}
+    B={'olive':((.074,.090,.041),.72,.0),'dark':((.036,.037,.036),.58,.35),'steel':((.105,.100,.094),.46,.75),'rubber':((.018,.018,.0185),.90,0),'black':((.006,.006,.006),.9,0),'tan':((.150,.128,.078),.92,0),'wood':((.24,.14,.066),.70,0),'brass':((.55,.36,.15),.35,1),'copper':((.42,.19,.095),.34,1),'lens':((.012,.022,.030),.06,.0),'red':((.30,.02,.012),.25,0),'warn':((.45,.20,.02),.25,0),'accent':((.074,.090,.041),.72,0),'grip':((.03,.03,.03),.8,0)}; B.update(cf.get('mat',{}))
     C=np.zeros((m,3),np.float32); Ro=np.zeros(m,np.float32); Me=np.zeros(m,np.float32); H=np.zeros(m,np.float32); Em=np.zeros(m,np.float32); is_=lambda *a:np.isin(mt,[MI[x] for x in a])
     for name,(c,r,me) in B.items():
         s=mt==MI[name]
         if s.any(): C[s]=c; Ro[s]=r; Me[s]=me
-    o=is_('olive')
-    if kd!='wheel': # 2 色の迷彩（大きなまだら）と、少しの濃い色
+    PT=('olive',)+tuple(cf.get('paint',())); o=is_(*PT); Em[is_('glow','hot')]=1
+    if kd!='wheel' and cf.get('camo',1): # 2 色の迷彩（大きなまだら）と、少しの濃い色
         w=X*np.array([1.,1.15,.62],np.float32); w=np.ascontiguousarray(w.astype(np.float32)); a=fbm(w,.62,3,101)+(fbm(w,3.2,2,103)-.5)*.13; c=fbm(np.ascontiguousarray((w+7.3).astype(np.float32)),.75,3,107)+(fbm(w,3.0,2,109)-.5)*.12
         t=ss(.507,.523,a)[:,None]; u=(ss(.575,.590,c)*(1-t[:,0]))[:,None]; C=np.where(o[:,None],C*(1-t)+np.array([.128,.088,.047])*t,C); C=np.where(o[:,None],C*(1-u)+np.array([.030,.034,.024])*u,C)
     C*=(1+(n1-.5)*.30+(n2-.5)*.22+(n3-.5)*.12)[:,None]; Ro+=(n2-.5)*.18+(n1-.5)*.12
-    C[o]*=(1+.16*(n5[o]-.5))[:,None]; f_=ss(.2,1.,up)*.16; C[o]=C[o]*(1-f_[o][:,None])+np.array([.16,.155,.115])*f_[o][:,None] # 日に焼けた上面
+    C[o]*=(1+.16*(n5[o]-.5))[:,None]; f_=ss(.2,1.,up)*.16; C[o]=C[o]*(1-f_[o][:,None])+np.array(cf.get('fade',[.16,.155,.115]))*f_[o][:,None] # 日に焼けた上面
     # 縁の明るさと塗装のはげ
     e1=np.exp(-ed/6.0); op=ss(.12,.5,AO); C[o]*=(1+.34*e1[o]*op[o])[:,None]; pr=np.exp(-ed/3.6)*1.15+(n2-.5)*1.9+(n1-.5)*1.3+(n4-.5)*.55
     def wear(sel,bias,col,ro,me,hh,wd=.12):
         s=is_(*sel); w=ss(bias,bias+wd,pr[s])*op[s]; W=w[:,None]; C[s]=C[s]*(1-W)+np.array(col,np.float32)*(.75+.5*n3[s][:,None])*W; Ro[s]=Ro[s]*(1-w)+ro*w; Me[s]=Me[s]*(1-w)+me*w; H[s]-=hh*w
-    wear(('olive',),.80,(.052,.046,.036),.70,.15,.12); wear(('olive',),1.02,(.20,.195,.185),.42,.85,.18); wear(('dark',),.95,(.20,.195,.19),.42,.9,.05); wear(('steel',),.75,(.30,.29,.28),.36,1,.04); wear(('rubber',),.95,(.045,.045,.045),.8,0,.1)
+    wear(PT,.80,(.052,.046,.036),.70,.15,.12); wear(PT,1.02,(.20,.195,.185),.42,.85,.18); wear(('dark',),.95,(.20,.195,.19),.42,.9,.05); wear(('steel',),.75,(.30,.29,.28),.36,1,.04); wear(('rubber',),.95,(.045,.045,.045),.8,0,.1)
     # 大きな引っかき傷
     img=np.zeros((S,S),np.float32)
     for i in range(int(420*(S/2048)**2)): a=rng.random()*6.28; l=rng.gamma(2,16)*S/2048; x_,y_=rng.random(2)*S; cv2.line(img,(int(x_),int(y_)),(int(x_+math.cos(a)*l),int(y_+math.sin(a)*l)),float(rng.uniform(.2,.9)),1,cv2.LINE_AA)
-    sc_=img.reshape(-1)[ii]*(.3+.9*n2)*op; s=is_('olive','dark','steel'); C[s]=C[s]*(1-.6*sc_[s][:,None])+np.array([.17,.165,.15])*.6*sc_[s][:,None]; H[s]-=sc_[s]*.10
+    scr=img.reshape(-1)[ii]*(.3+.9*n2)*op; s=is_('olive','dark','steel',*PT); C[s]=C[s]*(1-.6*scr[s][:,None])+np.array([.17,.165,.15])*.6*scr[s][:,None]; H[s]-=scr[s]*.10
     # 雨だれとさび（縦の面を流れる）
-    q_=np.ascontiguousarray((X*np.array([1.,.06,1.],np.float32)).astype(np.float32)); st=fbm(q_,26,3,71)*fbm(X,3.1,2,73)*2; s=is_('olive','dark'); z=(ss(.52,.86,st)*vert*.55)[s][:,None]; C[s]=C[s]*(1-z)+np.array([.040,.032,.022])*z
-    ru=ss(.60,.80,n2*.6+n4*.4)*ss(.03,.3,CV)*.9; s=is_('olive','dark'); z=(ru*.55)[s][:,None]; C[s]=C[s]*(1-z)+np.array([.125,.048,.018])*z; s=is_('steel'); z=ss(.42,.68,n2)[s][:,None]*.72; C[s]=C[s]*(1-z)+np.array([.105,.046,.020])*z; Ro[s]=Ro[s]*(1-z[:,0])+.86*z[:,0]; Me[s]*=1-z[:,0]*.85
+    q_=np.ascontiguousarray((X*np.array([1.,.06,1.],np.float32)).astype(np.float32)); st=fbm(q_,26,3,71)*fbm(X,3.1,2,73)*2; s=is_('olive','dark',*PT); z=(ss(.52,.86,st)*vert*.55)[s][:,None]; C[s]=C[s]*(1-z)+np.array([.040,.032,.022])*z
+    ru=ss(.60,.80,n2*.6+n4*.4)*ss(.03,.3,CV)*.9; s=is_('olive','dark',*PT); z=(ru*.55)[s][:,None]; C[s]=C[s]*(1-z)+np.array([.125,.048,.018])*z; s=is_('steel'); z=ss(.42,.68,n2)[s][:,None]*.72; C[s]=C[s]*(1-z)+np.array([.105,.046,.020])*z; Ro[s]=Ro[s]*(1-z[:,0])+.86*z[:,0]; Me[s]*=1-z[:,0]*.85
     # すき間の黒ずみ
-    G=np.clip((ss(.10,.5,CV)*.7+ss(.55,.18,AO)*.35)*(.5+.8*n2),0,.9); s=~is_('lens','red','warn'); G=G[s][:,None]; C[s]=C[s]*(1-G)+np.array([.020,.016,.011])*G; Ro[s]=Ro[s]*(1-G[:,0])+.9*G[:,0]
+    G=np.clip((ss(.10,.5,CV)*.7+ss(.55,.18,AO)*.35)*(.5+.8*n2),0,.9); s=~is_('lens','red','warn','glow','hot'); G=G[s][:,None]; C[s]=C[s]*(1-G)+np.array([.020,.016,.011])*G; Ro[s]=Ro[s]*(1-G[:,0])+.9*G[:,0]
     # 土ぼこりと泥
     if kd=='wheel': md=ss(.40,.72,n2*.45+n4*.35+n1*.2)*.62+.16; md*=np.where(is_('steel'),.75,1.)
     elif kd=='hull': md=ss(cf['mud'][0],cf['mud'][1],y+(n2-.5)*.55+(n1-.5)*.4)*(.50+.55*ss(.35,.65,n4)); md=np.maximum(md,ss(.55,.75,n2*.5+n4*.5)*ss(cf['mud'][0],cf['mud'][0]-.5,y)*.9)
     else: md=np.zeros(m,np.float32)
-    du=(ss(.35,1.,up)*(.10+.34*ss(.40,.70,n1*.5+n2*.5))+ss(.03,.35,CV)*ss(.35,.7,n2)*.30)*(np.where(is_('olive'),.8,.28) if 0 else 1.); md=np.clip(np.maximum(md,du*.75),0,.93); s=~is_('lens','red','warn','black'); W=md[s][:,None]; dc=np.array([.215,.165,.108])*(.70+.55*n4[s][:,None]); C[s]=C[s]*(1-W)+dc*W; Ro[s]=Ro[s]*(1-W[:,0])+.96*W[:,0]; Me[s]*=1-W[:,0]*.95; H[s]+=ss(.35,.9,md[s])*(n4[s]*.9+n2[s]*.9)
+    du=(ss(.35,1.,up)*(.10+.34*ss(.40,.70,n1*.5+n2*.5))+ss(.03,.35,CV)*ss(.35,.7,n2)*.30)*(np.where(is_('olive'),.8,.28) if 0 else 1.); md=np.clip(np.maximum(md,du*.75),0,.93); s=~is_('lens','red','black','glow','hot',*(() if 'paint' in cf else ('warn',))); W=md[s][:,None]; dc=np.array([.215,.165,.108])*(.70+.55*n4[s][:,None]); C[s]=C[s]*(1-W)+dc*W; Ro[s]=Ro[s]*(1-W[:,0])+.96*W[:,0]; Me[s]*=1-W[:,0]*.95; H[s]+=ss(.35,.9,md[s])*(n4[s]*.9+n2[s]*.9)
     s=is_('lens'); C[s]*=(1+1.5*ss(.5,.8,n2[s]))[:,None]; Ro[s]+=.10*ss(.45,.8,n2[s])
     # すす：排気口のまわりと砲口
     for sx,sy,sz,r in cf.get('soot',()): so_=np.exp(-((X[:,0]-sx)**2+(X[:,1]-sy)**2+(X[:,2]-sz)**2)/(r*r))*(.55+.8*n2); C*=(1-.86*np.clip(so_,0,1))[:,None]
@@ -77,6 +77,8 @@ def run(k,S,out='out/veh',centers=None):
         sg=1 if D_['face']=='+x' else -1; s=np.where((Nn[:,0]*sg>.45)&(np.abs(X[:,0]-D_['x'])<D_['deep'])&(np.abs(X[:,1]-D_['y'])<h/2)&(np.abs(X[:,2]-D_['z'])<w_/2)&o)[0]
         if not len(s): print('  文字なし',k,D_['text']); continue
         U_=((D_['z']+w_/2-X[s,2]) if sg>0 else (X[s,2]-D_['z']+w_/2))/w_*(T.shape[1]-1); V_=(D_['y']+h/2-X[s,1])/h*(T.shape[0]-1); a=np.concatenate([cv2.remap(T,U_[i:i+30000].astype(np.float32).reshape(1,-1),V_[i:i+30000].astype(np.float32).reshape(1,-1),cv2.INTER_LINEAR)[0] for i in range(0,len(s),30000)]); e=a*.80*ss(.22,.46,n2[s]*.7+n4[s]*.3)*(1-md[s]*.8); C[s]=C[s]*(1-e[:,None])+np.array([.60,.58,.52])*e[:,None]
+    s=is_('glow','hot'); C[s]=np.array([.85,.10,.045])*(.75+.5*n2[s][:,None]); C[is_('hot')]*=[.9,1.6,.6]; H[s]=0; Ro[s]=.25
+    if sc_!=1: v=v/np.float32(sc_); tx=tx/sc_
     AOo=np.clip(AO*(1-.5*ss(.08,.6,CV)),0,1)
     def canvas(a,it=8):
         a=a.reshape(m,-1).astype(np.float32); c=a.shape[1]; I=np.zeros((S*S,c),np.float32); I[ii]=a; mk=np.zeros(S*S,np.uint8); mk[ii]=1; I=np.ascontiguousarray(I); L.dilate(S,S,c,fp(I),fp(mk),it); return I.reshape(S,S,c),mk.reshape(S,S)
