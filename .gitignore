@@ -1,0 +1,2 @@
+# 車両の焼き付けの元（ゲームが読むのは v_* と man_driver.bin だけ）
+uchuu/fp/veh/[A-Z]*

@@ -30,17 +30,17 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 
 | ファイル | 内容 |
 |---|---|
-| `patch.py`、`patch_net.py`、`patch_tum.py`、`patch_fpv.py` | 写実版への置き換え（全体、二人プレイ、爆風、一人称）|
+| `patch.py`、`patch_net.py`、`patch_tum.py`、`patch_fpv.py`、`patch_veh.py` | 写実版への置き換え（全体、二人プレイ、爆風、一人称、車両）|
 | `part_a.js`、`part_b.js`、`part_c.js`、`part_d.js` | VR の表示、作戦室の画面、手とボタンの入力、毎コマの流れ |
 | `part_fp.js`、`part_fpg.js` | 一人称の銃と手 |
 | `part_lit.js`、`lit_chunk.js`、`part_env.js`、`part_fx.js` | VR 用の軽い光、空、煙と爆発 |
 | `part_world.js`、`part_cull.js`、`part_win.js`、`part_grass.js`、`part_hole.js`、`part_stair.js`、`part_hangar.js` | 街の描画、間引き、窓、草、弾の跡、非常階段、格納庫の作戦室 |
-| `part_tank.js`、`part_crew.js` | 戦車、機銃、二人乗り、車両の視点 |
+| `part_tank.js`、`part_veh.js`、`part_crew.js` | 戦車と機銃、ほかの車両 3 台（設定は `VKD`）、二人乗りと車両の視点 |
 | `part_net.js` | 二人プレイの通信（PeerJS）|
 | `part_phys.js`、`part_enemy.js`、`part_tumble.js`、`part_warm.js`、`part_phone.js` | 物理計算、敵の描画、飛ばされた敵の動き、出撃前の用意、スマホを軽くする |
 | `tv/three-vr.js` | three.js r128 を VR 用に改造した物。`patch_three2.py` で作り、esbuild で `three-vr.min.js` にする |
 
-模型と絵は `uchuu/fp/` にできあがった物がある。作り直すときだけ `setup.sh model` を実行し、`asset/work` で `python3 mkw.py <ファイル> <関数…>`（形）→ `python3 bake_veh.py <名前…>`（色と影の焼き付け、1 つ 1〜4 分）。戦車は `bake_tank.py`、銃は `bake.py`。下見は `pvv.py`。`asset/work/out` は `uchuu/fp` そのものなので、焼き直すと公開用の絵が変わる。
+模型と絵は `uchuu/fp/` にできあがった物がある。作り直すときだけ `setup.sh model` を実行し、`asset/work` で `python3 mkw.py <ファイル> <関数…>`（形）→ `python3 bake_veh.py <名前…>`（色と影の焼き付け、1 つ 1〜4 分）。車両 3 台は、そのあと `node veh_lod.mjs`（距離別の粗い形）と `python3 veh_tex.py`（絵を縮める）で、ゲームが読む `v_*` にする。戦車は `bake_tank.py`、銃は `bake.py`。下見は `pvv.py`。`asset/work/out` は `uchuu/fp` そのものなので、焼き直すと公開用の絵が変わる。
 
 ## 試験
 
@@ -51,8 +51,10 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | VR の入る・出撃・一時停止・終わる・入り直す | `node test2.mjs ./u7.mjs` |
 | VR の戦車と機銃 | `node test2.mjs ./mg.mjs` |
 | スマホ 1 人（戦車、一人称） | `node soloph.mjs && NODRAW=1 node soloph_run.mjs ./s5.mjs` |
+| スマホ 1 人で車両 4 台（乗る、走る、撃つ、席替え） | `NODRAW=1 node soloph_run.mjs ./x1.mjs`、地図ごとの置き場所は `./x10.mjs` |
+| VR で車両 3 台 | `node test2.mjs ./x3.mjs`（`K=scout,apc,mlrs`。絵は `w_*.png`）|
 | 二人プレイの通し | `node coop.mjs ./c3.mjs`、地図ごとは `./c6.mjs` |
-| 同じ戦車に二人 | `node coop.mjs ./c7.mjs`、自動操縦は `./c10.mjs` |
+| 同じ車両に二人、別々の車両 | `node coop.mjs ./c7.mjs`（戦車）、`./c15.mjs`（ほかの 3 台）、`./c17.mjs`（弾が相方に見えるか）、自動操縦は `./c10.mjs` |
 | 公開する一式で起動するか（`pub.sh` のあと） | `node pubtest.mjs`（`FLAT=1` でスマホ表示）|
 | スマホの描画の量を前の版と比べる | `node wt.mjs 前の版.html index.html` |
 | スマホの計算時間の内わけ | `node wp.mjs 前の版.html index.html` |
@@ -72,7 +74,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 
 ユーザーが決めたことと、直してほしいと言われたこと。変えるときは先に聞く。
 
-- **スマホ版を重くしない。**公開の前に、前の版と `wt.mjs`・`wp.mjs` で比べる。目安は、出撃直後で 90 万面、計算 21ms（この環境での値）
+- **スマホ版を重くしない。**公開の前に、前の版と `wt.mjs`・`wp.mjs` で比べる。目安は、`wt.mjs` の「出撃直後」で、描画 800 回、三角形 165 万（影も含む）、計算 12ms（この環境での値。±10% は場面のばらつき）
 - 一人称で見えるのは、腕と武器だけ（胸や脚は出さない）。歩くときの手の揺れは小さく
 - 車両では、クロスヘアを出さない。砲や機銃が今向いている所の輪だけを出す
 - VR のレーダーや体力の表示は、画面に固定する

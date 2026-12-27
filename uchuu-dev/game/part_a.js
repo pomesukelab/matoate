@@ -53,13 +53,14 @@ const VRhand=(()=>{const A=[],N=[],box=(w,h,d,x,y,z,rx,ry)=>{const g=new THREE.B
 const VRmsg=vrPanel(1024,420,1.9,.78,VR.rig,true),VRhR=vrPanel(420,330,.21,.165,VR.R),VRhL=vrPanel(420,330,.21,.165,VR.L),VRmk=vrPanel(256,112,1.7,.744,scene,true);
 VRmsg.m.visible=VRmk.m.visible=false;vrOver(VRmsg.m,60);
 VRhR.m.material.depthWrite=VRhL.m.material.depthWrite=true; // 手元の操作説明が、画面の表示に重ならないように
-function vrHands(){const k=VRS.lefty?-1:1;vrFix(VRam.m,-19.5*k,-12.5);VRhand.scale.x=k;
+function vrAmPos(){const mg=VEH.cur&&VEH.cur.mg;vrFix(VRam.m,VRS.lefty?19.5:mg?-28:-19.5,mg?-10:-12.5);} // 機銃の席では、左の弾薬箱に隠れない所へずらす
+function vrHands(){const k=VRS.lefty?-1:1;vrAmPos();VRhand.scale.x=k;
   VRhR.m.position.set(.16*k,.05,.03);VRhR.m.rotation.set(-.6,-.2*k,0);VRhL.m.position.set(-.17*k,.05,.02);VRhL.m.rotation.set(-.6,.2*k,0);
   const [A,B,X,Y]=VRS.lefty?['X','Y','A','B']:['A','B','X','Y'];
   const put=(p,t,L)=>{const x=p.x;x.clearRect(0,0,p.w,p.h);x.fillStyle='rgba(20,17,14,.86)';x.fillRect(0,0,p.w,p.h);uStripe(x,0,p.w,8);uT(x,t,18,46,26,UC.dim);L.forEach((l,i)=>{uT(x,l[0],18,92+i*46,28,UC.hz);uT(x,l[1],170,92+i*46,28,UC.tx,'left',700,238);});p.t.needsUpdate=true;};
-  if(VEH.cur){const ma=coMate(),dr=!ma||coMe()===1;put(VRhR,'銃を持つ手',VEH.cur.mg?[['トリガー','機銃を撃つ'],['向ける','機銃が追う'],['グリップ','弾帯を替える'],[B,ma?'相方と席を替わる':'主砲に戻る'],['スティック','見る向き']]:[['トリガー','主砲を撃つ'],['向ける','砲塔が追う'],[B,ma?'相方と席を替わる':'機銃に移る'],['スティック','見る向き']]);put(VRhL,'支える手',dr?[['上下','前進・後退'],['左右','曲がる'],[X,'戦車から降りる'],[Y,NET.on?'メニュー':'一時停止']]:[['運転は',String(NET.mateNick||'相方')],[X,'戦車から降りる'],[Y,'メニュー']]);return;}
+  if(VEH.cur){const V=VEH.cur,D=vkD(V),k=V.kind,ma=coMate(),dr=!ma||coMe()===1;put(VRhR,'銃を持つ手',V.mg?[['トリガー','機銃を撃つ'],['向ける','機銃が追う'],['グリップ','弾帯を替える'],[B,ma?'相方と席を替わる':D.gun+(k==='scout'?'へ移る':'に戻る')],['スティック','見る向き']]:k==='scout'?[['トリガー','クラクション'],[B,ma?'相方と席を替わる':'機銃に移る'],['スティック','見る向き']]:[['トリガー',k==='mlrs'?'引く間、次々に撃つ':k==='apc'?'引く間、撃ち続ける':'主砲を撃つ'],['向ける',k==='mlrs'?'落とす場所を狙う':'砲塔が追う'],[B,ma?'相方と席を替わる':'機銃に移る'],['スティック','見る向き']]);put(VRhL,'支える手',dr?[['上下','前進・後退'],['左右',k==='tank'?'曲がる':'ハンドル'],[X,'降りる'],[Y,NET.on?'メニュー':'一時停止']]:[['運転は',String(NET.mateNick||'相方')],[X,'降りる'],[Y,'メニュー']]);return;}
   put(VRhR,'銃を持つ手',[['トリガー','射撃'],['グリップ','リロード'],[A,'ジャンプ'],[B,'武器を替える'],['スティック','向きを変える']]);
-  put(VRhL,'支える手',[['スティック','移動'],['押し込む','隊員と歌う'],['グリップ','銃を両手で支える'],[X,'よける・戦車に乗る'],[Y,'一時停止']]);}
+  put(VRhL,'支える手',[['スティック','移動'],['押し込む','隊員と歌う'],['グリップ','銃を両手で支える'],[X,'よける・車両に乗る'],[Y,'一時停止']]);}
 vrHands();
 function vrHud(dt){
   VRhd.visible=G.state==='playing'&&!VR.lobby&&!VR.loading&&!UI.view;if(!VRhd.visible)return;
@@ -68,16 +69,16 @@ function vrHud(dt){
     if((VR.perfT=(VR.perfT||0)-1)<=0){VR.perfT=4;VR.perf=VRS.fps?[Math.round(VR.fps),Math.round(VR.s.frameRate||72),VR.js.toFixed(1),VR.canPx?Math.round(VR.px*100)+'%':'固定']:null;}
     const cur=V?V.hp:P.hp,mx=V?V.maxhp:P.maxhp,hp=Math.max(0,Math.ceil(cur)),k=clamp(cur/mx,0,1),low=k<.3,wv=H.waveNum.textContent||'',lf=H.leftN.textContent||0,sq=$('squadN').textContent,f=VR.perf,mt=NET.on&&RP?[RP.down?1:0,Math.max(0,Math.round(RP.hp/RP.maxhp*20)),Math.round(Math.hypot(RP.pos.x-P.pos.x,RP.pos.z-P.pos.z)/5)*5,NET.mateNick]:null,key=[V?1:0,hp,mx,wv,lf,sq,f,mt].join('|');
     if(key!==VRst.key){VRst.key=key;const x=VRst.x;x.clearRect(0,0,384,270);x.fillStyle='rgba(20,17,14,.58)';x.fillRect(0,0,384,(f?216:148)+(mt?54:0));x.fillStyle=UC.hz;x.fillRect(0,0,384,5);
-      uT(x,V?'戦車の装甲':'ARMOR',16,42,26,UC.dim);uT(x,String(hp),V?300:290,46,42,low?UC.ng:UC.tx,'right',900);uT(x,'/'+Math.round(mx),368,46,26,UC.dim,'right');
+      uT(x,V?'車両の装甲':'ARMOR',16,42,26,UC.dim);uT(x,String(hp),V?300:290,46,42,low?UC.ng:UC.tx,'right',900);uT(x,'/'+Math.round(mx),368,46,26,UC.dim,'right');
       x.fillStyle='rgba(0,0,0,.55)';x.fillRect(16,58,352,18);x.fillStyle=low?UC.ng:UC.ok;x.fillRect(16,58,352*k,18);
       uT(x,'残敵 '+lf,16,126,42,UC.hz,'left',900);uT(x,wv,368,104,27,UC.tx,'right');uT(x,'隊員 '+sq,368,136,27,UC.tx,'right');
       if(f){x.fillStyle='rgba(239,230,210,.2)';x.fillRect(16,148,352,2);uT(x,f[0]+' / '+f[1]+' fps',16,178,27,f[0]>66?UC.ok:f[0]>50?UC.hz:UC.ng);uT(x,'画素 '+f[3],368,178,27,UC.tx,'right');uT(x,'計算 '+f[2]+' ms',16,207,27,UC.tx);}
       if(mt){const y=f?216:148;x.fillStyle='rgba(239,230,210,.2)';x.fillRect(16,y,352,2);uT(x,String(mt[3]||'相方').slice(0,8),16,y+37,27,'#9fd0ff','left',900,150);if(mt[0])uT(x,'戦闘不能　'+mt[2]+'m',368,y+37,27,UC.ng,'right',900);else{x.fillStyle='rgba(0,0,0,.55)';x.fillRect(176,y+20,118,16);x.fillStyle='#6fb8ff';x.fillRect(176,y+20,118*mt[1]/20,16);uT(x,mt[2]+'m',368,y+37,24,UC.tx,'right');}}
       VRst.t.needsUpdate=true;}}
-  const w=W.st[W.cur];if(!w)return;const M=V&&V.mg,am=M?V.mgA:V?V.ammo:W.ammo[W.cur],mg=M?MGW.mag:V?TANK.ammo:w.mag,rl=M?V.mgR>0:V?V.rl>0:W.reloadT[W.cur]>0,p=rl?Math.max(0,Math.round((M?1-V.mgR/MGR:V?1-V.rl/2.4:1-W.reloadT[W.cur]/w.reload)*20)):-1,nm=M?MGW.name:V?'戦車砲':WBYID[W.slots[W.cur]].name,key=[nm,am,p].join();
-  if(key!==VRam.key){VRam.key=key;const x=VRam.x;x.clearRect(0,0,320,116);x.fillStyle='rgba(20,17,14,.58)';x.fillRect(0,0,320,116);x.fillStyle=UC.hz;x.fillRect(0,0,320,5);uT(x,nm,14,40,28,UC.tx,'left',700,292);
-    if(rl){uT(x,M?'弾帯交換':V?'装填':'リロード',14,92,30,UC.hz);x.fillStyle='rgba(255,255,255,.2)';x.fillRect(150,70,156,22);x.fillStyle=UC.hz;x.fillRect(150,70,156*p/20,22);}
-    else{uT(x,String(am),14,102,62,am?UC.tx:UC.ng,'left',900);const aw=x.measureText(String(am)).width;uT(x,'/ '+mg,26+aw,100,32,UC.dim);}
+  const w=W.st[W.cur];if(!w)return;const A=V?vkAmmo(V):null,am=A?A.a:W.ammo[W.cur],mg=A?A.b:w.mag,rl=A?A.r:W.reloadT[W.cur]>0,p=rl?Math.max(0,Math.round((A?A.p:1-W.reloadT[W.cur]/w.reload)*20)):-1,nm=A?A.n:WBYID[W.slots[W.cur]].name,key=[nm,am,p].join();
+  if(key!==VRam.key){VRam.key=key;vrAmPos();const x=VRam.x;x.clearRect(0,0,320,116);x.fillStyle='rgba(20,17,14,.58)';x.fillRect(0,0,320,116);x.fillStyle=UC.hz;x.fillRect(0,0,320,5);uT(x,nm,14,40,28,UC.tx,'left',700,292);
+    if(rl){uT(x,A?A.t:'リロード',14,92,30,UC.hz);x.fillStyle='rgba(255,255,255,.2)';x.fillRect(150,70,156,22);x.fillStyle=UC.hz;x.fillRect(150,70,156*p/20,22);}
+    else{uT(x,String(am),14,102,62,am?UC.tx:UC.ng,'left',900);const aw=x.measureText(String(am)).width;uT(x,(mg==='km/h'?'':'/ ')+mg,26+aw,100,32,UC.dim);}
     VRam.t.needsUpdate=true;}
 }
 // 正面の短い案内：作戦名、入手品、乗車など
@@ -91,7 +92,7 @@ function vrMessage(dt){
   else if(G.bannerT>0&&H.banner.style.opacity!=='0'){a=H.bBig.textContent;b=H.bSub.hidden?'':H.bSub.textContent;}
   else if(G.toastT>0)b=H.toast.textContent;
   else if(G.state==='playing'&&NET.on&&RP&&RP.down)b=(NET.mateNick||'相方')+' が戦闘不能。緑の円に3秒いると救助';
-  else if(G.state==='playing'&&VEH.near&&!VEH.cur)b=(VRS.lefty?'A':'X')+' で戦車に乗る'+(coMate()?`（${NET.mateNick||'相方'}と二人で）`:'');
+  else if(G.state==='playing'&&VEH.near&&!VEH.cur)b=(VRS.lefty?'A':'X')+' で'+VEH.near.name+'に乗る'+(coMaV()===VEH.near?`（${NET.mateNick||'相方'}と二人で）`:'');
   else if(G.state==='playing'&&!VEH.cur&&VST.near)b='非常階段から屋上へ上がれる';
   const key=a+'|'+b;VRmsg.m.visible=key!=='|';
   if(key!==VRmsg.key){VRmsg.key=key;const x=VRmsg.x;x.clearRect(0,0,1024,420);

@@ -1,0 +1,3 @@
+const {p,ev,S}=X;for(let i=0;i<60;i++){if(await ev(()=>__vr.VTanks_.size)===4)break;await S(1000);}await S(2500);
+console.log(await ev(()=>{const sc=__vr.VTanks_.get(__vr.VEH.list[0]).root.parent,w=sc.children.slice().sort((a,b)=>b.children.length-a.children.length)[0];let vis=0,all=0,hidTop=0,visTop=0;const kinds={};const W=(o,v,f)=>{f(o,v);for(const c of o.children)W(c,v&&c.visible,f);};
+ for(const c of w.children){if(c.visible)visTop++;else hidTop++;}W(w,w.visible,(o,v)=>{all++;if(v){vis++;const k=o.type+(o.isInstancedMesh?'I':'')+(o.layers.mask!==1?'L'+o.layers.mask:'')+(o.castShadow?'影':'');kinds[k]=(kinds[k]||0)+1;}});return JSON.stringify({all,vis,visTop,hidTop,kinds,uuid:w.uuid});}));

@@ -9,8 +9,8 @@ function vrAfter(dt){
   gunPivot.position.set(0,-.005-rl*.04,.03+VR.kick*.045);gunPivot.rotation.set(VR.kick*.07-rl*.55,Math.PI,rl*.35);gunPivot.visible=P.downT<=0&&!V;
   tkFrame(dt);coCrew(dt);fpAfter(dt);
   const dy=P.pos.y-VR.y;if(!P.onGround||Math.abs(dy)>1.5)VR.y=P.pos.y;else VR.y+=dy*Math.min(1,dt*14); // 段差をなめらかに
-  VR.seat+=((V?(VTanks.has(V)?TK.seat+(VTanks.get(V).h*.7):1.95):P.downed?-.72:0)-VR.seat)*Math.min(1,dt*(V&&VR.seat>1.2?14:P.downed||VR.seat<-.05?2.2:4)); // 戦車では、砲塔の上から身を乗り出した高さ
-  vrPlace();mgArms(dt);
+  if(!vkEye(V,dt))VR.seat+=((V?(VTanks.has(V)?TK.seat+(VTanks.get(V).h*.7):1.95):P.downed?-.72:0)-VR.seat)*Math.min(1,dt*(V&&VR.seat>1.2?14:P.downed||VR.seat<-.05?2.2:4)); // 戦車では、砲塔の上から身を乗り出した高さ
+  vrPlace();mgArms(dt);vkArms(dt);
   const hs=Math.hypot(P.vel.x,P.vel.z),mv=pl?clamp(hs/(reduceMotion?3:6),0,1):0,U=VRvig.material.uniforms;
   U.k.value+=(mv*VRC.vign-U.k.value)*Math.min(1,dt*8);U.r.value=pl?Math.min(1,G.dmgFlash+(P.downed?.6:P.hp/P.maxhp<.3?.3:0)):0;VRvig.visible=U.k.value>.02||U.r.value>.02;
   if(!!V!==!!VR.hv){VR.hv=!!V;vrHands();if(V)VR.helpT=Math.max(VR.helpT,9);}
@@ -19,7 +19,7 @@ function vrAfter(dt){
   else{vrCull(dt);gsFrame(true);vrSquad(dt);vrHud(dt);vrReticle();vrThreat(dt);}
   VR.helpT-=dt;VRhR.m.visible=VRhL.m.visible=VRS.help&&(VR.lobby||(pl&&VR.helpT>0));
 }
-function vrStill(){VRbar.visible=false;fpAfter(1/72);vrPlace();mgArms(1/72);VRhd.visible=VRvig.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=VRdot.visible=false;VRhR.m.visible=VRhL.m.visible=VRS.help;} // 一時停止中
+function vrStill(){VRbar.visible=false;fpAfter(1/72);vrPlace();mgArms(1/72);vkArms(1/72);VRhd.visible=VRvig.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=VRdot.visible=false;VRhR.m.visible=VRhL.m.visible=VRS.help;} // 一時停止中
 // 敵の殻のてかりは、VR では細かくちらつくので抑える
 function vrShine(k){for(const m of [...meshes.flat(),...LODM])if(m&&m.material&&m.material.specular){const s=m.material;if(!s.userData.sp)s.userData.sp=s.specular.clone();s.specular.copy(s.userData.sp).multiplyScalar(k);}}
 // ---- 出入り
@@ -35,7 +35,7 @@ async function vrEnter(){
     s.addEventListener('end',vrLeave);s.addEventListener('visibilitychange',()=>{if(s.visibilityState!=='visible')vrPause();});
     VR.s=s;await renderer.xr.setSession(s);try{s.renderState.baseLayer.fixedFoveation=1;}catch(e){}
     try{const f=s.supportedFrameRates;if(f&&Array.from(f).some(v=>Math.abs(v-72)<1))await s.updateTargetFrameRate(72);}catch(e){} // 90 より 72 のほうが 1 コマに使える時間が長い
-    VR.pv=player.visible;VR.on=true;for(const r of [VR.rig,VR.cam,VRdot,VRbar,VRmk&&VRmk.m])if(r)r.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.isMeshBasicMaterial||m.isShaderMaterial||m.isSpriteMaterial){if(m.toneMapped){m.toneMapped=false;m.needsUpdate=true;}}});VR.loading=false;VR.noPad=0;vrPhysOn();tkLoad();xfLoad();hgLoad();vrShine(.28);VR.btn={};VR.rig.visible=true;
+    VR.pv=player.visible;VR.on=true;for(const r of [VR.rig,VR.cam,VRdot,VRbar,VRmk&&VRmk.m])if(r)r.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.isMeshBasicMaterial||m.isShaderMaterial||m.isSpriteMaterial){if(m.toneMapped){m.toneMapped=false;m.needsUpdate=true;}}});VR.loading=false;VR.noPad=0;vrPhysOn();tkLoad().then(vkLoad);xfLoad();hgLoad();vrShine(.28);VR.btn={};VR.rig.visible=true;
     try{const t=JSON.stringify(MISSIONS.map(m=>[m.name,m.area,m.brief]))+ARSENAL.map(w=>w.name+w.desc).join('')+uiTab.s+uiTab.w+uiTab.m+uiV.pause+uiV.result+vrHands+vrMessage+Object.values(TYPENAME)+Object.values(MAPNAME)+$('resNote').textContent;
       for(const w of [500,700,900])document.fonts.load(w+' 30px "Zen Kaku Gothic New"',t);document.fonts.load('400 30px "Black Ops One"','MISSION0123456789');document.fonts.addEventListener('loadingdone',()=>{UI.dirty=true;VRmsg.key=VRst.key=VRam.key=null;if(VR.on)vrHands();});}catch(e){}
     vrLobby();
@@ -50,9 +50,9 @@ function vrLeave(){
 }
 $('vrBtn').addEventListener('click',vrEnter);
 // この画面にいる間に、部品を先に読み、街の路面の絵を作っておく（VR に入ってからの待ち時間を減らす）
-function vrPre(){const F=(b,k)=>[b+k+'.bin',b+k+'_c.jpg',b+k+'_n.jpg',b+k+'_m.jpg'],U=['fp/x/hg.bin','fp/x/hg.webp','fp/x/hgout.jpg',...F('fp/','arm'),...F('fp/tank/','TKH'),...F('fp/tank/','TKT'),...F('fp/tank/','TKW'),'fp/x/fx_a.webp','fp/x/fx_b.jpg','fp/x/rooms.jpg','fp/x/shops.webp','fp/x/hdg_c.jpg','fp/x/hdg_n.jpg','fp/x/camo.jpg','fp/x/cloth.jpg','fp/x/sky_clear.jpg','fp/x/sky_cloudy.jpg',...[0,1,2,3,4,5,6,7].map(i=>`fp/w/d${i}.jpg`)];
+function vrPre(){const F=(b,k)=>[b+k+'.bin',b+k+'_c.jpg',b+k+'_n.jpg',b+k+'_m.jpg'],U=['fp/x/hg.bin','fp/x/hg.webp','fp/x/hgout.jpg',...F('fp/','arm'),...F('fp/tank/','TKH'),...F('fp/tank/','TKT'),...F('fp/tank/','TKW'),...F('fp/tank/','TKM'),...['VHW','SCB','APH','APT','MLH','MLT'].flatMap(k=>F('fp/veh/v_',k)),'fp/veh/man_driver.bin','fp/x/fx_a.webp','fp/x/fx_b.jpg','fp/x/rooms.jpg','fp/x/shops.webp','fp/x/hdg_c.jpg','fp/x/hdg_n.jpg','fp/x/camo.jpg','fp/x/cloth.jpg','fp/x/sky_clear.jpg','fp/x/sky_cloudy.jpg',...[0,1,2,3,4,5,6,7].map(i=>`fp/w/d${i}.jpg`)];
   const nx=()=>{if(VR.on||!U.length)return;fetch(U.shift(),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{}).then(()=>setTimeout(nx,0));};setTimeout(nx,400);
   const J=[()=>{if(!GT.city)GT.city=makeGroundTex();},()=>{if(!INT_B){const q=intTexB();INT_B=mkMat({map:q,normalMap:nrm(q,1.3),roughness:.9,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});}}];
   const jb=()=>{if(VR.on||!J.length||G.state!=='title')return;try{J.shift()();}catch(e){}setTimeout(jb,500);};setTimeout(jb,1800);}
 if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{$('vrBtn').hidden=!ok;if(ok){$('vrNote').hidden=false;if(QUEST)vrPre();}}).catch(()=>{});
-window.__vr={CO,coBoard,coSwap,coMe,coMate,coAuth,TKL:tkLoad,tkSeat,MGW,FPR,wstat,ARSENAL,explode,damageBuilding,get scene(){return scene;},VH,GSS,BK,get props(){return props;},get buildings(){return buildings;},get npcs(){return npcs;},groundY,HG,vlDraw,get groundM(){return groundMesh;},vwSimp,VS,VN,XF,VTM,VST,updatePlayer,joy,VE,TK,VTanks,VW,VL,VLU,VSM,CULL,REALX,VRstart:vrStart,get MAPTYPE(){return MAPTYPE;},toTitle,G,P,VR,W,input,renderer,UI,VRS,VRC,get enemies(){return enemies;},get cap(){return ALIVE_CAP;},get stage(){return stageIdx;}};
+window.__vr={VKA,VKD,vkMine,vkDist,CO,coBoard,coSwap,coMe,coMate,coAuth,TKL:tkLoad,tkSeat,MGW,FPR,wstat,ARSENAL,explode,damageBuilding,get scene(){return scene;},VH,GSS,BK,get props(){return props;},get buildings(){return buildings;},get npcs(){return npcs;},groundY,HG,vlDraw,get groundM(){return groundMesh;},vwSimp,VS,VN,XF,VTM,VST,updatePlayer,joy,VE,TK,VTanks,VW,VL,VLU,VSM,CULL,REALX,VRstart:vrStart,get MAPTYPE(){return MAPTYPE;},toTitle,G,P,VR,W,input,renderer,UI,VRS,VRC,get enemies(){return enemies;},get cap(){return ALIVE_CAP;},get stage(){return stageIdx;}};
