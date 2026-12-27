@@ -12,8 +12,14 @@ mkdir -p $H/net; link "$D/node_modules" $H/net/node_modules
 mkdir -p "$PUB/fp/veh/p" "$D/asset/work/geo"; link "$PUB/fp" "$D/asset/work/out"; link "$PUB/fp" "$D/game/t/fp"; link "$PUB/fp/veh" "$D/game/t/fp_veh"; link "$PUB/art" "$D/game/art"
 cd "$D"; [ -d node_modules/iwer ] || npm install --no-audit --no-fund
 link "$D/node_modules" "$D/game/t/node_modules"; link "$D/node_modules" "$D/game/tv/node_modules"; cp node_modules/peerjs/dist/peerjs.min.js game/t/peerjs.min.js
-# 試験は Playwright の Chromium（画面なし、ソフトの描画）を使う
-if [ ! -d /opt/npm-tools/node_modules/playwright ]; then npm install --no-save playwright; mkdir -p /opt/npm-tools; link "$D/node_modules" /opt/npm-tools/node_modules; npx playwright install chromium; fi
+# 試験は Playwright と、画面なしの Chrome（ソフトの描画）で動かす。用意されていない場所では、入っている Chrome を使う形で補う
+if [ ! -d /opt/npm-tools/node_modules/playwright ]; then
+  [ -d node_modules/playwright-core ] || npm install --no-save --no-audit --no-fund playwright-core@1.63.0
+  mkdir -p /opt/npm-tools/node_modules/playwright; cat > /opt/npm-tools/node_modules/playwright/index.js <<J
+const p=require('$D/node_modules/playwright-core'),c=p.chromium,l=c.launch.bind(c);
+c.launch=o=>l({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',...o});module.exports=p;
+J
+fi
 if [ "$1" = model ]; then
   pip install --break-system-packages -q bpy==5.3.1 xatlas embreex opencv-python-headless numpy pillow scipy trimesh fonttools
   (cd asset/work && gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC bakelib.c -o bakelib.so -lm)
