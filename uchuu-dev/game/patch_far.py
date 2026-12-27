@@ -1,10 +1,10 @@
 # 外の景色（part_far.js）を、街を作る処理より前に入れる。遠くの限界と、かすみも合わせて変える
-r("\n/* ---------- Loop ---------- */\n","\n"+open('part_far.js',encoding='utf-8').read()+"\n/* ---------- Loop ---------- */\n")
-r("bgBuild();resetProps(type);\n  rsEnd();\n","bgBuild();resetProps(type);\n  rsEnd();farBuild(type);\n")
+r("\n/* ---------- Loop ---------- */\n","\n"+open('part_far.js',encoding='utf-8').read()+"\n"+open('part_town.js',encoding='utf-8').read()+"\n/* ---------- Loop ---------- */\n")
+r("bgBuild();resetProps(type);\n  rsEnd();\n","bgBuild();resetProps(type);\n  rsEnd();twMerge();farBuild(type);\n")
 r("viewSize()[0]/viewSize()[1],0.1,800)","viewSize()[0]/viewSize()[1],0.1,3600)")
 r("scene.fog.near*=1.35;scene.fog.far*=1.5;","scene.fog.near*=1.35;scene.fog.far*=({clear:3,cloudy:2.7,overcast:2.2,dusk:2.6,night:2.4}[name]||1.5);")
 r("  REALX.weather(w,name);\n}","  REALX.weather(w,name);farWeather(w,name);\n}")
-r("  SKYU.time.value=time;skyMesh.position.copy(camera.position);","  SKYU.time.value=time;skyMesh.position.copy(camera.position);farFrame();")
+r("  SKYU.time.value=time;skyMesh.position.copy(camera.position);","  SKYU.time.value=time;skyMesh.position.copy(camera.position);farFrame();TWS.g.visible=twOn()&&worldGroup.visible;")
 # 地平線より下：反射の絵だけ地面の色にし、見える空はかすみの色のままにする（遠くに茶色の帯が出ないように）
 r("else{vec3 hz=col;col=mix(hz,ground,smoothstep(0.,.05,-y));}","else{vec3 hz=col;col=envMode>.5?mix(hz,ground,smoothstep(0.,.05,-y)):mix(hz,hazeC,smoothstep(0.,.02,-y));}")
 r("uniform vec3 sunDir,ground,cSun,cAmb,moonDir,glow;uniform float mieG","uniform vec3 sunDir,ground,cSun,cAmb,moonDir,glow,hazeC;uniform float mieG")
