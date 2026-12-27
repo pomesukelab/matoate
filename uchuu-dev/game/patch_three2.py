@@ -317,4 +317,23 @@ r("""				if ((object.castShadow || object.receiveShadow && type === VSMShadowMap
 					object.modelViewMatrix.multiplyMatrices(shadowCamera.matrixWorldInverse, object.matrixWorld);""","""				if ((object.castShadow || object.receiveShadow && type === VSMShadowMap) && (!object.frustumCulled || _frustum.intersectsObject(object)) && !(object.isInstancedMesh === true && object.count === 0 && object.vrZs === true && _renderer.getContext().vrV === true)) {
 					object.vrZs = true;
 					object.modelViewMatrix.multiplyMatrices(shadowCamera.matrixWorldInverse, object.matrixWorld);""")
+# 街灯と店の明かりの計算（part_ground.js）は、夜・夕方・雨の作戦のときだけ計算式に入れる。昼の計算式に「使わない分かれ道」を残すと、画素の計算が重くなる物がある
+r("""			const parameters = {
+				vrLit: vr,
+""","""			const parameters = {
+				vrLit: vr,
+				vrGl: renderer.vrGl === true && !vr && (material.isMeshStandardMaterial === true || material.isMeshPhongMaterial === true),
+""")
+r("const parameterNames = ['vrLit', ","const parameterNames = ['vrLit', 'vrGl', ")
+r("""parameters.vrLit ? (parameters.vrFlat ? '#define VRLIT\\n#define VRFLAT' : '#define VRLIT') : parameters.toneMapping !== NoToneMapping""","""parameters.vrGl ? '#define VRGL' : '', parameters.vrLit ? (parameters.vrFlat ? '#define VRLIT\\n#define VRFLAT' : '#define VRLIT') : parameters.toneMapping !== NoToneMapping""")
+r("""			materialProperties.vrOn = parameters.vrLit;
+""","""			materialProperties.vrOn = parameters.vrLit;
+			materialProperties.vrGl = _this.vrGl === true;
+""")
+r("'vertexAlphas', 'vrMode', 'vrOn'];","'vertexAlphas', 'vrMode', 'vrOn', 'vrGl'];")
+r("""				if (materialProperties.vrMode !== (_this.vrLit === true)) {
+					needsProgramChange = true;
+""","""				if (materialProperties.vrMode !== (_this.vrLit === true) || materialProperties.vrGl !== (_this.vrGl === true)) {
+					needsProgramChange = true;
+""")
 open('tv/three-vr.js','w',encoding='utf-8').write(s)

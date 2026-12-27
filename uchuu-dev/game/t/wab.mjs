@@ -21,14 +21,12 @@ for(const a of A)await a.p.evaluate(()=>{const v=__vr,P=v.P,s=[P.pos.x,P.pos.y,P
 if(process.env.DRAW){ // 描き終わるまで（この環境では画素の計算も CPU なので、画素の重さの目安になる）
  for(let k=0;k<N+1;k++)for(const a of (k%2?[...A].reverse():A)){const v=await a.p.evaluate(()=>{const X=__vr.REALX_,g=(__rs(),__vr.renderer_).getContext(),b=new Uint8Array(4),n=window.__n||(window.__n=3),f=()=>{X.render();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b);};f();const t=performance.now();for(let i=0;i<n;i++)f();return (performance.now()-t)/n;});if(k)(a.r['描き終わるまで']=a.r['描き終わるまで']||[]).push(v);}
 }else{
-for(const mode of ['止まる','歩く'])for(let k=0;k<N;k++)for(const a of (k%2?[...A].reverse():A)){await a.p.evaluate(m=>{__rs();__vr.joy_.vy=m==='歩く'?-1:0;WT.go(0);},mode);await a.p.waitForTimeout(200);await a.p.evaluate(()=>{WT.L=[];WT.D=0;WT.on=1;});await a.p.waitForTimeout(1100);
-  // 時計は 0.1ms きざみなので、長い方の 15% を除いた平均で見る
-  const [m,d]=await a.p.evaluate(()=>{WT.on=0;WT.go(1);const L=WT.L.slice().sort((a,b)=>a-b);const n=Math.ceil(L.length*.85);return [L.slice(0,n).reduce((a,b)=>a+b,0)/n,WT.D/Math.max(1,L.length)];});a.r[mode].push(m);a.d[mode]=d;}
-// 描く準備だけを、続けて 40 回ずつ（いちばんばらつきが小さい）
+// 1 コマ全部（動き、当たり判定、描く準備）を、続けて 244 コマずつ。はじめの 4 コマは除く。全部のコマを集めた、まん中の値と平均で比べる
+// （ブラウザのコマに合わせて 1 秒ずつ測ると、同じ版でも 5〜10% ずれた。60 コマずつだと、場所を戻した直後の重いコマが混ざる）
+for(const mode of ['止まる','歩く'])for(let k=0;k<=N;k++)for(const a of (k%2?[...A].reverse():A)){const [L,d]=await a.p.evaluate(m=>{const f=__vr.frame_,L=[];__rs();__vr.joy_.vy=m==='歩く'?-1:0;let q=__vr.lastT_();for(let i=0;i<4;i++)f(q+=16.7);WT.D=0;WT.on=1;for(let i=0;i<240;i++){const t=performance.now();f(q+=16.7);L.push(performance.now()-t);}WT.on=0;__vr.joy_.vy=0;return [L,WT.D/240];},mode);if(k){a.r[mode].push(...L);a.d[mode]=d;}}
+// 描く準備だけを、続けて 40 回ずつ
 for(let k=0;k<N;k++)for(const a of (k%2?[...A].reverse():A)){const v=await a.p.evaluate(()=>{const X=__vr.REALX_;__rs();X.render();const t=performance.now();for(let i=0;i<40;i++)X.render();return (performance.now()-t)/40;});(a.r['描く準備']=a.r['描く準備']||[]).push(v);}
-// 1 コマ全部（動き、当たり判定、描く準備）を、続けて 60 コマずつ
-for(let k=0;k<N;k++)for(const a of (k%2?[...A].reverse():A)){const v=await a.p.evaluate(()=>{const f=__vr.frame_;__rs();__vr.joy_.vy=0;let q=__vr.lastT_();for(let i=0;i<4;i++)f(q+=16.7);const t=performance.now();for(let i=0;i<60;i++)f(q+=16.7);return (performance.now()-t)/60;});(a.r['続けて 60 コマ']=a.r['続けて 60 コマ']||[]).push(v);}
 }
 const md=L=>{const S=L.slice().sort((x,y)=>x-y),n=S.length;return n&1?S[n>>1]:(S[n/2-1]+S[n/2])/2;};
-for(const a of A){console.log('==',a.pg,'作戦',MI);for(const mode in a.r)console.log('  '+mode,'まん中の値',md(a.r[mode]).toFixed(2)+'ms','最小',Math.min(...a.r[mode]).toFixed(2),'描画',Math.round(a.d[mode]||0),'各回',a.r[mode].map(v=>v.toFixed(2)).join(' '));if(a.errs.length)console.log('  エラー',a.errs.slice(0,3));}
+for(const a of A){console.log('==',a.pg,'作戦',MI);for(const mode in a.r){const L=a.r[mode],S=L.slice().sort((x,y)=>x-y);console.log('  '+mode,'まん中の値',md(L).toFixed(2)+'ms','平均',(L.reduce((x,y)=>x+y,0)/L.length).toFixed(2),L.length>99?'重い方から1%'+S[Math.floor(S.length*.99)].toFixed(1)+' 描画 '+Math.round(a.d[mode]):'各回 '+L.map(v=>v.toFixed(2)).join(' '));}if(a.errs.length)console.log('  エラー',a.errs.slice(0,3));}
 await b.close();

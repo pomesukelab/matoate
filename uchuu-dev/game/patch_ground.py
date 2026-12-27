@@ -6,10 +6,19 @@ r("const g=TERR.on?terrPlane(size):holedPlane(sx||size,size,ox);","const g=TERR.
 r("{const g=new THREE.PlaneGeometry(RW,L);g.rotateX(-Math.PI/2);const m=shade(new THREE.Mesh(g,ART_M),false,true);","{let g=new THREE.PlaneGeometry(RW,L);g.rotateX(-Math.PI/2);g=gdCut(g,24);const m=shade(new THREE.Mesh(g,ART_M),false,true);")
 r("const g=new THREE.ShapeGeometry(sh);const uv=g.attributes.uv,ps=g.attributes.position;for(let q=0;q<uv.count;q++)uv.setXY(q,(-ps.getY(q)-zR)/RW,(ps.getX(q)-z0)/PITCH);g.rotateX(-Math.PI/2);","let g=new THREE.ShapeGeometry(sh);const uv=g.attributes.uv,ps=g.attributes.position;for(let q=0;q<uv.count;q++)uv.setXY(q,(-ps.getY(q)-zR)/RW,(ps.getX(q)-z0)/PITCH);g.rotateX(-Math.PI/2);g=gdCut(g,24);")
 r("  b.ty=type;b.sp=shopOK;b.helo=helo;","  b.ty=type;b.sp=shopOK;b.fr=REALB.front;b.helo=helo;")
+# 影の計算を軽くする（見た目は同じ）：1 画素で影の絵を 16 回読む所を、点の番号で直接読んで、足し方を 1 つの式にまとめる。太陽に背を向けた面は、光が当たらないので影を調べない
+r("const REALFOGU={","""function shLite(C){const a=C.shadowmap_pars_fragment,i=a.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )');if(i>0)C.shadowmap_pars_fragment=a.slice(0,i)+`#elif defined( SHADOWMAP_TYPE_PCF_SOFT ) && __VERSION__ >= 300
+ vec2 g=shadowCoord.xy*shadowMapSize+.5,f=fract(g);ivec2 p=ivec2(g)-2,m=ivec2(shadowMapSize)-1;vec4 wx=vec4(1.-f.x,1.,1.,f.x),wy=vec4(1.-f.y,1.,1.,f.y),z=vec4(shadowCoord.z);
+ #define SHT(x,y) unpackRGBAToDepth(texelFetch(shadowMap,clamp(p+ivec2(x,y),ivec2(0),m),0))
+ #define SHR(y) dot(wx,step(z,vec4(SHT(0,y),SHT(1,y),SHT(2,y),SHT(3,y))))
+ shadow=dot(wy,vec4(SHR(0),SHR(1),SHR(2),SHR(3)))/9.;
+`+a.slice(i);
+ C.lights_fragment_begin=C.lights_fragment_begin.replace('all( bvec2( directLight.visible, receiveShadow ) ) ? getShadow( directionalShadowMap','( directLight.visible && receiveShadow && dot( geometry.normal, directLight.direction ) > 0.0 ) ? getShadow( directionalShadowMap');}
+const REALFOGU={""")
 r("const REALFOGU={","const GLT=new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat),GLP={x:0,y:0,z:0,w:0};GLT.magFilter=GLT.minFilter=THREE.LinearFilter;GLT.isTexture=false; // isTexture を消しておくと、材質ごとの値の写しで複製されず、全部の材質が同じ絵を見る\nconst REALFOGU={gLt:{value:GLT},gLp:{value:GLP},")
-r("  C.fog_pars_vertex='#ifdef USE_FOG\\n varying float fogDepth;","  C.lights_fragment_begin+='\\n#if defined( RE_IndirectDiffuse ) && defined( USE_FOG )\\nif(gLp.w>0.&&vFogW.y<gLp.w){vec2 gl=texture2D(gLt,vFogW.xz*.001953125+.5).rg;gl*=gl;irradiance+=gLp.z*clamp((gLp.w-vFogW.y)*.22,0.,1.)*vec3(.62,.72,1.)+(gLp.x*1.4*gl.r*clamp((gLp.w-vFogW.y)*.45,0.,1.)*vec3(1.,.71,.39)+gLp.y*gl.g*clamp((3.8-vFogW.y)*.6,0.,1.)*vec3(1.,.93,.82))*clamp(dot(normal,viewMatrix[1].xyz)*.5+.55,0.,1.);}\\n#endif\\n';\n  C.fog_pars_vertex='#ifdef USE_FOG\\n varying float fogDepth;")
+r("  C.fog_pars_vertex='#ifdef USE_FOG\\n varying float fogDepth;","  C.lights_fragment_begin+='\\n#if defined( RE_IndirectDiffuse ) && defined( USE_FOG ) && defined( VRGL )\\nif(vFogW.y<gLp.w){vec2 gl=texture2D(gLt,vFogW.xz*.001953125+.5).rg;gl*=gl;irradiance+=gLp.z*clamp((gLp.w-vFogW.y)*.22,0.,1.)*vec3(.62,.72,1.)+(gLp.x*1.4*gl.r*clamp((gLp.w-vFogW.y)*.45,0.,1.)*vec3(1.,.71,.39)+gLp.y*gl.g*clamp((3.8-vFogW.y)*.6,0.,1.)*vec3(1.,.93,.82))*clamp(dot(normal,viewMatrix[1].xyz)*.5+.55,0.,1.);}\\n#endif\\n';\n  if(!QUEST)shLite(C);\n  C.fog_pars_vertex='#ifdef USE_FOG\\n varying float fogDepth;")
 r("C.fog_pars_fragment='#ifdef USE_FOG\\n uniform vec3 fogColor;","C.fog_pars_fragment='#ifdef USE_FOG\\n uniform sampler2D gLt;uniform vec4 gLp;uniform vec3 fogColor;")
-r("if(poolMesh)poolMesh.visible=w.pools&&!VR.on;","{const gl=glOn(w);if(poolMesh)poolMesh.visible=w.pools&&!VR.on&&!gl;}")
+r("if(poolMesh)poolMesh.visible=w.pools&&!VR.on;","{const gl=glOn(w);renderer.vrGl=gl;if(poolMesh)poolMesh.visible=w.pools&&!VR.on&&!gl;}")
 r("  if(it.pool!=null&&poolMesh){","  glOff(it);if(it.pool!=null&&poolMesh){")
 r("const yg=new THREE.PlaneGeometry(yw,yd);yg.rotateX(-Math.PI/2);","let yg=new THREE.PlaneGeometry(yw,yd);yg.rotateX(-Math.PI/2);yg=gdCut(yg,24);")
 r("roughness:.92,color:0xa8a6a2,envMapIntensity:.45})),false,true);","roughness:.92,color:0xa8a6a2,envMapIntensity:.45})),false,true);gdMat(ym.material,1);")

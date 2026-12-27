@@ -1,7 +1,7 @@
 # 街の中（part_town.js）：動かない形をまとめ、同じ形の物は見えている分だけ描く
 r("    if(d.chunk){const cells=new Map();","    if(twOn()&&d.chunk){twBk(d);continue;}\n    if(d.chunk){const cells=new Map();")
 r("  for(const b of buildings)if(b.body&&PHYS)PHYS.remove(b.body);buildings=[];","  twClear();for(const b of buildings)if(b.body&&PHYS)PHYS.remove(b.body);buildings=[];")
-r("    const im=new THREE.InstancedMesh(B.geo,B.mat,B.list.length);im.frustumCulled=false;","    const im=twOn()?new TwSet({n:B.list.length,hi:B.geo,mat:B.mat,name:k,cast:HQ,d0:MOB?48:110,tr:(B.geo.index?B.geo.index.count:B.geo.attributes.position.count)>780?.3:0,te:.03}):new THREE.InstancedMesh(B.geo,B.mat,B.list.length);im.frustumCulled=false;")
+r("    const im=new THREE.InstancedMesh(B.geo,B.mat,B.list.length);im.frustumCulled=false;","    const im=twOn()?new TwSet({n:B.list.length,hi:B.geo,mat:B.mat,name:k,cast:HQ,d0:MOB?48:110,tr:(B.geo.index?B.geo.index.count:B.geo.attributes.position.count)>780?MOB&&k.startsWith('hs')?.2:.3:0,te:MOB&&k.startsWith('hs')?.06:.03}):new THREE.InstancedMesh(B.geo,B.mat,B.list.length);im.frustumCulled=false;")
 r("    shade(im,true,true);worldGroup.add(im);B.list=[];}}","    if(!im.hi){shade(im,true,true);worldGroup.add(im);}B.list=[];}}")
 r("    if(sun.castShadow)fitShadow();\n","    if(sun.castShadow)fitShadow();twFrame();\n")
 # 生け垣、道ばたの小物、車止め

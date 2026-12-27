@@ -5,7 +5,7 @@ NXF.gy=['gy','#8d8b84'];
 // 絵の帯。行の番号は、家の絵（1024 行）と同じ数え方にそろえてある（絵は 512 行なので、半分の行）
 Object.assign(HSS,{g:[3,253,1.6],c:[259,509,1.6],f:[515,765,1.6],l:[771,1021,1.6]});
 let GYM=null,GYQ=[],GYL=null;
-function gyMat(){if(GYM)return GYM;const t=nxTex('gy').value;t.encoding=THREE.sRGBEncoding;t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=MOB?4:8;return GYM=new THREE.MeshStandardMaterial({map:t,vertexColors:true,roughness:.92,metalness:0,envMapIntensity:.6});}
+function gyMat(){if(GYM)return GYM;const t=nxTex('gy').value;t.encoding=THREE.sRGBEncoding;t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=MOB?2:8;return GYM=new THREE.MeshStandardMaterial({map:t,vertexColors:true,roughness:.92,metalness:0,envMapIntensity:.6});}
 // 区画の座標：x は横（-6〜6）、v は道のふちからの奥行き（0〜19.4）、正面は +z。実際の区画の大きさに合わせて伸び縮みさせる
 // 葉の絵は暗いので、その分だけ色を明るくする
 const gyG=h=>{const c=new THREE.Color(h).convertSRGBToLinear(),l=(c.r+c.g+c.b)/3;return [c.r,c.g,c.b].map(v=>(l+(v-l)*.84)*2.5);},gyB=h=>{const c=new THREE.Color(h).convertSRGBToLinear(),l=(c.r+c.g+c.b)/3;return [c.r,c.g,c.b].map(v=>(l+(v-l)*.72)*2.0);};

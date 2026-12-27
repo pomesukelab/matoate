@@ -66,8 +66,8 @@ function twFrame(){const T=TWS,g=T.g,cam=camera;g.visible=twOn()&&worldGroup.vis
 // 影だけの形は、影を描くときにだけ見せる（画面には描かない）
 {const sm=renderer.shadowMap,f=sm.render;sm.render=function(a,b,c){const L=TWS.g.visible?TWS.L:[];for(const S of L)if(S.s){S.s.castShadow=true;S.s.visible=S.s.count>0;}try{return f.call(this,a,b,c);}finally{for(const S of L)if(S.s)S.s.visible=false;}};}
 // 壊れる物（BK）の 1 種類
-function twBk(d){const n=d.items.length,br=(d.base.boundingSphere||(d.base.computeBoundingSphere(),d.base.boundingSphere)).radius,tree=!!d.baseLo,tri=(d.base.index?d.base.index.count:d.base.attributes.position.count)/3,lo=d.baseLo||d.lod||null;
-  const S=new TwSet({n,hi:d.base,lo,mat:d.mat,name:d.name,cast:HQ&&(!MOB||br>=1.1),d0:tree?(MOB?32:95):lo?(MOB?17:50):br>2.5?(MOB?30:70):(MOB?14:40),d1:tree?1e9:br>4?(MOB?330:600):br>2?(MOB?230:420):br>1.1?(MOB?150:300):(MOB?85:200),tr:lo?0:tri>1000?.2:tri>420?.32:0,te:.03});
+function twBk(d){const n=d.items.length,br=(d.base.boundingSphere||(d.base.computeBoundingSphere(),d.base.boundingSphere)).radius,tree=!!d.baseLo,tri=(d.base.index?d.base.index.count:d.base.attributes.position.count)/3,lo=d.baseLo||d.lod||d.lodT||null;
+  const S=new TwSet({n,hi:d.base,lo,mat:d.mat,name:d.name,cast:HQ&&(!MOB||br>=1.1),d0:tree?(MOB?32:95):lo?(MOB?17:50):br>2.5?(MOB?30:70):(MOB?14:40),d1:tree?1e9:br>4?(MOB?330:600):br>2?(MOB?230:420):br>1.1?(MOB?150:300):(MOB?85:200),tr:lo?0:tri>1000?.2:tri>420?.32:MOB&&tri>200?.45:0,te:.03});
   d.items.forEach((it,j)=>{it.im=S;it.j=j;it.imLo=null;_q.setFromAxisAngle(_v1.set(0,1,0),it.yaw);_p.set(it.x,groundY(it.x,it.z),it.z);_s.setScalar(it.s);_m.compose(_p,_q,_s);S.setMatrixAt(j,_m);S.setColorAt(j,it.tint||_white);const k=gk(it.x,it.z);let L=BKGRID.get(k);if(!L)BKGRID.set(k,L=[]);L.push(it);});}
 // できあがった並び（生け垣、道ばたの小物、車止めなど）を引き取る
 function twTake(im,o){if(!twOn()||!im||!im.count)return im;const n=im.count,S=new TwSet(Object.assign({n,hi:im.geometry,mat:im.material,cast:im.castShadow},o));for(let i=0;i<n;i++){im.getMatrixAt(i,_m);S.setMatrixAt(i,_m);}if(im.instanceColor)S.C.set(im.instanceColor.array.subarray(0,n*3));im.dispose();return null;}
