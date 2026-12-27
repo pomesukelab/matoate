@@ -69,7 +69,11 @@ W('lights_fragment_begin',`
  vrS+=vrEnv(reflect(-vrV,vrN),vrR)*(vrF*ab.x+ab.y)*(envMapIntensity*mix(vrO,1.,.25));
 #endif
  }
- for(int i=0;i<4;i++){if(i>=vrPN)break;vec3 l=vrPL[i].xyz-vVR;float d=length(l),k=max(0.,1.-d/vrPL[i].w);k*=k*max(0.,dot(vrN,l)/max(d,.05)*.85+.15);vrC+=vrAl*vrPC[i]*k;}
+ for(int i=0;i<4;i++){if(i>=vrPN)break;
+#ifdef VRCAVE
+ if(fract(vrPL[i].w)>.3)continue; // 地底：先に計算した光と重なる
+#endif
+ vec3 l=vrPL[i].xyz-vVR;float d=length(l),k=max(0.,1.-d/vrPL[i].w);k*=k*max(0.,dot(vrN,l)/max(d,.05)*.85+.15);vrC+=vrAl*vrPC[i]*k;}
  if(vrLp.w>0.)vrC+=vrAl*vrLp.rgb*(vrLm*clamp(vrN.y*.5+.55,0.,1.)*clamp((vrLp.w-vVR.y)*.45,0.,1.));
  if(vrSpD.w>0.){vec3 l=vrSpP.xyz-vVR;float d=length(l);l/=d;float k=max(0.,1.-d/vrSpP.w);k*=k*smoothstep(vrSpD.w,mix(vrSpD.w,1.,.45),dot(-l,vrSpD.xyz));if(k>0.){vec3 E=vrSpC*(k*max(0.,dot(vrN,l)));float nh=clamp(dot(vrN,normalize(l+vrV)),0.,1.),a=vrR*vrR,a2=a*a,q=nh*nh*(a2-1.)+1.;vrC+=vrAl*E;vrS+=vrF*E*min(a2/((vrR*4.+2.)*q*q*.25),12.);}}
 #ifdef CLEARCOAT

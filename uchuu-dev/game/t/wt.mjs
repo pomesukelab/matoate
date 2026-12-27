@@ -26,6 +26,7 @@ const m=async n=>{await ev(()=>{const W=WT;W.on=1;W.d=W.t=W.p=W.u=W.ms=W.n=0;W.f
 console.log('==',pg,'読み込み',(bytes/1048576).toFixed(1)+'MB');await m('出撃直後');
 if(process.env.NE){await ev(N=>{const v=__vr,P=v.P,T=['ant','ant','acid','spider','ant','wasp','beetle','drone'];P.invuln=1e9;P.hp=P.maxhp=1e6;v.G.pending=[];v.enemies.length=0;let s=7;const R=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<N;i++){const a=P.yaw+(R()-.5)*1.2,d=10+Math.pow(i/N,1.2)*80,e=v.spawnEnemy_(T[i%8],P.pos.x+Math.sin(a)*d,P.pos.z+Math.cos(a)*d);if(e)e.aggro=true;}},+process.env.NE);await S(1500);await m('敵 '+process.env.NE+' 体');} // NE=数 で、敵が多い場面も測る
 if(process.env.NE){console.log('  エラー',errs.slice(0,3));await c.close();continue;}
+if(!await ev(()=>!!__vr.VEH.list[0])){console.log('  エラー',errs.slice(0,3));await c.close();continue;} // 地底には車両が無い
 await ev(()=>{const v=__vr.VEH.list[0].pos;__vr.P.pos.set(v.x+3,v.y,v.z);__vr.P.invuln=1e9;});await S(700);await ev(()=>__vr.vehToggle_());await S(1200);await m('戦車に乗る');
 await ev(()=>__vr.fpvToggle_());await S(1200);await m('一人称で乗る');console.log('  エラー',errs.slice(0,3));await c.close();}
 await b.close();

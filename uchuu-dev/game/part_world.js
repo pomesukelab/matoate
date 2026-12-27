@@ -31,7 +31,7 @@ VWM.onBeforeCompile=sh=>{sh.vertexShader='attribute vec4 vm;attribute vec4 vc;va
 VWM.customProgramCacheKey=()=>'vwm';
 // 地面：色から、アスファルト・舗装・草・土を見分けて細かな質感を足す
 function vwGround(m,mode){if(m.userData.vwG)return;m.userData.vwG=true;m.defines=Object.assign({},m.defines,{VRDET:2,VRDETR:mode===3?'30.':'26.'});const prev=m.onBeforeCompile,pk=m.customProgramCacheKey();m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);
-    const L=mode===3?'float g=al.g-max(al.r,al.b);float L=g>.004?2.:3.;float s=.9;':mode===4?'float L=3.;float s=1.;':'float g=al.g*1.02-max(al.r,al.b),l=dot(al,vec3(.33));float L=g>.006?2.:al.r>al.b*1.55&&l<.12?3.:l<.115?0.:1.;float s=L<.5?1.:.9;';
+    const L=mode===3?'float g=al.g-max(al.r,al.b);float L=g>.004?2.:3.;float s=.9;':mode===4?'float L=3.;float s=1.;':mode===5?'float L=3.;float s=.5;':'float g=al.g*1.02-max(al.r,al.b),l=dot(al,vec3(.33));float L=g>.006?2.:al.r>al.b*1.55&&l<.12?3.:l<.115?0.:1.;float s=L<.5?1.:.9;';
     sh.fragmentShader='#ifdef VRLIT\n'+VD_GLSL+'void vrDetail(vec3 P,float k,inout vec3 al,inout vec3 n,inout float ro){'+L+'vrDet(L,P,k,s,al,n);}\n#endif\n'+sh.fragmentShader.replace(/void\s+main\s*\(\)/,'void main()');};m.customProgramCacheKey=()=>'vwg'+mode+'|'+pk;m.needsUpdate=true;}
 // 材質の見分け。W=壁など（1 つにまとめる） G=ガラス A=そのほか（元の材質のまま、同じ材質どうしをまとめる） null=まとめない
 function vwKind(m,o){if(m.vwK!==undefined)return m.vwK;return m.vwK=(()=>{if(!m||m.visible===false||m.transparent||m.isShaderMaterial||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshBasicMaterial))return null;
@@ -163,7 +163,7 @@ function vwRoad(m){const im=m.map.image,key=im.uuid||(im.uuid=THREE.MathUtils.ge
   if(WETU.value>0)wetify(c);return {k:'A',m:c,rep:[m.map.repeat.x,m.map.repeat.y,m.map.offset.x,m.map.offset.y]};}
 // 地面と車道の板か
 function vwFlat(o){if(!o.isMesh||Array.isArray(o.material)||!o.material.map||!o.material.map.image)return false;const im=o.material.map.image,G=[GT.city,GT.sub,ART_M&&ART_M.map,INT_M&&INT_M.map,INT_B&&INT_B.map].filter(Boolean);
-  if(o===groundMesh){vwGround(o.material,MAPTYPE==='forest'?3:MAPTYPE==='gorge'||MAPTYPE==='underground'?4:2);return true;}if(G.some(t=>t.image===im)){vwGround(o.material,2);return true;}return false;}
+  if(o===groundMesh){vwGround(o.material,MAPTYPE==='forest'?3:MAPTYPE==='gorge'?4:MAPTYPE==='underground'?5:2);return true;}if(G.some(t=>t.image===im)){vwGround(o.material,2);return true;}return false;}
 // 新しくできた物（がれきなど）や、動いた・壊れた物の面倒を見る
 function vwLive(){for(const o of worldGroup.children){if(VW.seen.has(o))continue;VW.seen.add(o);if(o.isInstancedMesh){vwGenSet(o);continue;}if(o.isGroup||o.children.length>3)vwBakeW(o);CULL.live.push(o);}
   if(CULL.live.some(o=>o.parent!==worldGroup))CULL.live=CULL.live.filter(o=>o.parent===worldGroup);VW.nCh=worldGroup.children.length;CULL.full=true;}

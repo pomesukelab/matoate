@@ -418,10 +418,10 @@ void main(){vN=normal;vW=position;vC=col;vec4 mvPosition=viewMatrix*vec4(positio
 #include <fog_vertex>
 }`,`${FAR_LIT}uniform sampler2D cl,cn;varying vec3 vN,vW;varying vec4 vC;
 #include <fog_pars_fragment>
-void main(){vec3 N=normalize(vN);bool X=abs(N.x)>abs(N.z);vec2 p=vec2(X?vW.z:vW.x,-vW.y);vec4 q=texture2D(cl,p/26.),e=texture2D(cl,p.yx*vec2(1.,-1.)/7.3+.31),f=texture2D(cl,p/vec2(150.,61.)+.7),h=texture2D(cn,vW.xz/48.),j=texture2D(cn,vW.xz/170.+.3);
- vec3 Tx=X?vec3(0.,0.,1.):vec3(1.,0.,0.);vec2 m=(q.gb-.5)*2.+(e.gb-.5)*.9;vec3 n=normalize(N+(Tx*m.x+vec3(0.,m.y,0.))*.95);
+void main(){vec3 N=normalize(vN);bool X=abs(N.x)>abs(N.z);vec2 p=vec2(X?vW.z:vW.x,-vW.y);vec2 pw=p+vec2(3.1*sin(p.y*.083+p.x*.021),2.3*sin(p.x*.057)+1.1*sin(p.x*.17+p.y*.06));vec4 q=texture2D(cl,pw/vec2(58.,24.)),e=texture2D(cl,pw/vec2(15.,6.1)+.31),f=texture2D(cl,p/vec2(150.,61.)+.7),h=texture2D(cn,vW.xz/48.),j=texture2D(cn,vW.xz/170.+.3);
+ vec3 Tx=X?vec3(0.,0.,1.):vec3(1.,0.,0.);vec2 m=(q.gb-.5)*1.7+(e.gb-.5)*1.1;vec3 n=normalize(N+(Tx*m.x+vec3(0.,m.y,0.))*.95);
  float y=vW.y+(f.r-.5)*9.,b=sin(y*.62)*.5+sin(y*1.7+1.)*.3+sin(y*.21)*.6;vec3 al=mix(vec3(.265,.225,.180),vec3(.40,.365,.315),clamp(.45+b*.42+(f.g-.5),0.,1.));al=mix(al,vec3(.29,.20,.145),smoothstep(.55,.9,f.b)*.55);
- float cv=q.a*mix(1.,e.a,.55);al*=(.40+1.05*q.r)*(.62+.62*e.r)*mix(.42,1.,cv);al*=mix(1.,.62,smoothstep(.52,.74,texture2D(cl,vec2(p.x/9.,p.y/140.)).r)*smoothstep(.2,.0,N.y));
+ float cv=mix(1.,q.a,.30+.40*f.r)*mix(1.,e.a,.42);al*=(.40+1.05*q.r)*(.62+.62*e.r)*mix(.42,1.,cv);al*=mix(1.,.62,smoothstep(.52,.74,texture2D(cl,vec2(p.x/9.,p.y/140.)).r)*smoothstep(.2,.0,N.y));
  float gr=smoothstep(.50,.74,N.y+(j.r-.42)*.55+m.y*.12);gr=max(gr,vC.r*smoothstep(.3,.6,N.y));vec3 g=vec3(.29,.41,.16)*h.r*h.r*1.15*(.7+.7*j.r);al=mix(al,g,gr);n=normalize(mix(n,N+vec3(h.g*2.-1.,0.,1.-h.b*2.)*.9,gr));
  float ao=mix(.55,1.,smoothstep(0.,34.,vW.y))*mix(cv,1.,.35);vec3 c=al*(F_SC*max(dot(n,fSun),0.)*smoothstep(-.06,.18,dot(N,fSun))*mix(.55,1.,cv)+mix(F_GD,F_SK,n.y*.5+.5)*ao);gl_FragColor=vec4(c,1.);
 #include <fog_fragment>
@@ -429,14 +429,21 @@ void main(){vec3 N=normalize(vN);bool X=abs(N.x)>abs(N.z);vec2 p=vec2(X?vW.z:vW.
 FTX.cl={value:(()=>{const t=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t;})()};
 // 水の幕（滝・ダムの放水）。L は [x,z,上の y,下の y,幅,向き]
 let FWF=null;
-function farFalls(L){const P=[],U=[],I=[];for(const [x,z,y1,y0,w,yaw,sp] of L){const c=Math.cos(yaw),s=Math.sin(yaw),N=8,i0=P.length/3,H=y1-y0;for(let i=0;i<=N;i++){const t=i/N,y=y1-H*t,o=(sp||2)*Math.pow(t,1.5),k=.72+.5*t;for(const e of [-1,1]){P.push(x+c*e*w*.5*k+s*o,y,z-s*e*w*.5*k+c*o);U.push((e*.5+.5)*w*.14+x,t*H);}}for(let i=0;i<N;i++){const a=i0+i*2;I.push(a,a+2,a+1,a+1,a+2,a+3);}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeBoundingSphere();if(!FWF)FWF=farMat(`varying vec2 vU;
+function farFalls(L){const P=[],U=[],F=[],I=[];L.forEach(([x,z,y1,y0,w,yaw,sp],n)=>{const c=Math.cos(yaw),s=Math.sin(yaw),N=10,H=y1-y0,sd=n*.37+.13,W=w*1.5,put=(e,y,o,u,v,a,b,q)=>{P.push(x+c*e+s*o,y,z-s*e+c*o);U.push(u,v);F.push(a,b,q);return P.length/3-1;};
+    for(let i=0;i<=N;i++){const t=i/N,o=(sp||2)*Math.pow(t,1.5),k=.72+.5*t;let a;for(const e of [-1,1])a=put(e*W*.5*k,y1-H*t,o,(e*.5+.5)*W,t*H,W,H,sd);if(i)I.push(a-3,a-1,a-2,a-2,a-1,a);}
+    // 滝つぼのしぶきのもや：正面を向いた、ふちのぼけた板を 3 枚重ねる（高さを負にして見分ける）
+    for(let j=0;j<3;j++){const R=w*(1.0+.45*j),h=w*(1.5+.7*j),o=(sp||2)+1.2+j*1.6,e0=(j-1)*w*.28,a=put(e0-R,y0-h*.25,o,0,0,1,-1,sd+j),b=put(e0+R,y0-h*.25,o,1,0,1,-1,sd+j),d=put(e0+R,y0+h,o,1,1,1,-1,sd+j),f=put(e0-R,y0+h,o,0,1,1,-1,sd+j);I.push(a,b,d,a,d,f);}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('aF',new THREE.Float32BufferAttribute(F,3));g.setIndex(I);g.computeBoundingSphere();if(!FWF)FWF=farMat(`attribute vec3 aF;varying vec2 vU;varying vec3 vF;
 #include <fog_pars_vertex>
-void main(){vU=uv;vec4 mvPosition=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
+void main(){vU=uv;vF=aF;vec4 mvPosition=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
-}`,`${FAR_LIT}uniform sampler2D cl;varying vec2 vU;
+}`,`${FAR_LIT}uniform sampler2D cl;varying vec2 vU;varying vec3 vF;
 #include <fog_pars_fragment>
-void main(){float t=sqrt(max(vU.y,0.))*3.1-fTime*1.9;float a=texture2D(cl,vec2(vU.x*.9,t*.045)).r,b=texture2D(cl,vec2(vU.x*2.3+.4,t*.09)).r,k=smoothstep(.28,.72,a*.6+b*.55);float al=smoothstep(.0,.35,k)*.92;if(al<.03)discard;vec3 c=mix(vec3(.38,.46,.48),vec3(.86,.90,.92),k)*(F_SC*.34+F_SK*.72);gl_FragColor=vec4(c,al);
+void main(){vec3 c;float al,q=vF.z;if(vF.y<0.){vec2 e=vU*2.-1.;float n=texture2D(cl,vec2(vU.x*.55+q+fTime*.012,vU.y*.5-fTime*.05+q)).r,m=texture2D(cl,vec2(vU.x*1.3-fTime*.02,vU.y*1.1-fTime*.09+q*2.)).r;al=max(0.,1.-dot(e,e)*(.75+.9*(1.-n)));al*=al*(.30+.75*n*m*1.6)*.62;c=vec3(.80,.86,.89)*(F_SC*.30+F_SK*.78);}
+ else{float x=vU.x/vF.x,y=vU.y/vF.y,t=sqrt(max(vU.y,0.))*3.1-fTime*1.9,a=texture2D(cl,vec2(vU.x*.10+q,t*.040)).r,b=texture2D(cl,vec2(vU.x*.31+q*3.,t*.085)).r,d=texture2D(cl,vec2(vU.x*.83+q,t*.050+.3)).r,k=smoothstep(.34,.74,a*.40+b*.38+d*.34);
+  float w=min(x,1.-x)*2.+(a-.5)*.95+(b-.5)*.45-.20;al=smoothstep(.02,.42,w)*mix(.62+.38*k,k,smoothstep(.12,.95,y)*.75)*(1.-.55*smoothstep(.80,1.,y));al*=smoothstep(0.,.03,y);
+  c=mix(vec3(.30,.40,.43),vec3(.88,.93,.95),k*(.65+.35*b))*(F_SC*.34+F_SK*.72);}
+ if(al<.02)discard;gl_FragColor=vec4(c,al);
 #include <fog_fragment>
 }`,{u:{cl:FTX.cl},d:{FARFOGK:FKP,VRFOGK:FKV},p:{transparent:true,depthWrite:false,side:THREE.DoubleSide}});const m=new THREE.Mesh(g,FWF);m.matrixAutoUpdate=false;m.renderOrder=1.5;FAR.g.add(m);}
 function farDam(){const z0=-MAP-46,cx=riverX(z0),H=66,b=fsec(cx,z0),C=[.60,.59,.56],N=18,W=62,dy=[.50,.49,.46];const X=t=>cx+(t-.5)*2*W,Z=(t,k)=>z0-13*(1-Math.pow((t-.5)*2,2))+k*17;for(let i=0;i<N;i++){const a=i/N,e=(i+1)/N;for(let j=0;j<4;j++){const y0=H*j/4,y1=H*(j+1)/4,k0=Math.pow(1-j/4,1.6),k1=Math.pow(1-(j+1)/4,1.6),v=.94+.10*FR();b.quad([X(a),y0-2,Z(a,k0)],[X(e),y0-2,Z(e,k0)],[X(e),y1-2,Z(e,k1)],[X(a),y1-2,Z(a,k1)],[C[0]*v,C[1]*v,C[2]*v],0);}
