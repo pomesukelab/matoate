@@ -57,3 +57,7 @@ r("dir.z.toFixed(2),'gl',w.grav||0];if(NET.host)hostEv('rk',...a);else guestEv('
 r("function visRocket(a){\n","function visRocket(a){\n  if(a[8]){const mesh=new THREE.Mesh(grenadeGeo,WM.accent),f=+a[9]||0;mesh.position.set(+a[0],+a[1],+a[2]);scene.add(mesh);rockets.push({mesh,h:.16,pos:mesh.position.clone(),vel:new V3(+a[3],+a[4],+a[5]),life:f>0?f:6,R:0,dmg:0,grav:+a[7]||0,throw:true,bounce:true,impact:!(f>0),smoke:false,spin:rand(-12,12),vis:true});return;}\n")
 # 一人で一時停止している間に相方が来ていたら、再開と同時に加わってもらう（coRejoin）
 r("G.state='playing';initAudio();tryLock();}","G.state='playing';initAudio();tryLock();if(NET.late){NET.late=0;if(NET.role==='host'&&NET.matePeer&&!NET.on)coRejoin();}}")
+# 相方の頭の上：スマホと PC では、黄色い印に名前と距離が出ている。同じ所に重なっていた立体の名札は、VR のときだけ出す。印は体力の棒の上に、車両のときは車体の上に
+r("  root.add(tag);\n","  root.add(tag);tag.material.visible=VR.on;\n")
+r("_mm.set(RP.pos.x,RP.pos.y+2.2,RP.pos.z).project(camera);","_mm.set(RP.pos.x,RP.pos.y+(RP.inT?3.6:2.56*SOLDIER_S),RP.pos.z).project(camera);")
+r("const on=NET.on&&RP&&G.state==='playing'&&!(coMe()&&coMate());if(el.hidden===!!on)","const on=NET.on&&RP&&G.state==='playing'&&$('pause').hidden&&!(coMe()&&coMate());if(el.hidden===!!on)") # 一時停止の画面の文字に、印を重ねない
