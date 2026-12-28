@@ -52,7 +52,7 @@ function bake(){const K=SKIN.K,T=K&&K.tpl();if(!T)return false;const G_=T.G,by={
   hand('hand_r','r',T.palm.r,[.45,-.35,.8],[1,0,0],CHR);hand('hand_l','l',T.palm.l,[-.9,0,.45],[0,1,0],CHL);
   return ok=true;}
 const FB=[];for(const s of ['l','r'])for(const f of ['index','middle','ring','pinky'])for(const k of [1,2,3])FB.push(f+'_0'+k+'_'+s);
-function make(sk){const q={wu:1,oy:0,ry:NaN,cs:new Float64Array(N*4),cz:new Float64Array(N*4),hw:0,hu:0,hq:0,he:null,hvx:0,hvz:0,on:false,b:B.map(n=>sk.byName[n]),c1:'Idle_Loop',t1:Math.random()*2,c0:null,t0:0,w:1,ws:1,kn:0,ai:0,po:0,ro:0,tw:0,air:0,
+function make(sk){const q={wu:1,oy:0,se:{y:NaN,o:0,v:0},cs:new Float64Array(N*4),cz:new Float64Array(N*4),hw:0,hu:0,hq:0,he:null,hvx:0,hvz:0,on:false,b:B.map(n=>sk.byName[n]),c1:'Idle_Loop',t1:Math.random()*2,c0:null,t0:0,w:1,ws:1,kn:0,ai:0,po:0,ro:0,tw:0,air:0,
   F:[{x:0,z:0,h:0,y:0,p:0,s:0,T:.24,fx:0,fz:0,fh:0,fy:0,fp:0},{x:0,z:0,h:0,y:0,p:0,s:0,T:.24,fx:0,fz:0,fh:0,fy:0,fp:0}],fi:false,yo:0,
   k:0,kv:0,r:0,rv:0,fx:0,fz:0,vx:0,vz:0,dk:0,dv:0,sh:-1,hp:-1,ft:0,lkT:1,lkY:0,lkP:0,ly:0,lp:0,ca:0,cb:0,px:0,pz:0,sd:Math.random(),rd:null,gu:-1,I:{wp:'ar',aim:0,kn:0,rl:-1,sh:0,hp:1,pit:0,run:0},T:0,lv:0,ln:0,ls:0,pvx:0,pvz:0};return q;}
 // 使い始め：骨を元の長さに戻し、指を銃を握る形にする。前からの動きへ戻すときは、元の計算が全部の骨を書き直せるようにする
@@ -130,6 +130,8 @@ function pose(sk,q,dt,st){
   const O=sk.root.parent,I=q.I,hs=q.sp=st.hs||0,S=O.scale.x,ps=O.rotation.y+q.yo;q.T+=dt;
   // 土台のクリップ
   const jw=!st.roll&&q.gu<0&&!st.far&&jaws(O,q);if(jw||q.hw>.001||q.hq>0)held(q,O,ps,dt,jw);else q.hw=q.hu=0;const hw=q.hw,hl=hw*cl(-q.hvx*.055,-.62,.62)||0,hf=hw*cl(-q.hvz*.05,-.45,.45)||0;
+  // 着地：落ちてきた勢いだけ、ひざを曲げて沈みこむ
+  if(!st.air&&q.air>.12&&q.fv>2&&!st.roll&&!jw)q.dv+=Math.min(6.5,q.fv*.8);if(dt>1e-4){q.fv=st.air&&q.air>0?(q.fy-O.position.y)/dt:0;q.fy=O.position.y;}
   q.air=st.air?q.air+dt:0;const air=q.air>.12||jw,roll=!!st.roll,c=q.c1,nc=roll?'Roll':air?'Jump_Loop':hs<(c==='Idle_Loop'?.7:.45)?'Idle_Loop':hs<(c==='Walk_Loop'?2.8:2.3)?'Walk_Loop':hs<(c==='Jog_Fwd_Loop'?6.8:6.1)?'Jog_Fwd_Loop':'Sprint_Loop',C=CP[nc];
   if(nc!==c){if(q.w<1){q.cz.set(q.cs);q.c0='*';}else q.c0=c;q.t0=q.t1;q.w=0;q.t1=LOCO[nc]&&LOCO[c]?q.t1/CP[c].d*C.d:0;q.c1=nc;}
   let tw=0,back=false;if(LOCO[nc]&&st.rel!=null){let r=wr(st.rel-q.yo);if(Math.abs(r)>Math.PI/2+.15){back=true;r=wr(r-Math.PI);}tw=cl(r,-1.2,1.2);}q.tw+=cl((tw-q.tw)*Math.min(1,dt*8),-7*dt,7*dt);
@@ -158,6 +160,7 @@ function pose(sk,q,dt,st){
   P3[PE*3+1]-=q.dk*(1-kn*.7);
   if(q.hq>0){const p=PE*3,w=ez(q.hq);P3[p]=mix(P3[p],q.hx,w);P3[p+1]=mix(P3[p+1],Math.max(.35,q.hy),w);P3[p+2]=mix(P3[p+2],q.hz,w);}
   for(let i=TL;i<=BR;i++)fk(i);
+  {const d=q.dk*(1-kn*.7)*(1-ws);if(d>.008&&!air&&!roll&&!far&&!(hw>0))for(let k=0;k<2;k++){const t=k?TR:TL,f=k?FR:FL,a=t*3,e=a+3,g=f*3,x=P3[g],y=P3[g+1],z=P3[g+2];limb(t,t+1,f,x,y+d,z,P3[e]-(P3[a]+x)/2+Math.sin(q.tw)*.03,P3[e+1]-(P3[a+1]+y)/2,P3[e+2]-(P3[a+2]+z)/2+Math.cos(q.tw)*.03,L1,L2,TH,CA,1,1);fkp(k?BR:BL);}} // 沈む間も、走る足は地面にもぐらせない
   if(hw>0)for(let k=0;k<2;k++){const t=k?TR:TL,u=q.T*10.5+k*2.7+q.sd*6;eul(D1,0,hw*(-.12-.42*Math.sin(u))-hf*.9,hl*1.1+hw*(k?-.10:.10));mul(D1,t,t);fk(t+1);eul(D1,0,hw*(.30+.45*Math.max(0,Math.cos(u))),0);mul(D1,t+1,t+1);fk(t+2);fk(t+3);} // 脚をばたつかせる
   feet(q,O,ps,dt,on,kt);
   if(ws>0){const c2=Math.cos(ps),s2=Math.sin(ps);for(let k=0;k<2;k++){const F=q.F[k],dx=(F.x-O.position.x)/S,dz=(F.z-O.position.z)/S,bx=dx*c2-dz*s2,bz=dx*s2+dz*c2,y=cl(wr(F.y-ps),-1.25,1.25),t=k?TR:TL,f=k?FR:FL,b=k?BR:BL;eul(FQ,y,F.p,0);rot(FQ,AB[0],AB[1],AB[2]);const ax=bx+V[0],ay=AB[3]+F.h+(F.g||0)+V[1],az=bz+V[2];
@@ -231,7 +234,7 @@ function ragStart(sk,q,st){const O=sk.root.parent,I=q.I,S=O.scale.x,ps=O.rotatio
   const v=st.v||{x:0,y:0,z:0},f=Math.hypot(v.x,v.z);let dx,dz;if(f>1.5){dx=v.x/f;dz=v.z/f;}else{const a=Math.atan2(q.fx,q.fz)+ps;if(Math.abs(q.fx)+Math.abs(q.fz)+Math.abs(q.vx)+Math.abs(q.vz)>.02&&(q.fx||q.fz)){dx=Math.sin(a);dz=Math.cos(a);}else{let b=900;dx=dz=0;for(const e of enemies){if(e.dead)continue;const x=O.position.x-e.pos.x,z=O.position.z-e.pos.z,d=x*x+z*z;if(d<b){b=d;dx=x;dz=z;}}const l=Math.hypot(dx,dz);if(l>.05){dx/=l;dz/=l;}else{dx=-s;dz=-c;}}}
   const big=f>5,w=big?cl(f*.24,1.4,4.6)*(R.kind<.72?1:-.8)*(.7+Math.random()*.6):st.dead?1.3+Math.random()*1.2:1,wy=(Math.random()-.5)*(big?5:2.4),cx=(p[0]+p[3])/2,cy=p[1]-(big?0:.75),cz=(p[2]+p[5])/2,h=1/60,R_=()=>(Math.random()-.5)*(big?2.6:.8);R.h=h;
   for(let i=0;i<RN;i++){const k=i*3,x=p[k]-cx,y=p[k+1]-cy,z=p[k+2]-cz,wx=dz*w,wz=-dx*w,lim=i>6?1:0;o[k]=p[k]-h*(v.x+wy*z-wz*y+lim*R_());o[k+1]=p[k+1]-h*(v.y+wz*x-wx*z+lim*R_()*.6);o[k+2]=p[k+2]-h*(v.z+wx*y-wy*x+lim*R_());}
-  R.cx=cx;R.cz=cz;q.oy=0;q.yo=0;q.gu=-1;q.sn=null;q.hw=q.hu=q.hq=0;q.he=null;q.fx=q.fz=q.vx=q.vz=q.dk=q.dv=0;if(q.mag)q.mag.visible=false;R.fl=st.fl;ragFloor(R,O,st);}
+  R.cx=cx;R.cz=cz;q.oy=0;q.se.y=NaN;q.yo=0;q.gu=-1;q.sn=null;q.hw=q.hu=q.hq=0;q.he=null;q.fx=q.fz=q.vx=q.vz=q.dk=q.dv=0;if(q.mag)q.mag.visible=false;R.fl=st.fl;ragFloor(R,O,st);}
 // 足もとの高さ：坂では、まわり 3 点から面を作る
 function ragFloor(R,O,st){const x=O.position.x,z=O.position.z,f=st.fl===undefined?floorAt(x,z):st.fl;R.f0=f;R.gx=R.gz=0;R.fx=x;R.fz=z;if(TERR.on&&!CAVE||CAVE){const g=groundY(x,z);if(Math.abs(g-f)<.35){R.gx=cl((groundY(x+.7,z)-groundY(x-.7,z))/1.4,-1.2,1.2);R.gz=cl((groundY(x,z+.7)-groundY(x,z-.7))/1.4,-1.2,1.2);}}}
 function ragStep(q,O,dt,st){const R=q.rd,p=R.p,o=R.o,c=R.c;if((R.ac+=dt)<.007)return;dt=R.ac;R.ac=0;ragFloor(R,O,st);const up=O.position.y-R.f0>.12,n=Math.max(1,Math.min(6,Math.ceil(dt/.0185))),h=dt/n,g=(up?28:R.dead?14:24)*h*h;R.air=up;
@@ -302,6 +305,11 @@ function info(q,st){const I=q.I,n=st.n;I.me=!!st.me;I.T=NET.guest?null:n||(st.me
   if(n){I.wp=n.wpn||(n.wpn=wpn(n));I.aim=n.aT>0||n.aimd?1:0;I.kn=n.kn||0;I.rl=n.rlT>0?1-n.rlT/n.rlD:-1;I.sh=n.shN|0;I.hp=n.hp;I.mhp=n.maxhp||350;}
   else if(st.me){const w=W.st[W.cur];I.wp=w&&GK[w.model]?w.model:'ar';if(input.fire||I.sh!==NET.fireN)q.meF=q.T;I.aim=q.T-(q.meF||-9)<1.4||G.zoom||(st.hs||0)<3?1:0;I.kn=0;const r=w?W.reloadT[W.cur]:0;I.rl=r>0&&w.reload>0&&w.model!=='hand'?1-r/w.reload:-1;I.sh=NET.fireN|0;I.hp=P.hp;I.mhp=P.maxhp;}
   else{const r=st.rp;I.wp=GK[r.wm]?r.wm:'ar';if(I.sh!==(r.shN|0))q.meF=q.T;I.aim=q.T-(q.meF||-9)<1.4||(st.hs||0)<3?1:0;I.kn=0;I.rl=-1;I.sh=r.shN|0;I.hp=r.hp;I.mhp=r.maxhp;}}
+// 段差：足もとが 1 コマで 20cm 上がっても、体（と自分のカメラ）はなめらかに持ち上げる。上がり続ける間は遅れず、上がりきったあとも浮かない
+function stepY(s,y,dt,gr){const d=y-s.y;s.y=y;if(!(Math.abs(d)<1.5)){s.o=s.v=0;return 0;}if(!(dt>0))return s.o;
+  if(gr){s.o-=d;for(let n=Math.ceil(dt/.02),h=dt/n;n>0;n--){s.v-=s.o*100*h;s.o+=(s.v-20*s.o)*h;if(s.o*s.v>0)s.v*=Math.exp(-h*20);}s.o=cl(s.o,-.4,.4);}else{s.v=0;s.o*=Math.exp(-dt*14);}
+  if(Math.abs(s.o)<.001&&Math.abs(s.v)<.01)s.o=s.v=0;return s.o;}
+const _ps={y:NaN,o:0,v:0,t:-1};function plStep(dt){if(_ps.t!==G.time){_ps.t=G.time;if(VEH.cur||P.heldBy){_ps.y=NaN;_ps.o=_ps.v=0;}else stepY(_ps,P.pos.y,dt,P.onGround&&!(P.downT>0));}return _ps.o;}
 // 隊員の体の向き：ねらう敵が替わっても、人が回れる速さで回る（ゆっくり追う間は遅れない）。向ききるまでは撃たない（can）
 function turn(sk,q,n,dt){const y=sk.root.parent.rotation.y,up=q.gu>=0;
   if(q.yv===undefined||q.yr||G.time-q.yt>.5){if(!up)q.yo=0;q.yv=y+q.yo;q.yw=0;q.yr=0;}
@@ -319,7 +327,7 @@ function update(sk,dt,st,old){if(!sk)return;let q=sk.sq;const rag=st.down||st.de
   if(st.roll&&st.rollRel!=null){q.yo=wr(q.yo+wr(st.rollRel-q.yo)*(1-Math.exp(-dt*28)));q.yr=1;} // 転がる向きへ体を向ける
   else if(st.n)turn(sk,q,st.n,dt);
   else if(q.yo&&(q.gu<0||q.gu>.34)){const r=(q.yr?9:cl(Math.abs(q.yo)*4,1.5,5))*dt;q.yo=Math.abs(q.yo)<=r?0:q.yo-Math.sign(q.yo)*r;if(!q.yo)q.yr=0;}
-  {const y=O_.position.y,S=O_.scale.x,d=y-q.ry;if(d&&!st.air&&q.gu<0&&Math.abs(d)>.05&&Math.abs(d)<1.5&&!(Math.abs(st.v?st.v.y:0)*dt*1.6>Math.abs(d)))q.oy=cl(q.oy-d/S,-.9,.9);q.ry=y;q.oy*=Math.exp(-dt*11);if(Math.abs(q.oy)<.002)q.oy=0;}
+  if(q.gu>=0)q.se.y=NaN;q.oy=(st.me?plStep(dt):st.n&&!NET.guest?stepY(q.se,O_.position.y,dt,!st.air):0)/O_.scale.x*(1-(q.hq||0));
   pose(sk,q,dt,st);}
 // ---- 隊員の考え（ホストと 1 人のとき）：銃を向けてから撃つ、弾を入れかえる、止まって撃つ間はひざ立ち
 const MAGN={ar:30,sg:6,sr:5},RLT={ar:2.0,sg:2.1,sr:2.3};
@@ -345,5 +353,5 @@ function meDie(dt){if(VR.on||VEH.cur||!TP.sk)return;const v=P.vel;v.y-=28*dt;P.p
 const WL=['ar','rl','sg','sr'],bits=n=>(n.aT>.4?1:0)|(n.kn?2:0)|(n.rlT>0?4:0)|Math.max(0,WL.indexOf(n.wpn||wpn(n)))<<3,wpn=n=>n.extra?['ar','ar','rl','sg'][(n.name.length+(n.grp||0))%4]:'ar';
 function net(n,b){if(b===undefined)return;n.aimd=b&1;n.kn=b&2?1:0;const w=WL[b>>3&3];n.wpn=w;if(b&4){if(!n.rlF){n.rlF=1;n.rlT=n.rlD=RLT[w]||2.4;}}else n.rlF=0;}
 function netDead(n,dt){if(!n.dsk){n.dsk=1;n.deadT=DEADT;}n.deadT-=dt;return sink(n);}
-return {RS:m=>RSN[m]||RSA,update,tick,can,fired,dead,bits,net,netDead,wpn,DEADT,GK,muz,fit,meDie,boom,get ok(){return ok;},dbg:{Q,P3,CP,feet}};
+return {RS:m=>RSN[m]||RSA,step:plStep,update,tick,can,fired,dead,bits,net,netDead,wpn,DEADT,GK,muz,fit,meDie,boom,get ok(){return ok;},dbg:{Q,P3,CP,feet}};
 })();

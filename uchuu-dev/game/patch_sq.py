@@ -26,3 +26,6 @@ r("{down:!!n.downT,far:camFar(n.pos)}","{n,down:!!n.downT,far:camFar(n.pos)}")
 r("if(e&&!e.dead&&!e.hidden){n.fireCd=rand(.11,.2);","if(e&&!e.dead&&!e.hidden){n.fireCd=rand(.11,.2);n.shN=(n.shN|0)+1;")
 r("    updateNPCs(dt);animRP(dt);if(G.state==='playing')updateRevive(dt);","    if(G.state==='over')SQ.meDie(dt);updateNPCs(dt);animRP(dt);if(G.state==='playing')updateRevive(dt);")
 r("  if(!over){boomFX(p,R);flashLight","  SQ.boom(p,R);if(!over){boomFX(p,R);flashLight")
+# スマホと PC のカメラ：段を 1 つ上がるたびに 20cm 跳ねないように、なめらかに持ち上げる（自分の体と同じ計算）
+r("const pivot=tmpA.set(P.pos.x,P.pos.y+2.6,P.pos.z);","const pivot=tmpA.set(P.pos.x,P.pos.y+2.6+SQ.step(dt),P.pos.z);")
+r("camera.position.set(P.pos.x,P.pos.y+FP.eye+FP.bob,P.pos.z)","camera.position.set(P.pos.x,P.pos.y+FP.eye+FP.bob+SQ.step(dt),P.pos.z)")
