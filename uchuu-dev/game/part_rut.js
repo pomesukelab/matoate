@@ -39,3 +39,5 @@ function vtDust(x,y,z,vx,vz,k){const g=groundY(x,z);if(y-g>.5)return;const w=rai
   if(w)vtPuff(x,g,z,vx,vz,.6*k,rand(1.2,1.8)*k,rand(.35,.6),.40,[.74,.77,.80]);else if(s)vtPuff(x,g,z,vx,vz,1.1*k,rand(2.8,4)*k,rand(1.3,2.2),.80,[.68,.58,.45]);else vtPuff(x,g,z,vx,vz,1.3*k,rand(2.6,3.6)*k,rand(.8,1.3),.12,[.70,.68,.64]);}
 function vtExh(x,y,z,vx,vy,vz,r){if(VR.on&&XF.ok){if(RND$()<.45)xfAdd({k:1,f0:.42,x,y,z,vx,vy,vz,drag:1.6,rise:.6,s0:.5,s1:rand(1.5,2.2),life:rand(.7,1.1),al:.10+.10*r,roll:rand(-3,3),spin:rand(-.3,.3),r:.13,g:.125,b:.12,gy:-1e4});return;} // Quest も、前は直径 4m の黒い玉だった
   addFX(SMOKE,x,y,z,vx,vy,vz,.16,rand(.6,1),rand(.45,.8),'gun');const f=SMOKE.list[SMOKE.list.length-1];f.al=.18+.22*r;f.fi=.2;f.c=[.34,.335,.33];}
+// ---- 地下道の両わきの壁。前は、壁が大通りの上まで続いていて（高さ 70cm）、車両が通れなかった。いまは、大通りが上を通る所をあける。箱の番号がずれないように、街を作り終えてから足す
+function vtDip(){for(const D of DIPS){const a=D.R0-1.75,b=D.R0+RW+1.75;for(const z of [D.z0-.6,D.z1+.6]){solidBox((D.x0+a)/2,z,a-D.x0,1.2,.73,concMat(),-.03);solidBox((b+D.x1)/2,z,D.x1-b,1.2,.73,concMat(),-.03);}}}
