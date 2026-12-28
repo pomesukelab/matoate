@@ -32,7 +32,7 @@ VWM.onBeforeCompile=sh=>{sh.vertexShader='attribute vec4 vm;attribute vec4 vc;va
 VWM.customProgramCacheKey=()=>'vwm';
 // 地面：色から、アスファルト・舗装・草・土を見分けて細かな質感を足す
 function vwGround(m,mode){if(m.userData.vwG)return;m.userData.vwG=true;m.defines=Object.assign({},m.defines,{VRDET:2,VRDETR:mode===3?'30.':'26.'});const prev=m.onBeforeCompile,pk=m.customProgramCacheKey();m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);
-    const L=mode===3?'float g=al.g-max(al.r,al.b);float L=g>.004?2.:3.;float s=.9;':mode===4?'float L=3.;float s=1.;':mode===5?'float L=3.;float s=.5;':'float g=al.g*1.02-max(al.r,al.b),l=dot(al,vec3(.33));float L=g>.006?2.:al.r>al.b*1.55&&l<.12?3.:l<.115?0.:1.;float s=L<.5?1.:.9;';
+    const L=mode===3?'float g=al.g-max(al.r,al.b);float L=g>.004?2.:3.;float s=.9;':mode===4?'float L=3.;float s=1.;':mode===5?'float L=3.;float s=.5;':'float g=al.g*1.02-max(al.r,al.b),l=dot(al,vec3(.33));float L=g>.006?2.:al.r>al.b*1.55&&l<.12?3.:l<.125?0.:1.;float s=L<.5?1.:.9;';
     sh.fragmentShader='#ifdef VRLIT\n'+VD_GLSL+'void vrDetail(vec3 P,float k,inout vec3 al,inout vec3 n,inout float ro){'+L+'vrDet(L,P,k,s,al,n);}\n#endif\n'+sh.fragmentShader.replace(/void\s+main\s*\(\)/,'void main()');};m.customProgramCacheKey=()=>'vwg'+mode+'|'+pk;m.needsUpdate=true;}
 // 材質の見分け。W=壁など（1 つにまとめる） G=ガラス A=そのほか（元の材質のまま、同じ材質どうしをまとめる） null=まとめない
 function vwKind(m,o){if(m.vwK!==undefined)return m.vwK;return m.vwK=(()=>{if(!m||m.visible===false||m.transparent||m.isShaderMaterial||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshBasicMaterial))return null;
