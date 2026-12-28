@@ -4,9 +4,9 @@ r("VR.R.quaternion.slerp(_vq,clamp((VSC.on?.1:.38)+an*(VSC.on?9:22),0,1));}","VR
 r("FXV[0].set(0,-r*.015,k*.030).applyQuaternion(VR.R.quaternion);","FXV[0].set(0,-r*.015,k*.030*(1-.6*ADS.k)).applyQuaternion(VR.R.quaternion);")
 r("FPR.gun.position.copy(VR.R.position).add(FXV[0]);FPR.gun.quaternion.copy(VR.R.quaternion);FXQ[1].setFromEuler(FPR.eu||(FPR.eu=new THREE.Euler()));FPR.eu.set(k*.045+r*.16,","FPR.gun.position.copy(VR.R.position).add(FXV[0]).add(ADS.off);FPR.gun.quaternion.copy(VR.R.quaternion);FXQ[1].setFromEuler(FPR.eu||(FPR.eu=new THREE.Euler()));FPR.eu.set(k*.045*(1-.75*ADS.k)+r*.16,")
 # ---- 当たる所の白い点は、照準器の印と重なるので、のぞいている間は消す
-r("const show=G.state==='playing'&&P.downT<=0&&!VSC.on&&!VRbar.visible","const see=ADS.on&&ADS.s&&ADS.s.see||VSC.on,show=G.state==='playing'&&P.downT<=0&&(!see||G.hitT>0)&&!VRbar.visible") # 当たった瞬間だけは、白い輪で知らせる
+r("const show=G.state==='playing'&&P.downT<=0&&!VSC.on&&!VEH.cur","const see=ADS.on&&ADS.s&&ADS.s.see||VSC.on,show=G.state==='playing'&&P.downT<=0&&(!see||G.hitT>0)&&!VEH.cur") # 当たった瞬間だけは、白い輪で知らせる
 r("VRdot.material.color.setHex(G.hitT>0?0xff4b3a:h.kind==='enemy'?0xffc21a:0xffffff);}","VRdot.material.color.setHex(see?0xffffff:G.hitT>0?0xff4b3a:h.kind==='enemy'?0xffc21a:0xffffff);}")
-r("VRdot.scale.setScalar(Math.max(.012,VRdot.position.distanceTo(camera.position)*(VEH.cur?.018:.011)));","VRdot.scale.setScalar(Math.max(.012,VRdot.position.distanceTo(camera.position)*(VEH.cur?.018:see?.022:.011)));")
+r("VRdot.scale.setScalar(Math.max(.012,VRdot.position.distanceTo(camera.position)*.011));","VRdot.scale.setScalar(Math.max(.012,VRdot.position.distanceTo(camera.position)*(see?.022:.011)));")
 # ---- 弾の散らばりは、スマホで「狙う」を押したときと同じにする
 r("const pel=w.pellets||1,zoomK=G.zoom?.12:1;","const pel=w.pellets||1,zoomK=G.zoom||ADS.on?.12:1;")
 # ---- 腕を大きく伸ばしたとき：まず肩が 12cm 前へ出て、それでも足りない分は、ひじから上を伸ばす（袖の切れ目が目の前に出ないように）
