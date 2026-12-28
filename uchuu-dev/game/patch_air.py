@@ -28,6 +28,8 @@ r("0x2a4a7a,'雷撃が近くの敵へ次々に飛び移る'],\n];","""0x2a4a7a,'
 r("  const st=w=>{const dps=","  const st=w=>{const q=armStat(w);if(q)return w.desc+'／'+q.map(([a,b])=>a+' '+b).join('・');const dps=")
 r("for(const [k,v] of [['威力',Math.round(w.dmg)+","for(const [k,v] of armStat(w)||[['威力',Math.round(w.dmg)+")
 r("gr:'擲弾',sp:'特殊'};","gr:'擲弾',sp:'特殊',ca:'支援'};")
+r("<dt>装備</dt><dd>約150種類の武器から2つを選んで出撃。","<dt>装備</dt><dd>約240種類の武器から2つを選んで出撃。")
+r("        <dt>車両</dt><dd>戦車、偵察車、","        <dt>支援要請</dt><dd>空爆や砲撃などの支援も、武器の1つとして持っていく。発煙筒は投げた所へ、照準器は指した所へ来る。地面の光の輪の中は危ない。呼んだあと、もう片方の武器や車両を使っている間も、次に呼べるまでの時間が進む。地下では使えない</dd>\n        <dt>車両</dt><dd>戦車、偵察車、")
 # ---- 手に持つ形
 r("function gunVariant(w){return REALG.variant(w);}","function gunVariant(w){return GUNSPEC[w.series]?REALG.variant(w):armGun(w);}")
 # ---- 撃つ

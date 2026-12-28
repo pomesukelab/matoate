@@ -22,6 +22,7 @@ J
 fi
 if [ "$1" = model ]; then
   pip install --break-system-packages -q bpy==5.3.1 xatlas embreex opencv-python-headless numpy pillow scipy trimesh fonttools
+  fc-list | grep -qi 'NotoSansCJK' || (apt-get update -qq; apt-get install -y -qq fonts-noto-cjk) >/dev/null 2>&1 || echo '文字の形（fonts-noto-cjk）が入らない：銃や発煙筒に日本語の名札を焼くときだけ要る'
   (cd asset/work && gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC bakelib.c -o bakelib.so -lm)
   (cd asset/fx && gcc -O3 -march=native -ffast-math -fopenmp boom.c -o boom -lm); (cd asset/sky && gcc -O3 -march=native -ffast-math -fopenmp cloud.c -o cloud -lm)
 fi

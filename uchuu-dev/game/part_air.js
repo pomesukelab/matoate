@@ -30,7 +30,7 @@ function mkBand(L,w,c,k,on){for(let i=1;i<L.length;i++){if(on&&!on(i))continue;c
 // 線の上に立つ、低い光の壁（目の高さから見ても分かるように。下の半分は地面に隠れる）
 function mkWall(L,h,c,k,on){for(let i=1;i<L.length;i++){if(on&&!on(i))continue;const a=L[i-1],b=L[i];if(Math.abs(a[1]-b[1])>2.2)continue;adWall(a[0],a[1],a[2],b[0],b[1],b[2],h,c[0]*k,c[1]*k,c[2]*k);}}
 function mkDraw(S,R,p){ // p：来るまでの進み（0〜1）
-  const c=SUP[S.k].c,b=.7+.3*Math.sin(S.t*(5+p*9)),q=S.mk,far=1+clamp((Math.hypot(camera.position.x-S.x,camera.position.z-S.z)-25)/60,0,2);
+  const c=SUP[S.k].c,b=(.7+.3*Math.sin(S.t*(5+p*9)))*(VR.on?.62:1),q=S.mk,far=1+clamp((Math.hypot(camera.position.x-S.x,camera.position.z-S.z)-25)/60,0,2);
   mkBand(q.L,.34*far,c,.8*b);mkWall(q.L,1.15*far,c,.42*b);if(q.T)for(const l of q.T)mkBand(l,.6*far,c,.8*b);
   if(!q.T){const r=R*(1-p);if(r>1.2){const n=18,L=[];for(let i=0;i<=n;i++){const a=i/n*6.2832+S.t*.6;L.push([S.x+Math.cos(a)*r,S.y+.16,S.z+Math.sin(a)*r]);}mkBand(L,.42*far,c,.8*b,i=>i%2);}}
   _am1.set(S.x,S.y+.1,S.z);_am2.set(S.x,S.y+22,S.z);adLine(_am1,_am2,1.1*far,.5*far,c[0],c[1],c[2],.55*b,0);}
@@ -130,9 +130,10 @@ function supOff(S){for(const p of S.pl)planeOff(p.o);S.pl.length=0;if(S.can)scen
 function airClear(){for(const S of AIR.on)supOff(S);for(const g of AIR.gun)planeOff(g.o);for(const o of AIR.pl.slice())planeOff(o);AIR.on.length=AIR.gun.length=AIR.tr.length=0;AIR.pt=AIR.wave=null;AIR.say=-9;AIR.no=0;if(AIR.bm){AIR.bm.visible=false;AIR.bm.count=0;}}
 // ---- 途中セーブ用：作戦中に変わる値を、数字・文字・配列だけの 1 つの物にして返す／戻す（弾と待ち時間は、ほかの武器と同じ W.ammo と W.reloadT）
 //   on＝来る途中か落ちている途中の支援、gun＝上空のガンシップ、mine＝地雷、tur＝自動の銃、zone＝燃えている地面。戻すのは自分の分だけ
-function armSave(){const q=rd2,o={v:1,on:[],gun:[],mine:[],tur:[],zone:[]};for(const S of AIR.on)if(S.own&&!S.done)o.on.push([S.w.id,q(S.x),q(S.y),q(S.z),q(S.yaw),S.seed,q(S.t)]);for(const g of AIR.gun)if(g.own&&!g.go)o.gun.push([g.w.id,q(g.x),q(g.y),q(g.z),q(g.ya),q(g.life-g.t)]);
+function armSave(){const q=rd2,o={v:1,on:[],gun:[],mine:[],tur:[],zone:[],thr:[]};for(const t of ARM.thr)if(t.own)o.thr.push([t.w.id,q(t.pos.x),q(t.pos.y),q(t.pos.z),q(t.vel.x),q(t.vel.y),q(t.vel.z)]);for(const S of AIR.on)if(S.own&&!S.done)o.on.push([S.w.id,q(S.x),q(S.y),q(S.z),q(S.yaw),S.seed,q(S.t)]);for(const g of AIR.gun)if(g.own&&!g.go)o.gun.push([g.w.id,q(g.x),q(g.y),q(g.z),q(g.ya),q(g.life-g.t)]);
   for(const m of ARM.mines)if(m.own)o.mine.push([m.w.id,q(m.x),q(m.y),q(m.z),q(m.n.x),q(m.n.y),q(m.n.z),q(m.t)]);for(const T of ARM.turs)if(T.own)o.tur.push([T.w.id,q(T.x),q(T.y),q(T.z),q(T.yaw),q(T.t)]);for(const Z of ARM.zones)if(Z.own)o.zone.push([q(Z.x),q(Z.y),q(Z.z),Z.R,q(Z.t),q(Z.dps)]);return o;}
 function armLoad(o){if(!o||o.v!==1)return;armSnd();const w=id=>WBYID[id]?wstat(id):null;
+  for(const [id,x,y,z,a,b,c] of o.thr||[]){const q=w(id);if(q&&(q.th||q.sup))armThrown(q,new V3(x,y,z),new V3(a,b,c),true);}
   for(const [id,x,y,z,a,sd,t] of o.on||[]){const q=w(id);if(!q||!q.sup)continue;airCall(q,x,y,z,a,true,sd);const S=AIR.on[AIR.on.length-1];if(!S)continue;S.t=t;for(const s of S.sh||[])if(s.t<=t)s.q=3;}
   for(const [id,x,y,z,a,l] of o.gun||[]){const q=w(id);if(!q)continue;gsCall(q,x,y,z,a,true);const g=AIR.gun[AIR.gun.length-1];g.sh.length=0;g.t=3.2;g.life=g.t+l;}
   for(const [id,x,y,z,nx,ny,nz_,t] of o.mine||[]){const q=w(id);if(q){mineAdd((NET.guest?1e5:0)+ ++ARM.nid,x,y,z,nx,ny,nz_,q,true);ARM.mines[ARM.mines.length-1].t=t;}}
@@ -147,5 +148,5 @@ function supNet(a){const k=a[0];if(k==='sc'){const w=WBYID[a[1]]&&wstat(a[1]);if
   else if(k==='eb')elGround(+a[1]||0,+a[2]||0,clamp(+a[3]||0,0,8),clamp(+a[4]||0,0,6000));}
 // ---- 出撃前の画面に出す数字
 function supStat(w){const n=v=>String(Math.round(v)),L=[];if(w.sup==='kb')L.push(['威力',n(w.dmg)+' × '+(w.n+Math.floor(w.lv/20))+' 発'],['爆発',w.radius+' m（半径 '+w.ar+' m に落ちる）']);else if(w.sup==='bk')L.push(['威力',n(w.dmg)+' × '+w.n*Math.min(3,1+Math.floor(w.lv/38))+' 発'],['爆撃機',Math.min(3,1+Math.floor(w.lv/38))+' 機'],['爆発',w.radius+' m']);else if(w.sup==='ks')L.push(['威力',n(w.dmg)+' × '+(w.n+Math.floor(w.lv/12))+' 発'],['範囲','幅 8 m、長さ 62 m']);
-  else if(w.sup==='gs')L.push(['威力',n(w.dmg)+' × '+w.mag+' 発'],['爆発',w.radius+' m'],['上空にいる時間','25 秒']);else if(w.sup==='ms')L.push(['威力',n(w.dmg)],['爆発',w.radius+' m']);else L.push(['威力',n(w.dmg)+' ／秒を '+w.dur+' 秒'],['範囲','半径 '+w.radius+' m']);
+  else if(w.sup==='gs')L.push(['威力',n(w.dmg)+' × '+w.mag+' 発'],['爆発',w.radius+' m'],['上空にいる時間','25 秒']);else if(w.sup==='ms')L.push(['威力',n(w.dmg)],['爆発',w.radius+' m']);else L.push(['威力',n(w.dmg)+'／秒を '+w.dur+' 秒'],['範囲','半径 '+w.radius+' m']);
   if(w.sup!=='gs')L.push(['届くまで',w.dl+' 秒']);if(w.sup!=='gs'&&w.mag>1)L.push(['続けて呼べる数',w.mag+' 回']);L.push(['次に呼べるまで',w.reload.toFixed(0)+' 秒']);return L;}

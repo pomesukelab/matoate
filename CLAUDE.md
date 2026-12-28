@@ -49,11 +49,12 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_tank.js`、`part_veh.js`、`part_crew.js` | 戦車と機銃、ほかの車両 3 台（設定は `VKD`）、二人乗りと車両の視点 |
 | `part_en.js` | 敵 8 種類の模型（`uchuu/fp/en`）。読み込み、脚・触角・大あご・羽の動き（頂点の計算）、距離別の細かさ、影 |
 | `part_act.js`、`patch_act.py` | 敵の身ぶり（攻撃の構えと反動、撃たれたときの揺れ、倒れ方）。足を地面に付けたまま、体・頭・前脚・腹を動かす。攻撃の間合いと威力は変えない |
+| `part_arms.js`、`part_air.js`、`patch_air.py` | あとから足した武器 11 種類（`part_arms.js`）と、支援要請 6 種類（空爆、砲撃、機銃掃射、ガンシップ、巡航ミサイル、衛星レーザー。`part_air.js`）。武器の一覧と数字、つなぎ方は `patch_air.py`。模型の作り方は下、音と無線の声は `asset/snd/` |
 | `part_net.js` | 二人プレイの通信（PeerJS）|
 | `part_phys.js`、`part_enemy.js`、`part_tumble.js`、`part_warm.js`、`part_phone.js` | 物理計算、敵の前の描画（`part_en.js` の模型を読めないときに使う）、飛ばされた敵の動き、出撃前の用意、スマホを軽くする |
 | `tv/three-vr.js` | three.js r128 を VR 用に改造した物。`patch_three2.py` で作り、esbuild で `three-vr.min.js` にする |
 
-模型と絵は `uchuu/fp/` にできあがった物がある。作り直すときだけ `setup.sh model` を実行し、`asset/work` で `python3 mkw.py <ファイル> <関数…>`（形）→ `python3 bake_veh.py <名前…>`（色と影の焼き付け、1 つ 1〜4 分）。車両 3 台は、そのあと `node veh_lod.mjs`（距離別の粗い形）と `python3 veh_tex.py`（絵を縮める）で、ゲームが読む `v_*` にする。戦車は `bake_tank.py`、銃は `bake.py`。下見は `pvv.py`。敵の虫は `python3 bugs.py ANT QUEEN SPIDER WASP BEETLE WING`（1 つ 30 秒。Blender はいらない。`mesh` を付けると形だけ書き直す）、ドローンとロボットは `python3 mkw.py mechs drone robot` → `python3 bake_mech.py DRONE ROBOT`、下見は `enview.mjs`。`asset/work/out` は `uchuu/fp` そのものなので、焼き直すと公開用の絵が変わる。
+模型と絵は `uchuu/fp/` にできあがった物がある。作り直すときだけ `setup.sh model` を実行し、`asset/work` で `python3 mkw.py <ファイル> <関数…>`（形）→ `python3 bake_veh.py <名前…>`（色と影の焼き付け、1 つ 1〜4 分）。車両 3 台は、そのあと `node veh_lod.mjs`（距離別の粗い形）と `python3 veh_tex.py`（絵を縮める）で、ゲームが読む `v_*` にする。戦車は `bake_tank.py`、銃は `bake.py`。下見は `pvv.py`。敵の虫は `python3 bugs.py ANT QUEEN SPIDER WASP BEETLE WING`（1 つ 30 秒。Blender はいらない。`mesh` を付けると形だけ書き直す）、ドローンとロボットは `python3 mkw.py mechs drone robot` → `python3 bake_mech.py DRONE ROBOT`、下見は `enview.mjs`。あとから足した銃は `python3 guns2.py <名前…>`（形）→ `python3 bake2.py out <名前…>`（焼き付け）→ 照準器だけは `python3 screens.py GS MS EL`（画面に絵を描く）→ `node arms_lod.mjs gun <名前…>` → `python3 arms_tex.py gun <名前…>`（スマホ用の軽い形と絵、`fp/p/`）。飛行機、爆弾、自動の銃は `python3 mkw.py air bomber striker gunship cruise bomb sentry` → `python3 bake_air.py <名前…>` → `node arms_lod.mjs air <名前…>` → `python3 arms_tex.py air <名前…>`（ゲームが読む `fp/air/a_*`）。`asset/work/out` は `uchuu/fp` そのものなので、焼き直すと公開用の絵が変わる。
 
 ## 試験
 
@@ -70,6 +71,10 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | VR で車両 3 台 | `node test2.mjs ./x3.mjs`（`K=scout,apc,mlrs`。絵は `w_*.png`）|
 | 二人プレイの通し | `node coop.mjs ./c3.mjs`、地図ごとは `./c6.mjs` |
 | 同じ車両に二人、別々の車両 | `node coop.mjs ./c7.mjs`（戦車）、`./c15.mjs`（ほかの 3 台）、`./c17.mjs`（弾が相方に見えるか）、`./c18.mjs`（弾が相方の画面でも同じ所まで飛ぶか。ほかの試験と同時に動かさない）、自動操縦は `./c10.mjs` |
+| 足した武器と支援要請を、スマホで 1 つずつ使って撮る | `LAZY=1 W=KB0,EL0 node soloph_run.mjs ./a2.mjs`（支援）、`./a3.mjs`（銃など。`FPV=1` で一人称）。絵は `/tmp/sh/` |
+| 武器を選ぶ画面と図鑑を撮る | `LAZY=1 NODRAW=1 LO=KB0,BK0/NP0,EL0 node soloph_run.mjs ./wsel.mjs`（持つ 2 つの組を `/` で区切る）|
+| 足した武器と支援要請を VR で使って、止まらないか（計算式が作られない） | `W=480 H=320 WP=BK0+VC0,GS0+RG0 node test2.mjs ./x21.mjs`（出撃ごとに持つ 2 つ。「計算式の合計」が 0 なら通過。`SHOT=1 SH=/tmp/sh/` で絵）|
+| 足した武器と支援要請が、二人プレイの相方にも見えるか、傷が入るか | `node coop.mjs ./c19.mjs`（`W=KB0,BK0 SIDE=AB` で選ぶ。「全部 OK」なら通過）|
 | 公開する一式で起動するか（`pub.sh` のあと） | `node pubtest.mjs`（`FLAT=1` でスマホ表示）|
 | スマホの描画の量を前の版と比べる | `SEED=7 node wt.mjs 前の版.html index.html`（`SEED` で同じ街になる。`M=0` で作戦）|
 | スマホの計算時間の内わけ | `node wp.mjs 前の版.html index.html` |
