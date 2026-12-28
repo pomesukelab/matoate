@@ -73,6 +73,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 同じ車両に二人、別々の車両 | `node coop.mjs ./c7.mjs`（戦車）、`./c15.mjs`（ほかの 3 台）、`./c17.mjs`（弾が相方に見えるか）、`./c18.mjs`（弾が相方の画面でも同じ所まで飛ぶか。ほかの試験と同時に動かさない）、自動操縦は `./c10.mjs` |
 | 足した武器と支援要請を、スマホで 1 つずつ使って撮る | `LAZY=1 W=KB0,EL0 node soloph_run.mjs ./a2.mjs`（支援）、`./a3.mjs`（銃など。`FPV=1` で一人称）。絵は `/tmp/sh/` |
 | 武器を選ぶ画面と図鑑を撮る | `LAZY=1 NODRAW=1 LO=KB0,BK0/NP0,EL0 node soloph_run.mjs ./wsel.mjs`（持つ 2 つの組を `/` で区切る）|
+| 支援要請の決まり（前からのセーブに加わる、待ち時間、地下では呼べない、作戦中の保存と復元） | `NODRAW=1 LAZY=1 node soloph_run.mjs ./a4.mjs`（「全部 OK」なら通過）|
+| 足した武器と支援を使っている間の、スマホの重さ | `NODRAW=1 LAZY=1 W=MX0,BK0,KB0 node soloph_run.mjs ./a5.mjs`（前からある武器と並べて比べる）|
 | 足した武器と支援要請を VR で使って、止まらないか（計算式が作られない） | `W=480 H=320 WP=BK0+VC0,GS0+RG0 node test2.mjs ./x21.mjs`（出撃ごとに持つ 2 つ。「計算式の合計」が 0 なら通過。`SHOT=1 SH=/tmp/sh/` で絵）|
 | 足した武器と支援要請が、二人プレイの相方にも見えるか、傷が入るか | `node coop.mjs ./c19.mjs`（`W=KB0,BK0 SIDE=AB` で選ぶ。「全部 OK」なら通過）|
 | 公開する一式で起動するか（`pub.sh` のあと） | `node pubtest.mjs`（`FLAT=1` でスマホ表示）|

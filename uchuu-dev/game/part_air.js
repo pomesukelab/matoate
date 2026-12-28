@@ -129,7 +129,7 @@ function airFrame(dt){AIR.bn=0;bgReload(dt);
 function supOff(S){for(const p of S.pl)planeOff(p.o);S.pl.length=0;if(S.can)scene.remove(S.can);}
 function airClear(){for(const S of AIR.on)supOff(S);for(const g of AIR.gun)planeOff(g.o);for(const o of AIR.pl.slice())planeOff(o);AIR.on.length=AIR.gun.length=AIR.tr.length=0;AIR.pt=AIR.wave=null;AIR.say=-9;AIR.no=0;if(AIR.bm){AIR.bm.visible=false;AIR.bm.count=0;}}
 // ---- 途中セーブ用：作戦中に変わる値を、数字・文字・配列だけの 1 つの物にして返す／戻す（弾と待ち時間は、ほかの武器と同じ W.ammo と W.reloadT）
-//   on＝来る途中か落ちている途中の支援、gun＝上空のガンシップ、mine＝地雷、tur＝自動の銃、zone＝燃えている地面。戻すのは自分の分だけ
+//   on＝来る途中か落ちている途中の支援、gun＝上空のガンシップ、mine＝地雷、tur＝自動の銃、zone＝燃えている地面、thr＝投げて、まだ飛んでいる物。戻すのは自分の分だけ
 function armSave(){const q=rd2,o={v:1,on:[],gun:[],mine:[],tur:[],zone:[],thr:[]};for(const t of ARM.thr)if(t.own)o.thr.push([t.w.id,q(t.pos.x),q(t.pos.y),q(t.pos.z),q(t.vel.x),q(t.vel.y),q(t.vel.z)]);for(const S of AIR.on)if(S.own&&!S.done)o.on.push([S.w.id,q(S.x),q(S.y),q(S.z),q(S.yaw),S.seed,q(S.t)]);for(const g of AIR.gun)if(g.own&&!g.go)o.gun.push([g.w.id,q(g.x),q(g.y),q(g.z),q(g.ya),q(g.life-g.t)]);
   for(const m of ARM.mines)if(m.own)o.mine.push([m.w.id,q(m.x),q(m.y),q(m.z),q(m.n.x),q(m.n.y),q(m.n.z),q(m.t)]);for(const T of ARM.turs)if(T.own)o.tur.push([T.w.id,q(T.x),q(T.y),q(T.z),q(T.yaw),q(T.t)]);for(const Z of ARM.zones)if(Z.own)o.zone.push([q(Z.x),q(Z.y),q(Z.z),Z.R,q(Z.t),q(Z.dps)]);return o;}
 function armLoad(o){if(!o||o.v!==1)return;armSnd();const w=id=>WBYID[id]?wstat(id):null;
