@@ -65,3 +65,11 @@ r("G.state='playing';initAudio();tryLock();}","G.state='playing';initAudio();try
 r("  root.add(tag);\n","  root.add(tag);tag.material.visible=VR.on;\n")
 r("_mm.set(RP.pos.x,RP.pos.y+2.2,RP.pos.z).project(camera);","_mm.set(RP.pos.x,RP.pos.y+(RP.inT?3.6:2.56*SOLDIER_S),RP.pos.z).project(camera);")
 r("const on=NET.on&&RP&&G.state==='playing'&&!(coMe()&&coMate());if(el.hidden===!!on)","const on=NET.on&&RP&&G.state==='playing'&&$('pause').hidden&&!(coMe()&&coMate());if(el.hidden===!!on)") # 一時停止の画面の文字に、印を重ねない
+# 画面の端に出る相方の印が、操作ボタンやレーダーの上に重なって読めなかった。重なる間は、印を画面の真ん中のほうへ寄せる（ボタンの場所は 1.5 秒ごとに読み直す）
+r("function updateMateMark(){",
+  "const MMK={t:-1e9,L:[],q:0};\n"
+  "function mmIn(x,y,w){const n=performance.now(),L=MMK.L;if(n-MMK.t>1500){MMK.t=n;L.length=0;for(const id of ['joyBase','bFire','bJump','bSwap','bReload','bZoom','bVeh','bPause','bSing','radarWrap','armor','hudTL','weapon']){const r=$(id).getBoundingClientRect();if(r.width)L.push([r.left-4,r.top-4,r.right+4,r.bottom+4]);}}\n"
+  "  const cx=innerWidth/2,cy=innerHeight/2,D=Math.hypot(cx-x,cy-y)||1,ux=(cx-x)/D,uy=(cy-y)/D;let q=0;for(;q<D*.75;q+=6){const X=x+ux*q,Y=y+uy*q;let hit=false;for(const r of L)if(X+w/2>r[0]&&X-w/2<r[2]&&Y>r[1]&&Y-36<r[3]){hit=true;break;}if(!hit)break;}\n"
+  "  MMK.q+=(q-MMK.q)*.3;_mm.x=x+ux*MMK.q;_mm.y=y+uy*MMK.q;}\n"
+  "function updateMateMark(){")
+r("el.style.setProperty('--a',(Math.atan2(dy,dx)*180/Math.PI+90).toFixed(0)+'deg');}","el.style.setProperty('--a',(Math.atan2(dy,dx)*180/Math.PI+90).toFixed(0)+'deg');mmIn(x,y,el.lastChild.textContent.length*10+8);x=_mm.x;y=_mm.y;}else MMK.q=0;")
