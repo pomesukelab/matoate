@@ -50,7 +50,8 @@ function armHurt(p,R,dmg,force){for(const e of enemies){if(e.dead||p.distanceTo(
   _am1.set(e.pos.x-p.x,0,e.pos.z-p.z);if(_am1.lengthSq()<1e-4)_am1.set(1,0,0);hurtEnemy(e,dmg*(.45+.55*(1-d/R)),_am1.normalize(),force);G.hitT=.07;}}
 function armBurn(e,dps,t){if(e.dead)return;e.burnT=Math.max(e.burnT||0,t);e.burnDps=Math.max(e.burnDps||0,dps);if(NET.guest&&e.remote){const q=NET.dmgQ.get(e.nid)||{d:0,dx:0,dz:0,f:0,b:false,burn:0};q.burn=Math.max(q.burn||0,Math.round(dps*10)/10);NET.dmgQ.set(e.nid,q);}}
 function miniBoom(p,R,dmg,own){const now=G.time||0;if(now-ARM.bt>.25||now<ARM.bt){ARM.bt=now;ARM.bn=0;}const n=++ARM.bn,k=R/2.4;
-  if(n<=9){addFX(GLOW,p.x,p.y+.3,p.z,0,0,0,R*.9,R*1.9,.10,'flash');for(let i=0;i<(HQN?4:3);i++)addFX(FIRE,p.x+rand(-.3,.3)*k,p.y+rand(.1,.6)*k,p.z+rand(-.3,.3)*k,rand(-4,4)*k,rand(2,7)*k,rand(-4,4)*k,R*.28,R*rand(.5,.75),rand(.22,.4),'hot');
+  if(n<=9){addFX(GLOW,p.x,p.y+.3,p.z,0,0,0,R*.9,R*1.9,.10,'flash');if(xfOn())xfAdd({k:0,x:p.x,y:p.y+R*.1,z:p.z,vx:0,vy:R*.4,vz:0,drag:2,s0:R*.95,s1:R*1.25,life:rand(.45,.6),al:.9,heat:.9,roll:rand(-.6,.6),r:.13,g:.12,b:.11,gy:groundY(p.x,p.z)-1});
+    else for(let i=0;i<(HQN?4:3);i++)addFX(FIRE,p.x+rand(-.3,.3)*k,p.y+rand(.1,.6)*k,p.z+rand(-.3,.3)*k,rand(-4,4)*k,rand(2,7)*k,rand(-4,4)*k,R*.28,R*rand(.5,.75),rand(.22,.4),'hot');
     for(let i=0;i<5;i++)sparks.emit(p.x,p.y+.2,p.z,rand(-9,9),rand(3,11),rand(-9,9),rand(.15,.35),1,.75,.35);for(let i=0;i<2;i++)smoke.emit(p.x,p.y+.3,p.z,rand(-2,2),rand(1.5,4),rand(-2,2),rand(.5,.9),.44,.41,.36);
     if(n<=3)playAt('boom1',p,{gain:.34,ref:24,rate:rand(1.5,1.95)});}
   if(own)armHurt(p,R,dmg,6);}

@@ -55,7 +55,7 @@ r("function animRP(dt){","const _rpX=new V3();\nfunction animRP(dt){")
 r('<button class="ghost small" id="coopLeave" hidden type="button">部屋を出る</button></div>','<b class="coNum" id="coopNum" hidden></b><button class="ghost small" id="coopSend" hidden type="button">番号を送る</button><button class="ghost small" id="coopLeave" hidden type="button">部屋を出る</button></div>')
 r("$('coopLeave').addEventListener('click',()=>leaveRoom());","$('coopLeave').addEventListener('click',()=>leaveRoom());$('coopSend').addEventListener('click',()=>coSend());")
 r("$('coopHost').hidden=!!NET.role;","$('coopHost').hidden=!!NET.role;{const w=NET.role==='host'&&!!NET.room&&!NET.matePeer;$('coopNick').hidden=!!NET.role;$('coopNum').hidden=!w;$('coopNum').textContent=NET.code||'';$('coopSend').hidden=!w||!NET.R.p2p;}")
-r("  if(!TREADY){TREADY=true;document.body.classList.add('ready');}","  if(!TREADY){TREADY=true;document.body.classList.add('ready');coHash();}")
+r("  if(!TREADY){TREADY=true;document.body.classList.add('ready');}","  if(!TREADY){TREADY=true;document.body.classList.add('ready');coHash();glBack();}") # glBack は、画面の中身が消えて開き直したとき（part_save.js）
 # 相方が投げた手榴弾：小さなロケットの形ではなく、同じ手榴弾の形で飛び、同じようにはね返って、爆発する所まで転がる（前は、車や箱の上を通っただけで消えていた）
 r("dir.z.toFixed(2),'gl',w.grav||0];if(NET.host)hostEv('rk',...a);else guestEv('rk',...a);}\n  nz({f:900","dir.z.toFixed(2),'gl',w.grav||0,1,+(w.fuse||0)];if(NET.host)hostEv('rk',...a);else guestEv('rk',...a);}\n  nz({f:900")
 r("function visRocket(a){\n","function visRocket(a){\n  if(a[8]){const mesh=new THREE.Mesh(grenadeGeo,WM.accent),f=+a[9]||0;mesh.position.set(+a[0],+a[1],+a[2]);scene.add(mesh);rockets.push({mesh,h:.16,pos:mesh.position.clone(),vel:new V3(+a[3],+a[4],+a[5]),life:f>0?f:6,R:0,dmg:0,grav:+a[7]||0,throw:true,bounce:true,impact:!(f>0),smoke:false,spin:rand(-12,12),vis:true});return;}\n")
@@ -65,3 +65,20 @@ r("G.state='playing';initAudio();tryLock();}","G.state='playing';initAudio();try
 r("  root.add(tag);\n","  root.add(tag);tag.material.visible=VR.on;\n")
 r("_mm.set(RP.pos.x,RP.pos.y+2.2,RP.pos.z).project(camera);","_mm.set(RP.pos.x,RP.pos.y+(RP.inT?3.6:2.56*SOLDIER_S),RP.pos.z).project(camera);")
 r("const on=NET.on&&RP&&G.state==='playing'&&!(coMe()&&coMate());if(el.hidden===!!on)","const on=NET.on&&RP&&G.state==='playing'&&$('pause').hidden&&!(coMe()&&coMate());if(el.hidden===!!on)") # 一時停止の画面の文字に、印を重ねない
+# 画面の端に出る相方の印が、操作ボタンやレーダーの上に重なって読めなかった。重なる間は、印を画面の真ん中のほうへ寄せる（ボタンの場所は 1.5 秒ごとに読み直す）
+r("function updateMateMark(){",
+  "const MMK={t:-1e9,L:[],q:0};\n"
+  "function mmIn(x,y,w){const n=performance.now(),L=MMK.L;if(n-MMK.t>1500){MMK.t=n;L.length=0;for(const id of ['joyBase','bFire','bJump','bSwap','bReload','bZoom','bVeh','bPause','bSing','radarWrap','armor','hudTL','weapon']){const r=$(id).getBoundingClientRect();if(r.width)L.push([r.left-4,r.top-4,r.right+4,r.bottom+4]);}}\n"
+  "  const cx=innerWidth/2,cy=innerHeight/2,D=Math.hypot(cx-x,cy-y)||1,ux=(cx-x)/D,uy=(cy-y)/D;let q=0;for(;q<D*.75;q+=6){const X=x+ux*q,Y=y+uy*q;let hit=false;for(const r of L)if(X+w/2>r[0]&&X-w/2<r[2]&&Y>r[1]&&Y-36<r[3]){hit=true;break;}if(!hit)break;}\n"
+  "  MMK.q+=(q-MMK.q)*.3;_mm.x=x+ux*MMK.q;_mm.y=y+uy*MMK.q;}\n"
+  "function updateMateMark(){")
+r("el.style.setProperty('--a',(Math.atan2(dy,dx)*180/Math.PI+90).toFixed(0)+'deg');}","el.style.setProperty('--a',(Math.atan2(dy,dx)*180/Math.PI+90).toFixed(0)+'deg');mmIn(x,y,el.lastChild.textContent.length*10+8);x=_mm.x;y=_mm.y;}else MMK.q=0;")
+# 参加した側の画面でも、まだ合流していない分隊（待機中）を見分ける。隊員の数に入れず、レーダーでは緑にする（前は、最初から仲間に数えていた）
+r("n.downT>0?1:0,SQ.bits(n)]),","n.downT>0?1:0,SQ.bits(n),n.wait?1:0]),")
+r("SQ.net(n,a[8]);});","SQ.net(n,a[8]);n.nw=!!a[9];});") # 見せ方だけの印。n.wait にすると、線が切れてから題字へ戻るまでの間に、自分の画面で隊員を動かす計算が、待つ場所を探して止まる
+r("plot(n.pos.x,n.pos.z,n.wait?'#7dff9a':'#7fc4ff',n.wait?10:8,n.wait);","{const w=n.wait||n.nw;plot(n.pos.x,n.pos.z,w?'#7dff9a':'#7fc4ff',w?10:8,w);}")
+r("String(npcs.filter(n=>n.alive&&!n.wait).length));setT($('squadT'),'sqt','/'+npcs.filter(n=>!n.wait).length);","String(npcs.filter(n=>n.alive&&!n.wait&&!n.nw).length));setT($('squadT'),'sqt','/'+npcs.filter(n=>!n.wait&&!n.nw).length);")
+r("<li><kbd>追従/待機</kbd>隊員への指示</li>","") # 遊び方の説明：もう無い操作（隊員への指示）の行を消す
+r("<li><kbd>5〜8</kbd>合図（二人プレイ：集まれ・助けて・ここに敵・了解）</li>","");r("<li><kbd>合図</kbd>二人プレイの合図</li>","") # 同じく「合図」。ボタンもキーも無い（足さないと本人が決めた）
+# 部屋を作った側で生きている敵が、参加した側だけで倒れていることになっていたら（2.5 秒たっても合図が来るとき）、出し直す。倒した知らせのあと、少し前の合図が追いこして届くことはあるので、すぐには出さない
+r("let e=NET.emap&&NET.emap.get(id);\n      if(!e){","let e=NET.emap&&NET.emap.get(id);if(e&&e.dead&&e.dT0-e.deathT>2.5)e=null;\n      if(!e){")
