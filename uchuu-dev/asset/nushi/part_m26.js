@@ -30,15 +30,15 @@ function m26Bind(o){o.gy=groundY;o.on=(k,f)=>{if(k==='step')m26Step(f);else if(k
   // 人のいる所には、足を下ろさない：運んでいる足の行き先を、まわりの人からずらす
   o.av=(f,w,s)=>{if(s<.74){let x=0,z=0;for(const t of M26.men){const a=w.x+f.ax-t.pos.x,b=w.z+f.az-t.pos.z,d=Math.hypot(a,b)||.1;if(d<21){f.near=1;x+=a/d*(21-d);z+=b/d*(21-d);}}const l=Math.hypot(x,z),k=l>1?1/l:1;f.ax=nuC(f.ax+x*k*.5,-17,17);f.az=nuC(f.az+z*k*.5,-17,17);}w.x+=f.ax;w.z+=f.az;};}
 function m26Show(){const o=M26.o,C=M26C;if(!o)return;scene.add(o.g);o.g.visible=true;NU.K.sun.value.copy(SKYU.sunDir.value).normalize();const n=WX==='night';NU.K.glow.value=n?1.5:.35;NU.K.eye.value=n?2.1:.9;NU.K.halo.value=n?.8:.12;if(n)NU.K.sky.value.set(.034,.047,.082,.5);else NU.K.sky.value.set(0,0,0,0);
-  if(M26.rs){m26Pose(M26.rs);M26.rs=null;}else if(M26.ph<2)nuSleep(o,C.S[0],C.S[1],C.S[2],C.S[3]);else m26Late();nuStep(o,.001,0);nfxPrint(C.S[0],C.S[1],C.S[2],42,68);nfxTiny(1);}
+  if(M26.rs){m26Pose(M26.rs);M26.rs=null;}else if(M26.ph<2)nuSleep(o,C.S[0],C.S[1],C.S[2],C.S[3]);else m26Late();nuStep(o,.001,0);nfxPrint(C.S[0],C.S[1],C.S[2],42,68);nfxTiny(1);nwOn(o,M26.ph>2);}
 function m26On(){const M=M26,C=M26C;Object.assign(M,{on:true,ph:0,t:0,k:0,q:0,say:0,ride:0,lt:0,wp:0,sy:0,ev:[],rs:null,near:0,spk:0,go:0,br:0,li:0,wt:0,rt:0,fa:0,wa:0,lk:null,heli:null});m26Trees();m26Goal(C.VP[0],C.VP[1],'灯りの見える山のふもと');m26Pre();heliPre();if(M.o)m26Show();P.yaw=Math.atan2(C.VP[0]-P.pos.x,C.VP[1]-P.pos.z)+.10;P.pitch=.02;}
-function m26Off(){const M=M26;if(!M.on)return;M.on=false;nfxReset();nfxWipe();if(M.fpv){FPV=M.fpv[0];M.fpv=null;}M.ride=0;M.goal=null;if(M.o)scene.remove(M.o.g);m26HeliOff();m26Mark(0);m26VrMark(0);if(M26G.m){M26G.k=0;M26G.m.visible=false;}if(M26B.g)M26B.g.visible=false;}
+function m26Off(){const M=M26;if(!M.on)return;M.on=false;nfxReset();nfxWipe();nwOff();if(M.fpv){FPV=M.fpv[0];M.fpv=null;}M.ride=0;M.goal=null;if(M.o)scene.remove(M.o.g);m26HeliOff();m26Mark(0);m26VrMark(0);if(M26G.m){M26G.k=0;M26G.m.visible=false;}if(M26B.g)M26B.g.visible=false;}
 // 見通しと、ヘリの下りる所：木をどけて、伐った跡の空き地にする
 function m26Trees(){const C=M26C,S=C.S,sx=Math.sin(S[2]),cx=Math.cos(S[2]);for(const k in BK){if(!/^(conifer|broad|cherry|pine|zelkova|treeS)$/.test(k))continue;for(const t of BK[k].items){if(!t.alive)continue;
     const a=t.x-S[0],b=t.z-S[1],F=a*sx+b*cx,R=a*cx-b*sx; // 体の下
     let cut=F<150&&F>-120&&Math.abs(R)<72;
     if(!cut&&t.z<14&&t.z>S[1]){const u=clamp((14-t.z)/(14-S[1]),0,1),mx=0+(S[0]-6)*u,w=7+u*70;const lx=t.x-mx;cut=Math.abs(lx)<w&&(t.z>-150||Math.abs(lx)<w*.8);if(cut&&u>.12&&u<.5&&((Math.imul(t.x*10|0,73856093)^Math.imul(t.z*10|0,19349663))>>>0)%11===0&&Math.abs(lx)>w*.6)cut=false;}
-    if(!cut)cut=Math.hypot(t.x-C.LZ[0],t.z-C.LZ[1])<27||Math.hypot(t.x-C.HP[0],t.z-C.HP[1])<26;
+    if(!cut)cut=Math.hypot(t.x-C.LZ[0],t.z-C.LZ[1])<27||Math.hypot(t.x-C.HP[0],t.z-C.HP[1])<26||NW_P.G.some(g=>Math.hypot(t.x-g[0],t.z-g[1])<8);
     if(cut)breakBk(t,null);}}}
 // ---- 目印：画面の三角と、地面の発煙筒
 function m26Goal(x,z,k,h){M26.goal=x==null?null:{x,z,k,h};const C=M26C,p=M26.ph;M26.bp=x==null||h?null:p<2?C.VP:C.LZ;} // bp は発煙筒の場所
@@ -150,7 +150,7 @@ function m26Frame(dt){const M=M26,o=M.o;if(!M.on)return;m26Men();m26SndLoad();if
   for(let i=M.ev.length-1;i>=0;i--)if((M.ev[i][0]-=dt)<=0)M.ev.splice(i,1)[0][1]();
   m26Beacon(dt,G.time);if(!(M.ride&&G.state==='playing')){m26HeliStep(dt);if(M.ride&&G.state==='win')m26Ride(dt);}m26Glow(dt);if(!o||!o.g.parent)return;
   for(let i=enemies.length-1;i>=0;i--)if(enemies[i].gone26&&!enemies[i].dead)enemies.splice(i,1);
-  if(dt>0){m26Walk(dt);NU.t+=dt;nuStep(o,dt,NU.t);m26Wind(dt);nfxStep(M,o,dt);}
+  if(dt>0){m26Walk(dt);NU.t+=dt;nuStep(o,dt,NU.t);m26Wind(dt);nfxStep(M,o,dt);nwPx();nwStep(o,dt);}
   if(M.ph>=2&&!M.ride){if(!VEH.cur)m26Push(P.pos,.6);for(const n of npcs)if(n.alive)m26Push(n.pos,.6);for(const v of VEH.list)if(!v.dead)m26Push(v.pos,2.4);for(const e of enemies)if(!e.dead&&!e.def.fly)m26Push(e.pos,e.r*.5);}
   {const H=M.heli;if(H&&!M.ride&&H.y-groundY(H.x,H.z)<9)for(const v of VEH.list){if(Math.hypot(v.pos.x-H.x,v.pos.z-H.z)>18)continue;const q=_mg.copy(v.pos);q.y=H.y;m26Hull(q,2.6,H);const a=q.x-v.pos.x,b=q.z-v.pos.z,l=Math.hypot(a,b);if(l>.01){const k=Math.min(1,dt*4/l);v.pos.x+=a*k;v.pos.z+=b*k;}} // 下りる所にある車両は、わきへ寄せる
     if(H&&H.st===2&&!M.ride){for(const e of enemies)if(!e.dead&&!e.def.fly&&Math.abs(e.pos.x-H.x)<18&&Math.abs(e.pos.z-H.z)<18)m26Hull(e.pos,e.r*.5,H);for(const n of npcs)if(n.alive)m26Hull(n.pos,.35,H);}}
@@ -226,7 +226,7 @@ function m26Pose(R){const M=M26,o=M.o,C=M26C;if(!o)return;if(M.ph<2){nuSleep(o,C
  updateHeadlamp=w(updateHeadlamp,f=>function(){f();if(M26.ride&&headlamp.intensity)headlamp.position.add(aimDir(_mg).multiplyScalar(3.4));}); // 頭の灯りが、扉の枠を白く照らさないように、外へ出す
  updateNPCs=w(updateNPCs,f=>function(dt){if(M26.ride&&M26.heli&&M26.heli.g){M26.heli.g.updateMatrixWorld(true);heliCrew(M26.heli,dt);return;}f(dt);});
  armFrame=w(armFrame,f=>function(dt){f(dt);if(M26.on){m26Net(dt);m26Frame(dt);}});
- airHigh=w(airHigh,f=>function(x,z,yaw,a,b,q,h){const y=f(x,z,yaw,a,b,q,h),o=M26.o;if(!M26.on||!o||!o.g.parent)return y;const [fx,fz]=airF(yaw),dx=o.pos.x-x,dz=o.pos.z-z,s=dx*fx+dz*fz;return s>a-120&&s<b+120&&Math.abs(dx*fz-dz*fx)<q+80?Math.max(y,M26.ph<2?92:166):y;}); // 空爆などの飛行機は、山より上を飛ぶ
+ airHigh=w(airHigh,f=>function(x,z,yaw,a,b,q,h){const y=f(x,z,yaw,a,b,q,h),o=M26.o;if(!M26.on||!o||!o.g.parent)return y;const [fx,fz]=airF(yaw),dx=o.pos.x-x,dz=o.pos.z-z,s=dx*fx+dz*fz;return s>a-120&&s<b+120&&Math.abs(dx*fz-dz*fx)<q+80?Math.max(y,M26.ph<2?116:184):y;}); // 空爆などの飛行機は、山より上を飛ぶ
  rayWorld=w(rayWorld,f=>function(o,d,a,b,s){const h=f(o,d,a,b,s);if(M26.on&&M26.o&&M26.o.g.parent&&h.t>8){const t=m26Ray(o,d,a,h.t);if(t<h.t){h.t=t;h.kind='nu';h.obj=null;}}return h;});
  bulletHole=w(bulletHole,f=>function(h,p,b){if(h.kind==='nu')return m26Chip(p,b);return f(h,p,b);});
  alSee=w(alSee,f=>function(e,d){return !e.flee&&f(e,d);});

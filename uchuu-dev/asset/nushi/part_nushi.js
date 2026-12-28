@@ -193,7 +193,7 @@ function nuTorii(){const P=[],N=[],C=[],I=[];let sd=5;const rn=()=>(sd=(sd*16807
 function nuToriiStep(o){const B=o.R.nB.value,e=[0,0,0,0,0,0,0,0,0,0,0,0];NU_TR.b.forEach((b,j)=>{const w=NU_TR.w[j];if(w)for(let k=0;k<12;k++)e[k]+=B[b*12+k]*w;});o.tor.matrix.set(e[0],e[1],e[2],e[3],e[4],e[5],e[6],e[7],e[8],e[9],e[10],e[11],0,0,0,1).multiply(o.tor.userData.L);}
 // ---- 組み立て
 async function nuLoad(B,o){o=o||{};const p=o.phone?'p/':'',q=o.q||'',[buf,c,n,d,a]=await Promise.all([enBin(B+'nushi.bin'+q),fpTex(B+p+'nu_c.jpg'+q,8),fpTex(B+p+'nu_n.jpg'+q,4),fpTex(B+'nu_d.jpg'+q,4),nuTexA(B+'nu_a.webp'+q)]);farTex();d.wrapS=d.wrapT=THREE.RepeatWrapping;
-  const {h,lod}=nuGeo(buf),T_=NU_TR;h.trees=h.trees.filter(t=>t[1]<78||t[2]<96||!(Math.hypot(t[0]-T_.x,t[2]-T_.z)<9||Math.abs(t[0]-T_.x)<5.2&&t[2]>T_.z&&t[2]<131)); // 鳥居のまわりと、その前の木はどける
+  const {h,lod}=nuGeo(buf),T_=NU_TR;h.trees=h.trees.filter(t=>!(t[1]>110&&Math.hypot(t[0]-3,t[2]-26)<5.8)).filter(t=>t[1]<78||t[2]<96||!(Math.hypot(t[0]-T_.x,t[2]-T_.z)<9||Math.abs(t[0]-T_.x)<5.2&&t[2]>T_.z&&t[2]<131)); // 鳥居のまわりと、その前の木はどける
   const N=nuMake(h),U={nB:N.R.nB,nE:N.R.nE};N.h=h;N.side_=1;N.wk=0;N.lod=lod;const bm=nuBodyMat({c,n,d},U);N.dm=nuDepthMat(U);
   const mk=(g,m)=>{const x=new THREE.Mesh(g,m);x.frustumCulled=false;x.receiveShadow=true;return x;};N.body=lod.map((g,i)=>{const x=mk(g,bm);x.visible=i===0;N.g.add(x);return x;});
   N.trees=nuTrees(h,U,FTX.tr);N.trees.receiveShadow=true;N.moss=nuMoss(h,U,a);N.eyes=nuEyes(h,Object.defineProperty(Object.assign({},U),'tD',{value:d,enumerable:false}));N.halo=nuHalo(h,U);N.tor=nuTorii();for(const x of [N.trees,N.moss,N.eyes,N.halo,N.tor])N.g.add(x);

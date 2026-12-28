@@ -18,7 +18,7 @@ def game(p):
         for k,e in (('open','op'),('close','cl')):
             for a,(w,t) in enumerate(q.get(k,[])):
                 if f'{e}_{n}_{a}' in V: K.setdefault(w,[]).append((f'{e}_{n}_{a}',t))
-    for k,t in json.load(open('/tmp/story/voc/lines.json')).items():
+    for k,t in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'voice','lines.json'),encoding='utf-8')).items():
         if k in V: K.setdefault(k.split('_')[2],[]).append((k,t))
     return V,K
 def dec(b): p=subprocess.run(['ffmpeg','-v','error','-i','-','-f','f32le','-ac','1','-ar',str(SR),'-'],input=base64.b64decode(b),capture_output=True).stdout; return np.frombuffer(p,np.float32).astype(np.float64)
@@ -102,7 +102,7 @@ def say(a):
     if w=='H': y=np.concatenate([sq,y])
     return key,subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-codec:a','libmp3lame','-b:a','32k','-f','mp3','-'],input=np.clip(y,-1,1).astype(np.float32).tobytes(),capture_output=True).stdout,len(y)/SR
 def make(V,out,pool,only=None):
-    os.makedirs(out,exist_ok=True); sq=dec(V['op_0_1'])[:int(.385*SR)]; L=[(k,w,t,sq) for k,w,t in json.load(open('/tmp/story/voc/new.json')) if not only or re.search(only,k)]; tot=0
+    os.makedirs(out,exist_ok=True); sq=dec(V['op_0_1'])[:int(.385*SR)]; L=[(k,w,t,sq) for k,w,t in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'voice','new.json'),encoding='utf-8')) if not only or re.search(only,k)]; tot=0
     for k,b,d in pool.imap(say,L): open(f'{out}/{k}.mp3','wb').write(b); tot+=len(b); print(k,'%.2f秒'%d,len(b))
     print('合計',tot)
 if __name__=='__main__':

@@ -23,5 +23,5 @@ r("    if(!e.aggro){ // idle: wander around the spot it appeared","    if(e.flee
 r("else if(k==='wv'){G.wave=e[2]|0;","else if(k==='nu')m26Ev(e);\n  else if(k==='wv'){G.wave=e[2]|0;")
 # ---- 部品をつなぐ
 import os as _o
-_p=''.join(open(f,encoding='utf-8').read()+'\n' for f in ('part_nushi.js','part_heli.js','part_nufx.js','part_m26.js') if _o.path.exists(f))
+_p=''.join(open(f,encoding='utf-8').read()+'\n' for f in ('part_nushi.js','part_heli.js','part_nufx.js','part_nuwire.js','part_m26.js') if _o.path.exists(f))
 r("netInit();cloudInit();\n",_p+"netInit();cloudInit();\n")

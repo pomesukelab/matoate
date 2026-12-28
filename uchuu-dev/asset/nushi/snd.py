@@ -64,7 +64,13 @@ def birds():                                   # 飛び立つ鳥：いくつも�
     for t0,f0,g in ((.35,205,.5),(.95,232,.34),(1.5,190,.42),(2.35,218,.26),(3.2,200,.16)):
         q=R.uniform(.22,.34); t=T(q); ph=2*pi*np.cumsum(f0*(1-.22*t/q)*(1+.05*bp(nz(q),None,60)))/SR; v=sum(np.sin(ph*h)*(np.exp(-((f0*h-1050)/260)**2)+.7*np.exp(-((f0*h-1750)/330)**2)+.3*np.exp(-((f0*h-2700)/420)**2)+.10) for h in range(1,16)); v=(v+bp(nz(q),800,2600)*.8*(.4+.6*np.maximum(0,np.sin(ph*.5))))*np.sin(pi*np.minimum(1,t/q))**.6; put(o,v/np.abs(v).max(),t0,g)
     return valley(sat(o/np.abs(o).max(),1.3),d,.30,1.8,1500)
-MK=[('nu_step',step,.98,None),('nu_roar',roar,.98,None),('nu_breath',breath,.8,None),('nu_rumL',rumL,.85,6.),('nu_heliL',heliL,.85,2.),('nu_birds',birds,.8,None)]
+def wire():                                    # 張りつめた電線が切れる：はじける音、線を伝わって返ってくる「ピュン」、火花のジジッ
+    d=1.9; n=int(SR*d); o=np.zeros(n); put(o,bp(nz(.05),900,9000)*env(.05,.0006,.007),0,1.1); put(o,sweep(.22,140,48,.05)*env(.22,.002,.06),0,.55)
+    for t0,g,f1,k in ((.004,1.,5600,.045),(.118,.50,4300,.055),(.235,.30,3300,.065),(.355,.18,2500,.08),(.48,.10,1900,.09)):
+        q=.34; t=T(q); f=f1*np.exp(-t/k)+260; ph=2*pi*np.cumsum(f)/SR; put(o,(np.sin(ph)+.35*np.sin(ph*1.51)+.18*np.sin(ph*2.03))*env(q,.002,.085),t0,g*.62)
+    q=.75; t=T(q); a=np.abs(np.sin(2*pi*50*t))**5*(.35+.65*(np.repeat(R.random(int(q*38)+1),SR//38+1)[:len(t)]>.42)); put(o,bp(nz(q),1700,7800)*a*env(q,.004,.26),.02,.42)
+    return valley(sat(o/np.abs(o).max(),1.4),d,.24,1.2,2600)
+MK=[('nu_step',step,.98,None),('nu_roar',roar,.98,None),('nu_breath',breath,.8,None),('nu_rumL',rumL,.85,6.),('nu_heliL',heliL,.85,2.),('nu_birds',birds,.8,None),('nu_wire',wire,.85,None)] # 新しい音は後ろに足す（乱数の順番が変わると、前の音も変わる）
 def enc(x,k='64k'): return subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-codec:a','libmp3lame','-b:a',k,'-f','mp3','-'],input=np.clip(x,-1,1).astype(np.float32).tobytes(),capture_output=True).stdout
 if __name__=='__main__':
     out,vo=sys.argv[1],sys.argv[2] if len(sys.argv)>2 else None; H={}; B=b''; W={}
