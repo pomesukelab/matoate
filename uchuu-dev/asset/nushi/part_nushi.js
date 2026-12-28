@@ -89,18 +89,18 @@ function nuHalo(h,U){const n=h.eyes.length,P=new Float32Array(n*12),A=new Float3
   m.customProgramCacheKey=()=>'nuH';const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;return o;}
 // ---- 骨
 function nuRig(h){const n=h.bn.length,ix={};h.bn.forEach((k,i)=>ix[k]=i);const R={n,ix,par:h.bp,c:h.bc.map(a=>nuVec(...a)),l:[],w:[],p:[],o:[],nB:{value:new Float32Array(n*12)},nE:{value:NU.E}};for(let i=0;i<n;i++){R.l.push(new THREE.Quaternion());R.w.push(new THREE.Quaternion());R.p.push(R.c[i].clone());R.o.push(nuVec(0,0,0));}return R;}
-const _nv=[0,1,2,3,4,5,6,7,8,9].map(()=>nuVec(0,0,0)),_nq=new THREE.Quaternion(),_nm=new THREE.Matrix4(),_nm2=new THREE.Matrix4(),_ne=new THREE.Euler(0,0,0,'YXZ');
-const nuQ=(q,x,y,z)=>q.setFromEuler(_ne.set(x,y,z||0));
+const _uV=[0,1,2,3,4,5,6,7,8,9].map(()=>nuVec(0,0,0)),_uQ=new THREE.Quaternion(),_uM=new THREE.Matrix4(),_uM2=new THREE.Matrix4(),_uE=new THREE.Euler(0,0,0,'YXZ');
+const nuQ=(q,x,y,z)=>q.setFromEuler(_uE.set(x,y,z||0));
 function nuFK(R,a,b){for(let i=a;i<b;i++){const p=R.par[i];if(p<0){R.w[i].copy(R.l[i]);R.p[i].copy(R.c[i]).add(R.o[i]);}else{R.w[i].copy(R.w[p]).multiply(R.l[i]);R.p[i].copy(R.c[i]).sub(R.c[p]).add(R.o[i]).applyQuaternion(R.w[p]).add(R.p[p]);}}}
-function nuBasis(q,d,n,d0,n0){const a=_nv[5].copy(d).normalize(),b=_nv[6].copy(n).addScaledVector(a,-n.dot(a)).normalize(),c=_nv[7].crossVectors(a,b);_nm.makeBasis(a,b,c);const e=_nv[8].copy(d0).normalize(),f=_nv[9].copy(n0).addScaledVector(e,-n0.dot(e)).normalize();_nm2.makeBasis(e,f,_nv[7].crossVectors(e,f));return q.setFromRotationMatrix(_nm.multiply(_nm2.transpose()));}
+function nuBasis(q,d,n,d0,n0){const a=_uV[5].copy(d).normalize(),b=_uV[6].copy(n).addScaledVector(a,-n.dot(a)).normalize(),c=_uV[7].crossVectors(a,b);_uM.makeBasis(a,b,c);const e=_uV[8].copy(d0).normalize(),f=_uV[9].copy(n0).addScaledVector(e,-n0.dot(e)).normalize();_uM2.makeBasis(e,f,_uV[7].crossVectors(e,f));return q.setFromRotationMatrix(_uM.multiply(_uM2.transpose()));}
 // 脚：付け根と足首の場所から、ひじ・ひざの曲がりを決める。L={d 足先の骨の場所, q 足の向き, h かかとの上がり, t 指の曲げ, pole ひじの向き}
 function nuLeg(R,s,front,L){const I=R.ix,A=I[(front?'ua':'th')+s],B=I[(front?'fa':'sh')+s],C=I[(front?'hd':'ft')+s],D=I[(front?'ht':'tt')+s],P=R.par[A],c=R.c,S=R.p[A].copy(c[A]).sub(c[P]).applyQuaternion(R.w[P]).add(R.p[P]);
-  R.w[C].copy(L.q).multiply(nuQ(_nq,L.h,0));const W=R.p[C].copy(c[C]).sub(c[D]).applyQuaternion(R.w[C]).add(L.d);
-  const l1=c[A].distanceTo(c[B]),l2=c[B].distanceTo(c[C]),d=_nv[0].copy(W).sub(S),dm=(l1+l2)*.996;let r=d.length();if(r>dm){W.copy(S).addScaledVector(d,dm/r);r=dm;}r=Math.max(r,Math.abs(l1-l2)+2);d.normalize();
-  const a=(l1*l1+r*r-l2*l2)/(2*r),h=Math.sqrt(Math.max(l1*l1-a*a,0)),e=_nv[1].copy(L.pole).addScaledVector(d,-L.pole.dot(d)).normalize(),K=R.p[B].copy(S).addScaledVector(d,a).addScaledVector(e,h),n=_nv[2].crossVectors(d,e);
-  const d0=_nv[3].copy(c[C]).sub(c[A]),n0=_nv[4].copy(c[B]).sub(c[A]);n0.crossVectors(d0,n0);const u=nuVec(0,0,0).copy(c[B]).sub(c[A]),v=nuVec(0,0,0).copy(c[C]).sub(c[B]);
-  nuBasis(R.w[A],_nv[3].copy(K).sub(S),n,u,n0);nuBasis(R.w[B],_nv[3].copy(W).sub(K),n,v,n0);
-  R.w[D].copy(R.w[C]).multiply(nuQ(_nq,L.t-L.h,0));R.p[D].copy(c[D]).sub(c[C]).applyQuaternion(R.w[C]).add(W);}
+  R.w[C].copy(L.q).multiply(nuQ(_uQ,L.h,0));const W=R.p[C].copy(c[C]).sub(c[D]).applyQuaternion(R.w[C]).add(L.d);
+  const l1=c[A].distanceTo(c[B]),l2=c[B].distanceTo(c[C]),d=_uV[0].copy(W).sub(S),dm=(l1+l2)*.996;let r=d.length();if(r>dm){W.copy(S).addScaledVector(d,dm/r);r=dm;}r=Math.max(r,Math.abs(l1-l2)+2);d.normalize();
+  const a=(l1*l1+r*r-l2*l2)/(2*r),h=Math.sqrt(Math.max(l1*l1-a*a,0)),e=_uV[1].copy(L.pole).addScaledVector(d,-L.pole.dot(d)).normalize(),K=R.p[B].copy(S).addScaledVector(d,a).addScaledVector(e,h),n=_uV[2].crossVectors(d,e);
+  const d0=_uV[3].copy(c[C]).sub(c[A]),n0=_uV[4].copy(c[B]).sub(c[A]);n0.crossVectors(d0,n0);const u=nuVec(0,0,0).copy(c[B]).sub(c[A]),v=nuVec(0,0,0).copy(c[C]).sub(c[B]);
+  nuBasis(R.w[A],_uV[3].copy(K).sub(S),n,u,n0);nuBasis(R.w[B],_uV[3].copy(W).sub(K),n,v,n0);
+  R.w[D].copy(R.w[C]).multiply(nuQ(_uQ,L.t-L.h,0));R.p[D].copy(c[D]).sub(c[C]).applyQuaternion(R.w[C]).add(W);}
 function nuPack(R){const o=R.nB.value;for(let i=0;i<R.n;i++){const q=R.w[i],p=R.p[i],c=R.c[i],x=q.x,y=q.y,z=q.z,w=q.w,k=i*12;const a=1-2*(y*y+z*z),b=2*(x*y-z*w),d=2*(x*z+y*w),e=2*(x*y+z*w),f=1-2*(x*x+z*z),g=2*(y*z-x*w),h=2*(x*z-y*w),j=2*(y*z+x*w),l=1-2*(x*x+y*y);
   o[k]=a;o[k+1]=b;o[k+2]=d;o[k+3]=p.x-(a*c.x+b*c.y+d*c.z);o[k+4]=e;o[k+5]=f;o[k+6]=g;o[k+7]=p.y-(e*c.x+f*c.y+g*c.z);o[k+8]=h;o[k+9]=j;o[k+10]=l;o[k+11]=p.z-(h*c.x+j*c.y+l*c.z);}}
 // ---- 動き。体の高さ・首・足の運びを決め、足は地面の同じ所に付けたまま曲げる
@@ -112,7 +112,7 @@ function nuMake(h){const R=nuRig(h),o={R,g:new THREE.Group(),pos:nuVec(0,0,0),ya
 const nuH=x=>{x=Math.sin(x*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 function nuGround(o,x,z){return o.gy?o.gy(x,z):0;}
 // 体の座標での、しゃがんで眠るときの足先（前足は前へ伸ばして、あごの横に置く）
-function nuHome(o,f,c){const h=f.home;return f.f?_nv[3].set(nuL(h.x,f.x*47,c),nuL(0,-3.5,c),nuL(h.z,63,c)):_nv[3].set(nuL(h.x,f.x*46,c),nuL(0,-6,c),nuL(h.z,-38,c));}
+function nuHome(o,f,c){const h=f.home;return f.f?_uV[3].set(nuL(h.x,f.x*47,c),nuL(0,-3.5,c),nuL(h.z,63,c)):_uV[3].set(nuL(h.x,f.x*46,c),nuL(0,-6,c),nuL(h.z,-38,c));}
 function nuToW(o,v,out){const s=Math.sin(o.yaw),c=Math.cos(o.yaw);return out.set(o.pos.x+v.x*c+v.z*s,v.y,o.pos.z-v.x*s+v.z*c);}
 function nuPlace(o,x,z,yaw,cr){o.pos.set(x,0,z);o.yaw=o.tyaw=yaw;o.cr=[cr,cr];o.cv=[0,0];o.v=0;for(const f of o.F){nuToW(o,nuHome(o,f,cr),f.w);f.y=yaw;f.sw=0;f.lift=0;f.h=0;f.t=0;f.down=true;}}
 // 1 コマ進める。o.tv=目ざす速さ、o.tyaw=目ざす向き、o.goal=[前, 後ろ] のしゃがみ具合（0 立つ、1 眠る）
@@ -124,13 +124,13 @@ function nuStep(o,dt,time){nuTrack(o,dt);const R=o.R,ix=R.ix,K=1-Math.exp(-dt*1.
   if(o.goal)for(let k=0;k<2;k++){const a=(o.goal[k]-o.cr[k])*.9-o.cv[k]*1.5;o.cv[k]+=a*dt*o.sleepK;o.cr[k]=nuC(o.cr[k]+o.cv[k]*dt,-.06,1.04);}
   const land=[0,0];
   for(const f of o.F){const c=o.cr[f.f?0:1],p=((o.ph-f.p)%1+1)%1;const hm=nuHome(o,f,nuC(c,0,1));let want;
-    if(mv>.01||f.sw>0){if(f.sw===0&&p>duty&&p<duty+.2&&mv>.05){f.sw=1e-4;f.a.copy(f.w);f.y0=f.y;f.pw=p;}
-      if(f.sw>0){f.sw=nuC((p>=duty?(p-duty)/(1-duty):1),f.sw,1);const s=f.sw,L=o.v*T*duty*.5+o.v*T*(1-duty)*(1-s);hm.z+=L;hm.x+=o.yr*T*duty*.5*hm.z*.6;want=nuToW(o,hm,_nv[4]);const e=nuS(0,1,Math.min(1,s*1.06)),e2=s<.62?Math.sin(s/.62*1.5708):Math.cos((s-.62)/.38*1.5708);
+    if(mv>.01||f.sw>0){if(f.sw===0&&p>duty&&p<duty+.2&&mv>.05){f.sw=1e-4;f.a.copy(f.w);f.y0=f.y;f.pw=p;f.ax=f.az=0;f.near=0;}
+      if(f.sw>0){f.sw=nuC((p>=duty?(p-duty)/(1-duty):1),f.sw,1);const s=f.sw,L=o.v*T*duty*.5+o.v*T*(1-duty)*(1-s);hm.z+=L;hm.x+=o.yr*T*duty*.5*hm.z*.6;want=nuToW(o,hm,_uV[4]);if(o.av)o.av(f,want,s);const e=nuS(0,1,Math.min(1,s*1.06)),e2=s<.62?Math.sin(s/.62*1.5708):Math.cos((s-.62)/.38*1.5708);
         f.w.x=nuL(f.a.x,want.x,e);f.w.z=nuL(f.a.z,want.z,e);f.lift=Math.max(0,e2)*(f.f?15:11)*Math.min(1,.45+Math.abs(o.v)/8);f.y=f.y0+Math.atan2(Math.sin(o.yaw-f.y0),Math.cos(o.yaw-f.y0))*e;f.h=nuL(.55,-.12,nuS(.12,.85,s))*Math.min(1,s*9);f.t=.55*Math.sin(Math.min(1,s*1.25)*3.1416);
         if(s>=1){f.sw=0;f.lift=0;f.h=0;f.t=0;land[f.f?0:1]=1;f.down=true;o.on&&o.on('step',f);}}
       else{const q=nuS(duty-.16,duty,p);f.h=.42*q*mv;f.t=0;}}
     if(f.rise!=null){ // 眠りから起きるときの、手をつき直す動き
-      f.rise=Math.min(1,f.rise+dt/f.rt);const s=f.rise;want=nuToW(o,nuHome(o,f,0),_nv[4]);const e=nuS(0,1,s);f.w.x=nuL(f.a.x,want.x,e);f.w.z=nuL(f.a.z,want.z,e);f.lift=Math.sin(Math.min(1,s*1.02)*3.1416)*f.rh;f.h=.35*Math.sin(s*3.1416);f.t=.6*Math.sin(s*3.1416);if(s>=1){f.rise=null;f.lift=0;f.h=0;f.t=0;land[f.f?0:1]=1;o.on&&o.on('step',f);}}
+      f.rise=Math.min(1,f.rise+dt/f.rt);const s=f.rise;want=nuToW(o,nuHome(o,f,0),_uV[4]);const e=nuS(0,1,s);f.w.x=nuL(f.a.x,want.x,e);f.w.z=nuL(f.a.z,want.z,e);f.lift=Math.sin(Math.min(1,s*1.02)*3.1416)*f.rh;f.h=.35*Math.sin(s*3.1416);f.t=.6*Math.sin(s*3.1416);if(s>=1){f.rise=null;f.lift=0;f.h=0;f.t=0;land[f.f?0:1]=1;o.on&&o.on('step',f);}}
     f.gy=nuGround(o,f.w.x,f.w.z);f.hmY=nuHome(o,f,nuC(c,0,1)).y;}
   // 着地の重さ：ばねで体が沈んで戻る
   for(let k=0;k<2;k++){if(land[k])o.hv[k]-=5.5;o.hv[k]+=(-o.hit[k]*9-o.hv[k]*3.2)*dt;o.hit[k]+=o.hv[k]*dt;}

@@ -69,7 +69,7 @@ def build():
     L=[(x*.95,lip(x,z)-3.4,z-(z>45)*2.2) for x,z in X]
     for a,c in zip(L[:-1],L[1:]): hcone(a,c,3.2,3.2,4,2,b='jaw')
     # けずる所：口のすき間、鼻の穴、目のくぼみ
-    hell((7,6.4,59.5),(3.0,2.2,5.5),rot(0,20,0),k=-1.6,mir=2)
+    hell((7,6.4,59.5),(3.3,2.6,5.8),rot(0,20,0),k=-1.8,mir=2)
     for e in EYES: hell(e['c']+e['d']*e['r']*.30,(e['r']*1.10,)*3,k=-1.2,mir=2)
     Q=np.array(PR,float); return Q[Q[:,1]>=0],Q[Q[:,1]<0]
 def U(v): v=np.asarray(v,float); return v/np.linalg.norm(v)

@@ -5,6 +5,7 @@ def imp(f,P): # 細かく残したい所：顔、足、目のまわり
     d,O,W=sculpt.fieldp(P.astype(np.float64),*f.args(),0); w=.15+W[:,2]*1.5+(W[:,5]+W[:,7])*.9+W[:,4]*.3+W[:,0]*.1
     for e in f.E:
         q=np.abs(P[:,0])-e[0] if e[7]>0 else P[:,0]-e[0]; r=np.sqrt(q*q+(P[:,1]-e[1])**2+(P[:,2]-e[2])**2)/e[6]; w=np.maximum(w,(2.6 if e[7]>0 else 1.5)*np.clip(3.2-r,0,1))
+    q=(P-body.HC)@body.HM; r=np.sqrt(((np.abs(q[:,0])-7)/4.2)**2+((q[:,1]-6.4)/3.6)**2+((q[:,2]-58)/7)**2); w=np.maximum(w,4.2*np.clip(1.9-r,0,1)) # 鼻の穴のふちは丸く
     return w
 from meshoptimizer.simplifier import lib as _L
 _c=ctypes; _f=_L.meshopt_simplifyWithAttributes; _f.restype=_c.c_size_t; _f.argtypes=[_c.c_void_p,_c.c_void_p,_c.c_size_t,_c.c_void_p,_c.c_size_t,_c.c_size_t,_c.c_void_p,_c.c_size_t,_c.c_void_p,_c.c_size_t,_c.c_void_p,_c.c_size_t,_c.c_float,_c.c_uint,_c.c_void_p]
@@ -29,7 +30,7 @@ if __name__=='__main__':
     P=V.astype(np.float32); I=F.astype(np.uint32).ravel(); w=imp(f,P); I0=simp(I,P,w,62000); I0,(P0,w0),_=compact(I0,P,w); I0=I0.reshape(-1,3); log('間引き',len(P0),len(I0))
     # 絵の座標：顔と足は細かく、腹の下は粗く
     # 口の中は粗く
-    d,O,W=sculpt.fieldp(P0.astype(np.float64),*f.args(),0); sc=1+.55*W[:,2]+.35*(W[:,5]+W[:,7])+.12*W[:,4]; bel=np.clip((40-P0[:,1])/14,0,1)*W[:,0]; sc=sc*(1-.35*bel); q=(P0-body.HC)@body.HM; inn=(np.abs(sculpt.fieldp(P0.astype(np.float64)+vnorm(P0.astype(np.float64),I0)*4.,*f.args(),0)[0])<3.2)&(q[:,2]>12)&(np.abs(q[:,0])<24)&(np.abs(q[:,1]+13)<7); sc=np.where(inn,.45,sc); 
+    d,O,W=sculpt.fieldp(P0.astype(np.float64),*f.args(),0); sc=1+1.0*W[:,2]+.35*(W[:,5]+W[:,7])+.12*W[:,4]; bel=np.clip((40-P0[:,1])/14,0,1)*W[:,0]; sc=sc*(1-.35*bel); q=(P0-body.HC)@body.HM; inn=(np.abs(sculpt.fieldp(P0.astype(np.float64)+vnorm(P0.astype(np.float64),I0)*4.,*f.args(),0)[0])<3.2)&(q[:,2]>12)&(np.abs(q[:,0])<24)&(np.abs(q[:,1]+13)<7); sc=np.where(inn,.45,sc); 
     sc=lap(np.repeat(sc[:,None],3,1),I0,4)[:,:1]
     Q=lap(P0,I0,3); c=np.array([0,45,60.]); a=xatlas.Atlas(); a.add_mesh((c+(Q-c)*sc).astype(np.float32),I0.astype(np.uint32)); co=xatlas.ChartOptions(); co.max_cost=4.; co.max_iterations=1; po=xatlas.PackOptions(); po.resolution=2048; po.padding=4; po.bilinear=True; a.generate(co,po); vm,ind,uv=a[0]; ind=ind.reshape(-1,3); uv=uv.astype(np.float64); log('絵の座標',a.chart_count,len(vm),round(float(a.utilization),3))
     PP=P0[vm].astype(np.float64); NN=vnorm(P0.astype(np.float64),I0); bad=np.linalg.norm(NN,axis=1)<.5 # 向きの決まらない頂点は、なめらかな体の向きにする
