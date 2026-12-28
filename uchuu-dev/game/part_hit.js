@@ -9,6 +9,8 @@ function mgSmoke(m){m.sn=(m.sn||0)+1;m.sq=0;m.hot=Math.min(1.5,(m.hot||0)+.055);
 // 長く撃ったあと、熱い銃身から細く立ちのぼる
 function mgWisp(m,dt){if(!m.hot)return;m.sq=(m.sq||0)+dt;if(m.sq<.16)return;m.hot-=dt*.75;if(m.hot<=.25){m.hot=0;return;}if((m.sw=(m.sw||0)-dt)>0)return;m.sw=.075;mgAt(m,_hm,_hd);const k=m.S.k,b=rand(.02,.5)*k;
   gunPuff(_hm.x-_hd.x*b,_hm.y-_hd.y*b+.03,_hm.z-_hd.z*b,rand(-.08,.08)+.12,rand(.35,.6),rand(-.08,.08)+.06,.05*k,rand(.18,.34)*k,rand(.6,1),.20*Math.min(1,m.hot));}
+// ロケット砲を撃ったときの、うしろへの噴き出し（スマホと PC）。前は、カメラの前で重なって、茶色い丸いもやが自分をかくしていた。左右の低い所へ流す
+function backBlast(p,f,big){for(let i=0,n=big?6:3;i<n;i++){const s=i%2?1:-1,b=rand(5,11),w=rand(2.5,7)*s;xfAdd({k:1,f0:.08,x:p.x-f.x*1.5,y:p.y+1.5,z:p.z-f.z*1.5,vx:-f.x*b+f.z*w,vy:rand(-1.4,.3),vz:-f.z*b-f.x*w,drag:3.2,rise:.4,s0:.5,s1:rand(1.7,2.7),life:rand(.45,.8),al:.34,roll:rand(-3,3),spin:rand(-.4,.4),r:.30,g:.28,b:.25,gy:groundY(p.x,p.z)-.2,nf:1.2});}}
 // 機関砲の 1 発ごと：左右へ交互に、薄く
 function cannonSmoke(m,d){const s=_hm.cs=_hm.cs>0?-1:1,u=rand(3,6),w=rand(3.5,6)*s;gunPuff(m.x+d.x*.2,m.y+d.y*.2,m.z+d.z*.2,d.x*u+d.z*w,d.y*u+rand(0,.5),d.z*u-d.x*w,.28,rand(1.1,1.6),rand(.35,.55),.18);}
 // 戦車砲：砲口の左右へ強く噴き出し、照準の先は空ける。前は、砲口の前に白い煙の玉が 1 秒あまり残って、的をかくしていた

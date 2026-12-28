@@ -8,5 +8,7 @@ r("flashLight.intensity=5+8*REALU.night.x;sparkBurst(p,R);}","if(R<3)flashLight.
 r("const flashLight=new THREE.PointLight(0xff7a2a,0,62,2);","const flashLight=new THREE.PointLight(0xff9448,0,62,2);")
 # ---- 戦車砲の煙は part_hit.js の tankSmoke（tkFired から）だけにする
 r("for(let i=0;i<16;i++)smoke.emit(m.x,m.y,m.z,dir.x*rand(4,12)+rand(-2,2),rand(0,2),dir.z*rand(4,12)+rand(-2,2),rand(.8,1.6),.62,.58,.52);","if(!TV)for(let i=0;i<16;i++)smoke.emit(m.x,m.y,m.z,dir.x*rand(4,12)+rand(-2,2),rand(0,2),dir.z*rand(4,12)+rand(-2,2),rand(.8,1.6),.62,.58,.52);")
+# ---- ロケット砲のうしろへの噴き出し（スマホと PC）
+r("fwdFlat(tmpF);for(let i=0;i<(w.rk==='rl'?14:6);i++)smoke.emit(","fwdFlat(tmpF);if(!VR.on&&XP.ok)backBlast(P.pos,tmpF,w.rk==='rl');else for(let i=0;i<(w.rk==='rl'?14:6);i++)smoke.emit(")
 # ---- Quest で機関砲を撃つと、飛んでいく弾の光が真後ろから見えて、照準の先が白い玉でかくれていた。自分の弾だけ小さく描く
 r("L:h.t,lk:TRL.APC,acts:","L:h.t,lk:TRL.APC,z:own&&VR.on?.45:1,acts:")
