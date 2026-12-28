@@ -17,7 +17,7 @@ r("gb.blood=bc;if(dry)gb.trail=0;}","if(!dry){const v=gb.body.velocity;sbAdd(_v1
 # ---- 地面と壁のしみ：前の平らな円の絵をやめて、part_spl.js の stFloor と stWall にする（こげ跡の splat はそのまま）
 i=s.index("// fluid thrown from a wound onto whatever is behind the bug\n");j=s.index("let decT=0;",i);assert j-i<900;s=s[:i]+s[j:]
 r("const DECH=decalMesh('hole'),DECF=decalMesh('fluid');","const DECH=decalMesh('hole');");r("for(const D of [DECH,DECF])","for(const D of [DECH])",2)
-r("splat(e.pos.x+rand(-2,2),floorAt(e.pos.x,e.pos.z),e.pos.z+rand(-2,2),rand(4,7)*e.s*.6,BLOODC[e.type]||BLOODC.ant);sfx.squish();","sfx.squish();")
+r("splat(e.pos.x+rand(-2,2),floorAt(e.pos.x,e.pos.z),e.pos.z+rand(-2,2),rand(4,7)*e.s*.6,BLOODC[e.type]||BLOODC.ant);","")
 r("e.pos.set(e.cp.x,e.cp.y-1.2*e.s,e.cp.z);if(b.velocity.norm2()>49)","e.pos.set(e.cp.x,e.cp.y-1.2*e.s,e.cp.z);if(!e.stn&&e.dT0-e.deathT>.7)stRest(e);if(b.velocity.norm2()>49)")
 # 爆発（ロケット、手榴弾、主砲、機関砲）で傷ついた敵からも出す。二人プレイでは、相方の弾が当たった所にも
 r("    hurtEnemy(e,dmg*(.35+.65*f),dir,8+14*f,true);\n","    hurtEnemy(e,dmg*(.35+.65*f),dir,8+14*f,true);if(!over&&!e.dead&&f>.3&&dmg>20)sbBlast(e,p,f);\n")
