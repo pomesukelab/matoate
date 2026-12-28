@@ -9,3 +9,10 @@ r("for(let k=0;k<10;k++)goo.emit(x,e.pos.y+.5,z,rand(-5,5),rand(5,12),rand(-5,5)
 # 使わなくなった、丸い点の集まり
 r("const goo=new PSys(900,{size:.85,grav:24,drag:.8});\n","")
 r("goo.update(dt);","");r("goo.clear();","")
+# クモの糸
+i=s.index("const webMesh=(()=>{");j=s.index("return m;})();\n",i);assert j-i<900;s=s[:i]+s[j+len("return m;})();\n"):]
+i=s.index("  // draw: a thin camera-facing ribbon from the spider to the thread end\n");j=s.index("  webMesh.geometry.setDrawRange(0,n*6);pa.needsUpdate=true;\n",i);assert j-i<1300
+s=s[:i]+"  let n=0;for(const w of WEBS){if(n>=WEBN)break;bugPoint(w.sp,0,.55,1.4,_wa);if(w.att)_wb.set(w.att.pos.x,w.att.pos.y+1.1,w.att.pos.z);else _wb.copy(w.pos);if(w.sd===undefined)w.sd=sbR();n=wbAdd(n,w.sp,_wa,_wb,w.sd,w.att?Math.min(1,w.t*5):0);}\n  wbDraw(n);\n"+s[j+len("  webMesh.geometry.setDrawRange(0,n*6);pa.needsUpdate=true;\n"):]
+r("  const pa=webMesh.geometry.attributes.position,A=pa.array,cp=camera.position;let n=0;\n  for(const w of NET.webs||[]){","  let n=0;for(const w of NET.webs||[]){")
+i=s.index("    _wd.copy(_wb).sub(_wa);const L=_wd.length();if(L<.1)continue;_wd.divideScalar(L);\n");j=s.index("  webMesh.geometry.setDrawRange(0,n*6);pa.needsUpdate=true;\n",i);assert j-i<900
+s=s[:i]+"    n=wbAdd(n,sp,_wa,_wb,n*.377%1,w[1]===-9?0:1);}\n  wbDraw(n);\n"+s[j+len("  webMesh.geometry.setDrawRange(0,n*6);pa.needsUpdate=true;\n"):]

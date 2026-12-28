@@ -45,4 +45,4 @@ function flUpdate(dt){if(!FL.t)flLoad();if(!FL.ok)return;const L=FL.list,m=FL.m,
   for(let k=0;k<2;k++){const j=FL.jet[k];if(!j)continue;if((j.t-=dt)<=0){FL.jet[k]=null;continue;}const o=n*4;FL.jf=((FL.jf||0)+dt*36)%32;A[o]=j.x;A[o+1]=j.y;A[o+2]=j.z;A[o+3]=j.L*(Math.random()<.5?-1:1);B[o]=j.d;B[o+1]=31.9-FL.jf;B[o+2]=flR(.02,.16);B[o+3]=3;n++;}
   if(!n&&(FL.w>0||VR.warm>0)){if(FL.w>0)FL.w--;A.set([0,-999,0,1]);B.set([0,0,1,0]);n=1;} // はじめに 1 回、見えない形で描いて、計算式を先に作る
   m.geometry.instanceCount=n;m.visible=n>0;if(n)for(const k of ['A','B']){FL[k].updateRange.count=n*4;FL[k].needsUpdate=true;}}
-function flClear(){FL.list.length=0;FL.jet[0]=FL.jet[1]=null;if(FL.m){FL.m.visible=false;FL.m.geometry.instanceCount=0;}}
+function flClear(){FL.list.length=0;FL.w=3;FL.jet[0]=FL.jet[1]=null;if(FL.m){FL.m.visible=false;FL.m.geometry.instanceCount=0;}}

@@ -59,3 +59,33 @@ function acHit(g){if(!SB.m)return;const p=g.pos,v=g.vel,L=Math.hypot(p.x-camera.
   sbAdd(p.x,p.y,p.z,-v.x/l,-v.y/l+.35,-v.z/l,b*1.15,ACC,.7,.5,0);if(L<80)stWall(ACN,_acp.copy(p).addScaledVector(v,-.07),_acd.copy(v).multiplyScalar(1/l),1.7*b,ACS);}
 // 地面から虫が出てくるときの土けむり
 function acDig(x,z){const c=duGround(x,z);for(let i=0;i<5;i++){const a=(i+sbR())*1.2566,r=.6+1.5*sbR(),u=x+Math.cos(a)*r,w=z+Math.sin(a)*r;duAdd(u,groundY(u,w)+.03,w,Math.cos(a)*.45,1,Math.sin(a)*.45,2.2+1.4*sbR(),c,1);}}
+// ---- クモの糸：平らな白い棒から、より合わさった細い糸にする。飛ぶ間は波うって先が広がり、からむと、たるんで震える。描画は全部で 1 回
+// iA：根もとと乱数、iB：先とからんだ割合、iC：日なたか。aS：何本目の糸か
+const WBS=3,WBK=MOB?9:14,WBM={m:null,a:null,b:null,w:3};
+const WB_VS=`attribute vec4 iA,iB;attribute float iC,aS;uniform float uM,uT;uniform vec4 uLp,uLd;uniform vec3 uLc;varying vec4 vP;varying vec3 vT,vS,vH;
+#include <fog_pars_vertex>
+${FAR_LIT}
+vec3 pt(float u,float L,vec3 X,vec3 Y){float e=sin(3.1416*u),k=iB.w,s=iA.w*6.2832+aS*2.0944,q=s+u*L*mix(.7,1.5,k),r=mix(.03+.34*u*u,.035+.06*e,k);vec3 p=mix(iA.xyz,iB.xyz,u)+(X*cos(q)+Y*sin(q))*r;
+ p+=(X*sin(u*L*.6-uT*21.+iA.w*9.)+Y*cos(u*L*.45-uT*17.+iA.w*7.))*.13*e*(1.-k);p+=(X*sin(uT*43.+s+u*11.)+Y*sin(uT*37.+s*2.-u*8.))*.022*e*k;p.y-=k*e*min(L*.05,.55)*(.7+.3*sin(s));return p;}
+void main(){vec4 mvPosition=vec4(0.,0.,1.,1.);vP=vec4(0.);vT=vec3(1.,0.,0.);vH=vec3(0.);vS=mat3(viewMatrix)*fSun;vec3 d=iB.xyz-iA.xyz;float L=length(d);
+ if(L>.1){vec3 D=d/L,X=normalize(abs(D.y)<.9?cross(D,vec3(0.,1.,0.)):vec3(1.,0.,0.)),Y=cross(X,D);float u=position.x,h=.5/${WBK}.;vec3 w=pt(u,L,X,Y),a=(viewMatrix*vec4(w,1.)).xyz,b=(viewMatrix*vec4(pt(u+h,L,X,Y),1.)).xyz;
+  if(a.z<-.25){vT=normalize(b-a);vec3 n=cross(vT,normalize(a));n/=max(length(n),.05);float w0=.019,W=max(w0,-uM/projectionMatrix[1][1]*a.z*.78);mvPosition=vec4(a+n*position.y*W,1.);vP=vec4(position.y,u*L,w0/W,smoothstep(.3,1.3,-a.z)*mix(1.,w0/W,.4));
+   vec3 g=w-uLp.xyz;float l=length(g);if(uLd.w>0.)vH=uLc*smoothstep(uLd.w-.10,uLd.w+.06,dot(g/max(l,.01),uLd.xyz))*clamp(1.-l/uLp.w,0.,1.);vS*=iC;}}
+ gl_Position=mvPosition.z<0.?projectionMatrix*mvPosition:vec4(2.,2.,2.,1.);
+#include <fog_vertex>
+}`,WB_FS=`${FAR_LIT}varying vec4 vP;varying vec3 vT,vS,vH;
+#include <fog_pars_fragment>
+void main(){float y=abs(vP.x),b=smoothstep(.55,1.,sin(vP.y*8.3)*.6+sin(vP.y*21.7+1.)*.4),w=mix(1.,mix(.42,1.,b),vP.z),al=vP.w*clamp((w-y)/max(fwidth(vP.x),.05)+.35,0.,1.);if(al<.02)discard; // ところどころに、ねばりの玉
+ float su=length(vS);vec3 T=normalize(vT),S=vS/max(su,.01),H=normalize(S+vec3(0.,0.,1.));float t=dot(T,S),q=dot(T,H);
+ vec3 c=vec3(.70,.69,.64)*(mix(F_GD,F_SK,.7)*1.15+F_SC*su*(.22+.50*sqrt(max(0.,1.-t*t)))+vH*.12+.05)+(F_SC*su*.55+vH*.05)*pow(sqrt(max(0.,1.-q*q)),70.)*(.4+.6*b);
+ gl_FragColor=vec4(c,1.);
+#include <fog_fragment>
+ gl_FragColor=vec4(gl_FragColor.rgb*al,al*.96);
+}`;
+function wbInit(){const P=[],S=[],I=[],g=new THREE.InstancedBufferGeometry(),b=WBM.b=new THREE.InstancedInterleavedBuffer(WBM.a=new Float32Array(WEBN*9),9,1),U=SB.m.material.uniforms;b.setUsage(THREE.DynamicDrawUsage);
+  for(let s=0;s<WBS;s++)for(let i=0;i<=WBK;i++){const o=P.length/3;P.push(i/WBK,-1,0,i/WBK,1,0);S.push(s,s);if(i<WBK)I.push(o,o+1,o+2,o+1,o+3,o+2);}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aS',new THREE.Float32BufferAttribute(S,1));g.setIndex(I);g.setAttribute('iA',new THREE.InterleavedBufferAttribute(b,4,0));g.setAttribute('iB',new THREE.InterleavedBufferAttribute(b,4,4));g.setAttribute('iC',new THREE.InterleavedBufferAttribute(b,1,8));g.instanceCount=0;g.userData.keep=true;
+  const m=WBM.m=new THREE.Mesh(g,farMat(WB_VS,WB_FS,{u:{uM:U.uM,uT:U.uT,uLp:U.uLp,uLd:U.uLd,uLc:U.uLc},p:{transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}}));m.frustumCulled=false;m.visible=false;m.renderOrder=3;m.matrixAutoUpdate=false;m.name='web';scene.add(m);}
+// sp：クモ、a・b：根もとと先、sd：乱数、k：からんだ割合
+function wbAdd(n,sp,a,b,sd,k){if(!WBM.m)return n;if((sp.wsn=(sp.wsn|0)-1)<0){sp.wsn=9;sp.wsu=sbSun((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);}const A=WBM.a,o=n*9;A[o]=a.x;A[o+1]=a.y;A[o+2]=a.z;A[o+3]=sd;A[o+4]=b.x;A[o+5]=b.y;A[o+6]=b.z;A[o+7]=k;A[o+8]=sp.wsu;return n+1;}
+function wbDraw(n){if(!WBM.m){if(!SB.m)return;wbInit();n=0;}if(!n&&(WBM.w>0||VR.warm>0)){if(WBM.w>0)WBM.w--;n=1;WBM.a.fill(0,0,9);}WBM.m.visible=n>0;WBM.m.geometry.instanceCount=n;if(n){WBM.b.updateRange.count=n*9;WBM.b.needsUpdate=true;}}

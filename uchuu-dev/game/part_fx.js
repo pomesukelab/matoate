@@ -56,7 +56,7 @@ function xfFall(b,dt){const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,S=clamp(Ma
   if(!b.xf){b.xf=1;b.xfT=0;for(let i=0,n=xfN(10);i<n;i++)dust(i/n*6.28+rand(-.2,.2),rand(.1,.7),rand(4,8),S*.25);}
   b.xfT+=dt;if(b.xfT>.24&&b.t<2.5){b.xfT=0;const a=rand(0,6.28),y=Math.max(1,b.h-(b.h-1.4)*Math.pow(Math.min(1,b.t/2.6),2));dust(a,0,rand(2,5),rand(.1,.9)*y);}}
 // 元の点の煙（土けむり、車両のほこり、こわれた所の煙など）を置き換える：数を減らし、1 つを大きく
-function xfDots(){smoke.emit=function(...a){if(xfOn())xfSmoke(...a);else PSys.prototype.emit.apply(this,a);};}
+function xfDots(){let w=9;smoke.emit=function(...a){if(xfOn())xfSmoke(...a);else PSys.prototype.emit.apply(this,a);};smoke.update=function(dt){PSys.prototype.update.call(this,dt);this.pts.visible=!!this.active||w>0;if(w>0)w--;};}
 function xfSmoke(x,y,z,vx,vy,vz,life,r,g,b){if(RND$()>(XF.list.length>70?.12:.24))return;const L=v=>Math.pow(Math.max(v,0),2.1)*.8,s=rand(.8,1.2);xfAdd({k:1,f0:.06,x,y,z,vx,vy:vy+.4,vz,drag:1.2,rise:.8,s0:1.3*s,s1:(VR.on?3.9:3.1)*s,life:life*1.5,al:VR.on?.62:.5,roll:rand(-3,3),spin:rand(-.3,.3),r:L(r),g:L(g),b:L(b),gy:-1e4});}
 // 地下では、空と太陽のかわりに、まわりの弱い光と、近くのいちばん明るい作業灯で照らす（外の値のままだと、煙がまっ黒になる）
 const XFC={A:{x:0,y:0,z:0},S:{x:0,y:0,z:0},D:{x:0,y:1,z:0}};
@@ -72,4 +72,4 @@ function xfUpdate(dt){if(!VR.on&&!XP.t)xpLoad();if(!xfOn())return;const M=VR.on?
   // 画面をおおう量の上限。超えたら、古い煙から早めに消す
   let ov=cov-4.6*Math.pow(VW.dq||1,2);XF.cov=cov;if(ov>0){const q=O.filter(f=>f.k&&f.cv>.05&&f.age/f.life<.7).sort((a,b)=>b.age/b.life-a.age/a.life);for(const f of q){f.life=Math.min(f.life,Math.max(f.age/.72,f.age+.2));ov-=f.cv;if(ov<=0)break;}}
   XF.g.instanceCount=n;M.visible=n>0;if(n)for(const k of ['A','B','C']){XF[k].updateRange.count=n*4;XF[k].needsUpdate=true;}}
-function xfClear(){XF.list.length=0;for(const o of [XF.m,XP.m])if(o)o.visible=false;if(XF.g)XF.g.instanceCount=0;}
+function xfClear(){XF.list.length=0;XP.w=3;for(const o of [XF.m,XP.m])if(o)o.visible=false;if(XF.g)XF.g.instanceCount=0;}

@@ -54,7 +54,7 @@ function duInit(){const P=[],K=[],R=[],I=[],g=new THREE.InstancedBufferGeometry(
   const U=SB.m.material.uniforms,x=new THREE.DataTexture(new Uint8Array([0,128,128,255]),1,1,THREE.RGBAFormat);x.needsUpdate=true;
   const m=DU.m=new THREE.Mesh(g,farMat(DU_VS,DU_FS,{u:{uT:U.uT,uM:U.uM,uLp:U.uLp,uLd:U.uLd,uLc:U.uLc,uJ:{value:x}},p:{transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}}));m.frustumCulled=false;m.visible=false;m.renderOrder=4;m.matrixAutoUpdate=false;m.name='dust';scene.add(m);
   fetch('fp/x/jet.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{const t=new THREE.Texture(i);t.flipY=false;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.needsUpdate=true;m.material.uniforms.uJ.value=t;x.dispose();}).catch(()=>{});}
-function duClear(){if(DU.e)DU.e.fill(0);DU.w=3;if(DU.m)DU.m.visible=false;}
+function duClear(){if(DU.e)DU.e.fill(0);DU.w=ACM.w=WBM.w=sparks.wm=3;if(DU.m)DU.m.visible=false;}
 // 毎コマ（part_spl.js の sbDraw の終わりから）
 function duDraw(){if(!DU.m){duInit();skInit();}const T=SB.T,m=DU.m;let n=0;for(let i=0;i<DUN;i++)if(DU.e[i]>T)n=i+1;if(DU.w>0||VR.warm>0){if(DU.w>0)DU.w--;if(!n){n=1;DU.a.fill(0,0,20);DU.up=1;}}m.visible=n>0;m.geometry.instanceCount=n;if(DU.up){DU.up=0;DU.b.needsUpdate=true;}return n;} // はじめに 1 回、見えない形で描いて、計算式を先に作る
 function duAdd(x,y,z,nx,ny,nz,S,c,am){if(!DU.m)return;const e=DU.e,T=SB.T;let i=0,w=1e9;for(let j=0;j<DUN;j++){if(e[j]<=T){i=j;break;}if(e[j]<w){w=e[j];i=j;}}const a=DU.a,o=i*20,l=Math.hypot(nx,ny,nz)||1,v=.86+.28*sbR(),q=c.t*(.85+.3*sbR());
@@ -94,7 +94,7 @@ void main(){float I=max(vC.r,max(vC.g,vC.b)),x=vQ.x*.5+.5,a=(1.-vQ.y*vQ.y)*mix(.
 #include <fog_fragment>
  gl_FragColor=vec4(gl_FragColor.rgb*a,a*.35);
 }`;
-function skInit(){const s=sparks,g=new THREE.InstancedBufferGeometry(),A=(k,a)=>{const b=new THREE.InstancedBufferAttribute(a,3);b.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,b);return b;};let w=3;g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);g.instanceCount=1;g.userData.keep=true;
+function skInit(){const s=sparks,g=new THREE.InstancedBufferGeometry(),A=(k,a)=>{const b=new THREE.InstancedBufferAttribute(a,3);b.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,b);return b;};s.wm=3;g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);g.instanceCount=1;g.userData.keep=true;
   scene.remove(s.pts);s.pts.geometry.dispose();s.pts.material.dispose();s.pa=A('iP',s.pos);s.ca=A('iC',s.col);const v=A('iV',s.vel),B=[s.pa,s.ca,v];
   const m=s.pts=new THREE.Mesh(g,farMat(SK_VS,SK_FS,{u:{uM:SB.m.material.uniforms.uM},p:{transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}}));m.frustumCulled=false;m.renderOrder=5;m.matrixAutoUpdate=false;m.name='spark';scene.add(m);
-  s.update=function(dt){PSys.prototype.update.call(this,dt);let n=0;if(this.active){const L=this.life;for(let i=this.max;i--;)if(L[i]>0){n=i+1;break;}v.needsUpdate=true;}else this.i=0;if(w>0||VR.warm>0){if(w>0)w--;n=Math.max(n,1);}g.instanceCount=n;m.visible=n>0;for(const b of B)b.updateRange.count=n*3;};}
+  s.update=function(dt){PSys.prototype.update.call(this,dt);let n=0;if(this.active){const L=this.life;for(let i=this.max;i--;)if(L[i]>0){n=i+1;break;}v.needsUpdate=true;}else this.i=0;if(this.wm>0||VR.warm>0){if(this.wm>0)this.wm--;n=Math.max(n,1);}g.instanceCount=n;m.visible=n>0;for(const b of B)b.updateRange.count=n*3;};}
