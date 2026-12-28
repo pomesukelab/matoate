@@ -38,7 +38,7 @@ function m26Trees(){const C=M26C,S=C.S,sx=Math.sin(S[2]),cx=Math.cos(S[2]);for(c
     const a=t.x-S[0],b=t.z-S[1],F=a*sx+b*cx,R=a*cx-b*sx; // 体の下
     let cut=F<150&&F>-120&&Math.abs(R)<72;
     if(!cut&&t.z<14&&t.z>S[1]){const u=clamp((14-t.z)/(14-S[1]),0,1),mx=0+(S[0]-6)*u,w=7+u*70;const lx=t.x-mx;cut=Math.abs(lx)<w&&(t.z>-150||Math.abs(lx)<w*.8);if(cut&&u>.12&&u<.5&&((Math.imul(t.x*10|0,73856093)^Math.imul(t.z*10|0,19349663))>>>0)%11===0&&Math.abs(lx)>w*.6)cut=false;}
-    if(!cut)cut=Math.hypot(t.x-C.LZ[0],t.z-C.LZ[1])<17||Math.hypot(t.x-C.HP[0],t.z-C.HP[1])<18;
+    if(!cut)cut=Math.hypot(t.x-C.LZ[0],t.z-C.LZ[1])<27||Math.hypot(t.x-C.HP[0],t.z-C.HP[1])<26;
     if(cut)breakBk(t,null);}}}
 // ---- 目印：画面の三角と、地面の発煙筒
 function m26Goal(x,z,k){M26.goal=x==null?null:{x,z,k};const C=M26C,p=M26.ph;M26.bp=x==null?null:p<2?C.VP:C.LZ;} // bp は発煙筒の場所
@@ -200,7 +200,7 @@ function m26Pose(R){const M=M26,o=M.o,C=M26C;if(!o)return;if(M.ph<2){nuSleep(o,C
  // 月は西南西。ヌシの影が、下がる道（南東）に落ちて真っ暗にならないように。体の下でも足もとが見えるよう、空の明るさも少し上げる
  const mo=k=>k?_sunAz.set(-.9,0,.436).normalize():_sunAz.set(-120,0,-60).normalize();
  buildWorld=w(buildWorld,f=>function(t){mo(t==='forest'&&m26Is());f(t);});
- setWeather=w(setWeather,f=>function(n){const k=MAPTYPE==='forest'&&n==='night'&&m26Is();mo(k);f(n);if(k)hemi.intensity*=6;});
+ setWeather=w(setWeather,f=>function(n){const k=MAPTYPE==='forest'&&n==='night'&&m26Is();mo(k);f(n);if(k)hemi.intensity*=12;});
  resetGame=w(resetGame,f=>function(){m26Off();f();if(m26Is())m26On();});
  clearWorld=w(clearWorld,f=>function(){m26Off();f();});
  updateWaves=w(updateWaves,f=>function(dt){if(!M26.on)return f(dt);if(NET.guest)return;svTick(dt);if(NET.host&&P.downed&&RP&&RP.down&&G.state==='playing'){endGame(false);return;}m26Waves(dt);});
