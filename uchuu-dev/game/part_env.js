@@ -38,4 +38,4 @@ function vsFrame(dt){const L=VS.L;if(!VS.m)return;let n=0;for(let i=L.length-1;i
     _vsm.compose(o.p,o.q,_vss.setScalar(o.s));VS.m.setMatrixAt(n++,_vsm);}
   VS.m.count=n;VS.m.visible=n>0;if(n)VS.m.instanceMatrix.needsUpdate=true;}
 // ---- 銃口の火：爆発のコマの初めを、小さく短く
-function vsFlash(p,d,big){if(!big&&Math.random()<.3)return;const s=(big?.55:.21)*rand(.85,1.2);xfAdd({k:0,fr0:1.5,fr1:7,x:p.x+d.x*s*.12,y:p.y+d.y*s*.12,z:p.z+d.z*s*.12,vx:P.vel.x,vy:0,vz:P.vel.z,drag:0,s0:s*.8,s1:s*1.35,life:big?.075:.034,al:1,heat:1.5,roll:rand(-3.1,3.1),r:.05,g:.05,b:.05,gy:-1e4,nf:.01});addFX(GLOW,p.x+d.x*.05,p.y+d.y*.05,p.z+d.z*.05,0,0,0,s*.7,s*.5,big?.08:.04,'flash');}
+function vsFlash(p,d,big){if(!big&&Math.random()<.3)return;const s=(big?.36:.2)*rand(.85,1.2);xfAdd({k:0,fr0:1.5,fr1:7,x:p.x+d.x*s*.12,y:p.y+d.y*s*.12,z:p.z+d.z*s*.12,vx:P.vel.x,vy:0,vz:P.vel.z,drag:0,s0:s*.8,s1:s*1.35,life:big?.055:.034,al:1,heat:1.5,roll:rand(-3.1,3.1),r:.05,g:.05,b:.05,gy:-1e4,nf:.01});addFX(GLOW,p.x+d.x*.05,p.y+d.y*.05,p.z+d.z*.05,0,0,0,s*.7,s*.5,big?.06:.04,'flash');}
