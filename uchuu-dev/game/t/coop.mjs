@@ -26,7 +26,7 @@ const phReady=async p=>{for(let i=0;i<90;i++){await S(1000);if(await p.evaluate(
 let A;if(HP){A=await mk('スマホ（部屋を作る側）',PHO,DRAW==='vr'||DRAW==='both'?'':NOD);await phReady(A);
  // 作戦室のボタンとコントローラーを、スマホの画面のボタンと指の操作に読みかえる
  await A.evaluate(()=>{const v=__vr,$=q=>document.querySelector(q),U=v.UI,on=e=>!!e&&!e.hidden&&!e.disabled&&e.getBoundingClientRect().width>0,b=q=>[()=>on($(q)),()=>$(q).click()];
-  const H={'tab_c':[()=>v.G.state==='title',()=>$('#coBtn').click()],'tab_m':[()=>v.G.state==='title',()=>$('#coop .pclose').click()],'部屋を作る':b('#coopHost'),'作戦を選ぶ':[()=>v.G.state==='title',()=>{if(on($('#coop .pclose')))$('#coop .pclose').click();}],'二人で出撃':b('#goBtn'),'出撃':b('#goBtn'),'もう一度':b('#retryBtn'),'次の作戦へ':b('#nextBtn'),'save':b('#saveBtn'),'cont':[()=>v.G.state==='title'&&!$('#resBtn').hidden,()=>$('#resBtn').click()],'lobby':b('#quitBtn')};
+  const H={'tab_c':[()=>v.G.state==='title',()=>$('#coBtn').click()],'tab_m':[()=>v.G.state==='title',()=>$('#coop .pclose').click()],'部屋を作る':b('#coopHost'),'作戦を選ぶ':[()=>v.G.state==='title',()=>{if(on($('#coop .pclose')))$('#coop .pclose').click();}],'二人で出撃':b('#goBtn'),'出撃':b('#goBtn'),'もう一度':b('#retryBtn'),'次の作戦へ':b('#nextBtn'),'save':b('#saveBtn'),'cont':[()=>v.G.state==='title'&&!($('#resBtn').hidden&&$('#contBtn').hidden),()=>($('#resBtn').hidden?$('#contBtn'):$('#resBtn')).click()],'lobby':b('#quitBtn')};
   Object.defineProperty(U,'hits',{get:()=>Object.entries(H).filter(([k,q])=>q[0]()).map(([s,q])=>({s,fn:q[1]})),set(){},configurable:true});
   Object.defineProperty(U,'view',{get:()=>on($('#result'))?'result':on($('#pause'))?'pause':null,set(){},configurable:true});
   v.VRstart=m=>{v.startGame(m);};v.lobby_=()=>v.toTitle();

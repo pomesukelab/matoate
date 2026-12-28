@@ -31,17 +31,16 @@ r("""  const go=$('goBtn');if(go){go.disabled=NET.role==='guest';if(NET.role==='
 """)
 # 画面の案内：スマホ同士でも分かる文に
 r("'相手の画面に出ている4桁の番号を入れて、「番号で参加」を押してください。Quest の人は、VRの作戦室の「二人」で部屋を作れます。'","'1 台が「部屋を作る」を押し、出てきた 4 桁の番号を相手に伝えます。もう 1 台は、その番号を入れて「番号で参加」を押します。スマホ同士でも、Quest や PC とでも遊べます（Quest は、VR の作戦室の「二人」で部屋を作れます）。'")
-r("p.textContent=NET.matePeer?`相方: 接続中（${NET.role==='host'?'あなたがホスト':'あなたはゲスト'}）`:'相方: まだいません';list.appendChild(p);}","""if(NET.role==='host'&&NET.room&&!NET.matePeer){const b=document.createElement('p');b.className='coNum';b.textContent=NET.code;list.appendChild(b);}
-    p.textContent=NET.matePeer?`${NET.mateNick||'相方'} とつながっています`+(NET.role==='host'?'。この画面を閉じて、作戦と難易度を選び、「二人で出撃」を押してください。':'。作戦は、部屋を作った人が選びます。'):NET.room?'相方：まだいません。番号を伝えるために別のアプリへ切りかえても、戻ってくれば部屋は続いています。':'';if(p.textContent)list.appendChild(p);}""")
-r("#coopVpnRow{margin-top:8px}","#coopVpnRow{margin-top:8px}.coNum{margin:2px 0;font-family:var(--f-num,inherit);font-size:44px;line-height:1.1;letter-spacing:.18em;font-weight:700}")
+r("p.textContent=NET.matePeer?`相方: 接続中（${NET.role==='host'?'あなたがホスト':'あなたはゲスト'}）`:'相方: まだいません';list.appendChild(p);}","""p.textContent=NET.matePeer?`${NET.mateNick||'相方'} とつながっています`+(NET.role==='host'?'。この画面を閉じて、作戦と難易度を選び、「二人で出撃」を押してください。':'。作戦は、部屋を作った人が選びます。'):NET.room?'相方：まだいません。番号を伝えるために別のアプリへ切りかえても、戻ってくれば部屋は続いています。':'';if(p.textContent)list.appendChild(p);}""")
+r("#coopVpnRow{margin-top:8px}","#coopVpnRow{margin-top:8px}.coNum{flex:0 0 auto;margin:0 10px 0 0;font-family:var(--f-num,inherit);font-size:44px;line-height:1.1;letter-spacing:.18em;font-weight:700}@media (max-width:520px){.coNum{flex-basis:100%}}")
 # 相方の姿：合図と合図の間は、最後に聞いた速さのまま進める（0.25 秒まで）。向きも、1 秒に 20 回の飛び飛びをなめらかにつなぐ
 r("  RP.pos.lerp(RP.tp,Math.min(1,dt*10));\n  m.root.position.copy(RP.pos);m.root.rotation.y=RP.yaw;","  RP.pos.lerp(_rpX.copy(RP.tp).addScaledVector(RP.vel,RP.down?0:Math.min(.25,(performance.now()-RP.seenAt)/1000)),Math.min(1,dt*10));\n  RP.sy=RP.sy===undefined?RP.yaw:angLerp(RP.sy,RP.yaw,Math.min(1,dt*18));RP.sp=RP.sp===undefined?RP.pitch:RP.sp+(RP.pitch-RP.sp)*Math.min(1,dt*18);\n  m.root.position.copy(RP.pos);m.root.rotation.y=RP.sy;")
 r("poseKnees(m.T.lL,m.T.lR,sw);m.T.gp.rotation.x=-RP.pitch;","poseKnees(m.T.lL,m.T.lR,sw);m.T.gp.rotation.x=-RP.sp;")
 r("function animRP(dt){","const _rpX=new V3();\nfunction animRP(dt){")
-# 部屋番号を相手に送るボタン（part_net.js の coSend）と、番号つきのリンクから開いたとき（coHash）
-r('<button class="ghost small" id="coopLeave" hidden type="button">部屋を出る</button></div>','<button class="ghost small" id="coopSend" hidden type="button">番号を送る</button><button class="ghost small" id="coopLeave" hidden type="button">部屋を出る</button></div>')
+# 大きな部屋番号と、それを相手に送るボタン（part_net.js の coSend）と、番号つきのリンクから開いたとき（coHash）
+r('<button class="ghost small" id="coopLeave" hidden type="button">部屋を出る</button></div>','<b class="coNum" id="coopNum" hidden></b><button class="ghost small" id="coopSend" hidden type="button">番号を送る</button><button class="ghost small" id="coopLeave" hidden type="button">部屋を出る</button></div>')
 r("$('coopLeave').addEventListener('click',()=>leaveRoom());","$('coopLeave').addEventListener('click',()=>leaveRoom());$('coopSend').addEventListener('click',()=>coSend());")
-r("$('coopHost').hidden=!!NET.role;","$('coopHost').hidden=!!NET.role;$('coopSend').hidden=!(NET.role==='host'&&NET.room&&NET.R&&NET.R.p2p&&!NET.matePeer);")
+r("$('coopHost').hidden=!!NET.role;","$('coopHost').hidden=!!NET.role;{const w=NET.role==='host'&&!!NET.room&&!NET.matePeer;$('coopNick').hidden=!!NET.role;$('coopNum').hidden=!w;$('coopNum').textContent=NET.code||'';$('coopSend').hidden=!w||!NET.R.p2p;}")
 r("  if(!TREADY){TREADY=true;document.body.classList.add('ready');}","  if(!TREADY){TREADY=true;document.body.classList.add('ready');coHash();}")
 # 相方が投げた手榴弾：小さなロケットの形ではなく、同じ手榴弾の形で飛び、同じようにはね返って、爆発する所まで転がる（前は、車や箱の上を通っただけで消えていた）
 r("dir.z.toFixed(2),'gl',w.grav||0];if(NET.host)hostEv('rk',...a);else guestEv('rk',...a);}\n  nz({f:900","dir.z.toFixed(2),'gl',w.grav||0,1,+(w.fuse||0)];if(NET.host)hostEv('rk',...a);else guestEv('rk',...a);}\n  nz({f:900")
