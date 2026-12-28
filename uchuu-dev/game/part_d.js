@@ -15,11 +15,11 @@ function vrAfter(dt){
   U.k.value+=(mv*VRC.vign-U.k.value)*Math.min(1,dt*8);U.r.value=pl?Math.min(1,G.dmgFlash+(P.downed?.6:P.hp/P.maxhp<.3?.3:0)):0;VRvig.visible=U.k.value>.02||U.r.value>.02;
   if(!!V!==!!VR.hv){VR.hv=!!V;vrHands();if(V)VR.helpT=Math.max(VR.helpT,9);}
   vaListen();vnFrame(dt);vsFrame(dt);
-  if(VR.lobby){VRbar.visible=VRdot.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=false;vrHud(dt);hgFrame(dt);}
-  else{vrCull(dt);gsFrame(true);vrSquad(dt);vrHud(dt);vrReticle();vrThreat(dt);}
+  if(VR.lobby){sgOff();VRdot.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=false;vrHud(dt);hgFrame(dt);}
+  else{vrCull(dt);gsFrame(true);vrSquad(dt);vrHud(dt);vrReticle(dt);vrThreat(dt);}
   VR.helpT-=dt;VRhR.m.visible=VRhL.m.visible=VRS.help&&(VR.lobby||(pl&&VR.helpT>0));
 }
-function vrStill(){VRbar.visible=false;fpAfter(1/72);vrPlace();mgArms(1/72);vkArms(1/72);VRhd.visible=VRvig.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=VRdot.visible=false;VRhR.m.visible=VRhL.m.visible=VRS.help;} // 一時停止中
+function vrStill(){sgOff();fpAfter(1/72);vrPlace();mgArms(1/72);vkArms(1/72);VRhd.visible=VRvig.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=VRdot.visible=false;VRhR.m.visible=VRhL.m.visible=VRS.help;} // 一時停止中
 // 敵の殻のてかりは、VR では細かくちらつくので抑える
 function vrShine(k){for(const m of [...meshes.flat(),...LODM])if(m&&m.material&&m.material.specular){const s=m.material;if(!s.userData.sp)s.userData.sp=s.specular.clone();s.specular.copy(s.userData.sp).multiplyScalar(k);}}
 // ---- 出入り
@@ -35,7 +35,7 @@ async function vrEnter(){
     s.addEventListener('end',vrLeave);s.addEventListener('visibilitychange',()=>{if(s.visibilityState!=='visible')vrPause();});
     VR.s=s;await renderer.xr.setSession(s);try{s.renderState.baseLayer.fixedFoveation=1;}catch(e){}
     try{const f=s.supportedFrameRates;if(f&&Array.from(f).some(v=>Math.abs(v-72)<1))await s.updateTargetFrameRate(72);}catch(e){} // 90 より 72 のほうが 1 コマに使える時間が長い
-    VR.pv=player.visible;VR.on=true;for(const r of [VR.rig,VR.cam,VRdot,VRbar,VRmk&&VRmk.m])if(r)r.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.isMeshBasicMaterial||m.isShaderMaterial||m.isSpriteMaterial){if(m.toneMapped){m.toneMapped=false;m.needsUpdate=true;}}});VR.loading=false;VR.noPad=0;vrPhysOn();enLoad();tkLoad().then(vkLoad);xfLoad();hgLoad();vrShine(.28);VR.btn={};VR.rig.visible=true;
+    VR.pv=player.visible;VR.on=true;for(const r of [VR.rig,VR.cam,VRdot,VRmk&&VRmk.m])if(r)r.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.isMeshBasicMaterial||m.isShaderMaterial||m.isSpriteMaterial){if(m.toneMapped){m.toneMapped=false;m.needsUpdate=true;}}});VR.loading=false;VR.noPad=0;vrPhysOn();enLoad();tkLoad().then(vkLoad);xfLoad();hgLoad();vrShine(.28);VR.btn={};VR.rig.visible=true;
     try{const t=JSON.stringify(MISSIONS.map(m=>[m.name,m.area,m.brief]))+ARSENAL.map(w=>w.name+w.desc).join('')+uiTab.s+uiTab.w+uiTab.m+uiV.pause+uiV.result+vrHands+vrMessage+Object.values(TYPENAME)+Object.values(MAPNAME)+$('resNote').textContent;
       for(const w of [500,700,900])document.fonts.load(w+' 30px "Zen Kaku Gothic New"',t);document.fonts.load('400 30px "Black Ops One"','MISSION0123456789');document.fonts.addEventListener('loadingdone',()=>{UI.dirty=true;VRmsg.key=VRst.key=VRam.key=null;if(VR.on)vrHands();});}catch(e){}
     vrLobby();
@@ -43,7 +43,7 @@ async function vrEnter(){
   b.disabled=false;
 }
 function vrLeave(){
-  VR.on=false;VR.s=null;UI.view=null;vrCullOff();gsFrame(false);vdhClear();vrPhysOff();vrShine(1);vrSky(false);veOff();tkOff();hgShow(false);if(VN.m)VN.m.visible=VN.gl.visible=false;VS.L.length=0;if(VS.m)VS.m.visible=false;if(VL.halo)VL.halo.visible=false;if(XF.m)xfClear();VL.on=false;VR.loading=VR.lobby=false;VR.rig.visible=VRdot.visible=VRbar.visible=VRmk.m.visible=false;if(VR.room)VR.room.visible=false;worldGroup.visible=true;if(CULL.grp)CULL.grp.visible=true;
+  VR.on=false;VR.s=null;UI.view=null;vrCullOff();gsFrame(false);vdhClear();vrPhysOff();vrShine(1);vrSky(false);veOff();tkOff();hgShow(false);if(VN.m)VN.m.visible=VN.gl.visible=false;VS.L.length=0;if(VS.m)VS.m.visible=false;if(VL.halo)VL.halo.visible=false;if(XF.m)xfClear();VL.on=false;VR.loading=VR.lobby=false;VR.rig.visible=VRdot.visible=VRmk.m.visible=false;sgOff();if(VR.room)VR.room.visible=false;worldGroup.visible=true;if(CULL.grp)CULL.grp.visible=true;
   FP.on=false;joy.vx=joy.vy=0;input.fire=false;camOff.dist=6;player.visible=VR.pv;
   if(VR.home&&gunPivot.parent===VR.R){VR.home.par.add(gunPivot);gunPivot.position.copy(VR.home.p);gunPivot.rotation.copy(VR.home.r);gunPivot.scale.copy(VR.home.s);}
   if(AC&&AC.state==='suspended')AC.resume();toTitle();setTimeout(onResize,50);
