@@ -126,7 +126,7 @@ function enSync(time){const cp=camera.position,vr=VR.on,C=EN.c,H=EN.n,D=vr?END.v
   const zf=vr?1:Math.min(1,Math.tan(camera.fov*Math.PI/360)/.7);{const w=vr?15:clamp(renderer.domElement.height*.0155,5,20)/zf;for(const u of EN.U)u.enS.value.w=w;} // zf：のぞいて画角が狭いときは、そのぶん近くにいるものとして細かさを選ぶ
   if(!vr){camera.updateMatrixWorld();_enF.setFromProjectionMatrix(_enP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));}
   for(const c of C)c.fill(0);H.fill(0);const dt=clamp(time-(EN.t||0),0,.1),ka=1-Math.exp(-dt*14);EN.t=time;EN.f=(EN.f|0)+1;
-  for(const e of enemies){if(e.hidden)continue;const mi=e.def.mesh,k=e.type==='queen'?6:mi,O=ENS[k],s=e.s,R=O.R*s,dx=e.pos.x-cp.x,dz=e.pos.z-cp.z,d=Math.sqrt(dx*dx+dz*dz),S=EN.S[k],A=e.A||actNew(e);
+  for(const e of enemies){if(e.hidden)continue;if(!e.vo)enEase(e,0,1);const mi=e.def.mesh,k=e.type==='queen'?6:mi,O=ENS[k],s=e.s,R=O.R*s,dx=e.pos.x-cp.x,dz=e.pos.z-cp.z,d=Math.sqrt(dx*dx+dz*dz),S=EN.S[k],A=e.A||actNew(e);
     const inS=cast&&H[k]<Math.min(hc,S.instanceMatrix.count)&&!(vr&&e.def.fly)&&(e.pos.x-sx)*(e.pos.x-sx)+(e.pos.z-sz)*(e.pos.z-sz)<(sr+(vr?0:R*.6))**2;let vis=d<far;
     if(vis){if(vr)vis=steep||d<R||dx*fx+dz*fz>d*.34-R*.6;else{const p=e.cq?e.cp:e.pos;_enB.center.set(p.x,p.y+(e.cq?0:1.6*s),p.z);_enB.radius=R;vis=_enF.intersectsSphere(_enB);}}
     A.ad+=dt;if((EN.f+no++&(d<(vr?30:22)?0:vis&&d<(vr?60:48)?1:3))===0){actStep(e,A,A.ad,time,vis&&d<(vr?40:70));A.ad=0;} // 身ぶりの計算は、近くは毎コマ、少し遠くは 2 コマに 1 回、遠くと見えていない敵は 4 コマに 1 回
@@ -142,7 +142,7 @@ function enSync(time){const cp=camera.position,vr=VR.on,C=EN.c,H=EN.n,D=vr?END.v
     else{const w=(e.dead||e.def.fly)?0:Math.max(0,a1);
       if(mi===5){by=A.by=-2.64*(1-Math.cos(O.st*w*Math.sin(a0)));rz=Math.cos(a0)*.035*w;actPose(A,Math.sin(a0*2)*.012*w,0,0);} // ロボット：足が前後に開くと腰が下がり、支える脚の側へ傾く
       else if(w>0){const u=O.w*w;actPose(A,Math.sin(a0*2+1)*.018*u,Math.sin(a0)*.030*u,Math.abs(Math.sin(a0))*.05*u);}else actPose(A,0,0,0);
-      _e.set(e.pitch,e.yaw,e.roll+rz,'YXZ');_q.setFromEuler(_e);_p.set(e.pos.x,e.pos.y+1.2*s+(e.def.fly?0:tumLift(e)*s)+by*s,e.pos.z);}
+      _e.set(e.pitch,e.yaw,e.roll+rz,'YXZ');_q.setFromEuler(_e);_p.set(e.pos.x+e.vo.a,e.pos.y+e.vo.b+1.2*s+(e.def.fly?0:tumLift(e)*s)+by*s,e.pos.z+e.vo.c);}
     _s.setScalar(s);if(!e.dead&&e.jst>.02){const t=e.jst;_s.x*=1-.035*t;_s.y*=1-.035*t;_s.z*=1+.09*t;}
     _m.compose(_p,_q,_s);_m2.copy(_m).multiply(TL);
     EP[0]=a0;EP[1]=a1;EP[2]=e.dead?A.td:time+ph*9;EP[3]=Math.round((clamp(o[11],-.9,3)+1)*100)+clamp(o[10],0,.98);EP[4]=A.q.x;EP[5]=A.q.y;EP[6]=A.q.z;EP[7]=A.T.y;EP[8]=o[6];EP[9]=o[7];EP[10]=o[8];EP[11]=A.T.z;EP[12]=e.gone||0;EP[13]=A.T.x;EP[14]=o[9];EP[15]=e.dead&&k!==5?A.sw>.01?A.sw:-A.bk:o[12];
@@ -150,7 +150,7 @@ function enSync(time){const cp=camera.position,vr=VR.on,C=EN.c,H=EN.n,D=vr?END.v
     if(inS)enSet(S,H[k]++,1,1,1);
     if(vis){const L=EN.L[k],c=C[k],dd=d*zf/Math.max(1,s*.8)*(e.dead?1.35:1);let l=dd<D[0]*q*kd[0]?0:dd<D[1]*q*kd[1]?1:dd<D[2]*q*kd[2]?2:3;while(l<3&&c[l]>=Math.min(cap[l],L[l].instanceMatrix.count)){EN.ov[l]=1;l++;}const m=L[l],i=c[l];if(i<m.instanceMatrix.count){c[l]++;enSet(m,i,r,g,b);
         if(k===2){const n=dd<D[1]*q&&w0<EN.W[0].instanceMatrix.count,M=EN.W[n?0:1],j=n?w0++:w1++,W=M.geometry.attributes.aAnim.array,f=M.instanceColor.array,y=e.dead?.5:1;_enM.compose(A.T,A.q,_s.set(1,1,1)).premultiply(_m).multiply(TL).toArray(M.instanceMatrix.array,j*16);W[j*4]=time*e.def.legSpeed*1.15+ph*9;W[j*4+1]=!e.dead||e.sl&&e.sl.fl&&e.sl.t<e.sl.T?1:A.td<7&&Math.sin(A.td*2.7+ph*9)>.86?.55:0;f[j*3]=f[j*3+1]=f[j*3+2]=y;}}} // 羽は胸に付いて動く
-    if(disc&&(vis||!vr)&&!(vr&&inS)&&sh<(vr?200:600)&&(!vr||d<90)&&!(e.dead&&e.deathT<.8)){const h=e.pos.y-e.floor;if(h<25&&!e.climb){_p.set(e.pos.x,e.floor+(vr?.06:.04),e.pos.z);_s.setScalar(e.r*1.15*(1-h/30));_q.identity();_m.compose(_p,_q,_s);shadowMesh.setMatrixAt(sh++,_m);}}}
+    if(disc&&(vis||!vr)&&!(vr&&inS)&&sh<(vr?200:600)&&(!vr||d<90)&&!(e.dead&&e.deathT<.8)){const h=e.pos.y-e.floor;if(h<25&&!e.climb){_p.set(e.pos.x+e.vo.a,e.floor+(vr?.06:.04),e.pos.z+e.vo.c);_s.setScalar(e.r*1.15*(1-h/30));_q.identity();_m.compose(_p,_q,_s);shadowMesh.setMatrixAt(sh++,_m);}}}
   // 近い段の数が上限を超えたら、その段の距離を少しずつ縮める（手前の敵が粗くならないように）
   for(let l=0;l<3;l++){kd[l]=EN.ov[l]?Math.max(.35,kd[l]*.94):Math.min(1,kd[l]*1.02);EN.ov[l]=0;}
   for(let k=0;k<ENS.length;k++){for(let l=0;l<4;l++)enUp(EN.L[k][l],C[k][l],true);EN.S[k].castShadow=!vr;enUp(EN.S[k],H[k],!vr);}enUp(EN.W[0],w0,true);enUp(EN.W[1],w1,true);

@@ -66,6 +66,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_tank.js`、`part_veh.js`、`part_crew.js` | 戦車と機銃、ほかの車両 3 台（設定は `VKD`）、二人乗りと車両の視点 |
 | `part_en.js` | 敵 8 種類の模型（`uchuu/fp/en`）。読み込み、脚・触角・大あご・羽の動き（頂点の計算）、距離別の細かさ、影 |
 | `part_act.js`、`patch_act.py` | 敵の身ぶり（攻撃の構えと反動、撃たれたときの揺れ、倒れ方）。足を地面に付けたまま、体・頭・前脚・腹を動かす。攻撃の間合いと威力は変えない |
+| `part_sq.js`、`patch_sq.py` | 隊員・三人称の自分・相方の体の動き（撃つ構えと反動、弾の入れかえ、足の踏みかえ、アリにくわえられる、飛ばされて転がる、倒れる、起き上がる）。見た目だけで、当たりと強さには関わらない（撃つのは、銃が敵の方へ向いてから）。二人プレイでは、相方の画面でも同じ計算で動く |
+| `part_evo.js`、`patch_evo.py` | 敵の声と足音、弾の当たる音、人の足音、自分の弾の入れかえと傷の音、大きい敵の足もとの土ぼこり。音は `uchuu/fp/en/snd.bin`（全部計算で作った物。作り方は `asset/snd/teki_snd.py`、約 15 秒）。敵の種類と声の表は `EVK`、土ぼこりは `EVU`。**敵の種類を足したら、`EVK` にも足す**（無い種類は、前からの声になる） |
 | `part_arms.js`、`part_air.js`、`patch_air.py` | あとから足した武器 11 種類（`part_arms.js`）と、支援要請 6 種類（空爆、砲撃、機銃掃射、ガンシップ、巡航ミサイル、衛星レーザー。`part_air.js`）。武器の一覧と数字、つなぎ方は `patch_air.py`。模型の作り方は下、音と無線の声は `asset/snd/` |
 | `part_trc.js`、`patch_trc.py` | 弾の見え方。銃の種類ごとの表は `TRL`（光る弾、冷めて赤くなる粒、火の玉、空気の輪、煙）、全体の光の強さは `TRP`（スマホと PC）と `TRV`（VR）。味方、相方、車両の機銃も同じ仕組みで、描画は 1 回。**銃の種類を足したら、`TRL` にも足す**（無い種類は、ふつうの光る弾になる）。銃口の火と、撃った瞬間に地面を照らす光の強さも `patch_trc.py` |
 | `part_sight.js`、`patch_sight.py` | 車両の照準。武器ごとの形（`sgPaint`：戦車砲、機関砲、機銃、ロケット弾）を、砲や機銃がいま向いている所に 1 つだけ出す。装填の進み、弾切れ、当たった合図も、この印のまわりに出す。砲と機銃の向きは、視線（VR は手）の向きと決まった距離 `SGD` だけで決め、敵や建物には寄せない（`sgWant`）。車体が揺れても、向きは空中で動かさない（`sgHold`） |
@@ -136,6 +138,9 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 敵の見た目を、街の中で 1 匹ずつ撮る | `T=ant,spider V=front,side node eg.mjs 名前`（`PAGE=前の版.html` で前の版、`VR=1` で VR の光）|
 | 敵の動きの連続写真（攻撃、ひるみ、倒れ方） | `T=ant A=atk SEED=7 ML=7 AT=80,-25,1.2 CLR=48 node mv.mjs 名前`（`A=atk,hold,jump,stomp,hit,die,blast`、`PAGE=前の版.html`）。倒れ方の割合は `T=ant,spider N=12 V=1 node dv.mjs` |
 | 二人プレイで、敵の動きが相方の画面にも出るか（`part_act.js` を変えたとき） | `node coop.mjs ./mvnet.mjs`（「違う種類の数」が 0 なら通過）|
+| 隊員の動きの連続写真（隊員、銃を変えたとき） | `AT=-75,-70,4.95 A=fire,reload,turn,grab,knock,die WP=ar,sg,sr,rl FW=1 node sq.mjs 名前`（`WHO=me` で三人称の自分、`PAGE=前の版.html`、カメラは `CAM=`。使い方はファイルの頭）|
+| 隊員の体や敵が、1 コマだけ飛んでいないか（隊員・敵の動き、敵の移動を変えたとき） | `ML=7 node pop.mjs`（`ML=1` で都市。約 50 秒。目安はファイルの頭。`V=1` で飛びの前後の数字も出す）|
+| 敵の声・足音が動きと合っているか（敵の動き、音を変えたとき） | `LOG=1 NOV=1 T=ant,wasp node evmov.mjs x.mp4`（鳴った音の時刻と名前だけ）、`node evmov.mjs 出力.mp4` で 8 種類の音つきの動画（約 6 分）、`PLAY=14 STEM=1` で撃ち合う場面（新しい音と前からの音を別々の WAV にも出す）|
 | スマホの街で、見える物を描き落としていないか（`part_town.js` を変えたとき） | `NODRAW=1 node soloph_run.mjs ./twchk.mjs`（「落とした」「残る」「違い」が全部 0 なら通過。`ML=0,7` で地図）|
 | スマホで省いた計算の答えが正しいか（`part_phone.js` や three を変えたとき） | `NODRAW=1 node soloph_run.mjs ./phchk.mjs` と `./phdraw.mjs`（違いが全部 0 なら通過）|
 
