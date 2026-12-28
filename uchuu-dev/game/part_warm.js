@@ -1,6 +1,6 @@
 // ---- 途中で初めて出る物（敵の近い形、煙と火、薬きょう、弾の跡、がれき、ほかの武器など）の計算式と形を、出撃の読み込みの終わりに用意しておく。遊んでいる途中で用意すると、その間だけ画面が止まる
 const VWU={b:[],f:[],g:null,t:0,t2:0,z:new M4().makeScale(0,0,0)};
-function vwmExtra(){const g=VWU.g=new THREE.Group();g.visible=false;g.scale.setScalar(1e-5);scene.add(g);const q=new THREE.PlaneGeometry(1,1);q.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(12).fill(1),3));q.deleteAttribute('uv');
+function vwmExtra(){const g=VWU.g=new THREE.Group();g.visible=false;g.scale.setScalar(1e-5);scene.add(g);const cl=new THREE.Mesh(new THREE.PlaneGeometry(1,1),vrPic(VSC.rt.texture));cl.frustumCulled=false;g.add(cl);const q=new THREE.PlaneGeometry(1,1);q.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(12).fill(1),3));q.deleteAttribute('uv');
   if(!RUBM){RUBM=concMat().clone();RUBM.vertexColors=true;RUBM.color=new THREE.Color(1,1,1);}vrRub(RUBM,true);debrisMesh.material=vrRub(debrisMesh.material.clone(),false);const m=new THREE.Mesh(q,RUBM);m.frustumCulled=false;const l=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(6),3)),boltMat);l.frustumCulled=false;g.add(m,l);}
 // 戦車と車両：読み込みが遅れると、操作できるようになってから、初めて視界に入ったコマで計算式と 100MB 近い絵の用意が重なって止まる。そろうまで読み込み画面で待ち、向きに関係なく 1 回描いておく
 function vwmCars(){return EN.ld===1||TK.ld===1||VKA.ld===1||VKA.q.length>0||ARM.q>0||VEH.list.some(v=>!VTanks.has(v)&&vkReady(v));}

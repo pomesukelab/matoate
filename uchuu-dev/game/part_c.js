@@ -30,13 +30,15 @@ function vrThreat(dt){
     const a=r+P.yaw;VRmk.m.position.set(camera.position.x+Math.sin(a)*14,camera.position.y+2.1,camera.position.z+Math.cos(a)*14);VRmk.m.rotation.set(0,a+Math.PI,0);}
 }
 // ---- 狙撃銃の照準器：のぞいたときだけ、拡大した景色をレンズに描く
+// 小さく描いた景色の絵を貼る材質。絵にはもう画面用の色が入っているので、ふつうの材質で貼ると、もう一度変換されて白っぽくなる
+const vrPic=t=>{const m=new THREE.ShaderMaterial({uniforms:{t:{value:t},k:{value:new THREE.Color(1,1,1)}},toneMapped:false,fog:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D t;uniform vec3 k;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb*k,1.);}'});t.encoding=THREE.sRGBEncoding;m.color=m.uniforms.k.value;return m;};
 const VSC={rt:new THREE.WebGLRenderTarget(512,512),cam:new THREE.PerspectiveCamera(5,1,.4,500),g:new THREE.Group(),on:false,lens:null};
-{const bm=o=>new THREE.MeshBasicMaterial(Object.assign({fog:false},o));VSC.lens=new THREE.Mesh(new THREE.CircleGeometry(.038,40),bm({map:VSC.rt.texture}));VSC.lens.position.z=.046;
+{const bm=o=>new THREE.MeshBasicMaterial(Object.assign({fog:false},o));VSC.lens=new THREE.Mesh(new THREE.CircleGeometry(.038,40),vrPic(VSC.rt.texture));VSC.lens.position.z=.046;
   const [c,x]=cv(256,256);x.strokeStyle='rgba(10,12,10,.95)';x.lineWidth=2.5;x.beginPath();x.moveTo(0,128);x.lineTo(112,128);x.moveTo(144,128);x.lineTo(256,128);x.moveTo(128,144);x.lineTo(128,256);x.moveTo(128,0);x.lineTo(128,112);x.stroke();x.fillStyle='#ff3a2a';x.beginPath();x.arc(128,128,3,0,7);x.fill();const v=x.createRadialGradient(128,128,96,128,128,128);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.92)');x.fillStyle=v;x.fillRect(0,0,256,256);
   const r=new THREE.Mesh(VSC.lens.geometry,bm({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));r.position.z=.047;const t=new THREE.Mesh(new THREE.CylinderGeometry(.043,.04,.12,28,1,true),bm({color:0x15161a,side:THREE.DoubleSide}));t.rotation.x=Math.PI/2;t.position.z=-.012;VSC.g.add(VSC.lens,r,t);VSC.g.position.set(0,.088,.05);VSC.g.visible=false;vrOnly(VSC.g);VR.R.add(VSC.g);}
 function vrScope(){ // メインの描画の前に呼ぶ。描いたら true
   const w=W.st[W.cur],sr=w&&w.model==='sr'&&!VEH.cur&&P.downT<=0&&(VR.lobby||G.state==='playing');VSC.g.visible=!!sr;VSC.on=false;if(!sr)return false;
-  VSC.lens.getWorldPosition(_vo);_vd.copy(camera.position).sub(_vo);const d=_vd.length(),a=-_vd.dot(VR.aim)/d;VSC.on=d<.5&&a>.88&&!VR.lobby;VSC.lens.material.color.setHex(VSC.on?0xffffff:0x0c0f0e);if(!VSC.on)return false;
+  VSC.lens.getWorldPosition(_vo);_vd.copy(camera.position).sub(_vo);const d=_vd.length(),a=-_vd.dot(VR.aim)/d;VSC.on=d<.5&&a>.88&&!VR.lobby;VSC.lens.material.color.setHex(VSC.on?0xffffff:0x2c3230);if(!VSC.on)return false;
   const f=clamp((w.zoomFov||13)*.4,3.5,8);if(VSC.cam.fov!==f){VSC.cam.fov=f;VSC.cam.updateProjectionMatrix();}muzzle(VSC.cam.position);VR.R.getWorldQuaternion(VSC.cam.quaternion);
   renderer.xr.enabled=false;renderer.setRenderTarget(VSC.rt);VL.env=true;vlDraw(VSC.cam);VL.env=false;renderer.setRenderTarget(null);renderer.xr.enabled=true;return true;}
 if(window.MOPT)MOPT.MeshoptSimplifier.ready.then(()=>{VW.mok=true;});
