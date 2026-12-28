@@ -23,3 +23,14 @@ r("e.pos.set(e.cp.x,e.cp.y-1.2*e.s,e.cp.z);if(b.velocity.norm2()>49)","e.pos.set
 r("    hurtEnemy(e,dmg*(.35+.65*f),dir,8+14*f,true);\n","    hurtEnemy(e,dmg*(.35+.65*f),dir,8+14*f,true);if(!over&&!e.dead&&f>.3&&dmg>20)sbBlast(e,p,f);\n")
 r("trMate(RP.ws,o,d,hit.t);","trMate(RP.ws,o,d,hit.t);if(hit.kind==='enemy'&&!hit.obj.dead)bleed(hit.obj,o.clone().addScaledVector(d,hit.t),d,10,false);")
 r("addTracer(o,o.clone().addScaledVector(d,hit.t),TRL.MG);mgKick(T,m);","addTracer(o,o.clone().addScaledVector(d,hit.t),TRL.MG);if(hit.kind==='enemy'&&!hit.obj.dead)bleed(hit.obj,o.clone().addScaledVector(d,hit.t),d,20,false);mgKick(T,m);")
+# ---- こげ跡：かたい丸を重ねた絵を、まん中から外へのびる、すすの絵にする。道の線や交差点の板（同じくすける物）のあとに描いて、かくれないようにする
+i=s.index("const splatMesh=(()=>{const [c,x]=cv(128,128);x.fillStyle='#fff';\n");j=s.index("  const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);\n  const a=new THREE.InstancedBufferAttribute(new Float32Array(SPLATN),1)",i);assert j-i<700
+s=s[:i]+"""const splatMesh=(()=>{const N=192,[c,x]=cv(N,N),d=x.createImageData(N,N),h=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);},f=t=>t*t*(3-2*t),
+    n=(a,b)=>{const i=Math.floor(a),j=Math.floor(b),u=f(a-i),v=f(b-j);return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v;};
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const X=(i+.5)/N*2-1,Y=(j+.5)/N*2-1,r=Math.hypot(X,Y),q=r||1,S=n(X/q*7+9,Y/q*7+r*1.5+9)*.65+n(X/q*17+40,Y/q*17+r*2+40)*.35,F=n(X*9+70,Y*9+70)*.6+n(X*23+90,Y*23+90)*.4,e=clamp((1-r*(.86+.9*(S-.35)))/.62,0,1),o=(j*N+i)*4;
+    d.data[o]=d.data[o+1]=d.data[o+2]=255;d.data[o+3]=255*Math.min(1,f(e)*1.5)*(.70+.30*F)*(.82+.18*clamp(r/.3,0,1))*clamp((1-r)*8,0,1);}
+  x.putImageData(d,0,0);
+"""+s[j:]
+r("_p.set(x,y+.03,z);_s.set(size,1,size);_m.compose(_p,_q,_s);\n  splatMesh","_p.set(x,y+.06,z);_s.set(size,1,size);_m.compose(_p,_q,_s);\n  splatMesh")
+r("  const m=inst(g,mat,SPLATN);\n  return m;})();","  const m=inst(g,mat,SPLATN);m.renderOrder=1;\n  return m;})();")
+r("polygonOffset:true,polygonOffsetFactor:-3,opacity:.85","polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,opacity:.85")

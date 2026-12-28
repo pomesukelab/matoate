@@ -56,7 +56,7 @@ function duInit(){const P=[],K=[],R=[],I=[],g=new THREE.InstancedBufferGeometry(
   fetch('fp/x/jet.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{const t=new THREE.Texture(i);t.flipY=false;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.needsUpdate=true;m.material.uniforms.uJ.value=t;x.dispose();}).catch(()=>{});}
 function duClear(){if(DU.e)DU.e.fill(0);DU.w=3;if(DU.m)DU.m.visible=false;}
 // 毎コマ（part_spl.js の sbDraw の終わりから）
-function duDraw(){if(!DU.m)duInit();const T=SB.T,m=DU.m;let n=0;for(let i=0;i<DUN;i++)if(DU.e[i]>T)n=i+1;if(DU.w>0||VR.warm>0){if(DU.w>0)DU.w--;if(!n){n=1;DU.a.fill(0,0,20);DU.up=1;}}m.visible=n>0;m.geometry.instanceCount=n;if(DU.up){DU.up=0;DU.b.needsUpdate=true;}return n;} // はじめに 1 回、見えない形で描いて、計算式を先に作る
+function duDraw(){if(!DU.m){duInit();skInit();}const T=SB.T,m=DU.m;let n=0;for(let i=0;i<DUN;i++)if(DU.e[i]>T)n=i+1;if(DU.w>0||VR.warm>0){if(DU.w>0)DU.w--;if(!n){n=1;DU.a.fill(0,0,20);DU.up=1;}}m.visible=n>0;m.geometry.instanceCount=n;if(DU.up){DU.up=0;DU.b.needsUpdate=true;}return n;} // はじめに 1 回、見えない形で描いて、計算式を先に作る
 function duAdd(x,y,z,nx,ny,nz,S,c,am){if(!DU.m)return;const e=DU.e,T=SB.T;let i=0,w=1e9;for(let j=0;j<DUN;j++){if(e[j]<=T){i=j;break;}if(e[j]<w){w=e[j];i=j;}}const a=DU.a,o=i*20,l=Math.hypot(nx,ny,nz)||1,v=.86+.28*sbR(),q=c.t*(.85+.3*sbR());
   a[o]=x;a[o+1]=y;a[o+2]=z;a[o+3]=S*c.z;a[o+4]=nx/l;a[o+5]=ny/l;a[o+6]=nz/l;a[o+7]=T;a[o+8]=c.d[0]*v;a[o+9]=c.d[1]*v;a[o+10]=c.d[2]*v;a[o+11]=sbR();a[o+12]=c.k===4?y:Math.min(y,groundY(x+nx*.6,z+nz*.6));a[o+13]=sbSun(x+nx*.3,y+ny*.3+.05,z+nz*.3);a[o+14]=c.k;a[o+15]=q;a[o+16]=c.c[0];a[o+17]=c.c[1];a[o+18]=c.c[2];a[o+19]=c.a*(am||1);e[i]=T+q;DU.up=1;}
 // 地面の材質：街は道・歩道・公園・庭、森と渓谷は地面の絵を作ったときの割合（草、土の道）から
@@ -80,3 +80,21 @@ function duHit(hit,p,d,S){if(!DU.m||!hit.kind||hit.kind==='enemy'||hit.kind==='c
 const duFlash=(hit,p)=>{const c=hit.kind==='enemy'||hit.kind==='corpse'?null:duSurf(hit,p);return !c?1:c.k===2?.8:c.k===0?.35:0;};
 // 銃ごとの大きさ
 const duS=(w,pel)=>pel>1?.5:w.model==='sr'?1.35:w.model==='hmg'?1.2:w.ex==='xr'?.6:.85;
+// ---- 火花：前からある点の集まり（PSys の sparks。こわれた機械、車両が受けた傷、新しい武器など）を、ぼけた丸から、飛ぶ向きへのびた細い光の筋にする。数と動きはそのまま
+const SK_VS=`attribute vec3 iP,iV,iC;uniform float uM;varying vec3 vC;varying vec2 vQ;
+#include <fog_pars_vertex>
+void main(){vec4 mvPosition=vec4(0.,0.,1.,1.);vQ=position.xy;vC=iC;
+ if(iP.y>-999.){vec3 h=(viewMatrix*vec4(iP,1.)).xyz,o=(viewMatrix*vec4(iP-iV*.026,1.)).xyz;if(h.z<-.3&&o.z<-.3){vec2 f=h.xy-o.xy;float L=length(f),W=max(.012,-uM/projectionMatrix[1][1]*h.z*.8);f=L>1e-4?f/L:vec2(0.,1.);vec3 c=position.x>0.?h:o;c.xy+=(f*position.x+vec2(-f.y,f.x)*position.y)*W;mvPosition.xyz=c;vC*=smoothstep(.4,1.2,-h.z);}}
+ gl_Position=mvPosition.z<0.?projectionMatrix*mvPosition:vec4(2.,2.,2.,1.);
+#include <fog_vertex>
+}`,SK_FS=`varying vec3 vC;varying vec2 vQ;
+#include <fog_pars_fragment>
+void main(){float I=max(vC.r,max(vC.g,vC.b)),x=vQ.x*.5+.5,a=(1.-vQ.y*vQ.y)*mix(.05,1.,x*x)*min(1.,I*1.6);if(a<.01)discard;vec3 c=vC/max(I,.01);c*=mix(vec3(1.),mix(vec3(1.,.42,.18),vec3(1.),min(1.,I*1.2)),step(c.b,c.r)); // 冷めると赤くなる（青い火花は、そのまま）
+ gl_FragColor=vec4(mix(c,vec3(1.),.30*x*x*I)*2.,1.);
+#include <fog_fragment>
+ gl_FragColor=vec4(gl_FragColor.rgb*a,a*.35);
+}`;
+function skInit(){const s=sparks,g=new THREE.InstancedBufferGeometry(),A=(k,a)=>{const b=new THREE.InstancedBufferAttribute(a,3);b.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,b);return b;};let w=3;g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);g.instanceCount=1;g.userData.keep=true;
+  scene.remove(s.pts);s.pts.geometry.dispose();s.pts.material.dispose();s.pa=A('iP',s.pos);s.ca=A('iC',s.col);const v=A('iV',s.vel),B=[s.pa,s.ca,v];
+  const m=s.pts=new THREE.Mesh(g,farMat(SK_VS,SK_FS,{u:{uM:SB.m.material.uniforms.uM},p:{transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}}));m.frustumCulled=false;m.renderOrder=5;m.matrixAutoUpdate=false;m.name='spark';scene.add(m);
+  s.update=function(dt){PSys.prototype.update.call(this,dt);let n=0;if(this.active){const L=this.life;for(let i=this.max;i--;)if(L[i]>0){n=i+1;break;}v.needsUpdate=true;}else this.i=0;if(w>0||VR.warm>0){if(w>0)w--;n=Math.max(n,1);}g.instanceCount=n;m.visible=n>0;for(const b of B)b.updateRange.count=n*3;};}

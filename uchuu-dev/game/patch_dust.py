@@ -18,3 +18,8 @@ r("if(T.own&&h.kind==='enemy'){hurtEnemy(h.obj,w.dmg,q,3);","if(h.kind&&h.kind!=
 r("else if(h.kind){for(let j=0;j<3;j++)sparks.emit(b.x,b.y,b.z,rand(-5,5),rand(2,8),rand(-5,5),rand(.12,.3),1,.75,.4);if(RND$()<.5)puff.emit(b.x,b.y,b.z,rand(-1,1),rand(1,3),rand(-1,1),.5,.5,.46,.4);}","else if(h.kind)duHit(h,b,d,.95);")
 # 当たった瞬間の光は、鉄に当たったときだけ
 r("if(l.ht!==0)trFx(0,p.x-d.x*.1,p.y-d.y*.1,p.z-d.z*.1,.07,(l.ht||.42)*(l.pn?.7:1),.1,l.c,1,l);","if(l.ht!==0){const f=duFlash(hit,p);if(f>0)trFx(0,p.x-d.x*.1,p.y-d.y*.1,p.z-d.z*.1,.07,(l.ht||.42)*(l.pn?.7:1)*f,.1,l.c,1,l);}")
+# 葉をかすめた弾と、プリズムの光線が当たった所。灰色の点の集まり（puff）は、もう使わない
+r("if(bi){for(let i=0;i<2;i++)puff.emit(o.x+d.x*bt,o.y+d.y*bt,o.z+d.z*bt,rand(-1,1),rand(-.3,1),rand(-1,1),rand(.25,.45),.3,.42,.2);bkShot(bi,null,d,dmg);}","if(bi){duAdd(o.x+d.x*bt,o.y+d.y*bt,o.z+d.z*bt,-d.x,.3-d.y,-d.z,.9,DUC.leaf,1);bkShot(bi,null,d,dmg);}")
+r("if(RND$()<.3)puff.emit(hp.x,hp.y,hp.z,0,rand(.8,2),0,rand(.4,.7),.5,.5,.5);","if(RND$()<.3)duHit(hit,hp,d,.5);")
+i=s.index("const puff=new PSys(420,");j=s.index("\n",i);s=s[:i]+s[j+1:]
+r("puff.update(dt);","");r("puff.clear();","");r("puff.pts.material.size=1.5*k;","")

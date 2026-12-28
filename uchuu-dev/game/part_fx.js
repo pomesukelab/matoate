@@ -23,7 +23,7 @@ void main(){float f=floor(vB.y),b=vB.y-f,h=min(f+1.,vB.y<36.?35.:47.);vec2 u=cla
  if(vB.w>0.){float e=q.r*q.r*vB.w,k=clamp(e*3.3,0.,1.),j=clamp((e-.3)*1.6,0.,1.);c*=1.-.72*clamp(e*5.,0.,1.);c+=mix(mix(vec3(1.,.15,.01),vec3(1.,.36,.035),k),vec3(1.,.72,.32),j)*pow(e,1.12)*xG;}
  gl_FragColor=vec4(c,al);
 #include <fog_fragment>
-}`}),o=XP.m=new THREE.Mesh(xfGeo(),m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;o.name='boom';scene.add(o);XP.ok=true;XP.w=3;}).catch(()=>{XP.t=2;});}
+}`}),o=XP.m=new THREE.Mesh(xfGeo(),m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;o.name='boom';scene.add(o);XP.ok=true;XP.w=3;xfDots();}).catch(()=>{XP.t=2;});}
 function xfInit(a,b){
   const g=xfGeo();
   const m=new THREE.ShaderMaterial({uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,REALFOGU,{xa:{value:null},xb:{value:null},xG:{value:9}}]),transparent:true,depthWrite:false,fog:true,
@@ -39,7 +39,7 @@ void main(){float f=floor(vB.y),b=vB.y-f,h=min(f+1.,vB.y<36.?35.:47.);vec2 u=cla
 #include <fog_fragment>
 }`});
   const U=m.uniforms;U.xa.value=a;U.xb.value=b;U.xH={value:new V3()};U.fxSun={value:REALU.sunDir};U.fxA={value:REALU.fxA};U.fxS={value:REALU.fxS};
-  const o=XF.m=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;scene.add(o);XF.ok=true;smoke.emit=function(...a){if(VR.on)xfSmoke(...a);else PSys.prototype.emit.apply(this,a);};}
+  const o=XF.m=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;scene.add(o);XF.ok=true;xfDots();}
 function xfAdd(o){const L=XF.list;if(L.length>=XF.max-2){let w=0,v=-1;for(let i=0;i<L.length;i++){const q=L[i],k=(q.k?1:0)+Math.max(0,q.age)/q.life;if(k>v){v=k;w=i;}}L.splice(w,1);}
   o.age=-(o.delay||0);o.drag=o.drag||0;o.rise=o.rise||0;o.spin=o.spin||0;o.heat=o.heat||0;o.fl=RND$()<.5?1:-1;if(o.gy===undefined)o.gy=groundY(o.x,o.z);L.push(o);return o;}
 const xfN=n=>Math.max(1,Math.round(n*clamp(VW.dq||1,.5,1.15)));
@@ -55,8 +55,9 @@ function xfBoom(p,R){const V=VR.on,gy=groundY(p.x,p.z),low=p.y-gy<R*.6,k=R/8,big
 function xfFall(b,dt){const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,S=clamp(Math.min(b.w,b.d)*.55,4,11);const dust=(a,del,v,y)=>{const ex=Math.cos(a)*b.w*.5,ez=Math.sin(a)*b.d*.5,c=rand(.27,.36);xfAdd({k:1,f0:.02,delay:del,x:cx+ex,y,z:cz+ez,vx:Math.cos(a)*v,vy:rand(.6,2.2),vz:Math.sin(a)*v,drag:.9,s0:S*.8,s1:S*rand(2,2.7),life:rand(4,6),al:.82,roll:rand(-3,3),spin:rand(-.1,.1),r:c,g:c*.92,b:c*.8,gy:0});};
   if(!b.xf){b.xf=1;b.xfT=0;for(let i=0,n=xfN(10);i<n;i++)dust(i/n*6.28+rand(-.2,.2),rand(.1,.7),rand(4,8),S*.25);}
   b.xfT+=dt;if(b.xfT>.24&&b.t<2.5){b.xfT=0;const a=rand(0,6.28),y=Math.max(1,b.h-(b.h-1.4)*Math.pow(Math.min(1,b.t/2.6),2));dust(a,0,rand(2,5),rand(.1,.9)*y);}}
-// 元の点の煙を置き換える：数を減らし、1 つを大きく
-function xfSmoke(x,y,z,vx,vy,vz,life,r,g,b){if(RND$()>(XF.list.length>70?.12:.24))return;const L=v=>Math.pow(Math.max(v,0),2.1)*.8,s=rand(.8,1.2);xfAdd({k:1,f0:.06,x,y,z,vx,vy:vy+.4,vz,drag:1.2,rise:.8,s0:1.3*s,s1:3.9*s,life:life*1.5,al:.62,roll:rand(-3,3),spin:rand(-.3,.3),r:L(r),g:L(g),b:L(b),gy:-1e4});}
+// 元の点の煙（土けむり、車両のほこり、こわれた所の煙など）を置き換える：数を減らし、1 つを大きく
+function xfDots(){smoke.emit=function(...a){if(xfOn())xfSmoke(...a);else PSys.prototype.emit.apply(this,a);};}
+function xfSmoke(x,y,z,vx,vy,vz,life,r,g,b){if(RND$()>(XF.list.length>70?.12:.24))return;const L=v=>Math.pow(Math.max(v,0),2.1)*.8,s=rand(.8,1.2);xfAdd({k:1,f0:.06,x,y,z,vx,vy:vy+.4,vz,drag:1.2,rise:.8,s0:1.3*s,s1:(VR.on?3.9:3.1)*s,life:life*1.5,al:VR.on?.62:.5,roll:rand(-3,3),spin:rand(-.3,.3),r:L(r),g:L(g),b:L(b),gy:-1e4});}
 // 地下では、空と太陽のかわりに、まわりの弱い光と、近くのいちばん明るい作業灯で照らす（外の値のままだと、煙がまっ黒になる）
 const XFC={A:{x:0,y:0,z:0},S:{x:0,y:0,z:0},D:{x:0,y:1,z:0}};
 function xfCave(f){const A=XFC.A,S=XFC.S,D=XFC.D,h=hemi.intensity*3.2,a=hemi.color,b=hemi.groundColor;A.x=(a.r+b.r)*h;A.y=(a.g+b.g)*h;A.z=(a.b+b.b)*h;let L=null;for(const q of UG.F)if(q.L.intensity>(L?L.intensity:.02))L=q.L;S.x=S.y=S.z=0;D.x=D.z=0;D.y=1;const fl=flashLight.intensity*.03,c=flashLight.color;A.x+=c.r*fl;A.y+=c.g*fl;A.z+=c.b*fl; // 爆発の光そのものも、煙を中から照らす

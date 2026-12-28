@@ -35,7 +35,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_fp.js`、`part_fpg.js` | 一人称の銃と手 |
 | `part_aim.js`、`patch_aim.py` | VR で銃を目の前に持ってくると、照準器が目に合う（銃の場所だけを寄せる。弾の飛ぶ向きは手のまま）。ロケット砲とミサイルの照準器の中の景色 |
 | `part_toss.js`、`patch_toss.py` | VR で、トリガーを引いたまま腕を振って手榴弾を投げる（発煙筒、地雷、自動の銃も）。落ちる所の点線、壁でのはね返り（スマホにも効く） |
-| `part_lit.js`、`lit_chunk.js`、`part_env.js`、`part_fx.js` | VR 用の軽い光、空、煙と爆発 |
+| `part_lit.js`、`lit_chunk.js`、`part_env.js` | VR 用の軽い光、空、煙 |
+| `part_fx.js` | 爆発の炎と煙（`XP`、`xfBoom`。VR とスマホの両方）。絵の作り方は、流れの計算 `asset/fx/boom.c` → `pack.py`（VR）、`pack_p.py`（スマホ） |
 | `part_world.js`、`part_cull.js`、`part_win.js`、`part_grass.js`、`part_hole.js`、`part_hangar.js` | 街の描画、間引き、窓、草、弾の跡、格納庫の作戦室 |
 | `part_stair.js`、`patch_stair.py` | 登れる階段。建物の非常階段（VR でもスマホでも同じ鉄の階段。屋上の壁に出口が開く）、高架道路、歩道橋、神社の石段 |
 | `part_far.js`、`patch_far.py` | 遊べる範囲の外の景色（街の続き、山、海、渓谷のがけ、煙、地平線）。絵の作り方は `asset/far/` |
@@ -59,7 +60,11 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_arms.js`、`part_air.js`、`patch_air.py` | あとから足した武器 11 種類（`part_arms.js`）と、支援要請 6 種類（空爆、砲撃、機銃掃射、ガンシップ、巡航ミサイル、衛星レーザー。`part_air.js`）。武器の一覧と数字、つなぎ方は `patch_air.py`。模型の作り方は下、音と無線の声は `asset/snd/` |
 | `part_trc.js`、`patch_trc.py` | 弾の見え方。銃の種類ごとの表は `TRL`（光る弾、冷めて赤くなる粒、火の玉、空気の輪、煙）、全体の光の強さは `TRP`（スマホと PC）と `TRV`（VR）。味方、相方、車両の機銃も同じ仕組みで、描画は 1 回。**銃の種類を足したら、`TRL` にも足す**（無い種類は、ふつうの光る弾になる）。銃口の火と、撃った瞬間に地面を照らす光の強さも `patch_trc.py` |
 | `part_sight.js`、`patch_sight.py` | 車両の照準。武器ごとの形（`sgPaint`：戦車砲、機関砲、機銃、ロケット弾）を、砲や機銃がいま向いている所に 1 つだけ出す。装填の進み、弾切れ、当たった合図も、この印のまわりに出す。砲と機銃の向きは、視線（VR は手）の向きと決まった距離 `SGD` だけで決め、敵や建物には寄せない（`sgWant`）。車体が揺れても、向きは空中で動かさない（`sgHold`） |
-| `part_hit.js`、`patch_hit.py` | 弾が敵に当たったときのしぶき（`bleed`、`SPL`）と、機銃・機関砲・戦車砲の煙（`mgSmoke`、`mgWisp`、`cannonSmoke`、`tankSmoke`）。**煙は砲口の左右へ流し、照準の先に残さない** |
+| `part_hit.js`、`patch_hit.py` | 機銃・機関砲・戦車砲・ロケット砲の発射の煙（`mgSmoke`、`mgWisp`、`cannonSmoke`、`tankSmoke`、`backBlast`）と、爆発の光の強さ。**煙は砲口の左右へ流し、照準の先に残さない** |
+| `part_spl.js`、`patch_spl.py` | 弾が敵に当たったときのしぶき（`bleed`。体液の色は `SBC`）と、地面と壁に残るしみ（`stFloor`、`stWall`、`stRest`）。**敵の種類を足したら、`SBC` にも足す**（無い種類はアリの色になる）。しみの絵の作り方は `asset/fx/stain.py` |
+| `part_dust.js`、`patch_dust.py` | 弾が壁・道・土・鉄・木・水に当たった所の粉じんと破片。材質の表は `DUC`、物の名前と材質の対応は `DU_BK`（**街に置く物を足したら、鉄でない物はここにも足す**）。粉じんの絵は、流れの計算 `asset/fx/jet.c` → `pack_j.py` |
+| `part_acid.js`、`patch_acid.py` | 敵が飛ばす物の見た目（酸、ハチの針、ドローンの光線、ロボットの砲弾）と、落ちた所。当たりと速さは変えていない |
+| `part_flame.js`、`patch_flame.py` | 火炎放射器、燃えている敵、燃える床の炎。絵の作り方は、流れの計算 `asset/fx/flame.c` → `pack_f.py` |
 | `patch_view.py` | スマホと PC の画面の縦横の比、カメラの近さと広さ、計算のこわれた点を光らせない直し |
 | `part_ally.js`、`patch_ally.py` | 隊員は、こちらに気づいていない敵を撃たず、離れて銃を向けて待つ（撃ち始めるのは自分か相方）。敵の群れと、無線の入れ違い（作戦 10・12・13・15 の `MISSIONS` の `src`）も、ここで直す |
 | `part_net.js`、`patch_link.py` | 二人プレイの通信（PeerJS。中継は無い）。「VPN ごしに遊ぶ」、どこで止まったかの文、位置の合図だけを送る 2 本目の線（`p2pFast`。落ちても待たない）、切れたあとのつなぎ直し（`again`）、別のアプリに切りかえている間の待ち方、「番号を送る」。**合図の中身を変えるときは、前の版の相手とも遊べるようにする**（足すだけにし、無くても動くように）|
