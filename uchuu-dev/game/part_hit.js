@@ -50,10 +50,10 @@ function gunPuff(x,y,z,vx,vy,vz,s0,s1,life,al,c){c=c||.42;if(VR.on&&XF.ok){xfAdd
 // 機銃の 1 発ごと。前と左右へ薄く流し、照準の見える所には残さない
 const _hm=new V3(),_hd=new V3();
 function mgSmoke(m){m.sn=(m.sn||0)+1;m.sq=0;m.hot=Math.min(1.5,(m.hot||0)+.055);if(m.sn%2)return;mgAt(m,_hm,_hd);const k=m.S.k,s=m.sn%4?1:-1,u=rand(2.2,4.4)*k,w=rand(.9,2)*s*k;
-  gunPuff(_hm.x+_hd.x*.12,_hm.y+_hd.y*.12-.02,_hm.z+_hd.z*.12,_hd.x*u+_hd.z*w,_hd.y*u+rand(-.1,.25),_hd.z*u-_hd.x*w,.10*k,rand(.45,.8)*k,rand(.28,.46),.15);}
-// 長く撃ったあと、熱い銃身から細く立ちのぼる
-function mgWisp(m,dt){if(!m.hot)return;m.sq=(m.sq||0)+dt;if(m.sq<.16)return;m.hot-=dt*.75;if(m.hot<=.25){m.hot=0;return;}if((m.sw=(m.sw||0)-dt)>0)return;m.sw=.075;mgAt(m,_hm,_hd);const k=m.S.k,b=rand(.02,.5)*k;
-  gunPuff(_hm.x-_hd.x*b,_hm.y-_hd.y*b+.03,_hm.z-_hd.z*b,rand(-.08,.08)+.12,rand(.35,.6),rand(-.08,.08)+.06,.05*k,rand(.18,.34)*k,rand(.6,1),.20*Math.min(1,m.hot));}
+  gunPuff(_hm.x+_hd.x*.12,_hm.y+_hd.y*.12-.02,_hm.z+_hd.z*.12,_hd.x*u+_hd.z*w,_hd.y*u+rand(-.1,.25),_hd.z*u-_hd.x*w,.12*k,rand(.55,.95)*k,rand(.32,.55),.24);}
+// 長く撃ったあと、熱い銃身から細く立ちのぼる。照準の先をかくさないように、右ななめ上へ流す
+function mgWisp(m,dt){if(!m.hot)return;m.sq=(m.sq||0)+dt;if(m.sq<.16)return;m.hot-=dt*.75;if(m.hot<=.25){m.hot=0;return;}if((m.sw=(m.sw||0)-dt)>0)return;m.sw=.075;mgAt(m,_hm,_hd);const k=m.S.k,b=rand(.02,.5)*k,u=rand(.55,.95);
+  gunPuff(_hm.x-_hd.x*b,_hm.y-_hd.y*b+.03,_hm.z-_hd.z*b,-_hd.z*u+rand(-.06,.06),rand(.32,.55),_hd.x*u+rand(-.06,.06),.06*k,rand(.26,.46)*k,rand(.8,1.3),.46*Math.min(1,m.hot),.47);}
 // 機関砲の 1 発ごと：左右へ交互に、薄く
 function cannonSmoke(m,d){const s=SPL.cs=SPL.cs>0?-1:1,u=rand(3,6),w=rand(3.5,6)*s;gunPuff(m.x+d.x*.2,m.y+d.y*.2,m.z+d.z*.2,d.x*u+d.z*w,d.y*u+rand(0,.5),d.z*u-d.x*w,.28,rand(1.1,1.6),rand(.35,.55),.18);}
 // 戦車砲：砲口の左右へ強く噴き出し、照準の先は空ける。前は、砲口の前に白い煙の玉が 1 秒あまり残って、的をかくしていた

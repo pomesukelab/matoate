@@ -3,7 +3,7 @@
 // 印は武器ごとに形を変えて、いま撃ったら当たる所に 1 つだけ出す（クロスヘアは出さない）。スマホと PC では画面の細かさで描けるように HTML の小さな絵、Quest では同じ絵を板に貼る
 // 単位は m と rad。SGD＝狙いを合わせておく距離（スマホは視点から、Quest は手から）
 const SGD={tank:105,apc:92,mg:46,vr:400,vrMg:60},SGC='#ffc21a',SGH='#ff4b3a',SGN='#c9c0ac';
-const SG={on:false,k:'',key:'',p:new V3(),i:0,t:0,z:0,h:0,r:1,e:false,w:false,d:0,cv:null,n:0,W:1,H:1,S:0,ring:null,post:null,v:null};
+const SG={on:false,k:'',key:'',p:new V3(),i:0,t:0,z:0,h:0,r:1,e:false,w:false,d:0,cv:null,W:0,H:0,S:0,ring:null,post:null,v:null};
 const _g1=new V3(),_g2=new V3(),_g3=new V3(),_gm=new M4(),_go={y:0,p:0},_gh={t:0,b:null};
 // ---- 向き
 function sgPoint(o,D){if(VR.on)return VR.R.getWorldPosition(o).addScaledVector(VR.aim,D);const c=Math.cos(P.pitch);return o.set(Math.sin(P.yaw)*c,Math.sin(P.pitch),Math.cos(P.yaw)*c).multiplyScalar(D).add(camera.position);}
@@ -30,7 +30,7 @@ function sgState(dt){const v=VEH.cur,T=v&&VTanks.get(v),k=!T||v.dead||P.downT>0|
   else{if(!(v.mg?mgMuzzle(_g1,_g2):tkMuzzle(_g1,_g2)))return false;if(nw||(SG.i^=1))SG.t=1/clamp(rayWorld(_g1,_g2,.2,400).t,6,160);SG.z=nw?SG.t:SG.z+(SG.t-SG.z)*(1-Math.exp(-dt*24));SG.d=1/SG.z;SG.p.copy(_g1).addScaledVector(_g2,SG.d);} // 当たる物が替わっても、印の奥行きはなめらかに動かす
   return SG.on=true;}
 // ---- 絵：S＝一辺（点）。まん中が狙う所。o＝{c 色, r 装填の進み, e 弾切れ, w 向きを合わせている途中, t 距離の文字, b 線の太さ}
-function sgPaint(x,S,k,o){const u=S/100,w=o.b||2.3;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,x.canvas.width,x.canvas.height);x.setTransform(u,0,0,u,x.canvas.width/2,x.canvas.height/2);x.lineCap='butt';x.lineJoin='miter';const M=(a,b)=>x.moveTo(a,b),L=(a,b)=>x.lineTo(a,b),bz=o.r<1||o.e,A=bz?.5:1;
+function sgPaint(x,S,k,o){const u=S/100,w=o.b||2.7;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,x.canvas.width,x.canvas.height);x.setTransform(u,0,0,u,x.canvas.width/2,x.canvas.height/2);x.lineCap='butt';x.lineJoin='miter';const M=(a,b)=>x.moveTo(a,b),L=(a,b)=>x.lineTo(a,b),bz=o.r<1||o.e,A=bz?.5:1;
   const ln=(f,a,q)=>{q=(q||1)*w;x.globalAlpha=a;x.strokeStyle='rgba(6,8,6,.62)';x.lineWidth=q+2.7;x.beginPath();f();x.stroke();x.strokeStyle=o.c;x.lineWidth=q;x.beginPath();f();x.stroke();x.globalAlpha=1;};
   const dot=(r,a)=>{x.globalAlpha=a;x.fillStyle='rgba(6,8,6,.62)';x.beginPath();x.arc(0,0,r+1.4,0,7);x.fill();x.fillStyle=o.c;x.beginPath();x.arc(0,0,r,0,7);x.fill();x.globalAlpha=1;};
   const arc=(r,a,b)=>{M(Math.cos(a)*r,Math.sin(a)*r);x.arc(0,0,r,a,b);},H=Math.PI/2;
@@ -42,7 +42,7 @@ function sgPaint(x,S,k,o){const u=S/100,w=o.b||2.3;x.setTransform(1,0,0,1,0,0);x
     ln(()=>arc(36,0,6.2832),A);ln(()=>arc(13,0,6.2832),A,.8);ln(()=>{for(let i=0;i<4;i++){const c=Math.cos(i*H),s=Math.sin(i*H);M(c*22,s*22);L(c*36,s*36);}},A,.8);dot(2.3,1);}
   else if(k==='mlrs'){ // ロケット弾：落ちる所の上に立てる、下向きの三角と距離
     x.globalAlpha=bz||o.w?.55:1;x.beginPath();M(0,-1);L(-10,-17);L(10,-17);x.closePath();x.lineWidth=3;x.strokeStyle='rgba(6,8,6,.7)';x.stroke();x.fillStyle=o.w?'rgba(6,8,6,.45)':o.c;x.fill();if(o.w){x.lineWidth=1.8;x.strokeStyle=o.c;x.stroke();}x.globalAlpha=1;
-    x.font='900 16px "Zen Kaku Gothic New",sans-serif';x.textAlign='right';x.lineWidth=4;x.lineJoin='round';x.strokeStyle='rgba(6,8,6,.72)';x.strokeText(o.t,-13,-4);x.fillStyle=o.c;x.fillText(o.t,-13,-4);} // 距離は左に書く（右上は、弾の数の文字と重なる）
+    x.font='900 16px "Zen Kaku Gothic New",sans-serif';x.textAlign='right';x.lineWidth=4;x.lineJoin='round';x.strokeStyle='rgba(6,8,6,.72)';x.strokeText(o.t,-13,-4,34);x.fillStyle=o.c;x.fillText(o.t,-13,-4,34);} // 距離は左に書く（右上は、弾の数の文字と重なる）
   else if(k!=='hit'){ // 画面の外：砲がまだ向いている側を指す矢
     x.rotate(o.a);ln(()=>{M(-9,-13);L(5,0);L(-9,13);},.9,1.5);x.rotate(-o.a);return;}
   if(o.r<1){const r=k==='mlrs'?0:45;if(r){x.globalAlpha=.35;x.strokeStyle='#000';x.lineWidth=4.6;x.beginPath();x.arc(0,0,r,0,7);x.stroke();x.globalAlpha=1;x.strokeStyle=o.c;x.lineWidth=2.8;x.beginPath();x.arc(0,0,r,-H,-H+6.2832*o.r);x.stroke();}
@@ -63,9 +63,9 @@ function sgZone(H){const on=SG.on&&SG.k==='mlrs';if(!on){if(SG.ring)SG.ring.visi
 function sgFrame(dt){if(VR.on)return;const v=VEH.cur,T=!!v&&VTanks.has(v);if(T!==COx){COx=T;H.cross.style.visibility=T?'hidden':'';}const on=T&&sgState(dt);if(!T)SG.on=false;const e=SG.cv,tn=Math.tan(camera.fov*Math.PI/360);sgZone(tn);
   if(!on){if(e&&!e.hidden){e.hidden=true;SG.key='';}return;}
   if(!e){const c=SG.cv=document.createElement('canvas');c.className='hud';c.id='vsight';c.style.cssText='left:0;top:0;will-change:transform';H.cross.parentNode.insertBefore(c,H.cross);}
-  if(--SG.n<=0){SG.n=30;const z=viewSize();SG.W=z[0];SG.H=z[1];}camera.updateMatrixWorld();const W=SG.W,Hh=SG.H,mk=SG.k==='mlrs',q=_g1.copy(mk?_g3:SG.p).applyMatrix4(camera.matrixWorldInverse),bk=q.z>-.1;let x=q.x/Math.max(.1,-q.z)/(tn*camera.aspect),y=q.y/Math.max(.1,-q.z)/tn,k=SG.k,a=0;
+  if(!SG.W){const z=viewSize();SG.W=z[0];SG.H=z[1];}camera.updateMatrixWorld();const W=SG.W,Hh=SG.H,mk=SG.k==='mlrs',q=_g1.copy(mk?_g3:SG.p).applyMatrix4(camera.matrixWorldInverse),bk=q.z>-.1;let x=q.x/Math.max(.1,-q.z)/(tn*camera.aspect),y=q.y/Math.max(.1,-q.z)/tn,k=SG.k,a=0;
   if(bk){const m=Math.hypot(q.x,q.y)||1;x=q.x/m*9;y=q.y/m*9;}const m=Math.max(Math.abs(x)/.94,Math.abs(y)/.90);if(bk||m>1){x/=m;y/=m;a=Math.atan2(-y*Hh,x*W);k='edge';}
-  const S=Math.round(clamp(Hh*(mk?.30:k==='mg'?.20:.215),mk?96:76,mk?170:150)),dp=Math.min(3,window.devicePixelRatio||1),o=sgLook(),key=[k,S,dp,o.c,Math.round(o.r*40),o.e|0,o.w|0,o.h|0,k==='edge'?Math.round(a*12):mk?o.t:''].join();
+  const S=Math.round(clamp(Math.min(W,Hh)*(mk?.30:k==='mg'?.20:.215),mk?96:76,mk?170:150)),dp=Math.min(3,window.devicePixelRatio||1),o=sgLook(),key=[k,S,dp,o.c,Math.round(o.r*40),o.e|0,o.w|0,o.h|0,k==='edge'?Math.round(a*12):mk?o.t:''].join();
   if(key!==SG.key){SG.key=key;const c=SG.cv,s=Math.round(S*dp);if(c.width!==s){c.width=c.height=s;c.style.width=c.style.height=S+'px';}SG.S=S;o.a=a;sgPaint(c.getContext('2d'),s,k,o);}
   SG.cv.hidden=false;SG.cv.style.transform=`translate3d(${((x*.5+.5)*W-SG.S/2).toFixed(1)}px,${((.5-y*.5)*Hh-SG.S/2).toFixed(1)}px,0)`;}
 // ---- Quest：同じ絵を板に貼って、当たる所に置く。装填の輪だけは別の形にして、途中で絵を送り直さない
