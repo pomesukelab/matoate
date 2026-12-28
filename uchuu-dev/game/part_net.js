@@ -8,10 +8,10 @@ function p2pOpt(){return Object.assign({debug:0,config:{iceServers:[{urls:'stun:
 // ブラウザは、家の中での住所（192.168…）を相手に見せず、その場限りの名前に変えて送る。VPN ごしではその名前が引けないので、通り道が開かない。
 // マイクを許可したページでは住所をそのまま送る決まり（Safari も Chrome も）なので、許可だけもらって、マイクはすぐ止める。音は録らないし、送らない。
 async function p2pMic(){if(P2P.mic)return true;const M=navigator.mediaDevices;if(!M||!M.getUserMedia)return false;
-  try{const m=await M.getUserMedia({audio:true});for(const t of m.getTracks())t.stop();P2P.mic=true;}catch(e){}
+  try{const m=await M.getUserMedia({audio:true});for(const t of m.getTracks())t.stop();P2P.mic=true;}catch(e){P2P.mng=String(e&&e.name);P2P.mic=/NotReadable|Abort/.test(P2P.mng);} // 通話中などでマイクを使えなくても、「許可」を選んでいれば住所は隠されない
   if(AC&&AC.state!=='running')try{AC.resume();}catch(e){}return P2P.mic;}
-const VPN_NG='マイクが許可されなかったので、VPN ごしにはつなげません（音は使いません）。ページを開き直して、もう一度「VPN ごしに遊ぶ」を押し、「許可」を選んでください。';
-async function coVpn(){if(P2P.vpn){P2P.vpn=false;}else{P2P.vpn=await p2pMic();if(!NET.role||NET.role==='host'&&!NET.matePeer)coopMsg(!P2P.vpn?VPN_NG:NET.role?`部屋番号は ${NET.code} です。相手のスマホでも「VPN ごしに遊ぶ」を ON にしてから、この番号を入れてもらってください。`:'ON にしました。相手のスマホでも ON にしてから、部屋を作るか、番号で参加してください。');}
+const vpnNg=()=>P2P.mng==='NotFoundError'?'マイクが見つからないので、VPN ごしにはつなげません（音は使いませんが、許可をもらうのにマイクが要ります）。マイクのある機械で試してください。':'マイクが許可されなかったので、VPN ごしにはつなげません（音は使いません）。ページを開き直して、もう一度「VPN ごしに遊ぶ」を押し、「許可」を選んでください。';
+async function coVpn(){if(P2P.vpn){P2P.vpn=false;}else{P2P.vpn=await p2pMic();if(!NET.role||NET.role==='host'&&!NET.matePeer)coopMsg(!P2P.vpn?vpnNg():NET.role?`部屋番号は ${NET.code} です。相手のスマホでも「VPN ごしに遊ぶ」を ON にしてから、この番号を入れてもらってください。`:'ON にしました。相手のスマホでも ON にしてから、部屋を作るか、番号で参加してください。');}
   try{localStorage.setItem('hf.vpn',P2P.vpn?'1':'0');}catch(e){}renderCoop();}
 // どこまで進んだか（参加する側の画面に出す）と、止まったときの文
 const P2PS=['','引き合わせのサーバーにつないでいます','相手の部屋をさがしています','2 台の間の通り道を開いています'];
@@ -24,6 +24,10 @@ function p2pWatch(k,ans){const p=k&&k.peerConnection;P2P.a={};P2P.b={};if(!p)ret
 function p2pPath(){const l=o=>Object.keys(o).sort().join('・')||'なし',on=P2P.vpn&&P2P.mic;P2P.rec=`記録 3　自分 ${l(P2P.a)}／相手 ${l(P2P.b)}`;
   return VR.on?'相手は部屋を見つけましたが、2 台の間の通り道が開きませんでした。相手の画面に出た案内を見てもらってください。':'相手は見つかりましたが、2 台の間の通り道が開きませんでした（3/3 で停止）。'+(!on?'1 台が自宅、もう 1 台が自宅への VPN のときは、2 台とも下の「VPN ごしに遊ぶ」を ON にして、もう一度つないでください。VPN なしの離れた回線どうしは、回線によってはつながりません。':
     !P2P.b.内4&&!P2P.b.内6?'相手のスマホの「VPN ごしに遊ぶ」が OFF か、マイクが許可されていません。ON にしてもらって、もう一度つないでください。':'2 台とも「VPN ごしに遊ぶ」は ON です。VPN から家の中の機器につなげる設定か（ルーターの VPN の設定）を確かめてください。');}
+// 位置のように、すぐ次が来る合図を送る 2 本目の線。落ちた分は 0.15 秒であきらめ、あとから届いた古い物は捨てる。「必ず、順番どおりに届く線」だけだと、電波で 1 つ落ちるたびに、送り直しが済むまで後ろの全部が止まる（携帯の電波や VPN ごしで、相方と敵が固まってから飛ぶ）
+// 2 台ともこの線を用意できたときだけ使う（k.fu＝相手も用意できた）。出来事（倒した、こわれた など）は、届くまで送り直すしくみが別にあるので、落ちてもよい
+function p2pFast(k,got){const p=k.peerConnection;if(k.fq||!p)return;try{const q=k.fq=p.createDataChannel('f',{negotiated:true,id:64,ordered:false,maxPacketLifeTime:150}),N={};k.fn=0;
+  q.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}if(!m||typeof m!=='object')return;const t=m.k+(m.t||'')+(m.d&&m.d.c||'');if(!(m.n>(N[t]||0)))return;N[t]=m.n;got(m,k);};}catch(e){k.fq=null;}}
 function p2pLib(){return P2P.lib||(P2P.lib=new Promise((ok,ng)=>{if(window.Peer)return ok();const s=document.createElement('script');s.src='peerjs.min.js';s.onload=()=>ok();s.onerror=()=>{P2P.lib=null;ng(new Error('lib'));};document.head.appendChild(s);}));}
 function p2pLobby(){return {p2p:true,peers:()=>[],onPeers(f){setTimeout(()=>f({peers:[],joined:[],left:[],updated:[]}),0);return()=>{};},presence(){return Promise.resolve();},join:p2pJoin};}
 // 番号を送るためにアプリを切りかえたときなど、相手の画面が閉じている間は部屋が見つからない。2 分までは、開くのを待ってつなぎ直す
@@ -38,13 +42,14 @@ async function p2pJoin(name){const code=String(name).replace(/\D/g,''),host=NET.
   const me=P2P.me||(P2P.me=Math.random().toString(36).slice(2,10)),subs={},fns=[],others=new Map(),O=p2pOpt;let pres={},peer=null,c=null,shut=false,tries=0,tm=0,seen=0,miss=null;
   const list=()=>[{peer:me,isMe:true,sameTab:true,presence:pres},...others.values()],fire=(j,l)=>{const ps=list();for(const f of fns)f({peers:ps,joined:j||[],left:l||[],updated:[]});};
   const send=(o,drop)=>{if(!c||!c.open)return;const q=c.dataChannel;if(drop&&q&&q.bufferedAmount>drop)return;try{c.send(o);}catch(e){}};
+  const quick=(o,max)=>{const q=c&&c.open&&c.fu&&c.fq;if(!q||q.readyState!=='open')return false;if(q.bufferedAmount<=max){o.n=++c.fn;try{q.send(JSON.stringify(o));}catch(e){}}return true;};
   const gone=()=>{const L=[...others.values()];if(!L.length)return;others.clear();fire([],L);};
   const lost=k=>{if(k!==c)return;c=null;gone();if(!host&&!shut)again();};
   const got=(m,k)=>{if(!m||typeof m!=='object'||k!==c)return;seen=performance.now();if(m.k==='e'){for(const f of subs[m.t]||[])f({topic:m.t,data:m.d,peer:m.p,sameTab:false});}
-    else if(m.k==='p'){const was=others.has(m.p);if(!was)others.clear();const o={peer:String(m.p),isMe:false,sameTab:false,presence:m.v&&typeof m.v==='object'?m.v:{}};others.set(m.p,o);fire(was?[]:[o],[]);}
+    else if(m.k==='p'){if(m.u)k.fu=true;const was=others.has(m.p);if(!was)others.clear();const o={peer:String(m.p),isMe:false,sameTab:false,presence:m.v&&typeof m.v==='object'?m.v:{}};others.set(m.p,o);fire(was?[]:[o],[]);}
     else if(m.k==='full'){P2P.err='その部屋には、もう相方がいます。';shut=true;}
     else if(m.k==='bye'){gone();}};
-  const attach=k=>new Promise((ok,ng)=>{k.on('open',()=>{const o=c;c=k;seen=performance.now();if(o&&o!==k)try{o.close();}catch(e){}send({k:'p',p:me,v:pres});tries=0;ok();});k.on('data',d=>got(d,k));k.on('close',()=>{lost(k);ng();});k.on('error',()=>{lost(k);ng();});});
+  const attach=k=>new Promise((ok,ng)=>{k.on('open',()=>{const o=c;c=k;seen=performance.now();if(o&&o!==k)try{o.close();}catch(e){}p2pFast(k,got);send({k:'p',p:me,v:pres,u:k.fq?1:0});tries=0;ok();});k.on('data',d=>got(d,k));k.on('close',()=>{lost(k);ng();});k.on('error',()=>{lost(k);ng();});});
   // 参加する側：切れたら、同じ部屋へつなぎ直す
   const again=()=>{clearTimeout(tm);if(shut)return;if(++tries>40){coGiveUp();return;}tm=setTimeout(()=>{if(shut||c)return;try{if(peer.destroyed)mk();else if(peer.disconnected){peer.reconnect();again();}else{const k=peer.connect(P2P.id+code,{reliable:true,serialization:'json',metadata:{me}});attach(k).catch(()=>{});const f=()=>{if(miss!==f)return;miss=null;clearTimeout(tm);if(!c&&!shut){try{k.close();}catch(e){}again();}};miss=f;tm=setTimeout(f,9000);}}catch(e){again();}},tries<3?900:2500);};
   let first=null;const mk=()=>{peer=new Peer(host?P2P.id+code:'uchuu-g-'+me+Math.random().toString(36).slice(2,8),O());const p=peer;p.on('error',e=>{if(p!==peer||e.type==='webrtc')return;if(!first&&!host&&e.type==='peer-unavailable'&&miss)miss();if(first&&(host||e.type!=='peer-unavailable'||tries>0||!c)){P2P.taken=e.type==='unavailable-id';P2P.err=p2pStop(e.type);const f=first;first=null;f.ng(e);}});
@@ -56,8 +61,8 @@ async function p2pJoin(name){const code=String(name).replace(/\D/g,''),host=NET.
   let hb0=performance.now(),lim=0;const hb=setInterval(()=>{const n=performance.now();if(n-hb0>5000)seen=n;hb0=n;if(c&&c.open){send({k:'i'});if(n-seen>(lim>n?60000:12000)){const k=c;try{k.close();}catch(e){}lost(k);}}},2000);
   let hid=0;const vis=()=>{if(shut)return document.removeEventListener('visibilitychange',vis);if(document.hidden){hid=Date.now();return;}if(!hid||Date.now()-hid<1500||!peer||peer.destroyed||first)return;hid=0;seen=performance.now();
     if(host||!c)try{if(!peer.disconnected)peer.disconnect();peer.reconnect();}catch(e){}if(!host&&!c){tries=0;again();}};document.addEventListener('visibilitychange',vis);
-  const room={name,emit(t,d){send({k:'e',t,d,p:me},t==='snap'?150000:t==='h'?60000:0);return Promise.resolve();},on(t,f){(subs[t]=subs[t]||[]).push(f);return()=>{subs[t]=subs[t].filter(q=>q!==f);};},
-    presence(v){for(const q in v){if(v[q]===null)delete pres[q];else pres[q]=v[q];}send({k:'p',p:me,v:pres});return Promise.resolve();},peers:list,grace(ms){lim=performance.now()+ms;},
+  const room={name,emit(t,d){const o={k:'e',t,d,p:me};if((t==='snap'||t==='h')&&quick(o,t==='h'?2500:5000))return Promise.resolve();send(o,t==='snap'?150000:t==='h'?60000:0);return Promise.resolve();},on(t,f){(subs[t]=subs[t]||[]).push(f);return()=>{subs[t]=subs[t].filter(q=>q!==f);};},
+    presence(v){for(const q in v){if(v[q]===null)delete pres[q];else pres[q]=v[q];}const o={k:'p',p:me,v:pres};if(!(pres.g&&pres.g.p&&quick(o,2500)))send({...o,u:c&&c.fq?1:0});return Promise.resolve();},peers:list,grace(ms){lim=performance.now()+ms;},
     onPeers(f){fns.push(f);setTimeout(()=>f({peers:list(),joined:[...others.values()],left:[],updated:[]}),0);return()=>{};},connected:()=>!!(c&&c.open),
     leave(){shut=true;vis();clearInterval(hb);clearTimeout(tm);send({k:'bye'});const p=peer;setTimeout(()=>{try{p.destroy();}catch(e){}},250);return Promise.resolve();}};
   return new Promise((ok,ng)=>{const t=setTimeout(()=>{if(first){P2P.err=p2pStop('time');first=null;room.leave();ng(new Error('time'));}},host?15000:25000);first={ok,ng:e=>{clearTimeout(t);room.leave();ng(e);}};mk();const done=()=>{clearTimeout(t);first=null;ok(room);};
@@ -96,7 +101,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 // 相方の位置と向き。敵の情報より細かく送る
 function hostPose(){const w=W.st[W.cur]||{},V=VEH.cur;return {rv:+(reviveT/REV_T).toFixed(2),p:[+P.pos.x.toFixed(2),+P.pos.y.toFixed(2),+P.pos.z.toFixed(2)],v:[+P.vel.x.toFixed(1),+P.vel.z.toFixed(1)],yaw:+P.yaw.toFixed(3),pt:+P.pitch.toFixed(3),hp:Math.ceil(P.hp),mhp:P.maxhp,dn:P.downed?1:0,
   wm:['rl','ml','gl'].includes(w.model)?'rl':'ar',wk:w.kind==='arc'?'gun':(w.kind||'gun'),f:NET.fireN&255,nick:nickOf(),vk:V?1:0,vy:V?+V.yaw.toFixed(2):0,ty:V?+V.turYaw.toFixed(2):0,k:coPack()};}
-function onHostPose(h){if(!NET.guest||G.state==='title'||!h||!Array.isArray(h.p))return;if(!RP)makeRP();NET.lastSnap=performance.now();NET.mateRev=+h.rv||0;NET.mateNick=h.nick;RP.tp.set(+h.p[0],+h.p[1],+h.p[2]);RP.vel.set(+h.v[0],0,+h.v[1]);RP.yaw=+h.yaw;RP.pitch=+h.pt;RP.hp=+h.hp;RP.maxhp=+h.mhp;RP.down=!!h.dn;RP.wm=h.wm;RP.wk=h.wk;RP.vk=+h.vk||0;RP.vy=+h.vy||0;RP.ty=+h.ty||0;if(h.k)onTk(h.k);
+function onHostPose(h){if(!NET.guest||G.state==='title'||!h||!Array.isArray(h.p))return;if(!RP)makeRP();NET.lastSnap=RP.seenAt=performance.now();NET.mateRev=+h.rv||0;NET.mateNick=h.nick;RP.tp.set(+h.p[0],+h.p[1],+h.p[2]);RP.vel.set(+h.v[0],0,+h.v[1]);RP.yaw=+h.yaw;RP.pitch=+h.pt;RP.hp=+h.hp;RP.maxhp=+h.mhp;RP.down=!!h.dn;RP.wm=h.wm;RP.wk=h.wk;RP.vk=+h.vk||0;RP.vy=+h.vy||0;RP.ty=+h.ty||0;if(h.k)onTk(h.k);
   if((h.f|0)!==RP.fire){const n=Math.min(4,((h.f|0)-RP.fire+256)%256);RP.fire=h.f|0;for(let i=0;i<n;i++)rpShot();}}
 // タイトル画面から、すぐ「二人プレイ」を開く
 function coOpen(){if(!TREADY)return;initAudio();bgmStart();sfx.uiOk();setTitleView('brief');closePanels(null);$('coop').hidden=false;$('coopBtn').setAttribute('aria-expanded','true');renderCoop();if(!NET.role&&!coarse)try{$('coopCode').focus();}catch(e){}setTimeout(()=>{try{$('coop').scrollIntoView({block:'nearest'});}catch(e){}},60);}

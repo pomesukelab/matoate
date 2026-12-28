@@ -9,3 +9,6 @@ await S(4000);await B.evaluate(c=>{__vr.NET.nick='ポメ';__vr.joinRoom(c);},cod
 for(let k=0;k<N;k++){await S(2500);R.二人.push(...await rec(A,6000));R.相方.push(...await rec(B,4000));await B.evaluate(()=>__vr.toTitle());await wait(async()=>!(await st(A)).on,9000);await S(2500);R.一人.push(...await rec(A,6000));await B.tap('#coopWant');await wait(pl,60000);await B.evaluate(()=>{__vr.P.invuln=1e9;});}
 const q=(L,f)=>{const s=L.slice().sort((a,b)=>a-b);return s[Math.min(s.length-1,s.length*f|0)].toFixed(2);};for(const k in R)console.log(k,'コマ',R[k].length,'まん中',q(R[k],.5)+'ms','平均',(R[k].reduce((a,b)=>a+b,0)/R[k].length).toFixed(2),'重い方から5%',q(R[k],.95));
 console.log('敵',(await st(A)).al,(await st(B)).al);
+// 通信の量（部屋を作る側。スマホの回線で遊ぶときの目安）
+const by=()=>A.evaluate(async()=>{let u=0,d=0;for(const c of window.PCS||[]){if(c.connectionState!=='connected')continue;(await c.getStats()).forEach(q=>{if(q.type==='transport'){u+=q.bytesSent;d+=q.bytesReceived;}});}return [u,d];});
+const x=await by();await S(10000);const y=await by();console.log('1 秒に送る量',((y[0]-x[0])/10240).toFixed(1)+'KB','受ける量',((y[1]-x[1])/10240).toFixed(1)+'KB','1 時間で',Math.round((y[0]-x[0]+y[1]-x[1])/10*3600/1048576)+'MB');

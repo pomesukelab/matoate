@@ -2,6 +2,7 @@
 # 手元に「自宅＋VPN」と同じ形の回線を作る（root。ip が無ければ apt-get install -y iproute2）
 #   net.sh up full  … 外の 1 台は、通信を全部 自宅の VPN に通す
 #   net.sh up split … 自宅あての通信だけを VPN に通す
+#   LAT="60 25 1" net.sh up full … VPN の線を、携帯の電波なみに悪くする（片道の遅れ ms、ゆらぎ ms、落とす割合 %。あとに 電波の切れ目の間隔 秒、長さ ms）
 #   net.sh up none  … VPN なし（携帯の回線と自宅。どちらも、ふつうの NAT）
 #   net.sh up sym   … VPN なしで、携帯の NAT が相手ごとに番号を変える（直接はつながらない）
 #   net.sh down     … 片づける
@@ -22,9 +23,11 @@ for n in inet rt cell; do x $n sysctl -qw net.ipv4.ip_forward=1; done
 x rt iptables -t nat -A POSTROUTING -o wan -j MASQUERADE; x cell iptables -t nat -A POSTROUTING -o wan -j MASQUERADE $([ $M = sym ] && echo --random-fully)
 for n in rt cell; do x $n iptables -A FORWARD -i wan -m conntrack --ctstate NEW -j DROP; x $n iptables -A INPUT -i wan -m conntrack --ctstate NEW -j DROP; done
 x away ip route add default via 100.64.0.1
-if [ $M = full ] || [ $M = split ]; then ln2 rt vpn away tun0; ad rt vpn 10.8.0.1/24; ad away tun0 10.8.0.2/24
+if [ $M = full ] || [ $M = split ]; then
+  if [ -n "$LAT" ]; then python3 $D/wan.py $LAT > $T/wan.log 2>&1 & echo $! >> $T/pids; for i in 1 2 3 4 5 6 7 8 9 10; do grep -q ok $T/wan.log 2>/dev/null && break; sleep .2; done
+  else ln2 rt vpn away tun0; ad rt vpn 10.8.0.1/24; ad away tun0 10.8.0.2/24; fi
   if [ $M = full ]; then x away ip link set pdp0 down; x away ip route add default via 10.8.0.1; else x away ip route add 192.168.1.0/24 via 10.8.0.1; fi; fi
 x inet node $D/srv.cjs server > $T/srv.log 2>&1 & echo $! >> $T/pids
 for n in home away; do x $n node $D/srv.cjs forward > $T/fwd-$n.log 2>&1 & echo $! >> $T/pids
   printf '#!/bin/bash\nexec ip netns exec %s %s "$@"\n' $n "$(readlink -f /opt/pw-browsers/chromium)" > $T/chrome-$n.sh; chmod +x $T/chrome-$n.sh; done
-sleep 1; echo "回線 $M"
+sleep 1; echo "回線 $M $LAT"

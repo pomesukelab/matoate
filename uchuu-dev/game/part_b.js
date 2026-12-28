@@ -91,6 +91,7 @@ function uiCoop(x){const host=NET.role==='host',ok=host&&NET.room;
   x.fillStyle='rgba(239,230,210,.06)';x.fillRect(660,130,580,420);
   if(ok){uT(x,'部屋番号',950,190,28,UC.dim,'center');uT(x,String(NET.code).split('').join(' '),950,340,150,UC.hz,'center',400,560,VRD);
     if(NET.matePeer){uT(x,(NET.mateNick||'相方')+' が参加しました',950,430,36,UC.ok,'center',900,540);uT(x,'「作戦」を選んで出撃してください',950,480,26,UC.tx,'center');}
+    else if(/^相手/.test(NET.msg||''))uWrap(x,NET.msg,700,410,500,26,38,4,UC.hz,700); // 番号を入れた相手と、つながりかけている・つながらなかった
     else{uT(x,'相手を待っています…',950,430,34,UC.tx,'center',900);uT(x,'この番号を相手に伝えてください',950,480,26,UC.dim,'center');}
     uB(x,660,574,580,84,'作戦を選ぶ',{on:!!NET.matePeer,sz:36,wt:900},uSet(()=>{UI.tab='m';}));uB(x,660,680,580,76,'部屋を閉じる',{sz:28},uSet(()=>{leaveRoom();}));}
   else if(host){uT(x,'部屋を準備しています…',950,340,36,UC.tx,'center',900);}

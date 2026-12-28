@@ -19,7 +19,7 @@ r("""async function leaveRoom(){
 r("if(NET.goneT&&performance.now()-NET.goneT>10000){","if(NET.goneT&&performance.now()-NET.goneT>(NET.away?90000:10000)){")
 r("toastSafe('ホストからの通信が途切れています…');}","toastSafe(NET.away?'相方のスマホの画面が閉じています。戻るまで待ちます':'相方からの通信が途切れています…');}")
 r("if(!NET.guest||G.state==='title'||!d)return;NET.lastSnap=performance.now();","if(!NET.guest||G.state==='title'||!d)return;NET.lastSnap=performance.now();if(NET.away&&NET.lastSnap-NET.away>1500)coAway(0);")
-r("  else if(d.t==='title'){NET.on=false;toTitle();}","  else if(d.t==='away')coAway(d.v);\n  else if(d.t==='title'){NET.on=false;toTitle();}")
+r("  else if(d.t==='title'){NET.on=false;toTitle();}","  else if(d.t==='away')coAway(d.v);\n  else if(d.t==='title'){NET.on=false;if(G.state!=='title')toTitle();}") # 読み直して入ったばかりの画面では、まだ戻る作戦が無い
 # 名前を入れていないときの呼び方、参加した側にも相方の名前、一時停止の画面の説明
 r("(VR.on?'Quest':'隊員')).slice(0,12);}","(VR.on?'Quest':'相方')).slice(0,12);}")
 r("NET.matePeer=h.peer;NET.goneT=0;if(b!==NET.hostBusy||nw)","NET.matePeer=h.peer;NET.goneT=0;NET.mateNick=String(h.presence.h.nick||'相方').slice(0,10);if(b!==NET.hostBusy||nw)")
@@ -34,3 +34,7 @@ r("'相手の画面に出ている4桁の番号を入れて、「番号で参加
 r("p.textContent=NET.matePeer?`相方: 接続中（${NET.role==='host'?'あなたがホスト':'あなたはゲスト'}）`:'相方: まだいません';list.appendChild(p);}","""if(NET.role==='host'&&NET.room&&!NET.matePeer){const b=document.createElement('p');b.className='coNum';b.textContent=NET.code;list.appendChild(b);}
     p.textContent=NET.matePeer?`${NET.mateNick||'相方'} とつながっています`+(NET.role==='host'?'。この画面を閉じて、作戦と難易度を選び、「二人で出撃」を押してください。':'。作戦は、部屋を作った人が選びます。'):NET.room?'相方：まだいません。番号を伝えるために別のアプリへ切りかえても、戻ってくれば部屋は続いています。':'';if(p.textContent)list.appendChild(p);}""")
 r("#coopVpnRow{margin-top:8px}","#coopVpnRow{margin-top:8px}.coNum{margin:2px 0;font-family:var(--f-num,inherit);font-size:44px;line-height:1.1;letter-spacing:.18em;font-weight:700}")
+# 相方の姿：合図と合図の間は、最後に聞いた速さのまま進める（0.25 秒まで）。向きも、1 秒に 20 回の飛び飛びをなめらかにつなぐ
+r("  RP.pos.lerp(RP.tp,Math.min(1,dt*10));\n  m.root.position.copy(RP.pos);m.root.rotation.y=RP.yaw;","  RP.pos.lerp(_rpX.copy(RP.tp).addScaledVector(RP.vel,RP.down?0:Math.min(.25,(performance.now()-RP.seenAt)/1000)),Math.min(1,dt*10));\n  RP.sy=RP.sy===undefined?RP.yaw:angLerp(RP.sy,RP.yaw,Math.min(1,dt*18));RP.sp=RP.sp===undefined?RP.pitch:RP.sp+(RP.pitch-RP.sp)*Math.min(1,dt*18);\n  m.root.position.copy(RP.pos);m.root.rotation.y=RP.sy;")
+r("poseKnees(m.T.lL,m.T.lR,sw);m.T.gp.rotation.x=-RP.pitch;","poseKnees(m.T.lL,m.T.lR,sw);m.T.gp.rotation.x=-RP.sp;")
+r("function animRP(dt){","const _rpX=new V3();\nfunction animRP(dt){")
