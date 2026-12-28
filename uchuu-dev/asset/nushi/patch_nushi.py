@@ -5,17 +5,23 @@ _m={"name":"山の灯り","map":"forest","area":"北の山 ふもとの森","bri
  "open":[["O","第4分隊、ふもとの森に到着。灯りは、まだ見えています。地図では、あの山に家は一軒もありません。"],["H","取り残された者がいるのかもしれん。近づいて確かめろ。"]],
  "close":[["O","巨大な生き物は、南へ向かっています。その先には…街があります。"],["D","この土地では昔から、山の主を「ヌシ」と呼ぶそうです。"],["H","全部隊に告ぐ。あれを、街に入れるな。"]]}
 r('[["O", "全目標、沈黙！ 降下部隊、全滅です！"], ["H", "終わった。少なくとも、今は。ありがとう、第4分隊。"]]}];','[["O", "全目標、沈黙！ 降下部隊、全滅です！"], ["H", "終わった。少なくとも、今は。ありがとう、第4分隊。"]]},'+_j.dumps(_m,ensure_ascii=False)+'];')
-_w={"name":"山の灯り","dif":4,"waves":[{"msg":m,"groups":[{"t":0,"type":"ant","n":1}],"say":[]} for m in("ふもとへ","目を覚ます山","回収地点まで下がる","回収地点")]}
+# 波の表は、作戦を選ぶ画面に出す敵の種類と数のため（part_m26.js の M26H・M26R・M26Z の合計）。実際の虫は part_m26.js が出す
+_w={"name":"山の灯り","dif":4,"waves":[{"msg":m,"groups":[{"t":0,"type":k,"n":n} for k,n in g],"say":[]} for m,g in(
+ ("ふもとへ",[("ant",25),("acid",10)]),("目を覚ます山",[("spider",9),("wasp",5),("beetle",3)]),
+ ("回収地点まで下がる",[("ant",20),("acid",8),("spider",7),("wasp",9),("beetle",2)]),("回収地点",[("ant",13),("acid",4),("spider",4),("wasp",5),("beetle",2)]))]}
 r('{"msg": "最後の歩行兵器", "groups": [{"t": 0, "type": "robot", "n": 3}, {"t": 6, "type": "drone", "n": 14}, {"t": 14, "type": "beetle", "n": 4}], "say": [["H", "これが最後だ。全てを叩き込め！"]]}]}];','{"msg": "最後の歩行兵器", "groups": [{"t": 0, "type": "robot", "n": 3}, {"t": 6, "type": "drone", "n": 14}, {"t": 14, "type": "beetle", "n": 4}], "say": [["H", "これが最後だ。全てを叩き込め！"]]}]},'+_j.dumps(_w,ensure_ascii=False)+'];')
 r('"dusk", "night", "overcast", "night", "dusk"];','"dusk", "night", "overcast", "night", "dusk", "night"];')
 # 「最後の作戦」で決めていた所を、作戦の番号にする（後ろに足しても、25 番までの遊びが変わらないように）
 r("stageIdx===MISSIONS.length-1?EPILOGUE2","stageIdx===24?EPILOGUE2")
 r("final=stageIdx===MISSIONS.length-1;","final=stageIdx===24;")
 r("t=stageIdx/Math.max(1,MISSIONS.length-1);","t=Math.min(1,stageIdx/24);")
+# ---- 作戦を選ぶ画面：26 番には「時間で次の波」「全滅後に来る群れ」を付けない。一覧の小さな絵は 5 列 x 7 行（thumbs2.jpg、33 番まで。作り方は asset/nushi/art26.py）
+r("if(gi>0&&g.t>0&&(si+gi+wi)%3===0)g.after='clear';}); // waits until the field is clear\n}));","if(gi>0&&g.t>0&&(si+gi+wi)%3===0)g.after='clear';}); // waits until the field is clear\n  if(si===25){delete w.timed;for(const g of w.groups){delete g.amb;delete g.after;}}\n}));")
+r("url(art/thumbs.jpg) 0 0/500% 500% no-repeat;background-position:calc(var(--c)*25%) calc(var(--r)*25%)","url(art/thumbs2.jpg) 0 0/500% 700% no-repeat;background-position:calc(var(--c)*25%) calc(var(--r)*100%/6)")
 # ---- 逃げる虫：目あての所まで走りぬける（part_m26.js の m26Flee）
 r("    if(!e.aggro){ // idle: wander around the spot it appeared","    if(e.flee&&!e.aggro){const w=m26Flee(e,dt);want=w[0];face=w[1];mvx=w[2];mvz=w[3];}else if(!e.aggro){ // idle: wander around the spot it appeared")
 r("else if(k==='wv'){G.wave=e[2]|0;","else if(k==='nu')m26Ev(e);\n  else if(k==='wv'){G.wave=e[2]|0;")
 # ---- 部品をつなぐ
 import os as _o
-_p=''.join(open(f,encoding='utf-8').read()+'\n' for f in ('part_nushi.js','part_heli.js','part_m26.js') if _o.path.exists(f))
+_p=''.join(open(f,encoding='utf-8').read()+'\n' for f in ('part_nushi.js','part_heli.js','part_nufx.js','part_m26.js') if _o.path.exists(f))
 r("netInit();cloudInit();\n",_p+"netInit();cloudInit();\n")

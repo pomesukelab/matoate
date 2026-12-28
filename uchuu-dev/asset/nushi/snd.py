@@ -1,4 +1,4 @@
-"""山の主の音（足音、ほえる声、息、地鳴り、岩のきしみ）と、回収ヘリの音を、計算だけで作る。録音は使っていない。
+"""山の主の音（足音、ほえる声、息、地鳴り、岩のきしみ、飛び立つ鳥）と、回収ヘリの音を、計算だけで作る。録音は使っていない。
      python3 snd.py 出力/snd.bin [声の場所] [確かめる絵.png]
    声の場所は voice.py が書いた <鍵>.mp3 のフォルダー。v:<鍵> の名前で同じファイルに入れる。読むのは part_m26.js の m26SndLoad。
    ファイルの形: <長さ 4 バイト><JSON {名前:[位置,長さ(,繰り返しの秒)]}><mp3 の並び>。名前の最後が L の音は、つなぎ目なしで繰り返せる"""
@@ -56,7 +56,15 @@ def heliL():                                   # 回収ヘリ：四枚の羽が�
         g=1+.16*np.sin(2*pi*i/4)+.06*R.standard_normal(); q=sweep(.10,122,52,.022)*env(.10,.004,.026)*1.5+bp(nz(.10),90,1100)*env(.10,.003,.013)*1.0; j=int(i*d/n*SR); k=(j+np.arange(len(q)))%m; o[k]+=q*g
     a=.5+.5*np.cos(2*pi*(n/d)*t)**2; w=cn(d,lambda f:pk(f,240,.8)*.9+pk(f,900,.8)*.40+pk(f,3000,.7)*.10)*(.45+.55*a); tr=sum(ctone(d,97*h)*(1/h**.9) for h in range(1,9)); e=ctone(d,2310,vib=1.2,vf=1.5)*.5+ctone(d,3465,vib=1.6,vf=1.5)*.26+ctone(d,4630)*.12
     return sat(o*.95+w*.085+tr*.05+e*.022,1.5)
-MK=[('nu_step',step,.98,None),('nu_roar',roar,.98,None),('nu_breath',breath,.8,None),('nu_rumL',rumL,.85,6.),('nu_heliL',heliL,.85,2.)]
+def birds():                                   # 飛び立つ鳥：いくつもの羽ばたきが重なり、遠ざかる。とぎれとぎれに、しゃがれた声
+    d=5.2; n=int(SR*d); o=np.zeros(n); fl=[bp(nz(.13),R.uniform(200,380),R.uniform(1100,2100))*env(.13,.020,.030)+sweep(.13,R.uniform(180,240),95,.03)*env(.13,.010,.026)*1.3 for _ in range(24)]; fl=[x/np.abs(x).max() for x in fl]
+    for i in range(36):
+        t=min(2.4,R.exponential(.55)); f=R.uniform(6.2,8.); g=R.uniform(.25,1.)**1.4; b=t
+        while t<d-.2: put(o,fl[R.integers(24)],t,g*np.exp(-(t-b)/1.5)*R.uniform(.7,1.)); t+=1/f*R.uniform(.93,1.07); f=max(3.4,f*.965)
+    for t0,f0,g in ((.35,205,.5),(.95,232,.34),(1.5,190,.42),(2.35,218,.26),(3.2,200,.16)):
+        q=R.uniform(.22,.34); t=T(q); ph=2*pi*np.cumsum(f0*(1-.22*t/q)*(1+.05*bp(nz(q),None,60)))/SR; v=sum(np.sin(ph*h)*(np.exp(-((f0*h-1050)/260)**2)+.7*np.exp(-((f0*h-1750)/330)**2)+.3*np.exp(-((f0*h-2700)/420)**2)+.10) for h in range(1,16)); v=(v+bp(nz(q),800,2600)*.8*(.4+.6*np.maximum(0,np.sin(ph*.5))))*np.sin(pi*np.minimum(1,t/q))**.6; put(o,v/np.abs(v).max(),t0,g)
+    return valley(sat(o/np.abs(o).max(),1.3),d,.30,1.8,1500)
+MK=[('nu_step',step,.98,None),('nu_roar',roar,.98,None),('nu_breath',breath,.8,None),('nu_rumL',rumL,.85,6.),('nu_heliL',heliL,.85,2.),('nu_birds',birds,.8,None)]
 def enc(x,k='64k'): return subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-codec:a','libmp3lame','-b:a',k,'-f','mp3','-'],input=np.clip(x,-1,1).astype(np.float32).tobytes(),capture_output=True).stdout
 if __name__=='__main__':
     out,vo=sys.argv[1],sys.argv[2] if len(sys.argv)>2 else None; H={}; B=b''; W={}
