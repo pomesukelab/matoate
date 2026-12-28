@@ -1,5 +1,6 @@
 // ================= 弾の見え方 =================
 // 銃の種類ごとに描き分ける：光る弾（突撃銃、機関銃）、冷めていく熱い粒（散弾）、燃える火の粉（ドラゴン）、空気の輪を残す速い弾（狙撃銃）、煙を引く重い弾（スラッグ、バースター、機関砲）、緑の針（パイル）。
+// 画面の中での大きさには、上と下の限りがある（遠くでも見えて、照準器をのぞいたときも的をかくさない）。
 // 線にはしない：弾 1 つを、明るい頭と、すぐ細く暗くなる短い尾で描く。真後ろから見ると、遠ざかる光の点になる。
 // 弾の速さ、当たる時刻、威力は shoot() のまま。ここは見た目だけ。全部を 1 つの形（板の集まり）にまとめて、描画は 1 回。スマホ、PC、VR で同じ物を使う
 const TRMAX=420,TRC={m:null,b:null,a:null,n:0,w:3,k:1,r:1,z:1,fi:0,sq:0,fx:[],end:[],s:7};
@@ -49,14 +50,14 @@ function trInit(){
   g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
   ['iA','iB','iC','iD'].forEach((k,i)=>g.setAttribute(k,new THREE.InterleavedBufferAttribute(b,4,i*4)));g.instanceCount=0;g.userData.keep=true;
   // iA：頭の場所と光の半径、iB：尾の場所と尾の先の太さ（輪では、弾の向きと輪の太さ）、iC：色と、後ろを隠す強さ、iD：種類、芯の強さ、ちらつきの種、芯の白さ
-  const m=TRC.m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{uM:{value:.026},uT:{value:0},uV:{value:0},uR:{value:4.5},uN:{value:0}},transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,side:THREE.DoubleSide,
-    vertexShader:`attribute vec4 iA,iB,iC,iD;uniform float uM,uR,uN;varying vec4 vP,vC,vD;
+  const m=TRC.m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{uM:{value:.026},uT:{value:0},uV:{value:0},uR:{value:4.5},uN:{value:0},uF:{value:new THREE.Vector2(.5,2.6)}},transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,side:THREE.DoubleSide,
+    vertexShader:`attribute vec4 iA,iB,iC,iD;uniform float uM,uR,uN;uniform vec2 uF;varying vec4 vP,vC,vD;
 void main(){float K=iD.x;vC=iC;vD=iD;vP=vec4(0.);gl_Position=vec4(2.,2.,2.,1.);vec3 h=(viewMatrix*vec4(iA.xyz,1.)).xyz;
  if(K==0.||K==2.){vec3 t=(viewMatrix*vec4(iB.xyz,1.)).xyz;const float N=-.15;
   if(h.z<N||t.z<N){if(t.z>N)t=mix(h,t,(h.z-N)/(h.z-t.z));else if(h.z>N)h=mix(t,h,(t.z-N)/(t.z-h.z));
-   float a=-h.z,b=-t.z,m=uM/projectionMatrix[1][1],rh=max(iA.w/(a+uN),m),rt=min(max(iA.w/(b+uN),m),rh*3.);vec2 p=h.xy/a,e=p-t.xy/b;float L=length(e);e=L>1e-5?e/L:vec2(1.,0.);L=min(L,rh*9.);
+   float P=projectionMatrix[1][1],a=-h.z,b=-t.z,m=uM/P,rh=clamp(iA.w/(a+uN),m,mix(.13,.07,smoothstep(2.5,6.,P))/P),rt=min(max(iA.w/(b+uN),m),rh*3.);vec2 p=h.xy/a,e=p-t.xy/b;float L=length(e);e=L>1e-5?e/L:vec2(1.,0.);L=min(L,rh*9.);
    float w=iB.w*rt/rh,q=min(L/(rh*4.),1.);bool H=position.x>0.;vec2 o=vec2(H?rh:-max(L,rh),position.y*rh*(H?1.:mix(1.,w,q)));
-   p+=e*o.x+vec2(-e.y,e.x)*o.y;float d=H?a:b;vec4 c=projectionMatrix*vec4(p*d,-d,1.);gl_Position=vec4(c.xyz/c.w,1.);vP=vec4(o/rh,L/rh,w);vC*=smoothstep(.5,2.6,a);}
+   p+=e*o.x+vec2(-e.y,e.x)*o.y;float d=H?a:b;vec4 c=projectionMatrix*vec4(p*d,-d,1.);gl_Position=vec4(c.xyz/c.w,1.);vP=vec4(o/rh,L/rh,w);vC*=smoothstep(uF.x,uF.y,a);}
  }else if(h.z<-.4){vec2 q=position.xy;vec3 o=vec3(q,0.);
   if(K==1.){vec3 v=-normalize(h),n=mat3(viewMatrix)*iB.xyz;n*=dot(n,v)<0.?-1.:1.;n=normalize(n+v*.4);vec3 X=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.)));o=X*q.x+cross(n,X)*q.y;}
   gl_Position=projectionMatrix*vec4(h+o*iA.w,1.);vP=vec4(q,iB.w,0.);vC*=smoothstep(1.2,K==1.?uR:4.5,-h.z)*(1.-smoothstep(.15,.34,iA.w/-h.z*projectionMatrix[1][1]));}
@@ -105,11 +106,11 @@ const _tn=new V3();
 function trHit(l,hit,p,d,own){if(!TRC.m||!hit.kind)return;if(l.ht!==0)trFx(0,p.x-d.x*.1,p.y-d.y*.1,p.z-d.z*.1,.07,(l.ht||.42)*(l.pn?.7:1),.1,l.c,1,l);
   if(l.rc&&hit.kind!=='enemy'&&hit.kind!=='corpse'&&tracers.length<40&&trR()<l.rc){if(hit.kind==='ground'||hit.kind==='slab')_tn.set(0,1,0);else if(hit.kind!=='bld'||!hitNormal(hit,p,_tn))return;const c=d.dot(_tn);if(c>-.02||c<-.42)return;
     _v1.copy(d).addScaledVector(_tn,-2*c);_v1.x+=(trR()-.5)*.25;_v1.y+=trR()*.18;_v1.z+=(trR()-.5)*.25;_v1.normalize();const h=rayWorld(p,_v1,.4,16+trR()*22);addTracer(p,_v2.copy(p).addScaledVector(_v1,h.t),TRL.ric);tracers[tracers.length-1].c=l.c;}}
-function trClear(){TRC.end.length=0;for(const f of TRC.fx)f.t=f.T+1;}
+function trClear(){SNIPES.length=TRC.end.length=0;for(const f of TRC.fx)f.t=f.T+1;if(TRC.m)TRC.m.visible=false;}
 // 毎コマ、いまある弾と残った輪・煙を集めて描く（syncEnemyMeshes の終わりから）
 function trDraw(dt){if(!TRC.m)trInit();const m=TRC.m,U=m.material.uniforms;TRC.n=0;TRC.t=G.time||0;
   TRC.k=1/Math.pow(Math.max(.4,VR.on?VLU.vrEx.y/.9:REALX.grade.ex/.6),.5);TRC.r=1+.28*REALU.night.x; // 夜と地下では、光を大きく、明るめに
-  U.uT.value=TRC.t%20;U.uM.value=VR.on?.0065:.026;U.uV.value=VR.on?1:0;const F=VR.on||FP.on;U.uR.value=F?9:5;TRC.z=F?.65:1;U.uN.value=F?3.5:0; // 銃口が目に近い VR と一人称では、すぐ前を小さく、遠くを大きめに描く（遠ざかる光の点が、照準の輪に隠れない大きさ）
+  U.uT.value=TRC.t%20;U.uM.value=VR.on?.0065:.026;U.uV.value=VR.on?1:0;const F=VR.on||FP.on;const Z=VR.on?ADS.on:FP.on&&G.zoom;if(Z)U.uF.value.set(4,15);else U.uF.value.set(.5,2.6);U.uR.value=Z?24:F?9:5;TRC.z=F?.65:1;U.uN.value=F?3.5:0; // 銃口が目に近い VR と一人称では、すぐ前を小さく、遠くを大きめに描く（遠ざかる光の点が、照準の輪に隠れない大きさ）。照準器をのぞいている間は、目の前の弾が的をかくすので、近くを消す
   for(const b of SNIPES)if(b.d&&b.s>.6)trOne(b.lk,b.a,b.d,b.s,b.z||1,1,b.n);
   for(const b of TRC.end)trOne(b.lk,b.a,b.d,b.L,b.z||1,.8,b.n);TRC.end.length=0; // 着いたコマも、着いた所に描く。近くを撃っても、1 回は見える
   for(let i=tracers.length-1;i>=0;i--){const r=tracers[i],v=r.l.v||380,s=1.2+r.t*v,L=r.l.L*r.z;if(r.e||r.t>.7){tracers.splice(i,1);continue;}const e=Math.min(s,r.L);trTrail(r.l,r.a,r.dir,r.s,e,v,r.z,r.n);r.s=e;if(s>=r.L)r.e=1;trOne(r.l,r.a,r.dir,e,r.z,1,r.n,r.c);}
