@@ -31,7 +31,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | ファイル | 内容 |
 |---|---|
 | `patch.py`、`patch_net.py`、`patch_tum.py`、`patch_fpv.py`、`patch_veh.py` | 写実版への置き換え（全体、二人プレイ、爆風、一人称、車両）|
-| `part_a.js`、`part_b.js`、`part_c.js`、`part_d.js` | VR の表示、作戦室の画面、手とボタンの入力、毎コマの流れ |
+| `part_a.js`、`part_b.js`、`part_c.js`、`part_d.js` | VR の表示、作戦室の画面、手とボタンの入力、毎コマの流れ。**VR で小さく描いた絵（照準器の中など）は、`vrPic`（`part_c.js`）の材質で貼る**（ふつうの材質だと、色の変換が 2 回かかって白っぽくなる）|
 | `part_fp.js`、`part_fpg.js` | 一人称の銃と手 |
 | `part_aim.js`、`patch_aim.py` | VR で銃を目の前に持ってくると、照準器が目に合う（銃の場所だけを寄せる。弾の飛ぶ向きは手のまま）。ロケット砲とミサイルの照準器の中の景色 |
 | `part_toss.js`、`patch_toss.py` | VR で、トリガーを引いたまま腕を振って手榴弾を投げる（発煙筒、地雷、自動の銃も）。落ちる所の点線、壁でのはね返り（スマホにも効く） |
@@ -49,9 +49,19 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_bld.js`、`patch_bld.py` | 遠くのビルの外壁と、近くのビルに足す柱・ひさし・玄関・屋上の設備。絵の作り方は `asset/town/fac.py` |
 | `part_land.js`、`patch_land.py` | 電波塔・ホテル・ドームの足もと（入口、看板、窓の奥）。看板の絵の作り方は `asset/town/land.mjs` |
 | `part_shrine.js`、`patch_shrine.py` | 神社（拝殿、鳥居、こま犬、手水舎など）と給水塔 |
+| `part_car.js`、`part_cardat.js`、`part_trkdat.js`、`patch_car.py` | 止まっている車（乗用車、コンパクト、ミニバン、SUV、バン、軽、軽トラ、トラック 3 種類、バス。タクシー・パトカー・救急車は、同じ形に屋根の灯りや帯を足す）。形と絵の作り方は `asset/town/cars.py`・`trucks.py`。車種の割合は `CARK`・`CARKM` |
+| `part_sky.js`、`patch_sky.py` | スマホと PC の空。空の色は天気が決まったとき 1 回だけ小さな絵に描き、雲は立体のまま計算しておいた絵（VR と同じ `fp/x/sky_*.jpg`）を貼る。絵の作り方は `asset/sky/make.sh`（1 枚 1〜2 分） |
+| `part_hwy.js`、`patch_hwy.py` | 高架道路の橋脚・けた・裏側。絵の作り方は `asset/town/hwy.py`。当たり判定の見えない箱は前のまま |
+| `part_road.js`、`patch_road.py` | 道の上の印（「止まれ」、速度、矢印、ひし形）と、マンホール・側溝のふた・直したアスファルト。1 枚の絵と 1 つの材質で置く。絵の作り方は `asset/town/road.py` |
+| `part_wet.js`、`patch_wet.py` | 雨の日の、ぬれた道。スマホと PC はひとつ前のコマの画面を、VR は街で撮った映りの絵を映す |
+| `part_room.js`、`patch_room.py` | スマホと PC の窓の奥の部屋（壁・天井・床・カーテン）と、夜の窓の明かり。家ごと、部屋ごとに変わる |
+| `part_under.js` | 森と渓谷の下草（笹、しだ、茂み、野の花、背の高い草）と、街の歩道の植えこみ（つつじ、りゅうのひげ）。カメラのまわりだけに生やす。当たり判定も影もない |
+| `patch_grass.py` | 足もとの草（`part_grass.js`。前は VR だけ）を、スマホと PC でも描く。画質「低」のスマホでは描かない |
+| `part_fkg.js`、`patch_fkg.py` | スマホと PC で、ふつうの影の絵が届かない遠く（約 50m から先）の、建物・木・山の影。「高さ H より下が日かげ」の地図を、作戦の始めと、建物がこわれたあとに 1 回だけ作る |
+| `patch_tone.py`、`patch_env.py` | 日かげの明るさ、夕方のはね返りの光、夜のヘッドランプの強さ。スマホで使わない計算をやめる直し |
 | `part_rub.js`、`patch_rub.py` | こわれた建物のがれき、飛び散るかけら。絵の作り方は `asset/town/rubble.py` |
 | `part_petal.js`、`patch_petal.py` | 散る花びらと落ち葉、木の下に積もった分、街路樹をビルや店から離す計算（`trFit`）、歩道の植えこみの帯 |
-| `patch_wind.py`、`patch_tex.py`、`patch_car.py` | 風でゆれる木と草（頂点の計算だけ）、道の絵の重複をなくす、止まっている車の窓と遠くの形 |
+| `patch_wind.py`、`patch_tex.py` | 風でゆれる木と草（頂点の計算だけ）、道の絵の重複をなくす |
 | `part_nat.js`、`patch_nat.py` | 森と渓谷の中（岩、地面、川、野営地、葦）。絵の作り方は `asset/nat/` |
 | `part_cave.js`、`patch_cave.py` | 地底（岩の壁、作業灯、水晶、巣。頂点ごとの光を先に計算する）。いちばん奥の壁の形（`cvEndD`）は、弾とカメラの当たりにも使う |
 | `part_tank.js`、`part_veh.js`、`part_crew.js` | 戦車と機銃、ほかの車両 3 台（設定は `VKD`）、二人乗りと車両の視点 |
@@ -126,6 +136,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 群れがまだ気づいていない作戦（6・10・13・14・15・20）で、隊員が先に撃ったり近づいたりして起こさないか、自分が撃つと隊員も撃つか（隊員の動き、敵の気づき方、武器を変えたとき） | `SEC=45 A=0,1,2,3 D=38 ML=5,9 node aware.mjs`（残りは `ML=12,13`・`ML=14,19`、2 つ目からの波は `W=1,2`、前の版は `PAGE=前の版.html`）。最後が「全部 ○」なら通過 |
 | 同じことを、二人プレイで（相方が撃つまで待つか） | `DRAW=none node coop.mjs ./awnet.mjs`（「全部 OK」なら通過）|
 | 敵が 80 体いるときのスマホの重さ | `NE=80 node wt.mjs 前の版.html index.html`。小さな差は `NE=80 M=1 N=9 node wab.mjs 前の版.html index.html`（`DRAW=1` で描く側、`PROF=1` で関数ごと） |
+| 街・森・地下を、好きな場所から撮る（作戦ごとに 13 か所。場所は `mapviews.json` に足す） | `MODE=ph ML=0,9 TS=7 node mapshot.mjs`（`MODE=vr` で VR、`pc` で PC。`PAGE=前の版.html` で前の版、`ONLY=a00,a20` で場所、`LS=hf.q:low` で画質「低」）。絵は `/tmp/sh/` |
 | 敵の見た目を、街の中で 1 匹ずつ撮る | `T=ant,spider V=front,side node eg.mjs 名前`（`PAGE=前の版.html` で前の版、`VR=1` で VR の光）|
 | 敵の動きの連続写真（攻撃、ひるみ、倒れ方） | `T=ant A=atk SEED=7 ML=7 AT=80,-25,1.2 CLR=48 node mv.mjs 名前`（`A=atk,hold,jump,stomp,hit,die,blast`、`PAGE=前の版.html`）。倒れ方の割合は `T=ant,spider N=12 V=1 node dv.mjs` |
 | 二人プレイで、敵の動きが相方の画面にも出るか（`part_act.js` を変えたとき） | `node coop.mjs ./mvnet.mjs`（「違う種類の数」が 0 なら通過）|

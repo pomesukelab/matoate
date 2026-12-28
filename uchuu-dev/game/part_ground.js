@@ -6,10 +6,7 @@ function gdTex(){if(GDS.t)return GDS.t;const t=GDS.t=new THREE.DataTexture(new U
   const im=new Image();im.onload=()=>{try{const n=im.width>>1,[c,x]=cv(n*2,n*2);x.drawImage(im,0,0);const s=x.getImageData(0,0,n*2,n*2).data,d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let i=0;i<n;i++){const o=(y*n+i)*4,a=(y*n*2+i)*4,b=a+n*n*8;d[o]=s[a];d[o+1]=s[a+n*4];d[o+2]=s[b];d[o+3]=s[b+n*4];}t.image={data:d,width:n,height:n};t.needsUpdate=true;}catch(e){}c0(im);};const c0=i=>{i.onload=i.onerror=null;};im.src='fp/x/gd.webp';return t;}
 const GDF=`#include <map_fragment>
 #ifndef VRLIT
-{vec3 al=diffuseColor.rgb;vec4 dt=texture2D(gDt,vGd);float l=dot(al,vec3(.333)),g=smoothstep(.0,.022,al.g*1.02-max(al.r,al.b)+(dt.g-.5)*.016),p=PAINT,a=1.-smoothstep(.095,.15,l+(dt.r-.5)*.05),s=smoothstep(1.45,1.8,al.r/max(al.b,.004))*(1.-p);
-#ifdef USE_FOG
- al*=1.+a*gLp.z*1.7;
-#endif
+{vec3 al=diffuseColor.rgb;vec4 dt=texture2D(gDt,vGd);float l=dot(al,vec3(.333)),g=smoothstep(.0,.022,al.g*1.02-max(al.r,al.b)+(dt.g-.5)*.016),p=PAINT,a=1.-smoothstep(.115,.16,l+(dt.r-.5)*.05),s=smoothstep(1.45,1.8,al.r/max(al.b,.004))*(1.-p);
  float r=max(a,p),d=mix(mix(PAVE,dt.a,s),dt.r,r);al*=(d*2.+(1.-d*2.)*p*.5)*mix(.86,1.,max(r,s));
  diffuseColor.rgb=mix(al,diffuseColor.g*mix(vec3(.36,.56,.17),vec3(.72,.90,.33),dt.g)*(.32+1.36*dt.g),g);}
 #endif`;
