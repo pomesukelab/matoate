@@ -1,0 +1,12 @@
+// スマホ・PC で、車両が走っているところを撮る：走った跡（part_rut.js）、砂ぼこり、水しぶき、排気。いつものカメラと、後ろの横から。時間は自分で進める（VR は drivev.mjs）
+//   K=tank,scout,apc,mlrs（車両）　ML=地図　WX=rain（天気）　POS=x,z　YAW＝車体の向き　RIV=z で川を渡る（渓谷 ML=10、YAW=1.5708）　N＝走るコマ数　LP＝見る上下　CB・CA・CH＝横から撮るカメラの場所　O=名前の頭　SH=絵の置き場所
+import {J,init,step,look} from './alib.mjs';import fs from 'fs';const {p}=X,E=process.env,SH=E.SH||'/tmp/sh/',O=E.O||'dr';fs.mkdirSync(SH,{recursive:true});
+await init();await p.addStyleTag({content:'#touchUI,#vignette{display:none!important}'});await look(0,0);await step(3);await J('(()=>{for(const n of npcs)n.fireCd=1e9;return 1;})()');
+for(let i=0;i<40&&await J('VTanks.size')<4;i++){await step(1);await X.S(400);}await step(20);if(E.WX)await J(`(()=>{setWeather('${E.WX}');return 1;})()`);
+const shot=async n=>{await J('(()=>{window.__draw=true;frame(lastT+.01);return 1;})()');await p.screenshot({path:SH+O+'_'+n+'.jpg',type:'jpeg',quality:92,timeout:120000});};
+for(const k of (E.K||'tank').split(',')){
+  await J(`(()=>{if(VEH.cur)vehToggle();enemies=[];const v=window.LV=VEH.list.find(q=>q.kind==='${k}'),Q=${E.RIV?`[riverX(${+E.RIV})-15,${+E.RIV}]`:E.POS?`[${E.POS}]`:'GRIDMAP[MAPTYPE]?[RW/2-2,BS+4]:[v.pos.x,v.pos.z]'};VEH.list.forEach((o,i)=>{if(o!==v&&Math.hypot(o.pos.x-Q[0],o.pos.z-Q[1])<60)o.pos.z=Q[1]-90-i*9;});v.pos.set(Q[0],floorAt(Q[0],Q[1]),Q[1]);v.yaw=v.turYaw=${+(E.YAW||0)};v.spd=0;v.maxhp=v.hp=1e6;P.pos.set(v.pos.x+VKD['${k}'].hw+1.2,v.pos.y,v.pos.z);P.vel.set(0,0,0);return 1;})()`);await step(3);await J('(()=>{vehToggle();return 1;})()');await step(3);
+  await J(`(()=>{window.STK=[0,1];coStick=()=>STK;return 1;})()`);const n=+(E.N||150);for(let i=0;i<n;i+=30)await step(30);await look(await J('LV.yaw'),+(E.LP||-.12));await step(6);
+  console.log(k,await J('JSON.stringify({速さ:+LV.spd.toFixed(1),位置:[LV.pos.x,LV.pos.z].map(x=>+x.toFixed(1)),土:typeof vtSoil==="function"?vtSoil(LV.pos.x,LV.pos.z):"-",煙:SMOKE.list.length,粒:smoke.life.filter(l=>l>0).length,雨:rainMesh.visible,err:frame.err?String(frame.err.stack).slice(0,300):0})'));
+  await shot(k);
+  await J(`(()=>{window.__uc=updateCamera;updateCamera=function(dt){__uc(dt);const v=LV,s=Math.sin(v.yaw),c=Math.cos(v.yaw),b=${+(E.CB||11)},a=${+(E.CA||7)};camera.position.set(v.pos.x-s*b+c*a,groundY(v.pos.x,v.pos.z)+${+(E.CH||2.6)},v.pos.z-c*b-s*a);camera.lookAt(v.pos.x-s*4,groundY(v.pos.x,v.pos.z)+.6,v.pos.z-c*4);};return 1;})()`);await shot(k+'_side');await J('(()=>{updateCamera=__uc;return 1;})()');}
