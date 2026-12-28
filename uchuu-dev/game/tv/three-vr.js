@@ -10662,6 +10662,13 @@
 		const bindingStates = {};
 		const defaultState = createBindingState(null);
 		let currentState = defaultState;
+		const lostInstances = typeof FinalizationRegistry === 'function' ? new FinalizationRegistry(function (q) {
+			const m = bindingStates[q.g] && bindingStates[q.g][q.p];
+			if (m === undefined || m[q.k] === undefined) return;
+			if (m[q.k] === currentState) { currentState = defaultState; bindVertexArrayObject(null); }
+			deleteVertexArrayObject(m[q.k].object);
+			delete m[q.k];
+		}) : null;
 
 		function setup(object, material, program, geometry, index) {
 			let updateBuffers = false;
@@ -10757,6 +10764,7 @@
 			if (state === undefined) {
 				state = createBindingState(createVertexArrayObject());
 				stateMap[wireframe] = state;
+				if (lostInstances !== null && object.isInstancedMesh === true) lostInstances.register(object, { g: geometry.id, p: program.id, k: wireframe });
 			}
 
 			return state;
@@ -11436,6 +11444,12 @@
 	function WebGLGeometries(gl, attributes, info, bindingStates) {
 		const geometries = {};
 		const wireframeAttributes = new WeakMap();
+		const lostGeometries = typeof FinalizationRegistry === 'function' ? new FinalizationRegistry(function (id) {
+			if (geometries[id] !== true) return;
+			delete geometries[id];
+			bindingStates.releaseStatesOfGeometry({ id: id });
+			info.memory.geometries--;
+		}) : null;
 
 		function onGeometryDispose(event) {
 			const geometry = event.target;
@@ -11472,6 +11486,7 @@
 			geometry.addEventListener('dispose', onGeometryDispose);
 			geometries[geometry.id] = true;
 			info.memory.geometries++;
+			if (lostGeometries !== null) lostGeometries.register(geometry, geometry.id);
 			return geometry;
 		}
 

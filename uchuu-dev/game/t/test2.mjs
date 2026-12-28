@@ -1,7 +1,8 @@
 import {createRequire} from 'module';import fs from 'fs';
 const {chromium}=createRequire('/opt/npm-tools/node_modules/')('playwright');
 const R='/home/claude/uvr2/t/',rd=f=>fs.readFileSync(R+f);
-const three=process.env.OLD3?rd('node_modules/three/build/three.min.js'):fs.readFileSync(process.env.FULL3?'/home/claude/uvr2/tv/three-vr.js':'/home/claude/uvr2/tv/three-vr.min.js'),cannon=rd('node_modules/cannon/build/cannon.min.js'),iwer=rd('node_modules/iwer/build/iwer.min.js').toString();
+const t3='/home/claude/uvr2/t/'+(process.env.PAGE||'index.html').replace('.html','.three.js'); // 前の版と比べるとき、その版の three
+const three=fs.existsSync(t3)?fs.readFileSync(t3):process.env.OLD3?rd('node_modules/three/build/three.min.js'):fs.readFileSync(process.env.FULL3?'/home/claude/uvr2/tv/three-vr.js':'/home/claude/uvr2/tv/three-vr.min.js'),cannon=rd('node_modules/cannon/build/cannon.min.js'),iwer=rd('node_modules/iwer/build/iwer.min.js').toString();
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
 const c=await b.newContext({userAgent:'Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/38.2.0.0.0 SamsungBrowser/4.0 Chrome/136.0.0.0 VR Safari/537.36',viewport:{width:+(process.env.W||900),height:+(process.env.H||600)}});
 await c.route('**/*',r=>{const u=r.request().url();

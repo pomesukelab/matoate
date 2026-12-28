@@ -80,11 +80,12 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_flame.js`、`patch_flame.py` | 火炎放射器、燃えている敵、燃える床、こわれて燃える車と車両（`flWreck`：炎と黒い煙）の炎。同じ動きの白い冷気（ブリザード。`cd`）。絵の作り方は、流れの計算 `asset/fx/flame.c` → `pack_f.py` |
 | `patch_view.py` | スマホと PC の画面の縦横の比、カメラの近さと広さ、計算のこわれた点を光らせない直し |
 | `part_ally.js`、`patch_ally.py` | 隊員は、こちらに気づいていない敵を撃たず、離れて銃を向けて待つ（撃ち始めるのは自分か相方）。敵の群れと、無線の入れ違い（作戦 10・12・13・15 の `MISSIONS` の `src`）も、ここで直す |
-| `part_net.js`、`patch_link.py` | 二人プレイの通信（PeerJS。中継は無い）。「VPN ごしに遊ぶ」、どこで止まったかの文、位置の合図だけを送る 2 本目の線（`p2pFast`。落ちても待たない）、切れたあとのつなぎ直し（`again`）、別のアプリに切りかえている間の待ち方、「番号を送る」。**合図の中身を変えるときは、前の版の相手とも遊べるようにする**（足すだけにし、無くても動くように）|
-| `part_save.js`、`patch_save.py` | 作戦の途中のセーブ（自動と手動）と「続きから」。街は種から作り直し、変わった所だけをブラウザに保存する |
+| `part_net.js`、`patch_link.py` | 二人プレイの通信（PeerJS。中継は無い）。「VPN ごしに遊ぶ」、どこで止まったかの文、位置の合図だけを送る 2 本目の線（`p2pFast`。落ちても待たない）、切れたあとのつなぎ直し（`again`）、別のアプリに切りかえている間の待ち方、「番号を送る」、許可のあとも家の中の住所が隠れたままの端末の呼び直し（`p2pHold`）、相方の印を操作ボタンからどける計算（`mmIn`）。**合図の中身を変えるときは、前の版の相手とも遊べるようにする**（足すだけにし、無くても動くように）|
+| `part_save.js`、`patch_save.py` | 作戦の途中のセーブ（自動と手動）と「続きから」。街は種から作り直し、変わった所だけをブラウザに保存する。スマホで画面の中身（WebGL）が消えたとき、保存してページを開き直すのも、このファイルの最後（`glBack`） |
+| `patch_free.py` | 出撃と帰還をくり返しても、前の街と隊員の形が残らないようにする。**街の形を控え（`Map` など）に入れるときは、街を捨てたら控えも消えるようにする** |
 | `part_sync.js`、`patch_sync.py` | 記録とセーブをほかの端末へ引き継ぐ（4 桁の番号で 2 台をつなぎ、記録を合わせる。通信は二人プレイと同じ PeerJS） |
 | `part_phys.js`、`part_enemy.js`、`part_tumble.js`、`part_warm.js`、`part_phone.js` | 物理計算、敵の前の描画（`part_en.js` の模型を読めないときに使う）、飛ばされた敵の動き、出撃前の用意、スマホを軽くする |
-| `tv/three-vr.js` | three.js r128 を VR 用に改造した物。`patch_three2.py` で作り、esbuild で `three-vr.min.js` にする |
+| `tv/three-vr.js` | three.js r128 を VR 用に改造した物。`patch_three2.py` で作り、esbuild で `three-vr.min.js` にする（`node_modules/.bin/esbuild tv/three-vr.js --minify > tv/three-vr.min.js`）。使われなくなった形と束の、描くための控えを自分で捨てる（`lostGeometries`、`lostInstances`） |
 
 **作戦の途中で変わる物を足したら、セーブにも足す。**`part_save.js` の `svSnap`（保存）と、`svState` か `svWorld`（再開）。支援要請と置く武器は `armSave`・`armLoad`。街を作る計算では、`Math.random` ではなく `RND$` を使う（種から同じ街を作り直すため）。VR かどうかで街を変えるときは、`VR.on` ではなく `svIron()` を使う。
 
@@ -107,7 +108,10 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | VR で車両 3 台 | `node test2.mjs ./x3.mjs`（`K=scout,apc,mlrs`。絵は `w_*.png`）|
 | 二人プレイの通し | `node coop.mjs ./c3.mjs`、地図ごとは `./c6.mjs` |
 | スマホ同士の二人プレイ（部屋を作る側もスマホ） | 二人プレイの試験の前に `HOST=ph` を付ける（`HOST=ph node coop.mjs ./c3.mjs` など、どれでも）。通信や二人プレイの進行を変えたら、付けたものと付けないものの両方で動かす |
-| 二人プレイで、抜ける、読み直す、別のアプリへ切りかえる、一時停止中に入る、番号を送る | `HOST=ph EXB=1 node coop.mjs ./cobye.mjs`、`HOST=ph` で `./phbg.mjs`、`./phpau.mjs`、`./cosend.mjs`（「全部 OK」「全部 ○」なら通過）。前の版の相手との組み合わせは `PAGE=index.html PAGE2=前の版.html node coop.mjs ./c12.mjs`（`PAGE2` が参加する側。入れかえてもう 1 回） |
+| 二人プレイで、抜ける、読み直す、別のアプリへ切りかえる、一時停止中に入る、番号を送る | `HOST=ph EXB=1 node coop.mjs ./cobye.mjs`、`HOST=ph` で `./phbg.mjs`、`./phpau.mjs`、`./cosend.mjs`（「全部 OK」「全部 ○」なら通過）。前の版の相手との組み合わせは `PAGE=index.html PAGE2=前の版.html node coop.mjs ./c12.mjs`（`PAGE2` が参加する側。入れかえてもう 1 回）。three.js を変えたあとは、前の版の three を `t/前の版.three.js` に置く |
+| 二人プレイを、でたらめな操作で長く遊ぶ（歩く、撃つ、244 種の武器、乗り降り、倒れる、回線が切れる、抜けてまた入る）。2 台の戦場がそろっているか | `HOST=ph DRAW=none ML=1,7 SEC=120 SEED=1 node coop.mjs ./corand.mjs`（`ML` は作戦、`SEED` を変えると別の動き。「全部 OK」なら通過） |
+| マイクを許可しても家の中の住所が隠れたままの端末、相方の印とボタンの重なり、画面の中身（WebGL）が消えたとき、位置を送る速い線がこわれたとき | `HOST=ph DRAW=none` で `./cohold.mjs`、`./comark.mjs`、`./gllost.mjs`、`./coheal.mjs`（「全部 ○」なら通過） |
+| 何回も続けて出撃して、残る物が増えないか（街、隊員、敵の形や、形の控えを足したとき） | スマホ `HOST=ph DRAW=none K=6 MS=1,0,5 node coop.mjs ./many.mjs`（`DUO=1` で二人）、VR `W=480 H=320 K=4 node test2.mjs ./many.mjs`（「OK」なら通過） |
 | 離れた回線の二人プレイ（自宅と、外から VPN） | root で `ON=ab vpn/run.sh full vpn`（つながるか）、`ON=ab vpn/run.sh full cut`（作戦の途中で 5・15・25 秒切れて、もどるか）、`ON=ab LAT="60 25 1" vpn/run.sh full far`（悪い電波でなめらかか）。`SW=1` で外のスマホが部屋を作る |
 | 二人プレイの画面の絵、部屋を作る側のスマホの重さと通信の量 | `HOST=ph node coop.mjs ./coui.mjs`（`BW=390 BH=844` で縦）、VR の作戦室は `node coop.mjs ./uivr.mjs`、重さは `HOST=ph node coop.mjs ./cowt.mjs` |
 | 同じ車両に二人、別々の車両 | `node coop.mjs ./c7.mjs`（戦車）、`./c15.mjs`（ほかの 3 台）、`./c17.mjs`（弾が相方に見えるか）、`./c18.mjs`（弾が相方の画面でも同じ所まで飛ぶか。ほかの試験と同時に動かさない）、自動操縦は `./c10.mjs` |
@@ -177,6 +181,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 - 建物に登るのは、壁ではなく非常階段で
 - 爆発で敵が不自然にひっくり返らないようにする。車両には重さを感じる動きを付ける
 - 操作ボタンは、視点を動かす指の邪魔にならない所に置く
+- 二人プレイに、「合図」（集まれ・助けてなど）のボタンは足さない（案を見せて、「足さない」が選ばれた）
 - 遊ぶのは無料。クレジットの表記は消さない（MBROLA の声 jp1・jp3 は無料で配る物に限って使える。手袋は SteamVR の BSD 3-Clause、meshoptimizer と PeerJS と three.js は MIT）
 - 「写実版」のアーティファクト（claude.ai）は変更しない
 - パスワードや鍵をコミットしない。このリポジトリは公開で、メモも誰でも読める

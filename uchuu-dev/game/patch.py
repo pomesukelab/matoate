@@ -273,6 +273,7 @@ exec(open('patch_ally.py',encoding='utf-8').read()) # 隊員は、気づいて�
 exec(open('patch_sq.py',encoding='utf-8').read()) # 隊員の撃つ・倒れる・起き上がる動き
 exec(open('patch_evo.py',encoding='utf-8').read()) # 敵の声と足音
 exec(open('patch_link.py',encoding='utf-8').read()) # 二人プレイのつなぎ方（VPN ごし、止まった所の文）
+exec(open('patch_free.py',encoding='utf-8').read()) # 出撃をくり返しても、前の街と隊員が残らないように
 exec(open('patch_spl.py',encoding='utf-8').read()) # 敵に当たったときのしぶき
 exec(open('patch_dust.py',encoding='utf-8').read()) # 壁・道・土・鉄・木・水に当たった所
 exec(open('patch_acid.py',encoding='utf-8').read()) # 敵が飛ばす酸・針・光線・砲弾
