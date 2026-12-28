@@ -16,7 +16,7 @@ r("""async function leaveRoom(){
 ""","""async function leaveRoom(){NET.jn=(NET.jn|0)+1;NET.away=NET.late=0;
 """)
 # 部屋を作った側のスマホの画面が閉じている間は、相方を作戦から出さずに待つ
-r("if(NET.goneT&&performance.now()-NET.goneT>10000){NET.goneT=0;mateLeft();}","if(NET.goneT&&performance.now()-NET.goneT>(NET.away?90000:NET.on?30000:10000)){const g=NET.goneT;NET.goneT=0;mateLeft(g<-15e8?2:g<0?1:0);}")
+r("if(NET.goneT&&performance.now()-NET.goneT>10000){NET.goneT=0;mateLeft();}","if(NET.goneT&&performance.now()-NET.goneT>(NET.away?90000:NET.on&&!P.downed?30000:10000)){const g=NET.goneT;NET.goneT=0;mateLeft(g<-15e8?2:g<0?1:0);}")
 # 相手がいなくなったとき：by は 2＝自分で部屋を出た、1＝ページを閉じたか読み直した、0＝通信が切れた（10 秒待っても戻らない）
 r("function mateLeft(){","function mateLeft(by){")
 r("NET.on=false;toastSafe('ホストとの接続が切れました');","NET.on=false;toastSafe(by===2?'相方が部屋を出ました':by?'相方の画面が閉じました':'相方との接続が切れました');")

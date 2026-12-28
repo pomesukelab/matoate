@@ -1,6 +1,6 @@
 // スマホが部屋を作る側のとき、別のアプリに切りかえて戻る場面。HOST=ph DRAW=none node coop.mjs ./phbg.mjs（K=待つ,短い,長い,相方 で選ぶ）。「全部 OK」なら通過
 // 閉じている間は、ページの動きを全部止める（スマホは、裏に回ったページを眠らせる）。NS=home を付けると（t/vpn/net.sh の回線の中で動かすとき）、その間の通信も止める
-//  待つ … 番号を送るために画面を閉じている間に、相手が番号を入れる。戻ったら、つながるか　　短い・長い … 作戦の途中で 6 秒・40 秒だけ閉じる。戻ったら、二人とも続きができるか　　相方 … 参加した側が 40 秒閉じる。戻ったら、自動で作戦に戻るか
+//  待つ … 番号を送るために画面を閉じている間に、相手が番号を入れる。戻ったら、つながるか　　短い・長い … 作戦の途中で 6 秒・40 秒だけ閉じる。戻ったら、二人とも続きができるか　　相方 … 参加した側が 50 秒閉じる。戻ったら、自動で作戦に戻るか
 import {go,wait,pl,calm} from './go.mjs';import {execSync} from 'child_process';const {A,B,S,st}=C,K=(process.env.K||'待つ,短い,長い,相方').split(',');let ng=0;const ok=(k,v,d='')=>{if(!v)ng++;console.log(v?'OK':'× NG',k,typeof d==='string'?d:JSON.stringify(d));};
 const vis=(h,p=A)=>p.evaluate(h=>{Object.defineProperty(document,'hidden',{get:()=>h,configurable:true});Object.defineProperty(document,'visibilityState',{get:()=>h?'hidden':'visible',configurable:true});document.dispatchEvent(new Event('visibilitychange'));},h);
 const net=on=>{if(!process.env.NS)return;for(const c of ['INPUT','OUTPUT'])execSync(`ip netns exec ${process.env.NS} iptables -${on?'D':'I'} ${c} ! -i lo -j DROP`.replace('! -i lo',c==='INPUT'?'! -i lo':'! -o lo'));};
@@ -20,6 +20,6 @@ for(const [k,sec] of [['短い',6],['長い',40]])if(K.includes(k)){const t0=(aw
  net(1);await S(1600);await vis(false);const w=await wait(async()=>await pl()&&await fresh(),60000);ok('  戻ったら、二人とも続き',w!=='時間切れ',w);await S(1500);const x=await A.evaluate(()=>{const P=__vr.P;P.pos.x+=6;return P.pos.x;});ok('  位置が伝わる',(await wait(()=>B.evaluate(x=>{const r=__vr.RP_();return !!r&&Math.abs(r.pos.x-x)<1.5;},x),12000))!=='時間切れ');
  const a2=await st(A),b2=await st(B);ok('  同じ作戦のまま',b2.s==='playing'&&a2.s==='playing'&&a2.seed===b2.seed,[t0,a2.t,a2.al,b2.al,await A.evaluate(()=>!document.querySelector('#pause').hidden)]);await A.evaluate(()=>{if(!document.querySelector('#pause').hidden)document.querySelector('#resumeBtn').click();});
  const y=await B.evaluate(()=>{const P=__vr.P;P.pos.x+=5;return P.pos.x;});ok('  相方の位置も伝わる',(await wait(()=>A.evaluate(x=>{const r=__vr.RP_();return !!r&&Math.abs(r.pos.x-x)<1.5;},y),12000))!=='時間切れ');}
-if(K.includes('相方')){await vis(true,B);await S(300);await sleep(40,B);const a=await st(A);ok('相方が閉じている間、作った側は一人で続く',a.s==='playing'&&!a.on,JSON.stringify([a.s,a.on,a.t]));net(1);await S(1600);await vis(false,B);
+if(K.includes('相方')){await vis(true,B);await S(300);await sleep(50,B);const a=await st(A);ok('相方が閉じている間、作った側は一人で続く',a.s==='playing'&&!a.on,JSON.stringify([a.s,a.on,a.t]));net(1);await S(1600);await vis(false,B);
  const w=await wait(async()=>await pl()&&await fresh(),60000);ok('  戻ったら、自動で作戦に戻る',w!=='時間切れ',w);const y=await B.evaluate(()=>{const P=__vr.P;P.pos.x+=5;return P.pos.x;});ok('  相方の位置も伝わる',(await wait(()=>A.evaluate(x=>{const r=__vr.RP_();return !!r&&Math.abs(r.pos.x-x)<1.5;},y),12000))!=='時間切れ');const a2=await st(A),b2=await st(B);ok('  同じ街',a2.seed===b2.seed&&a2.al===b2.al,[a2.al,b2.al,await B.evaluate(()=>!document.querySelector('#pause').hidden)]);}
 console.log(ng?`NG ${ng}`:'全部 OK');

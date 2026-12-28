@@ -52,11 +52,11 @@ async function p2pJoin(name){const code=String(name).replace(/\D/g,''),host=NET.
   const attach=k=>new Promise((ok,ng)=>{k.on('open',()=>{const o=c;c=k;seen=performance.now();if(o&&o!==k)try{o.close();}catch(e){}p2pFast(k,got);send({k:'p',p:me,v:pres,u:k.fq?1:0});stop();tries=0;ok();});k.on('data',d=>got(d,k));k.on('close',()=>{lost(k);ng();});k.on('error',()=>{lost(k);ng();});});
   // つなぎ直し。電波や VPN が切れたあとは、引き合わせのサーバーへの線も固まっている（切れたと気づくまで何十秒もかかる）ので、線を作り直してから相手を呼ぶ（sig）
   // サーバーは、前の線がまだ残っている端末が戻ったときは「open」を返さない。線が開いて 1.2 秒たっていれば、もう使える（up）
-  // 古い線がまだあるうちから試し、先に生きかえった方を使う。相手の返事が 3.5 秒で来なければ、次を試す。相手がいなくなっても 150 秒は待つ
+  // 古い線がまだあるうちから試し、先に生きかえった方を使う。相手の返事が 3.5 秒で来なければ、次を試す。相手がいなくなっても 5 分は待つ
   const sig=()=>{sg=performance.now();try{if(peer.destroyed)return;if(!peer.disconnected)peer.disconnect();peer.reconnect();}catch(e){}};
   const up=()=>{const q=peer.socket&&peer.socket._socket;return peer.open||!!q&&q.readyState===1&&performance.now()-sg>1200;};
   const live=()=>!!(c&&c.open)&&performance.now()-seen<2500,stop=()=>{job=0;clearTimeout(tm);const k=pk;pk=null;if(k&&k!==c)try{k.close();}catch(e){}};
-  const again=q=>{stop();if(shut||host)return;if(++tries>3&&performance.now()-seen>150000){coGiveUp();return;}const j=job=++jn,next=()=>{if(j===job)again(q||tries%3===0);},alive=()=>{if(live()){stop();tries=0;return true;}};
+  const again=q=>{stop();if(shut||host)return;if(++tries>3&&performance.now()-seen>300000){coGiveUp();return;}const j=job=++jn,next=()=>{if(j===job)again(q||tries%3===0);},alive=()=>{if(live()){stop();tries=0;return true;}};
     const call=()=>{if(alive())return;let k=null;try{k=pk=peer.connect(P2P.id+code,{reliable:true,serialization:'json',metadata:{me}});}catch(e){}if(!k){tm=setTimeout(next,1000);return;}
       tm=setTimeout(()=>{const p=k.peerConnection;if(p&&p.remoteDescription)tm=setTimeout(next,5000);else next();},3500);attach(k).catch(next);};
     tm=setTimeout(()=>{if(alive())return;const t=performance.now();if(peer.destroyed)mk();else if(q||!peer.open)sig();const look=()=>{if(up())call();else if(performance.now()-t>6000)next();else tm=setTimeout(look,150);};look();},tries<10?800:2500);};
