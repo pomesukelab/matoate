@@ -118,6 +118,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 爆発、しぶき、火炎放射器、粉じんの重さを、前の版と比べる | `K=boom,volley,mg,rob,fire,wall,fall N=1 node wfx.mjs 前の版.html index.html`（描く側は効果だけ、計算は 1 コマ全体。ほかの重い作業を止めてから） |
 | 車両の照準、機銃や砲の煙を撮る（車両、照準、煙、しぶきを変えたとき） | スマホ `SEED=7 LAZY=1 K=tank,scout,apc,mlrs S=a,b FO=ant FD=30 node soloph_run.mjs ./vph.mjs`（`S=a` が主な武器、`b` が機銃。`F=1 N=4 EV=6 T0=1` で撃ちながら続けて、`REL=1` で撃ち終わったあと、`ZM=1` でズーム、`FP=1` で一人称、`ML=23` で夜）、VR `SEED=7 W=960 H=520 K=tank S=a F=1 N=4 FO=ant node test2.mjs ./vveh.mjs`（`W=2400 H=1300` で Quest に近い細かさ）。`PAGE=前の版.html` で前の版。絵は `/tmp/sh/` |
 | 武器を選ぶ画面と図鑑を撮る | `LAZY=1 NODRAW=1 LO=KB0,BK0/NP0,EL0 node soloph_run.mjs ./wsel.mjs`（持つ 2 つの組を `/` で区切る）|
+| 最後の群れを倒したあと、「MISSION CLEAR」の字と勝利の曲が 1 回だけ出て、作戦の成功も 1 回だけ進むか（群れの流れや、画面の字を変えたとき） | `NODRAW=1 LAZY=1 node soloph_run.mjs ./clear.mjs`（「全部 OK」なら通過）|
 | 支援要請の決まり（前からのセーブに加わる、待ち時間、地下では呼べない、作戦中の保存と復元） | `NODRAW=1 LAZY=1 node soloph_run.mjs ./a4.mjs`（「全部 OK」なら通過）|
 | 足した武器と支援を使っている間の、スマホの重さ | `NODRAW=1 LAZY=1 W=MX0,BK0,KB0 node soloph_run.mjs ./a5.mjs`（前からある武器と並べて比べる）|
 | 足した武器と支援要請を VR で使って、止まらないか（計算式が作られない） | `W=480 H=320 WP=BK0+VC0,GS0+RG0 node test2.mjs ./x21.mjs`（出撃ごとに持つ 2 つ。「計算式の合計」が 0 なら通過。`SHOT=1 SH=/tmp/sh/` で絵）|

@@ -226,6 +226,8 @@ r('''function curl(fi,sign,amt){for(const ch of fi){for(let k=0;k<ch.length;k++)
   for(let k=0;k<ch.length;k++){const b=ch[k];if(!b)continue;const nx=ch[k+1]||b.children[0];if(k)b.updateMatrixWorld(true);if(!nx)continue;
   P(_c1,nx).sub(P(_c2,b)).normalize();rotLite(b,_rq2.setFromAxisAngle(_c3.crossVectors(_c1,pn).normalize(),amt*(k===0?.45:.55)));}ch[0].updateMatrixWorld(true);}}''')
 r('''    rotWorld(b.pelvis,_yq.setFromAxisAngle(_Y,sk.tw));rotWorld(b.spine_01,_yq.setFromAxisAngle(_Y,-sk.tw*.35));rotWorld(b.spine_02,_yq.setFromAxisAngle(_Y,-sk.tw*.35));rotWorld(b.spine_03,_yq.setFromAxisAngle(_Y,-sk.tw*.3));}''','''    rotLite(b.pelvis,_yq.setFromAxisAngle(_Y,sk.tw));rotLite(b.spine_01,_yq.setFromAxisAngle(_Y,-sk.tw*.35));rotLite(b.spine_02,_yq.setFromAxisAngle(_Y,-sk.tw*.35));rotLite(b.spine_03,_yq.setFromAxisAngle(_Y,-sk.tw*.3));b.pelvis.updateMatrixWorld(true);}''')
+# 最後の群れを倒したあとの「MISSION CLEAR」と勝利の曲が、2 回に 1 回出ていなかった（同じ残り時間 G.bannerT を画面の字の側でも減らしていて、そちらが先に 0 にすると、ここへ来なかった）。勝ちの待ち時間 G.breakT（6 秒）で決める
+r("if(G.bannerT>0&&G.clearing&&!G.cleared&&G.wave+1>=WAVES.length){G.bannerT-=dt;if(G.bannerT<=0){missionCleared();}}","if(G.clearing&&!G.cleared&&G.wave+1>=WAVES.length&&G.breakT<=4.3)missionCleared();")
 exec(open('patch_net.py',encoding='utf-8').read())
 exec(open('patch_tum.py',encoding='utf-8').read())
 exec(open('patch_fpv.py',encoding='utf-8').read())

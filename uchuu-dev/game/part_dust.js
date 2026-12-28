@@ -6,7 +6,7 @@ const DUP=13,DUN=MOB?48:80,DU={m:null,a:null,b:null,e:null,w:3,up:0,sf:null};
 // k：0 石（壁、道、岩）、1 土、2 鉄、3 木、4 水。d：粉の色、c：かけらの色（光が当たる前の色）、a：粉の濃さ、z：大きさ、t：消えるまでの秒
 const DUC={road:{k:0,d:[.36,.345,.33],c:[.09,.09,.095],a:.75,z:.9,t:.8},pave:{k:0,d:[.46,.44,.41],c:[.30,.29,.27],a:.85,z:1,t:.9},rock:{k:0,d:[.34,.30,.26],c:[.20,.18,.16],a:.8,z:1,t:.9},cave:{k:0,d:[.80,.62,.45],c:[.32,.24,.17],a:.72,z:1,t:.9},wall:{k:0,d:[.5,.47,.43],c:[.4,.38,.35],a:.95,z:1,t:.95},
   yard:{k:1,d:[.20,.140,.090],c:[.085,.058,.036],a:.95,z:1.2,t:.9},soil:{k:1,d:[.135,.092,.058],c:[.055,.036,.022],a:.95,z:1.3,t:.95},turf:{k:1,d:[.125,.095,.055],c:[.045,.050,.018],a:.95,z:1.25,t:.9},sand:{k:1,d:[.40,.32,.23],c:[.15,.112,.074],a:.95,z:1.25,t:.95},
-  iron:{k:2,d:[.22,.22,.22],c:[.16,.17,.17],a:.38,z:.75,t:.5},wood:{k:3,d:[.38,.28,.17],c:[.46,.31,.16],a:.6,z:.9,t:.75},leaf:{k:3,d:[.12,.17,.05],c:[.085,.17,.030],a:.18,z:.9,t:.8},cloth:{k:0,d:[.34,.33,.29],c:[.20,.20,.16],a:.35,z:.6,t:.5},wtr:{k:4,d:[.62,.68,.72],c:[.45,.52,.56],a:.9,z:1.35,t:.85}};
+  iron:{k:2,d:[.22,.22,.22],c:[.16,.17,.17],a:.38,z:.75,t:.5},wood:{k:3,d:[.38,.28,.17],c:[.46,.31,.16],a:.6,z:.9,t:.75},leaf:{k:3,d:[.12,.17,.05],c:[.085,.17,.030],a:.18,z:.9,t:.8},cloth:{k:0,d:[.34,.33,.29],c:[.20,.20,.16],a:.35,z:.6,t:.5},wtr:{k:4,d:[.62,.68,.72],c:[.45,.52,.56],a:.9,z:1.35,t:.85},wet:{k:4,d:[.70,.74,.77],c:[.62,.68,.72],a:.95,z:1.05,t:.62},mud:{k:1,d:[.085,.062,.042],c:[.045,.031,.020],a:.75,z:1.05,t:.7}}; // wet・mud：雨の日の、ぬれた道と土
 const DU_VS=`attribute vec4 aR,iP,iD,iC,iE,iS;attribute float aK;uniform float uT,uM;uniform vec4 uLp,uLd;uniform vec3 uLc;varying vec4 vP,vQ;varying vec3 vC,vX,vY,vS,vU,vH;
 #include <fog_pars_vertex>
 ${FAR_LIT}
@@ -75,7 +75,7 @@ const _dun=new V3(),_dup=new V3();
 function duHit(hit,p,d,S){if(!DU.m||!hit.kind||hit.kind==='enemy'||hit.kind==='corpse')return;const c=duSurf(hit,p);if(!c)return;const L=Math.hypot(p.x-camera.position.x,p.y-camera.position.y,p.z-camera.position.z);if(L>220)return;let n=_dun;const q=_dup.copy(p);
   if(hit.kind==='slab'){const s=hit.obj;n.set(0,Math.abs(p.y-s.top)<Math.abs(p.y-s.y0)?1:-1,0);}else if(hit.kind==='bk'||hit.kind==='prop'||hit.kind==='wall'||!hitNormal(hit,p,n))n.set(-d.x,Math.max(-.2,-d.y*.6+.15),-d.z);
   if(hit.kind==='ground'){if(c.k===4){const t=(p.y-.07)/(d.y||-1);q.addScaledVector(d,-Math.max(0,Math.min(30,t)));q.y=.08;}else if(TERR.on||CAVE){const h=.8;n.set(groundY(p.x-h,p.z)-groundY(p.x+h,p.z),2*h,groundY(p.x,p.z-h)-groundY(p.x,p.z+h)).normalize();}}
-  const k=2*(d.x*n.x+d.y*n.y+d.z*n.z),r=.22;S*=clamp(L/8,.5,1)*(1+clamp((L-10)/40,0,1.4));duAdd(q.x+n.x*.02,q.y+n.y*.02,q.z+n.z*.02,n.x+(d.x-k*n.x)*r,n.y+(d.y-k*n.y)*r,n.z+(d.z-k*n.z)*r,S,c,L>90?.8:1);}
+  const w=WETU.value>0,k=2*(d.x*n.x+d.y*n.y+d.z*n.z),r=.22;S*=clamp(L/8,.5,1)*(1+clamp((L-10)/40,0,1.4));duAdd(q.x+n.x*.02,q.y+n.y*.02,q.z+n.z*.02,n.x+(d.x-k*n.x)*r,n.y+(d.y-k*n.y)*r,n.z+(d.z-k*n.z)*r,S,w&&c.k<2&&n.y>.5?c.k?DUC.mud:DUC.wet:c,(L>90?.8:1)*(w&&n.y<=.5?.6:1));}
 // 当たった瞬間の小さな光（part_trc.js の trHit）は、鉄だけに残す
 const duFlash=(hit,p)=>{const c=hit.kind==='enemy'||hit.kind==='corpse'?null:duSurf(hit,p);return !c?1:c.k===2?.8:c.k===0?.35:0;};
 // 銃ごとの大きさ
