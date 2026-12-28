@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','hole','fx','env','enemy','en','act','tank','veh','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','trc','sight','hit','spl','dust','acid','flame','save','sync','ally','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','hole','fx','env','enemy','en','act','tank','veh','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','trc','sight','hit','spl','dust','acid','rkt','flame','save','sync','ally','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -109,7 +109,7 @@ r("lerp(_v2.set(1.5,.85,.3),t/.12)","lerp(_fcB.setRGB(1.5,.85,.3),t/.12)")
 r("lerp(_v2.set(.7,.68,.64),Math.min(1,t*1.2))","lerp(_fcB.setRGB(.7,.68,.64),Math.min(1,t*1.2))")
 # 爆発と煙（VR も、スマホと PC も part_fx.js。絵を読めないときは、前の点の煙と火）
 r("function boomFX(p,R){\n","function boomFX(p,R){\n  if(xfOn()){xfBoom(p,R);return;}\n")
-r("    if(RND$()<.9){\n      for(let k=0;k<3;k++){\n        const ex=RND$()<.5, side","    if(VR.on&&XF.ok)xfFall(b,dt);else if(RND$()<.9){\n      for(let k=0;k<3;k++){\n        const ex=RND$()<.5, side")
+r("    if(RND$()<.9){\n      for(let k=0;k<3;k++){\n        const ex=RND$()<.5, side","    if(xfOn())xfFall(b,dt);else if(RND$()<.9){\n      for(let k=0;k<3;k++){\n        const ex=RND$()<.5, side")
 r("function updateFX(dt){\n","function updateFX(dt){\n  xfUpdate(dt);\n")
 r("function clearFX(){clearSparks();","function clearFX(){xfClear();clearSparks();")
 r("r.m.material.opacity=(1-r.t)*.75;","r.m.material.opacity=(1-r.t)*(VR.on?.25:.75);")
@@ -261,6 +261,7 @@ exec(open('patch_hit.py',encoding='utf-8').read()) # 機銃と砲の煙
 exec(open('patch_spl.py',encoding='utf-8').read()) # 敵に当たったときのしぶき
 exec(open('patch_dust.py',encoding='utf-8').read()) # 壁・道・土・鉄・木・水に当たった所
 exec(open('patch_acid.py',encoding='utf-8').read()) # 敵が飛ばす酸・針・光線・砲弾
+exec(open('patch_rkt.py',encoding='utf-8').read()) # ロケットとミサイルの煙と炎
 exec(open('patch_flame.py',encoding='utf-8').read()) # 火炎放射と、燃えている敵の炎
 exec(open('patch_ally.py',encoding='utf-8').read()) # 隊員は、気づいていない敵を撃たない
 exec(open('patch_link.py',encoding='utf-8').read()) # 二人プレイのつなぎ方（VPN ごし、止まった所の文）

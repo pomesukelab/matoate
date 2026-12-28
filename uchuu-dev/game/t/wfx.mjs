@@ -1,6 +1,6 @@
 // 爆発と、敵に弾が当たっている間の重さを、2 つの版で比べる（スマホ表示）。描く側は、描く命令 1 つごとに終わるのを待って測り、効果の分と画面全体に分ける
 // 使い方: K=boom,volley,mg N=2 M=作戦 SEED=7 node wfx.mjs 前の版.html index.html （ほかの重い作業を止めてから）
-//   boom＝大きな爆発 1 つ　volley＝ロケット 4 発　mg＝虫 2 匹に毎秒 20 発　rob＝同じことをロボットに　fire＝火炎放射器で、燃えている虫 8 匹を撃つ　wall＝道を毎秒 20 発
+//   boom＝大きな爆発 1 つ　volley＝ロケット 4 発　mg＝虫 2 匹に毎秒 20 発　rob＝同じことをロボットに　fire＝火炎放射器で、燃えている虫 8 匹を撃つ　wall＝道を毎秒 20 発　fall＝近くのビルを 1 つこわす
 // SwiftShader（CPU で描く）の時間なので、実機の時間ではない。画素の計算の量の目安
 import {createRequire} from 'module';import fs from 'fs';
 const {chromium}=createRequire('/opt/npm-tools/node_modules/')('playwright');const R='/home/claude/uvr2/t/',rd=f=>fs.readFileSync(R+f),N=+(process.env.N||2),SD=+(process.env.SEED||7),KS=(process.env.K||'boom,volley,mg').split(','),F=process.argv.slice(2);
@@ -16,6 +16,7 @@ const T=[];const meas=()=>{const e={fx:0,all:0,n:0,L:{}};R.renderBufferDirect=fu
 meas();const base=T.pop();JS.length=0;const out={};
 if(K==='boom'||K==='volley'){const TS=[5,12,24,42,66,96,132,180];if(K==='boom')explode(at(22,0,.4),9,0,'me');else for(const s of [-9,-3,3,9])explode(at(22+Math.abs(s)*.4,s,1.2),6,0,'me');let t=0;for(const k of TS){go(k-t);t=k;meas();}}
 else if(K==='fire'){const w=wstat('FL0'),E=[...Array(8).keys()].map(i=>{const p=at(12+(i%3)*4,(i-3.5)*3.5,0),e=spawnEnemy('ant',p.x,p.z);e.pos.y=groundY(e.pos.x,e.pos.z);e.yaw=P.yaw+Math.PI;e.hp=e.maxhp=1e9;return e;});let c=0,t=0;const sh=()=>{for(const e of E)e.burnT=1;if(c++%3)return;flameShot(w,new V3(P.pos.x+f[0]*.8,P.pos.y+1.4,P.pos.z+f[1]*.8),new V3(f[0],.01,f[1]).normalize());};for(const k of [20,40,60,90,120]){go(k-t,sh);t=k;meas();}}
+else if(K==='fall'){let b=null,w=1e9;for(const q of buildings){if(q.state||q.hp===Infinity||q.insts||(q.top||q.h)<12)continue;const x=(q.minX+q.maxX)/2-P.pos.x,z=(q.minZ+q.maxZ)/2-P.pos.z,D=Math.hypot(x,z);if(D<22||D>60||(x*f[0]+z*f[1])/D<.78)continue;if(Math.abs(D-36)<w){w=Math.abs(D-36);b=q;}}P.pitch=.08;damageBuilding(b,1e9);let t=0;for(const k of [30,70,120,160,200,260]){go(k-t);t=k;meas();}}
 else if(K==='wall'){P.pitch=-.12;const w=wstat('HR0');W.st[W.cur]=w;let c=0,t=0;const sh=()=>{if(c++%3)return;W.ammo[W.cur]=w.mag;W.reloadT[W.cur]=0;shoot(w);};for(const k of [20,40,60,90,120]){go(k-t,sh);t=k;meas();}}
 else{const E=[-3,3].map(s=>{const p=at(13,s,0),e=spawnEnemy(K==='rob'?'robot':'ant',p.x,p.z);e.pos.y=groundY(e.pos.x,e.pos.z);e.yaw=P.yaw+Math.PI;e.hp=e.maxhp=1e9;return e;});const en=0;let c=0;const hit=()=>{if(c++%3)return;const e=E[(c/3|0)%2],n=enemySpheres(e,sphBuf),s=sphBuf[(Math.random()*n)|0].c,o=new V3(P.pos.x,P.pos.y+1.5,P.pos.z),d=s.clone().sub(o).normalize(),h=rayWorld(o,d,.3,200);if(h.kind!=='enemy')return;const p=o.clone().addScaledVector(d,h.t);bleed(e,p,d,14,false);if(typeof fluidSplash==='function'&&Math.random()<.3)fluidSplash(e,p,d);};
  let t=0;for(const k of [20,40,60,90,120]){go(k-t,hit);t=k;meas();}}

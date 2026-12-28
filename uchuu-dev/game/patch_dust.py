@@ -23,3 +23,5 @@ r("if(bi){for(let i=0;i<2;i++)puff.emit(o.x+d.x*bt,o.y+d.y*bt,o.z+d.z*bt,rand(-1
 r("if(RND$()<.3)puff.emit(hp.x,hp.y,hp.z,0,rand(.8,2),0,rand(.4,.7),.5,.5,.5);","if(RND$()<.3)duHit(hit,hp,d,.5);")
 i=s.index("const puff=new PSys(420,");j=s.index("\n",i);s=s[:i]+s[j+1:]
 r("puff.update(dt);","");r("puff.clear();","");r("puff.pts.material.size=1.5*k;","")
+# 爆発などの火花（STREAK）：太くて短い棒に見えていたので、細くする
+r("const w=Math.max(.06*s.w,dist*.0034)*(.6+.4*h);","const w=Math.max(.024,dist*.0019)*s.w*(.6+.4*h);")

@@ -62,8 +62,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_sight.js`、`patch_sight.py` | 車両の照準。武器ごとの形（`sgPaint`：戦車砲、機関砲、機銃、ロケット弾）を、砲や機銃がいま向いている所に 1 つだけ出す。装填の進み、弾切れ、当たった合図も、この印のまわりに出す。砲と機銃の向きは、視線（VR は手）の向きと決まった距離 `SGD` だけで決め、敵や建物には寄せない（`sgWant`）。車体が揺れても、向きは空中で動かさない（`sgHold`） |
 | `part_hit.js`、`patch_hit.py` | 機銃・機関砲・戦車砲・ロケット砲の発射の煙（`mgSmoke`、`mgWisp`、`cannonSmoke`、`tankSmoke`、`backBlast`）と、爆発の光の強さ。**煙は砲口の左右へ流し、照準の先に残さない** |
 | `part_spl.js`、`patch_spl.py` | 弾が敵に当たったときのしぶき（`bleed`。体液の色は `SBC`）と、地面と壁に残るしみ（`stFloor`、`stWall`、`stRest`）。**敵の種類を足したら、`SBC` にも足す**（無い種類はアリの色になる）。しみの絵の作り方は `asset/fx/stain.py` |
-| `part_dust.js`、`patch_dust.py` | 弾が壁・道・土・鉄・木・水に当たった所の粉じんと破片。材質の表は `DUC`、物の名前と材質の対応は `DU_BK`（**街に置く物を足したら、鉄でない物はここにも足す**）。粉じんの絵は、流れの計算 `asset/fx/jet.c` → `pack_j.py` |
-| `part_acid.js`、`patch_acid.py` | 敵が飛ばす物の見た目（酸、ハチの針、ドローンの光線、ロボットの砲弾）と、落ちた所。当たりと速さは変えていない |
+| `part_dust.js`、`patch_dust.py` | 弾が壁・道・土・鉄・木・水に当たった所の粉じんと破片。材質の表は `DUC`、物の名前と材質の対応は `DU_BK`（**街に置く物を足したら、鉄でない物はここにも足す**）。粉じんの絵は、流れの計算 `asset/fx/jet.c` → `pack_j.py`。火花（`sparks`）を光の筋で描くのもここ（`skInit`） |
+| `part_acid.js`、`patch_acid.py` | 敵が飛ばす物の見た目（酸、ハチの針、ドローンの光線、ロボットの砲弾、クモの糸 `WBM`）と、落ちた所、虫が地面から出るときの土けむり（`acDig`）。当たりと速さは変えていない |
 | `part_flame.js`、`patch_flame.py` | 火炎放射器、燃えている敵、燃える床の炎。絵の作り方は、流れの計算 `asset/fx/flame.c` → `pack_f.py` |
 | `patch_view.py` | スマホと PC の画面の縦横の比、カメラの近さと広さ、計算のこわれた点を光らせない直し |
 | `part_ally.js`、`patch_ally.py` | 隊員は、こちらに気づいていない敵を撃たず、離れて銃を向けて待つ（撃ち始めるのは自分か相方）。敵の群れと、無線の入れ違い（作戦 10・12・13・15 の `MISSIONS` の `src`）も、ここで直す |
@@ -103,6 +103,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 二人プレイで、相方の弾が同じ見え方と向きで見えるか | `node coop.mjs ./trcnet.mjs`（「全部 OK」なら通過）|
 | 画面に、とびぬけて明るい点（白い玉になって光る）が出ていないか、どの物が描いているか | `LAZY=1 DSF=2 W=HR0 N=60 node soloph_run.mjs ./flash.mjs`（「明るすぎる点が出たコマ」。計算のこわれた点は、出ても画面ではまわりの色で埋まる）|
 | スマホと PC の画面を、場面ごとに撮る（カメラの近さや広さを変えたとき） | `LAZY=1 ST=walk,zoom,fpv,tank,mg,scout,apc,mlrs node soloph_run.mjs ./view.mjs`（`BW=390 BH=844` で縦向き、`BW=1280 BH=720` で PC の形、`N=5` で撃ちながら）。カメラの数字を同じ街で比べるのは `./cam.mjs`、題字の画面は `./ttl.mjs` |
+| しぶき、粉じん、炎、酸を、1 コマずつ続けて撮る（それぞれの部品を変えたとき、敵や材質を足したとき） | 敵に当たったしぶきと、地面と壁のしみ `LAZY=1 FO=ant,spider M=hit TS=.05,.12,.3 node soloph_run.mjs ./spl.mjs`（`M=kill` でたおす、`M=wall` で壁のしみ）、VR `FO=ant node test2.mjs ./splv.mjs`、壁や道 `LAZY=1 K=wall,road node soloph_run.mjs ./imp.mjs`（`C=road,wall,soil` で材質の見本）、酸 `LAZY=1 T=ant node soloph_run.mjs ./acid.mjs`（`SAMPLE=1` で、針、光線、砲弾の見本）。使い方は各ファイルの先頭 |
+| 爆発、しぶき、火炎放射器、粉じんの重さを、前の版と比べる | `K=boom,volley,mg,rob,fire,wall N=1 node wfx.mjs 前の版.html index.html`（描く側は効果だけ、計算は 1 コマ全体。ほかの重い作業を止めてから） |
 | 車両の照準、機銃や砲の煙を撮る（車両、照準、煙、しぶきを変えたとき） | スマホ `SEED=7 LAZY=1 K=tank,scout,apc,mlrs S=a,b FO=ant FD=30 node soloph_run.mjs ./vph.mjs`（`S=a` が主な武器、`b` が機銃。`F=1 N=4 EV=6 T0=1` で撃ちながら続けて、`REL=1` で撃ち終わったあと、`ZM=1` でズーム、`FP=1` で一人称、`ML=23` で夜）、VR `SEED=7 W=960 H=520 K=tank S=a F=1 N=4 FO=ant node test2.mjs ./vveh.mjs`（`W=2400 H=1300` で Quest に近い細かさ）。`PAGE=前の版.html` で前の版。絵は `/tmp/sh/` |
 | 武器を選ぶ画面と図鑑を撮る | `LAZY=1 NODRAW=1 LO=KB0,BK0/NP0,EL0 node soloph_run.mjs ./wsel.mjs`（持つ 2 つの組を `/` で区切る）|
 | 支援要請の決まり（前からのセーブに加わる、待ち時間、地下では呼べない、作戦中の保存と復元） | `NODRAW=1 LAZY=1 node soloph_run.mjs ./a4.mjs`（「全部 OK」なら通過）|
