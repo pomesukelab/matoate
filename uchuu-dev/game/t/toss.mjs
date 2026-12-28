@@ -1,5 +1,5 @@
 // VR で手榴弾を投げる：腕を振った向きと強さで飛ぶか、壁ではね返るか、取り消せるか
-//   W=480 H=320 node test2.mjs ./toss.mjs     L=1 で左利き、K=振る,向ける,壁,屋上,当たる,置く物,取り消し で場面を選ぶ
+//   W=480 H=320 node test2.mjs ./toss.mjs     L=1 で左利き、K=振る,遅れる,見失う,向ける,壁,屋上,当たる,置く物,取り消し で場面を選ぶ
 import {begin} from './aimlib.mjs';
 const {ev,errs}=X;await begin(+(process.env.ML||1));
 const lf=process.env.L==='1';if(lf)await ev(()=>{__vr.VRS.lefty=true;});
@@ -15,6 +15,11 @@ await ev(lf=>{const v=__vr,T=v.TOSS,h=lf?'left':'right',o=lf?'right':'left',m=lf
   window.swing=async(k,T0,rel)=>{await clear();const a0=am();trig(0);hand(k,T0,0);await fr(6);trig(1);await fr(8);const held=mine().length;let t=0,r=null;while(t<T0*1.6){t+=1/72;const f=hand(k,T0,t);if(f>=rel)trig(0);await fr(1);if(!r&&mine().length)r=mine()[0];}
     if(!r)return {k,T0,ng:'飛ばない'};const V=T.v,s=V.length(),az=wrap(Math.atan2(V.x,V.z)-v.P.yaw)/D,p0=v.P.pos.clone();let d=0;for(let i=0;i<200&&mine().includes(r);i++){if(r.vel.y>0&&r.pos.y<r.h+v.groundY(r.pos.x,r.pos.z)+.6&&i>3)break;d=Math.hypot(r.pos.x-p0.x,r.pos.z-p0.z);await fr(1);}
     const ng=[];if(held)ng.push('引いただけで投げた');if(a0-am()!==1)ng.push('減る数'+(a0-am()));if(Math.abs(az)>18)ng.push('横へずれる');return {k,T0,v:+s.toFixed(1),up:+(Math.asin(V.y/s)/D).toFixed(0),az:+az.toFixed(0),d:+d.toFixed(1),ng:ng.join('・')||undefined};};
+  // 振り終わって手が止まり、手の先が下を向いてから離す（gap＝止まってから離すまでの秒）。lost：頭の後ろにある間、手の場所がずれて伝わる（見えなくなったときのまね。前へ来た瞬間に正しい場所へ戻る）
+  window.late=async(k,T0,gap,lost)=>{await clear();const at=t=>{const q=K[k],u=mj(t/T0),f=(q.a+(q.b-q.a)*u)*D,p=q.pos(f,u,q.r),[a,b]=q.rot(f),c=mj((t/T0-.4)/.6),e=lost&&f/D<-8?lost:[0,0,0];setHand(h,new V3((p[0]+e[0])*m,p[1]+e[1],p[2]+e[2]),hq(a-.8*c,b*m,0));return f/D;};
+    trig(0);at(0);await fr(6);trig(1);await fr(8);let t=0,r=null;while(t<T0+Math.max(gap,0)+.2&&!r){t+=1/72;at(t);if(t>=T0+gap)trig(0);await fr(1);r=mine()[0];}trig(0);if(!r)return {k,gap,ng:'飛ばない'};
+    const V=T.v,s=V.length(),az=wrap(Math.atan2(V.x,V.z)-v.P.yaw)/D,up=Math.asin(V.y/s)/D,p0=v.P.pos.clone();let d=0;for(let i=0;i<200&&mine().includes(r);i++){if(r.vel.y>0&&r.pos.y<r.h+v.groundY(r.pos.x,r.pos.z)+.6&&i>3)break;d=Math.hypot(r.pos.x-p0.x,r.pos.z-p0.z);await fr(1);}
+    return {k,gap,lost:lost?1:undefined,v:+s.toFixed(1),up:+up.toFixed(0),az:+az.toFixed(0),d:+d.toFixed(1),ng:Math.abs(az)>18?'横へずれる':d<12?'足もとに落ちる':up>55?'上へ飛びすぎる':undefined};};
   // 振らずに、向けて離す → 点線の先の輪に落ちるか
   window.point=async(yaw,pit)=>{await clear();trig(0);still([.15,1.06,-.40],[pit,yaw]);await fr(8);trig(1);await fr(150);const held=mine().length,arc=v.TARC.m&&v.TARC.m.visible,e=v.TARC.end.clone();trig(0);await fr(2);const r=mine()[0];if(!r)return {k:'向ける',ng:'飛ばない'};let l=null;for(let i=0;i<220&&mine().includes(r);i++){const y=r.vel.y,x=r.pos.x,z=r.pos.z;await fr(1);if(y<-1&&r.vel.y>0){l=[r.pos.x,r.pos.z];break;}}
     const g=l?Math.hypot(l[0]-e.x,l[1]-e.z):-1,ng=[];if(held)ng.push('引いただけで投げた');if(!arc)ng.push('点線が出ない');if(g<0||g>1.2)ng.push('輪の所に落ちない');return {k:'向ける',yaw,pit,d:+Math.hypot(e.x-v.P.pos.x,e.z-v.P.pos.z).toFixed(1),gap:+g.toFixed(2),ng:ng.join('・')||undefined};};
@@ -35,6 +40,8 @@ await ev(lf=>{const v=__vr,T=v.TOSS,h=lf?'left':'right',o=lf?'right':'left',m=lf
 const R=[],log=async r=>{const g=await ev(()=>prog());for(const q of [].concat(r)){if(g&&!R.g){R.g=1;q.prog=g;q.ng=(q.ng?q.ng+'・':'')+'計算式を作った';}R.push(q);console.log(q.ng?'NG':'ok',JSON.stringify(q));}R.g=0;},on=k=>!process.env.K||process.env.K.split(',').includes(k);
 await ev(()=>place(...HM));await ev(()=>setW('TH0'));
 if(on('振る'))for(const [k,rel] of [['上から',30],['下から',45],['横から',20]]){const d=[];for(const T of [1.0,.6,.38]){const r=await ev(a=>swing(...a),[k,T,rel]);d.push(r.d);await log(r);}await log({k:k+'：速いほど遠い',d:d.join(' < '),ng:d[0]<d[1]&&d[1]<d[2]?undefined:'順番が逆'});}
+if(on('遅れる'))for(const k of ['上から','下から','横から'])for(const g of [.03,.12,.25])await log(await ev(a=>late(...a),[k,.5,g]));
+if(on('見失う'))for(const q of [[.12,-.15,.10],[-.15,.10,.15]])for(const g of [-.2,.03])await log(await ev(a=>late(...a),['上から',.5,g,q]));
 if(on('向ける'))for(const a of [[0,0],[.2,.15],[-.25,-.1]])await log(await ev(a=>point(...a),a));
 if(on('壁')){await log(await ev(()=>wall()));await ev(()=>place(...HM));}
 if(on('屋上'))await log(await ev(()=>roof()));

@@ -12,7 +12,7 @@ r("const gy=floorAt(r.pos.x,r.pos.z)+.16;","const gy=tossGY(r)+(r.h||.16);")
 r("if(r.impact)boom=true;else if(r.vel.y<-2){r.vel.y*=-.42;","if(r.impact)boom=true;else if(r.vel.y<-2){if(r.vm)tossClink(r);r.vel.y*=-.42;")
 r("else{r.pos.addScaledVector(r.vel,-dt/steps);r.vel.x*=-.4;r.vel.z*=-.4;}break;}}","else{r.pos.addScaledVector(r.vel,-dt/steps);if(r.vm)tossClink(r);tossWall(r,b);}break;}}")
 r("if(r.throw){r.mesh.position.copy(r.pos);","if(r.throw){r.mesh.position.copy(r.pos);if(r.vm)tossFly(r);")
-# ---- 投げて置く物（発煙筒、センサーマイン、セントリーガン。part_arms.js）も、振った向きと強さで飛ばす。VR では、手に持っている形のまま飛んでいく
+# ---- 投げて置く物（発煙筒、センサーマイン、センチネル。part_arms.js）も、振った向きと強さで飛ばす。VR では、手に持っている形のまま飛んでいく
 if 'function armThrow(' in s:
     r("function armThrow(w,m,d){const v=d.clone();v.y+=.32;v.normalize().multiplyScalar(w.speed);","function armThrow(w,m,d){const v=TOSS.go?TOSS.v.clone():tossFlat(w,d,new V3());")
     r("function armThrown(w,m,v,own){const g=armItem(w.series,w.series==='TG'?2:2.4);","function armThrown(w,m,v,own){const vm=own&&VR.on?tossMesh():null,g=vm||armItem(w.series,w.series==='TG'?2:2.4);")

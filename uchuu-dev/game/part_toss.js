@@ -1,16 +1,21 @@
 // ================= 投げる：トリガーを引いたまま腕を振り、離すと、振った向きと強さで飛ぶ =================
 // 手榴弾など、投げる武器（kind:'throw'）を選んでいるときだけ。トリガーを引くとピンが抜け、離したときに手から飛び出す
 // 腕を振らずに離したときは、これまでと同じく、手を向けた方へ決まった強さで投げる。そのときに落ちる所は、点線と輪で見せる
-const TOSS={h:Array.from({length:24},()=>({t:0,p:new V3()})),n:0,T:0,arm:false,wait:false,pk:0,go:false,v:new V3(),p:new V3(),spd:0,sw:false,open:0,pin:0,k:0,hint:false,th:null},
+const TOSS={h:Array.from({length:24},()=>({t:0,p:new V3()})),n:0,T:0,arm:false,wait:false,pk:0,go:false,v:new V3(),p:new V3(),spd:0,sl:new V3(),ss:0,st:-9,sv:new V3(),sw:false,open:0,pin:0,k:0,hint:false,th:null},
   TSV=Array.from({length:6},()=>new V3()),TOSQ=new Q(),TOSS_MIN=1.25; // これより遅ければ「振っていない」とみなす（m/s）
 function tossW(){const w=W.st[W.cur];return w&&w.kind==='throw'&&!VEH.cur?w:null;}
 // ---- 手の動きを、少しの間だけ覚えておく。指の先のほうの点で測るので、手首の返しも速さに入る
-function tossHand(p,q,raw){const H=TOSS.h,s=H[TOSS.n%H.length];TOSS.T+=clamp(raw||0,.001,.5);s.t=TOSS.T;s.p.set(0,0,-.08).applyQuaternion(TOSQ.set(q.x,q.y,q.z,q.w));s.p.x+=p.x;s.p.y+=p.y;s.p.z+=p.z;TOSS.n++;TOSS.spd=tossSlope(TOSS.n-1,TSV[1]).length();}
+function tossHand(p,q,raw){const H=TOSS.h,N=H.length,s=H[TOSS.n%N],dt=clamp(raw||0,.001,.5);TOSS.T+=dt;s.t=TOSS.T;s.p.set(0,0,-.08).applyQuaternion(TOSQ.set(q.x,q.y,q.z,q.w));s.p.x+=p.x;s.p.y+=p.y;s.p.z+=p.z;
+  if(TOSS.n>1){const a=H[(TOSS.n-1)%N],b=H[(TOSS.n-2)%N],e=TSV[1].copy(b.p).sub(a.p).multiplyScalar(dt/(a.t-b.t)).add(s.p).sub(a.p);if(e.length()>.02+150*dt*dt)for(const o of H)if(o!==s)o.p.add(e);} // 頭の後ろなどで手を見失い、戻ったときに場所が飛んだ分は、腕の速さに入れない（覚えている動きのほうをずらす）
+  TOSS.n++;TOSS.spd=tossSlope(TOSS.n-1,TOSS.sl).length();}
 // i 番目から 0.05 秒前までを、まっすぐな動きに当てはめたときの速さ
 function tossSlope(i,o){const H=TOSS.h,N=H.length,a=H[i%N];let m=0,st=0,sx=0,sy=0,sz=0;for(let j=i;j>=0&&j>TOSS.n-N&&(m<2||a.t-H[j%N].t<=.055);j--){const s=H[j%N];m++;st+=s.t;sx+=s.p.x;sy+=s.p.y;sz+=s.p.z;}o.set(0,0,0);if(m<2)return o;st/=m;sx/=m;sy/=m;sz/=m;let d=0;
   for(let j=i;j>i-m;j--){const s=H[j%N],q=s.t-st;d+=q*q;o.x+=q*(s.p.x-sx);o.y+=q*(s.p.y-sy);o.z+=q*(s.p.z-sz);}return d>1e-8?o.multiplyScalar(1/d):o.set(0,0,0);}
 // 離す直前の 0.13 秒の中で、いちばん速かった所の動き。指を離すのは、腕がいちばん速いときより少し遅れるので
 function tossPeak(o){let b=0;o.set(0,0,0);for(let i=TOSS.n-1;i>=0&&i>TOSS.n-TOSS.h.length+4;i--){if(i<TOSS.n-1&&TOSS.T-TOSS.h[i%TOSS.h.length].t>.13)break;const v=tossSlope(i,TSV[2]),l=v.length();if(l>b){b=l;o.copy(v);}}return b;}
+// 腕を前へ振った動きは、いちばん速い所を、手が止まってから 0.35 秒まで覚えておく。振り終わってから離しても、その向きと強さで飛ぶ（そのころには手の先が下を向いていて、足もとに落ちてしまうので）。後ろへ引いたら、振り直しとみなして忘れる
+const TOSS_KEEP=.35,tossKept=()=>TOSS.T-TOSS.st<TOSS_KEEP;
+function tossKeep(){const v=TOSS.sl,l=TOSS.spd,f=Math.hypot(v.x,v.z)*Math.cos(Math.atan2(v.x,v.z)+VR.yaw-P.yaw),k=tossKept();if(l>1.5&&f<-l*.6)TOSS.st=-9;else if(l>1.8&&f>l*.5&&(!k||l>=TOSS.ss)){TOSS.ss=l;TOSS.st=TOSS.T;TOSS.sv.copy(v);}else if(k&&l>.9)TOSS.st=TOSS.T;}
 // 手の速さ（m/s）→ 飛ばす強さ（その武器の決まった強さに対する割合）
 const tossPow=s=>clamp(.45+.15*(s-1.2),.42,1.35);
 // 振った向きの上下（度）→ 飛ばす向きの上下。腕は弧をえがくので、まっすぐ前に振ったつもりでも下を向きやすい。水平で 20 度上へ
@@ -21,7 +26,7 @@ function tossAim(v,w,o){const s=v.length(),D=Math.PI/180,el=tossEl(Math.asin(cla
 // 向けて投げるときの速さ（これまでと同じ）
 const tossFlat=(w,d,o)=>{o.copy(d);o.y+=.32;return o.normalize().multiplyScalar(w.speed);};
 function tossBuzz(v,ms){vrBuzz('gun',v,ms);}
-function tossPin(){TOSS.arm=true;TOSS.pin=0;TOSS.sw=false;tossBuzz(.5,22);if(!playS('swAR',{gain:.35,rate:2.3}))sfx.click();nz({f:4200,f2:2600,type:'bandpass',q:5,vol:.10,dur:.05});}
+function tossPin(){TOSS.arm=true;TOSS.pin=0;TOSS.sw=false;TOSS.st=-9;tossBuzz(.5,22);if(!playS('swAR',{gain:.35,rate:2.3}))sfx.click();nz({f:4200,f2:2600,type:'bandpass',q:5,vol:.10,dur:.05});}
 // 手の中の手榴弾の場所。壁にめり込んでいるときは、体の側へ戻す
 function tossFrom(o){FPR.gun.getWorldPosition(o);const c=camera.position;for(const b of bNear(o.x,o.z,1))if(b.state===0&&o.x>b.minX-.1&&o.x<b.maxX+.1&&o.z>b.minZ-.1&&o.z<b.maxZ+.1&&o.y<b.top&&o.y>(b.y0||0)-.1){o.set(c.x,Math.min(o.y,c.y),c.z);break;}return o;}
 // ---- 毎コマ：トリガーを見る（g＝銃の手のボタン）。投げる武器のときは、引いただけでは投げない
@@ -33,9 +38,9 @@ function tossTick(raw,play,g){
   if(TOSS.arm&&TOSS.th!==w){TOSS.arm=false;TOSS.wait=on;} // 持ち替えたら、やめる
   if(!TOSS.arm){if(on&&!TOSS.wait&&W.fireCd<=0&&W.ammo[W.cur]>0&&!(W.reloadT[W.cur]>0)){TOSS.th=w;TOSS.pk=val;tossPin();}return;}
   TOSS.pin=Math.min(1,TOSS.pin+raw*7);TOSS.pk=Math.max(TOSS.pk,val);
-  const sw=TOSS.spd>1.8;if(sw&&!TOSS.sw)tossBuzz(.25,14);TOSS.sw=sw;
+  const sw=TOSS.spd>1.8;if(sw&&!TOSS.sw)tossBuzz(.25,14);TOSS.sw=sw;tossKeep();
   if(on&&(TOSS.pk<.6||val>TOSS.pk*.4))return; // 指をゆるめ始めたら、離したとみなす（完全に離すまで待つと遅れる）
-  TOSS.arm=false;TOSS.wait=on;const s=tossPeak(TSV[3]);tossFrom(TOSS.p);
+  TOSS.arm=false;TOSS.wait=on;let s=tossPeak(TSV[3]);if(tossKept()&&TOSS.ss>s*1.15){s=TOSS.ss;TSV[3].copy(TOSS.sv);}tossFrom(TOSS.p);
   if(s>=TOSS_MIN)tossAim(TSV[3],w,TOSS.v);else tossFlat(w,VR.aim,TOSS.v);
   TOSS.go=true;const n=NET.fireN;try{fire();}finally{TOSS.go=false;}if(NET.fireN!==n){TOSS.open=.42;tossBuzz(.55,30);const L=w.th||w.sup?ARM.thr:rockets,r=L[L.length-1];if(r&&r.vm){TTR.r=r;TTR.n=0;}}
 }
@@ -72,7 +77,7 @@ function tossSim(w){ // 点線の道すじを計算する
   const n=T.length/3-1;for(let i=0;i<TARC.n;i++){const u=(i+1)/TARC.n*n,a=Math.min(n-1,Math.floor(u)),k=u-a,j=a*3;L[i].set(T[j]+(T[j+3]-T[j])*k,T[j+1]+(T[j+4]-T[j+1])*k,T[j+2]+(T[j+5]-T[j+2])*k);}
   TARC.end.copy(p);TARC.hit=false;const R=(w.radius||4)*.75;for(const e of enemies)if(!e.dead&&Math.hypot(e.pos.x-p.x,e.pos.z-p.z)<R+(e.r||1)&&Math.abs(e.pos.y-p.y)<R+2){TARC.hit=true;break;}}
 function tossArc(dt){
-  const w=tossW(),on=!!(w&&TOSS.arm&&G.state==='playing'&&!UI.view&&TOSS.spd<(TOSS.k>.5?1.1:.7));TOSS.k=clamp(TOSS.k+(on?dt*6:-dt*9),0,1);const k=TOSS.k;if(!TARC.m){if(!on)return;tossArcMake();}
+  const w=tossW(),on=!!(w&&TOSS.arm&&G.state==='playing'&&!UI.view&&TOSS.spd<(TOSS.k>.5?1.1:.7)&&!tossKept());TOSS.k=clamp(TOSS.k+(on?dt*6:-dt*9),0,1);const k=TOSS.k;if(!TARC.m){if(!on)return;tossArcMake();}
   TARC.m.visible=TARC.r.visible=k>.02;if(k<=.02)return;if(on&&(TARC.t^=1))tossSim(w);
   const c=camera.position,A=TARC.m.geometry.attributes.position,a=A.array,r=TSV[0].set(1,0,0).applyQuaternion(camera.quaternion),u=TSV[1].set(0,1,0).applyQuaternion(camera.quaternion);
   for(let i=0;i<TARC.n;i++){const p=TARC.q[i],s=Math.max(.006,p.distanceTo(c)*.0055)*(i<1?0:1),j=i*12,X=[-1,1,1,-1],Y=[-1,-1,1,1];for(let q=0;q<4;q++){a[j+q*3]=p.x+(r.x*X[q]+u.x*Y[q])*s;a[j+q*3+1]=p.y+(r.y*X[q]+u.y*Y[q])*s;a[j+q*3+2]=p.z+(r.z*X[q]+u.z*Y[q])*s;}}A.needsUpdate=true;
