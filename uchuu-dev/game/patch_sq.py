@@ -29,3 +29,6 @@ r("  if(!over){boomFX(p,R);flashLight","  SQ.boom(p,R);if(!over){boomFX(p,R);fla
 # スマホと PC のカメラ：段を 1 つ上がるたびに 20cm 跳ねないように、なめらかに持ち上げる（自分の体と同じ計算）
 r("const pivot=tmpA.set(P.pos.x,P.pos.y+2.6,P.pos.z);","const pivot=tmpA.set(P.pos.x,P.pos.y+2.6+SQ.step(dt),P.pos.z);")
 r("camera.position.set(P.pos.x,P.pos.y+FP.eye+FP.bob,P.pos.z)","camera.position.set(P.pos.x,P.pos.y+FP.eye+FP.bob+SQ.step(dt),P.pos.z)")
+# 声が出る瞬間に、話す隊員が身ぶりをする
+r("const m=radioQ.shift();if(m){showSub(m.sp,m.t);","const m=radioQ.shift();if(m){SQ.say(m);showSub(m.sp,m.t);")
+r("else ty=P.yaw;\n    n.yaw=angLerp(","else ty=SQ.face(n,dt);\n    n.yaw=angLerp(")
