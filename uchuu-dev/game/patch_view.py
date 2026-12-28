@@ -1,0 +1,8 @@
+# スマホと PC の画面の形と、カメラの寄り。patch.py の最後に読み込む（VR は別のカメラなので関係ない）
+# ---- 題字の画面が使う setViewOffset(1,1,…) は、カメラの縦横の比を 1 に書きかえる。そのままだと、作戦に入っても絵が横に伸びたままになる（iPhone の横向きで約 2.2 倍）ので、すぐ画面の比に戻す
+r("if(ox||oy)camera.setViewOffset(1,1,ox,oy,1,1);else camera.clearViewOffset();}}","if(ox||oy)camera.setViewOffset(1,1,ox,oy,1,1);else camera.clearViewOffset();const z=viewSize();camera.aspect=z[0]/z[1];camera.updateProjectionMatrix();}}")
+# ---- 歩いているとき：前は 11.5m 後ろの 3.4m 上から、上下 64 度。人が小さく見えるので、近づけて、少し望遠にする。全身が画面に入る高さにする。車両は、車体の後ろまで入るように広めにする
+r("G.zoom?3.0:11.5,side=VEH.cur?0:G.zoom?.9:1.1,lift=VEH.cur?vkD(VEH.cur).cam[1]:G.zoom?.4:3.4;","G.zoom?3.0:8.2,side=VEH.cur?0:G.zoom?.9:1.0,lift=VEH.cur?vkD(VEH.cur).cam[1]:G.zoom?.4:1.7;")
+r("clamp(Math.max(64,minV),64,96);if(Math.abs(camera.fov-fov)>.1)","clamp(Math.max(VEH.cur?66:58,minV),58,84);if(Math.abs(camera.fov-fov)>.1)") # 縦向きでも、人が小さくなりすぎないように 84 度まで
+# ---- 一人称で歩いているとき：前は上下 70 度。横に伸びなくなった分、敵が細く小さく見えるので、少し望遠にする（車両の一人称は、まわりが見えるように 70 度のまま）
+r("W.st[W.cur].zoomFov)||40):clamp(Math.max(70,minV),70,96);","W.st[W.cur].zoomFov)||40):clamp(Math.max(62,minV),62,96);")
