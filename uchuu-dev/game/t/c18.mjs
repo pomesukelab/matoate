@@ -1,15 +1,16 @@
 // 撃った弾が、相方の画面でも同じ所まで飛ぶか（戦車砲、ロケット砲車、隊員のロケット弾）。
-// 撃った側と相方の側で、弾の速さ・飛んだ距離・消えた場所を比べる。「ずれ」が 6m 以内なら OK
+// 撃った側と相方の側で、弾の速さ・飛んだ距離・爆発した場所を比べる。「ずれ」が 6m 以内なら OK
+// 爆発した場所は explode() に渡された点で比べる（最後に見えた弾の場所だと、1 コマぶん、戦車砲で 20〜30m 手前になることがある）
 import {go,calm,wait} from './go.mjs';const {A,B,S}=C;let ng=0;
 const near=(p,k)=>p.evaluate(k=>{const v=__vr.VEH.list.find(q=>q.kind===k),s=k==='tank'?2.6:__vr.VKD[k].hw+1.0;__vr.P.pos.set(v.pos.x+Math.cos(v.yaw)*s,v.pos.y,v.pos.z-Math.sin(v.yaw)*s);__vr.P.vel.set(0,0,0);},k);
 // 1 発ごとに、出た所と最後にいた所をおぼえる
-const watch=p=>p.evaluate(()=>{window.WL=[];const M=new Map();window.WT=setInterval(()=>{for(const r of __vr.rockets_()){let q=M.get(r);if(!q){q={vis:!!r.vis,a:r.pos.toArray(),v0:Math.round(r.vel.length())};M.set(r,q);WL.push(q);}q.b=r.pos.toArray();}},8);});
-const seen=p=>p.evaluate(()=>{clearInterval(WT);return WL;});
+const watch=p=>p.evaluate(()=>{window.WL=[];window.EX=[];if(!window.EXW){window.EXW=1;__vr.ev_('(()=>{const o=explode;explode=function(p,...a){EX.push([p.x,p.y,p.z]);return o.call(this,p,...a);};return 1;})()');}const M=new Map();window.WT=setInterval(()=>{for(const r of __vr.rockets_()){let q=M.get(r);if(!q){q={vis:!!r.vis,a:r.pos.toArray(),v0:Math.round(r.vel.length())};M.set(r,q);WL.push(q);}q.b=r.pos.toArray();}},8);});
+const seen=p=>p.evaluate(()=>{clearInterval(WT);return [WL,EX];});
 const run=async(name,own,mate,fire,stop,ms)=>{await watch(own);await watch(mate);await fire();await S(ms);await stop();await S(5000);
-  const o=(await seen(own)).filter(q=>!q.vis),m=(await seen(mate)).filter(q=>q.vis),n=Math.min(o.length,m.length),f=q=>Math.hypot(q.b[0]-q.a[0],q.b[2]-q.a[2]);
+  const [ol,oe]=await seen(own),[ml,me]=await seen(mate),o=ol.filter(q=>!q.vis),m=ml.filter(q=>q.vis),n=Math.min(o.length,m.length),f=q=>Math.hypot(q.b[0]-q.a[0],q.b[2]-q.a[2]);
   if(!n){ng++;console.log('NG',name,'弾が無い',o.length,m.length);return;}
-  let w=0;for(let i=0;i<n;i++)w=Math.max(w,Math.hypot(o[i].b[0]-m[i].b[0],o[i].b[2]-m[i].b[2]));const ok=w<=6&&o.length===m.length;if(!ok)ng++;
-  console.log(ok?'OK':'NG',name,`弾 ${o.length}/${m.length}　速さ ${o[0].v0}/${m[0].v0}　飛んだ距離 ${f(o[0]).toFixed(1)}/${f(m[0]).toFixed(1)}m　落ちた所のずれ 最大${w.toFixed(1)}m`);};
+  const w=oe.length&&me.length?Math.max(...oe.map(a=>Math.min(...me.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]))))):99;const ok=w<=6&&o.length===m.length&&oe.length===me.length;if(!ok)ng++;
+  console.log(ok?'OK':'NG',name,`弾 ${o.length}/${m.length}　速さ ${o[0].v0}/${m[0].v0}　飛んだ距離 ${f(o[0]).toFixed(1)}/${f(m[0]).toFixed(1)}m　爆発 ${oe.length}/${me.length}　爆発した所のずれ 最大${w.toFixed(1)}m`);};
 await go(1);await calm();await wait(async()=>(await A.evaluate(()=>__vr.VTanks.size))===4&&(await B.evaluate(()=>__vr.VTanks.size))===4,40000);for(const p of [A,B])await p.evaluate(()=>{__vr.P.invuln=1e9;});
 const bf=v=>B.evaluate(v=>{__vr.input.fire=v;},v),af=v=>A.evaluate(v=>dev.controllers.right.updateButtonValue('trigger',v),v);
 for(const [k,nm] of [['tank','戦車砲'],['mlrs','ロケット砲車']]){
