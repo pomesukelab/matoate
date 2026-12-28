@@ -13,13 +13,13 @@ r("""  if(!NET.R)return;await leaveRoom();
   const room=await p2pFind('coop-'+code,n);if(n!==NET.jn){if(room)room.leave();return;}
   NET.room=room;if(!room){""")
 r("""async function leaveRoom(){
-""","""async function leaveRoom(){NET.jn=(NET.jn|0)+1;NET.away=0;
+""","""async function leaveRoom(){NET.jn=(NET.jn|0)+1;NET.away=NET.late=0;
 """)
 # 部屋を作った側のスマホの画面が閉じている間は、相方を作戦から出さずに待つ
 r("if(NET.goneT&&performance.now()-NET.goneT>10000){","if(NET.goneT&&performance.now()-NET.goneT>(NET.away?90000:10000)){")
 r("toastSafe('ホストからの通信が途切れています…');}","toastSafe(NET.away?'相方のスマホの画面が閉じています。戻るまで待ちます':'相方からの通信が途切れています…');}")
 r("if(!NET.guest||G.state==='title'||!d)return;NET.lastSnap=performance.now();","if(!NET.guest||G.state==='title'||!d)return;NET.lastSnap=performance.now();if(NET.away&&NET.lastSnap-NET.away>1500)coAway(0);")
-r("  else if(d.t==='title'){NET.on=false;toTitle();}","  else if(d.t==='away')coAway(d.v);\n  else if(d.t==='title'){NET.on=false;if(G.state!=='title')toTitle();}") # 読み直して入ったばかりの画面では、まだ戻る作戦が無い
+r("  else if(d.t==='title'){NET.on=false;toTitle();}","  else if(d.t==='away')coAway(d.v);\n  else if(d.t==='wait'){NET.want=0;coopMsg('相方は一時停止中です。再開すると、作戦に加わります。');}\n  else if(d.t==='title'){NET.on=false;if(G.state!=='title')toTitle();}") # 読み直して入ったばかりの画面では、まだ戻る作戦が無い
 # 名前を入れていないときの呼び方、参加した側にも相方の名前、一時停止の画面の説明
 r("(VR.on?'Quest':'隊員')).slice(0,12);}","(VR.on?'Quest':'相方')).slice(0,12);}")
 r("NET.matePeer=h.peer;NET.goneT=0;if(b!==NET.hostBusy||nw)","NET.matePeer=h.peer;NET.goneT=0;NET.mateNick=String(h.presence.h.nick||'相方').slice(0,10);if(b!==NET.hostBusy||nw)")
@@ -38,3 +38,13 @@ r("#coopVpnRow{margin-top:8px}","#coopVpnRow{margin-top:8px}.coNum{margin:2px 0;
 r("  RP.pos.lerp(RP.tp,Math.min(1,dt*10));\n  m.root.position.copy(RP.pos);m.root.rotation.y=RP.yaw;","  RP.pos.lerp(_rpX.copy(RP.tp).addScaledVector(RP.vel,RP.down?0:Math.min(.25,(performance.now()-RP.seenAt)/1000)),Math.min(1,dt*10));\n  RP.sy=RP.sy===undefined?RP.yaw:angLerp(RP.sy,RP.yaw,Math.min(1,dt*18));RP.sp=RP.sp===undefined?RP.pitch:RP.sp+(RP.pitch-RP.sp)*Math.min(1,dt*18);\n  m.root.position.copy(RP.pos);m.root.rotation.y=RP.sy;")
 r("poseKnees(m.T.lL,m.T.lR,sw);m.T.gp.rotation.x=-RP.pitch;","poseKnees(m.T.lL,m.T.lR,sw);m.T.gp.rotation.x=-RP.sp;")
 r("function animRP(dt){","const _rpX=new V3();\nfunction animRP(dt){")
+# 部屋番号を相手に送るボタン（part_net.js の coSend）と、番号つきのリンクから開いたとき（coHash）
+r('<button class="ghost small" id="coopLeave" hidden type="button">部屋を出る</button></div>','<button class="ghost small" id="coopSend" hidden type="button">番号を送る</button><button class="ghost small" id="coopLeave" hidden type="button">部屋を出る</button></div>')
+r("$('coopLeave').addEventListener('click',()=>leaveRoom());","$('coopLeave').addEventListener('click',()=>leaveRoom());$('coopSend').addEventListener('click',()=>coSend());")
+r("$('coopHost').hidden=!!NET.role;","$('coopHost').hidden=!!NET.role;$('coopSend').hidden=!(NET.role==='host'&&NET.room&&NET.R&&NET.R.p2p&&!NET.matePeer);")
+r("  if(!TREADY){TREADY=true;document.body.classList.add('ready');}","  if(!TREADY){TREADY=true;document.body.classList.add('ready');coHash();}")
+# 相方が投げた手榴弾：小さなロケットの形ではなく、同じ手榴弾の形で飛び、同じようにはね返って、爆発する所まで転がる（前は、車や箱の上を通っただけで消えていた）
+r("dir.z.toFixed(2),'gl',w.grav||0];if(NET.host)hostEv('rk',...a);else guestEv('rk',...a);}\n  nz({f:900","dir.z.toFixed(2),'gl',w.grav||0,1,+(w.fuse||0)];if(NET.host)hostEv('rk',...a);else guestEv('rk',...a);}\n  nz({f:900")
+r("function visRocket(a){\n","function visRocket(a){\n  if(a[8]){const mesh=new THREE.Mesh(grenadeGeo,WM.accent),f=+a[9]||0;mesh.position.set(+a[0],+a[1],+a[2]);scene.add(mesh);rockets.push({mesh,h:.16,pos:mesh.position.clone(),vel:new V3(+a[3],+a[4],+a[5]),life:f>0?f:6,R:0,dmg:0,grav:+a[7]||0,throw:true,bounce:true,impact:!(f>0),smoke:false,spin:rand(-12,12),vis:true});return;}\n")
+# 一人で一時停止している間に相方が来ていたら、再開と同時に加わってもらう（coRejoin）
+r("G.state='playing';initAudio();tryLock();}","G.state='playing';initAudio();tryLock();if(NET.late){NET.late=0;if(NET.role==='host'&&NET.matePeer&&!NET.on)coRejoin();}}")

@@ -23,11 +23,11 @@ function p2pWatch(k,ans){const p=k&&k.peerConnection;P2P.a={};P2P.b={};if(!p)ret
   const add=p.addIceCandidate;p.addIceCandidate=function(c){p2pCand(b,c&&c.candidate);return add.apply(p,arguments);};}
 function p2pPath(){const l=o=>Object.keys(o).sort().join('・')||'なし',on=P2P.vpn&&P2P.mic;P2P.rec=`記録 3　自分 ${l(P2P.a)}／相手 ${l(P2P.b)}`;
   return VR.on?'相手は部屋を見つけましたが、2 台の間の通り道が開きませんでした。相手の画面に出た案内を見てもらってください。':'相手は見つかりましたが、2 台の間の通り道が開きませんでした（3/3 で停止）。'+(!on?'1 台が自宅、もう 1 台が自宅への VPN のときは、2 台とも下の「VPN ごしに遊ぶ」を ON にして、もう一度つないでください。VPN なしの離れた回線どうしは、回線によってはつながりません。':
-    !P2P.b.内4&&!P2P.b.内6?'相手のスマホの「VPN ごしに遊ぶ」が OFF か、マイクが許可されていません。ON にしてもらって、もう一度つないでください。':'2 台とも「VPN ごしに遊ぶ」は ON です。VPN から家の中の機器につなげる設定か（ルーターの VPN の設定）を確かめてください。');}
+    !P2P.b.内4&&!P2P.b.内6?'相手のスマホの「VPN ごしに遊ぶ」が OFF か、マイクが許可されていません。ON にしてもらって、もう一度つないでください。':P2P.mng?'このスマホでマイクを使えませんでした。通話中なら、通話を切り、ページを開き直して、もう一度試してください。':'2 台とも「VPN ごしに遊ぶ」は ON です。VPN から家の中の機器につなげる設定か（ルーターの VPN の設定）を確かめてください。');}
 // 位置のように、すぐ次が来る合図を送る 2 本目の線。落ちた分は 0.15 秒であきらめ、あとから届いた古い物は捨てる。「必ず、順番どおりに届く線」だけだと、電波で 1 つ落ちるたびに、送り直しが済むまで後ろの全部が止まる（携帯の電波や VPN ごしで、相方と敵が固まってから飛ぶ）
-// 2 台ともこの線を用意できたときだけ使う（k.fu＝相手も用意できた）。出来事（倒した、こわれた など）は、届くまで送り直すしくみが別にあるので、落ちてもよい
+// 2 台ともこの線を用意できたときだけ使う（k.fu＝相手も用意できた）。送っても 1 つも届いていないと分かったら（2 秒ごとの合図に、届いた数 k.fr が入っている）、やめて 1 本目の線だけに戻す。出来事（倒した、こわれた など）は、届くまで送り直すしくみが別にあるので、落ちてもよい
 function p2pFast(k,got){const p=k.peerConnection;if(k.fq||!p)return;try{const q=k.fq=p.createDataChannel('f',{negotiated:true,id:64,ordered:false,maxPacketLifeTime:150}),N={};k.fn=0;
-  q.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}if(!m||typeof m!=='object')return;const t=m.k+(m.t||'')+(m.d&&m.d.c||'');if(!(m.n>(N[t]||0)))return;N[t]=m.n;got(m,k);};}catch(e){k.fq=null;}}
+  q.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}if(!m||typeof m!=='object')return;const t=m.k+(m.t||'')+(m.d&&m.d.c||'');k.fr=(k.fr|0)+1;if(!(m.n>(N[t]||0)))return;N[t]=m.n;got(m,k);};}catch(e){k.fq=null;}}
 function p2pLib(){return P2P.lib||(P2P.lib=new Promise((ok,ng)=>{if(window.Peer)return ok();const s=document.createElement('script');s.src='peerjs.min.js';s.onload=()=>ok();s.onerror=()=>{P2P.lib=null;ng(new Error('lib'));};document.head.appendChild(s);}));}
 function p2pLobby(){return {p2p:true,peers:()=>[],onPeers(f){setTimeout(()=>f({peers:[],joined:[],left:[],updated:[]}),0);return()=>{};},presence(){return Promise.resolve();},join:p2pJoin};}
 // 番号を送るためにアプリを切りかえたときなど、相手の画面が閉じている間は部屋が見つからない。2 分までは、開くのを待ってつなぎ直す
@@ -46,9 +46,9 @@ async function p2pJoin(name){const code=String(name).replace(/\D/g,''),host=NET.
   const gone=()=>{const L=[...others.values()];if(!L.length)return;others.clear();fire([],L);};
   const lost=k=>{if(k!==c)return;c=null;gone();if(!host&&!shut)again();};
   const got=(m,k)=>{if(!m||typeof m!=='object'||k!==c)return;seen=performance.now();if(m.k==='e'){for(const f of subs[m.t]||[])f({topic:m.t,data:m.d,peer:m.p,sameTab:false});}
-    else if(m.k==='p'){if(m.u)k.fu=true;const was=others.has(m.p);if(!was)others.clear();const o={peer:String(m.p),isMe:false,sameTab:false,presence:m.v&&typeof m.v==='object'?m.v:{}};others.set(m.p,o);fire(was?[]:[o],[]);}
+    else if(m.k==='p'){if(m.u&&!k.fx)k.fu=true;const was=others.has(m.p);if(!was)others.clear();const o={peer:String(m.p),isMe:false,sameTab:false,presence:m.v&&typeof m.v==='object'?m.v:{}};others.set(m.p,o);fire(was?[]:[o],[]);}
     else if(m.k==='full'){P2P.err='その部屋には、もう相方がいます。';shut=true;}
-    else if(m.k==='bye'){gone();}};
+    else if(m.k==='bye'){NET.away=0;gone();}else if(m.k==='i'&&m.r===0&&k.fu&&k.fn>40){k.fu=false;k.fx=true;}};
   const attach=k=>new Promise((ok,ng)=>{k.on('open',()=>{const o=c;c=k;seen=performance.now();if(o&&o!==k)try{o.close();}catch(e){}p2pFast(k,got);send({k:'p',p:me,v:pres,u:k.fq?1:0});tries=0;ok();});k.on('data',d=>got(d,k));k.on('close',()=>{lost(k);ng();});k.on('error',()=>{lost(k);ng();});});
   // 参加する側：切れたら、同じ部屋へつなぎ直す
   const again=()=>{clearTimeout(tm);if(shut)return;if(++tries>40){coGiveUp();return;}tm=setTimeout(()=>{if(shut||c)return;try{if(peer.destroyed)mk();else if(peer.disconnected){peer.reconnect();again();}else{const k=peer.connect(P2P.id+code,{reliable:true,serialization:'json',metadata:{me}});attach(k).catch(()=>{});const f=()=>{if(miss!==f)return;miss=null;clearTimeout(tm);if(!c&&!shut){try{k.close();}catch(e){}again();}};miss=f;tm=setTimeout(f,9000);}}catch(e){again();}},tries<3?900:2500);};
@@ -58,11 +58,11 @@ async function p2pJoin(name){const code=String(name).replace(/\D/g,''),host=NET.
       p2pWatch(k);let up=false;const say=t=>{if(!shut&&!c&&!others.size&&!coBusy())coopMsg(t);},ng=()=>{if(!up){up=true;say(p2pPath());}};say('相手が番号を入れました。2 台の間の通り道を開いています…');setTimeout(ng,24000);
       attach(k).then(()=>{up=true;},ng);});};
   // 2 秒ごとに合図を送り、12 秒聞こえなければ切れたとみなす。街を作っている間は手が止まるので、長めに待つ
-  let hb0=performance.now(),lim=0;const hb=setInterval(()=>{const n=performance.now();if(n-hb0>5000)seen=n;hb0=n;if(c&&c.open){send({k:'i'});if(n-seen>(lim>n?60000:12000)){const k=c;try{k.close();}catch(e){}lost(k);}}},2000);
+  let hb0=performance.now(),lim=0;const hb=setInterval(()=>{const n=performance.now();if(n-hb0>5000)seen=n;hb0=n;if(c&&c.open){send({k:'i',r:c.fr|0});if(n-seen>(lim>n?60000:12000)){const k=c;try{k.close();}catch(e){}lost(k);}}},2000);
   let hid=0;const vis=()=>{if(shut)return document.removeEventListener('visibilitychange',vis);if(document.hidden){hid=Date.now();return;}if(!hid||Date.now()-hid<1500||!peer||peer.destroyed||first)return;hid=0;seen=performance.now();
     if(host||!c)try{if(!peer.disconnected)peer.disconnect();peer.reconnect();}catch(e){}if(!host&&!c){tries=0;again();}};document.addEventListener('visibilitychange',vis);
   const room={name,emit(t,d){const o={k:'e',t,d,p:me};if((t==='snap'||t==='h')&&quick(o,t==='h'?2500:5000))return Promise.resolve();send(o,t==='snap'?150000:t==='h'?60000:0);return Promise.resolve();},on(t,f){(subs[t]=subs[t]||[]).push(f);return()=>{subs[t]=subs[t].filter(q=>q!==f);};},
-    presence(v){for(const q in v){if(v[q]===null)delete pres[q];else pres[q]=v[q];}const o={k:'p',p:me,v:pres};if(!(pres.g&&pres.g.p&&quick(o,2500)))send({...o,u:c&&c.fq?1:0});return Promise.resolve();},peers:list,grace(ms){lim=performance.now()+ms;},
+    presence(v){for(const q in v){if(v[q]===null)delete pres[q];else pres[q]=v[q];}const o={k:'p',p:me,v:pres};if(!(pres.g&&pres.g.p&&quick(o,2500)))send({...o,u:c&&c.fq?1:0});return Promise.resolve();},peers:list,grace(ms){lim=performance.now()+ms;},bye(){send({k:'bye'});},
     onPeers(f){fns.push(f);setTimeout(()=>f({peers:list(),joined:[...others.values()],left:[],updated:[]}),0);return()=>{};},connected:()=>!!(c&&c.open),
     leave(){shut=true;vis();clearInterval(hb);clearTimeout(tm);send({k:'bye'});const p=peer;setTimeout(()=>{try{p.destroy();}catch(e){}},250);return Promise.resolve();}};
   return new Promise((ok,ng)=>{const t=setTimeout(()=>{if(first){P2P.err=p2pStop('time');first=null;room.leave();ng(new Error('time'));}},host?15000:25000);first={ok,ng:e=>{clearTimeout(t);room.leave();ng(e);}};mk();const done=()=>{clearTimeout(t);first=null;ok(room);};
@@ -74,6 +74,7 @@ function coBusy(){return NET.role==='host'&&NET.seed!=null&&(G.state==='playing'
 function coH(b){if(NET.role==='host'&&NET.room)NET.room.presence({h:{nick:nickOf(),b:b?1:0}}).catch(()=>{});} // 相手の画面に、作戦中かどうかを知らせる
 // 途中から入る相方に、いまの戦場（壊れた建物、落ちている箱、波の番号）を送る
 function coRejoin(){
+  if(G.state==='paused'){NET.late=1;NET.room.emit('ctl',{t:'wait'}).catch(()=>{});const t=`${NET.mateNick||'相方'} が来ました。「再開」を押すと、いっしょに戦えます。`;$('saveNote').textContent=t;UI.svN=t;UI.dirty=true;return;} // 一人で一時停止している間に来たときは、再開まで待ってもらう（止まったまま二人プレイに入ると、再開できなくなる）
   NET.ep=(NET.ep|0)+1;NET.on=true;NET.seq=0;NET.out=[];NET.ack=0;NET.gIn=0;NET.guestSeed=0;NET.startT=0;NET.goneT=0;NET.startMsg={t:'start',m:stageIdx,d:diffIdx,seed:NET.seed,ep:NET.ep,mid:1};
   coGrace(60000);hostEv('wv',G.wave,1);buildings.forEach((b,i)=>{if(b.state)hostEv('bd',i,1);});bridges.forEach((b,i)=>{if(!b.alive&&!b.fixed)hostEv('br',i,1);});
   for(const p of pickups)hostEv('pk',p.pid,+p.m.position.x.toFixed(2),+p.m.position.z.toFixed(2),p.kind,p.big?1:0,+p.m.position.y.toFixed(2));
@@ -85,7 +86,7 @@ function coGuestMsg(){NET.msg=NET.hostBusy?`部屋 ${NET.code}：ホストは作
 function coJoined(){try{sfx.pickup();}catch(e){}if(coBusy()&&!NET.on)coRejoin();else toastSafe(`${NET.mateNick||'相方'} が参加した`);}
 function coMateOut(){NET.on=false;removeRP();CO.g=0;CO.mg.on=0;toastSafe(`${NET.mateNick||'相方'} が作戦を離れた`);if(P.downed&&G.state==='playing'){P.downed=false;endGame(false);}renderCoop();}
 // ホストが作戦室へ戻った
-function coLobby(){if(NET.role==='host'&&NET.room){if(NET.on)NET.room.emit('ctl',{t:'title'}).catch(()=>{});coH(0);}NET.on=false;NET.seed=null;NET.startMsg=null;removeRP();P.downed=false;coReset();if(!VR.on){VEH.cur=null;if(VTanks.size)tkOff();coHud();}}
+function coLobby(){if(NET.role==='host'&&NET.room){if(NET.on)NET.room.emit('ctl',{t:'title'}).catch(()=>{});coH(0);}NET.on=false;NET.late=0;NET.seed=null;NET.startMsg=null;removeRP();P.downed=false;coReset();if(!VR.on){VEH.cur=null;if(VTanks.size)tkOff();coHud();}}
 // 参加した側が、自分で作戦室へ戻った（「途中から参加」で戻れる）
 function coOut(){if(NET.role==='guest'&&NET.room)NET.room.presence({g:{nick:nickOf(),out:NET.ep|0||1}}).catch(()=>{});}
 function coGo(){const b=$('goBtn'),g=NET.role==='guest';if(!b)return;b.disabled=g;if(g)b.textContent='ホストの出撃を待っています';else if(NET.role==='host'&&NET.matePeer&&b.className==='go')b.textContent=`二人で出撃（${DIFFS[diffIdx].name}）`;}
@@ -94,6 +95,7 @@ function coWant(){if(NET.role!=='guest'||!NET.room)return;NET.want=1;NET.room.pr
 function coGone(b){b.hp=0;unbatchB(b);b.state=2;if(b.mesh)b.mesh.visible=false;if(b.insts)try{b.t=9;b.mesh.position.y=-99;syncInst(b);}catch(e){}if(b.body&&PHYS){PHYS.remove(b.body);b.body=null;}dropStairs(b);try{addRubble(b);}catch(e){}}
 // 部屋を作った側のスマホの画面が閉じている間（別のアプリ、電話）は、作戦が止まる。相方に知らせて、戻るまで 90 秒は作戦の中で待ってもらう（線は 12 秒で切れたとみなし、つなぎ直しをくり返す）
 document.addEventListener('visibilitychange',()=>{if(NET.role==='host'&&NET.room&&NET.on&&!VR.on)NET.room.emit('ctl',{t:'away',v:document.hidden?1:0}).catch(()=>{});});
+addEventListener('pagehide',e=>{if(!e.persisted&&NET.room&&NET.room.bye)NET.room.bye();}); // ページを閉じた・読み直したときは、戻るのを待たせず、すぐ知らせる
 function coAway(v){if(!!v===!!NET.away)return;NET.away=v?performance.now():0;toastSafe(v?'相方のスマホの画面が閉じています。戻るまで待ちます':'相方が戻りました');}
 // 参加した側の画面が、待っている間に消えないようにする
 let coWk=null;async function coWake(on){try{if(!on){if(coWk){const w=coWk;coWk=null;await w.release();}return;}if(coWk||!navigator.wakeLock||document.visibilityState!=='visible')return;coWk=await navigator.wakeLock.request('screen');coWk.addEventListener('release',()=>{coWk=null;});}catch(e){coWk=null;}}
@@ -104,5 +106,13 @@ function hostPose(){const w=W.st[W.cur]||{},V=VEH.cur;return {rv:+(reviveT/REV_T
 function onHostPose(h){if(!NET.guest||G.state==='title'||!h||!Array.isArray(h.p))return;if(!RP)makeRP();NET.lastSnap=RP.seenAt=performance.now();NET.mateRev=+h.rv||0;NET.mateNick=h.nick;RP.tp.set(+h.p[0],+h.p[1],+h.p[2]);RP.vel.set(+h.v[0],0,+h.v[1]);RP.yaw=+h.yaw;RP.pitch=+h.pt;RP.hp=+h.hp;RP.maxhp=+h.mhp;RP.down=!!h.dn;RP.wm=h.wm;RP.wk=h.wk;RP.vk=+h.vk||0;RP.vy=+h.vy||0;RP.ty=+h.ty||0;if(h.k)onTk(h.k);
   if((h.f|0)!==RP.fire){const n=Math.min(4,((h.f|0)-RP.fire+256)%256);RP.fire=h.f|0;for(let i=0;i<n;i++)rpShot();}}
 // タイトル画面から、すぐ「二人プレイ」を開く
-function coOpen(){if(!TREADY)return;initAudio();bgmStart();sfx.uiOk();setTitleView('brief');closePanels(null);$('coop').hidden=false;$('coopBtn').setAttribute('aria-expanded','true');renderCoop();if(!NET.role&&!coarse)try{$('coopCode').focus();}catch(e){}setTimeout(()=>{try{$('coop').scrollIntoView({block:'nearest'});}catch(e){}},60);}
+function coOpen(q){if(!TREADY)return;if(!q){initAudio();bgmStart();sfx.uiOk();}setTitleView('brief');closePanels(null);$('coop').hidden=false;$('coopBtn').setAttribute('aria-expanded','true');renderCoop();if(!NET.role&&!coarse&&!q)try{$('coopCode').focus();}catch(e){}setTimeout(()=>{try{$('coop').scrollIntoView({block:'nearest'});}catch(e){}},60);}
+// 番号を相手に送る：スマホの「共有」を開く（送り先は本人が選ぶ）。相手がリンクを開くと、番号が入った画面になる。共有の無い機械では、リンクをコピーする
+// openExternalBrowser は、LINE の中の画面ではなく、いつものブラウザで開いてもらう印（LINE だけが見る）
+async function coSend(){if(NET.role!=='host'||!NET.room)return;const c=NET.code,url=location.origin+location.pathname+'?openExternalBrowser=1#r'+c+(P2P.vpn?'v':''),text=`宇宙防衛軍の二人プレイ。部屋番号は ${c} です。`;
+  if(navigator.share)try{await navigator.share({title:'宇宙防衛軍',text,url});return;}catch(e){if(e&&e.name==='AbortError')return;}
+  let ok=false;try{await navigator.clipboard.writeText(text+'\n'+url);ok=true;}catch(e){}if(NET.code===c&&!NET.matePeer)coopMsg(ok?`部屋番号は ${c} です。番号の入ったリンクをコピーしました。相手に送ってください。`:`部屋番号は ${c} です。この番号を相手に伝えてください。`);}
+function coHash(){const m=/^#r(\d{4})(v?)$/.exec(location.hash);if(!m)return;try{history.replaceState(null,'',location.pathname);}catch(e){}
+  const go=()=>{if(!TREADY){setTimeout(go,300);return;}if(NET.role||G.state!=='title'||VR.on)return;coOpen(1);$('coopCode').value=m[1];coopMsg(`部屋 ${m[1]} に入ります。`+(m[2]&&!P2P.vpn?'相手は「VPN ごしに遊ぶ」を ON にしています。このスマホでも ON にしてから、「番号で参加」を押してください。':'「番号で参加」を押してください。'));};go();}
+addEventListener('hashchange',coHash);
 function tkPhone(){tkLoad().then(vkLoad);} // 参加する側も、戦車の形を先に読んでおく
