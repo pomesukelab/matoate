@@ -1,6 +1,6 @@
 // ================= 森と渓谷の下草、街の歩道の植えこみ =================
 // 笹・しだ・茂み・野の花・背の高い草を、カメラのまわりだけに生やす。12 m の升目ごとに、場所から決まる乱数で置き方を決めるので、いつ来ても、どの端末でも、同じ所に同じ草がある。
-// 描くのは見えている升目の分だけ。遠くの分は、だんだん小さくして消す。形と絵は part_leaf.js の低い草木（lfc）で、種類ごとに 1 回で描く。当たり判定も影もない
+// 車両が通った所は倒れる（vtFlat、part_rut.js）。描くのは見えている升目の分だけ。遠くの分は、だんだん小さくして消す。形と絵は part_leaf.js の低い草木（lfc）で、種類ごとに 1 回で描く。当たり判定も影もない
 // 生える所：道・野営地・岩・川には生やさない。笹は大きなむらの濃い所にまとまり、しだは木かげと落ち葉の上、茂みは草と落ち葉の境目、花は草地
 // 街（都市・高層・港）では、歩道のきわの帯（地面の絵。part_petal.js の ptlBed）の上に、刈りこんだつつじと、りゅうのひげを生やす。帯 1 本を升目 1 つとして、同じしくみで描く
 const UND={T:12,ok:false,Q:new Map(),K:null,KF:null,KC:null,O:null,B:null,x:1e9,z:1e9,yaw:9,k:1};
@@ -30,13 +30,13 @@ function unTile(i,j){const T=UND.T,L=[[],[],[],[],[]],D=NXG.D,N=NXG.N,S=MAP+60,k
 function unFrame(on,ph){const U=UND,B=U.B;if(!U.K)return;if(!on||!U.ok||(!ph&&VRC.detail<30)){for(const k of U.K)k.im.visible=false;return;}
   const cx=camera.position.x,cy=camera.position.y,cz=camera.position.z;_vd.set(0,0,-1).applyQuaternion(camera.quaternion);const yaw=Math.atan2(_vd.x,_vd.z),st=Math.abs(_vd.y)>.7;
   if(Math.hypot(cx-U.x,cz-U.z)<2&&Math.abs(wrapPi(yaw-U.yaw))<.14&&st===U.st&&Math.abs(cy-U.y)<3)return;U.x=cx;U.y=cy;U.z=cz;U.yaw=yaw;U.st=st;
-  const T=U.T,fx=Math.sin(yaw),fz=Math.cos(yaw),ha=ph?Math.min(1.5,Math.atan(Math.tan(camera.fov*.00873)*camera.aspect)+.24):1.28,cw=st?-2:Math.cos(ha),i0=Math.floor(cx/T),j0=Math.floor(cz/T),K=U.K,up=Math.max(0,cy-groundY(cx,cz)-4)*1.5;for(const k of K)k.c=0;
+  const T=U.T,fx=Math.sin(yaw),fz=Math.cos(yaw),ha=ph?Math.min(1.5,Math.atan(Math.tan(camera.fov*.00873)*camera.aspect)+.24):1.28,cw=st?-2:Math.cos(ha),i0=Math.floor(cx/T),j0=Math.floor(cz/T),K=U.K,up=Math.max(0,cy-groundY(cx,cz)-4)*1.5,fl=VTF.n;for(const k of K)k.c=0;
   if(B){for(const q of B)q[3]=Math.hypot(q[0]-cx,q[1]-cz);B.sort((a,b)=>a[3]-b[3]);}
   // h は、升目のまん中から角まで
   const h=B?15.4:8.6;for(const q of B||U.O){const i=i0+q[0],j=j0+q[1],mx=B?q[0]-cx:(i+.5)*T-cx,mz=B?q[1]-cz:(j+.5)*T-cz,md=B?q[3]:Math.hypot(mx,mz);if(md>(B?75:66)){if(B)break;continue;}if(md>h*1.9&&mx*fx+mz*fz<md*cw-h)continue;const key=B?q[4]:i*4096+j;let L=U.Q.get(key);if(!L)U.Q.set(key,L=B?bdTile(q):unTile(i,j));
     for(let t=0;t<K.length;t++){const A=L[t],k=K[t],R=k.r*U.k*(ph?1:.72)-up,M=k.im.instanceMatrix.array,C=k.im.instanceColor.array;if(md-h>R)continue;
       for(let o=0;o<A.length&&k.c<k.n;o+=8){const dx=A[o]-cx,dz=A[o+2]-cz,d=Math.sqrt(dx*dx+dz*dz);if(d>R||(d>2.5&&dx*fx+dz*fz<d*cw-1.2))continue;const s=A[o+4]*(1-unS(R*.72,R,d)*.85),c=Math.cos(A[o+3])*s,q=Math.sin(A[o+3])*s,p=k.c*16,v=k.c*3;
-        M[p]=c;M[p+1]=0;M[p+2]=-q;M[p+3]=0;M[p+4]=0;M[p+5]=s;M[p+6]=0;M[p+7]=0;M[p+8]=q;M[p+9]=0;M[p+10]=c;M[p+11]=0;M[p+12]=A[o];M[p+13]=A[o+1];M[p+14]=A[o+2];M[p+15]=1;C[v]=A[o+5];C[v+1]=A[o+6];C[v+2]=A[o+7];k.c++;}}}
+        M[p]=c;M[p+1]=0;M[p+2]=-q;M[p+3]=0;M[p+4]=0;M[p+5]=fl&&vtFlat(A[o],A[o+2])?s*.2:s;M[p+6]=0;M[p+7]=0;M[p+8]=q;M[p+9]=0;M[p+10]=c;M[p+11]=0;M[p+12]=A[o];M[p+13]=A[o+1];M[p+14]=A[o+2];M[p+15]=1;C[v]=A[o+5];C[v+1]=A[o+6];C[v+2]=A[o+7];k.c++;}}}
   if(U.Q.size>420)U.Q.clear();
   for(const k of K){const m=k.im;m.count=k.c;m.visible=k.c>0;if(k.c){m.instanceMatrix.updateRange.count=k.c*16;m.instanceMatrix.needsUpdate=true;m.instanceColor.updateRange.count=k.c*3;m.instanceColor.needsUpdate=true;}}}
 // ---- 街の歩道の植えこみ
