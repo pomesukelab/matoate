@@ -31,7 +31,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | ファイル | 内容 |
 |---|---|
 | `patch.py`、`patch_net.py`、`patch_tum.py`、`patch_fpv.py`、`patch_veh.py` | 写実版への置き換え（全体、二人プレイ、爆風、一人称、車両）|
-| `part_a.js`、`part_b.js`、`part_c.js`、`part_d.js` | VR の表示、作戦室の画面、手とボタンの入力、毎コマの流れ |
+| `part_a.js`、`part_b.js`、`part_c.js`、`part_d.js` | VR の表示、作戦室の画面、手とボタンの入力、毎コマの流れ。**VR で小さく描いた絵（照準器の中など）は、`vrPic`（`part_c.js`）の材質で貼る**（ふつうの材質だと、色の変換が 2 回かかって白っぽくなる）|
 | `part_fp.js`、`part_fpg.js` | 一人称の銃と手 |
 | `part_aim.js`、`patch_aim.py` | VR で銃を目の前に持ってくると、照準器が目に合う（銃の場所だけを寄せる。弾の飛ぶ向きは手のまま）。ロケット砲とミサイルの照準器の中の景色 |
 | `part_toss.js`、`patch_toss.py` | VR で、トリガーを引いたまま腕を振って手榴弾を投げる（発煙筒、地雷、自動の銃も）。落ちる所の点線、壁でのはね返り（スマホにも効く） |
