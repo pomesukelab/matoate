@@ -6,13 +6,11 @@ function vrGunScale(){let g=null,key=null;for(const k in WVAR)if(WVAR[k].visible
   return VRgunK[key];}
 // ---- 照準の印（弾が当たる所）
 const VRdot=(()=>{const m=vrFlat(new THREE.RingGeometry(.55,1,24),0xffffff,.9,50);const c=vrOnly(new THREE.Mesh(new THREE.CircleGeometry(.2,12),m.material));c.renderOrder=50;c.frustumCulled=false;m.add(c);scene.add(m);return m;})();
-const VRbar=(()=>{const m=vrFlat(new THREE.RingGeometry(.86,1,32),0xffc21a,.95,50);scene.add(m);m.visible=false;return m;})(),_bo=new V3(),_bd=new V3();
-function vrReticle(){
-  // 戦車：砲が実際に向いている所（黄色い輪）。砲塔は重いので、手の向きに遅れてついてくる。主砲のときは、狙いの白い点は出さない
-  const mg=mgMuzzle(_vo,_mB);const mk=!mg&&VEH.cur&&vkMark(VEH.cur);VRbar.visible=!!(!mg&&VEH.cur&&G.state==='playing'&&(mk||tkMuzzle(_bo,_bd)));if(VRbar.visible){if(mk)VRbar.position.copy(mk);else{if((VR.barT^=1))VR.bd=rayWorld(_bo,_bd,.2,400).t;const d=Math.min(VR.bd||80,160);VRbar.position.copy(_bo).addScaledVector(_bd,d);}VRbar.quaternion.copy(camera.quaternion);VRbar.scale.setScalar(VRbar.position.distanceTo(camera.position)*.022);}
-  const show=G.state==='playing'&&P.downT<=0&&!VSC.on&&!VRbar.visible&&(!VEH.cur||!!mg);VRdot.visible=show;if(!show)return;const A=mg?_mB:VR.aim;if(!mg)muzzle(_vo);else if(VR.rayT)VR.hd=rayWorld(VR.R.getWorldPosition(_bo),VR.aim,.2,320).t;
-  if((VR.rayT^=1)){const h=rayWorld(_vo,A,.2,320);VR.rd=h.t;VRdot.material.color.setHex(G.hitT>0?0xff4b3a:h.kind==='enemy'?0xffc21a:0xffffff);}
-  const d=Math.min(VR.rd||60,120);VRdot.position.copy(_vo).addScaledVector(A,d);VRdot.quaternion.copy(camera.quaternion);VRdot.scale.setScalar(Math.max(.012,VRdot.position.distanceTo(camera.position)*(VEH.cur?.018:.011)));
+const _bo=new V3(),_bd=new V3();
+function vrReticle(dt){sgVr(dt); // 車両の印は part_sight.js
+  const show=G.state==='playing'&&P.downT<=0&&!VSC.on&&!VEH.cur;VRdot.visible=show;if(!show)return;muzzle(_vo);
+  if((VR.rayT^=1)){const h=rayWorld(_vo,VR.aim,.2,320);VR.rd=h.t;VRdot.material.color.setHex(G.hitT>0?0xff4b3a:h.kind==='enemy'?0xffc21a:0xffffff);}
+  const d=Math.min(VR.rd||60,120);VRdot.position.copy(_vo).addScaledVector(VR.aim,d);VRdot.quaternion.copy(camera.quaternion);VRdot.scale.setScalar(Math.max(.012,VRdot.position.distanceTo(camera.position)*.011));
 }
 // ---- 視野の端：移動中は暗く、被弾で赤く
 const VRvig=vrOnly(new THREE.Mesh(new THREE.SphereGeometry(.4,32,20),new THREE.ShaderMaterial({uniforms:{k:{value:0},r:{value:0}},transparent:true,depthTest:false,depthWrite:false,side:THREE.BackSide,fog:false,
