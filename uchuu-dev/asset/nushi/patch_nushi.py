@@ -33,6 +33,9 @@ import base64 as _b
 _a='"op_8_1":"';assert s.count(_a)==1;_i=s.index(_a)+len(_a);s=s[:_i]+_b.b64encode(open('op_8_1.mp3','rb').read()).decode()+s[s.index('"',_i):]
 # 最後の群れを倒したあとの「MISSION CLEAR」と勝利の曲が、2 回に 1 回出ていなかった（同じ残り時間 G.bannerT を画面の字の側でも減らしていて、そちらが先に 0 にすると、ここへ来なかった）。勝ちの待ち時間 G.breakT（6 秒）で決める
 r("if(G.bannerT>0&&G.clearing&&!G.cleared&&G.wave+1>=WAVES.length){G.bannerT-=dt;if(G.bannerT<=0){missionCleared();}}","if(G.clearing&&!G.cleared&&G.wave+1>=WAVES.length&&G.breakT<=4.3)missionCleared();")
+# 前からあった誤り：物の角を暗くする計算（スマホと PC）が、画素の境目の所で奥行きを読むので、どちらの画素を読むかが行ごとに変わり、斜めの平らな面に横じまの暗がりが出ていた。読む所と計算する所を、画素の真ん中にそろえる
+r("vec3 vp(vec2 uv){float d=texture2D(tD,uv).x;vec4 c=vec4(uv*2.-1.,d*2.-1.,1.);vec4 v=pInv*c;return v.xyz/v.w;}","vec3 vp(vec2 uv){uv=(floor(uv*res+.25)+.5)/res;float d=texture2D(tD,uv).x;return vec3((uv.x*2.-1.)*pInv[0][0]+pInv[3][0],(uv.y*2.-1.)*pInv[1][1]+pInv[3][1],-1.)/((d*2.-1.)*pInv[2][3]+pInv[3][3]);}") # 行列のうち 0 でない所だけを使う（答えは同じで、重さは前と変わらない）
+r("vec3 N=normalize(cross(dx,dy));\n float ssr","vec3 N=cross(dx,dy);N/=max(length(N),1e-9);\n float ssr")
 # 火花の線は、遠くでも見えるように、離れるほど太く描いている。100m 先の電線の火花だと、短くて太いので四角に見える。電線の火花だけ、細く長くする（mw、ml）
 r("const w=Math.max(.06*s.w,dist*.0034)*(.6+.4*h);","const w=Math.max(.06*s.w,dist*(s.mw||.0034))*(.6+.4*h);")
 r("const L=Math.max(.12,Math.min(sp*.05,3.2));","const L=Math.max(.12,Math.min(sp*(s.ml||.05),3.2));")
