@@ -36,8 +36,10 @@ function bdSty(w,d,h,type){const R=mulberry32(Math.round(w*977+d*613+h*89)+type.
 const bdBal=(type,si,L,tg)=>(type==='concrete'||type==='apart')&&si<2&&L>9&&!tg,bdCore=(S,L,si)=>S.core&&L>13&&si===(S.ce?2:0);
 function bdLow(low,f,H0,FH){const q=low&&low.find(n=>bdSide(n,f));return q?Math.max(0,H0+Math.floor((q[2]+.05-H0)/FH)*FH):0;}
 const bdSide=(n,f)=>n&&Math.abs(n[0]-f.n[0])<.01&&Math.abs(n[1]-f.n[2])<.01;
+// 非常階段から屋上に出る所（gap：part_stair.js の vstGap）の前。ここに重なる屋上の設備は作らない
+function bdClr(gp,w,d){if(!gp)return()=>false;const [nx,nz]=gp.n,a=gp.s-gp.c-.35,b=gp.e-gp.c+.35,q=(nx?w:d)/2,I=(nx||nz)>0?[q-3.2,q]:[-q,-q+3.2],X=nx?I:[a,b],Z=nx?[a,b]:I;return(x0,z0,x1,z1)=>x1>X[0]&&x0<X[1]&&z1>Z[0]&&z0<Z[1];}
 // ---- 遠くの形
-function bdFar(w,d,h,type,shop,tint,MW,wk,blank,front,helo,tight){const S=bdSty(w,d,h,type),P=[],N=[],U=[],C=[],A=[],I=[],sd=S.seed,hw=w/2,hd=d/2,y_=-h/2,glz=type==='glass',off=glz||type==='office',H0=shop?4.4:0,FH=bdFH(h-H0,off),ph=glz?1.6:1.05,wc=bfWall(MW[wk]).map((v,i)=>Math.min(1,v*tint[i])),tr=bfWall(off?MW.trimG||MW.granite:MW.trim||MW.conc);
+function bdFar(w,d,h,type,shop,tint,MW,wk,blank,front,helo,tight,gap){const S=bdSty(w,d,h,type),P=[],N=[],U=[],C=[],A=[],I=[],sd=S.seed,hw=w/2,hd=d/2,y_=-h/2,glz=type==='glass',off=glz||type==='office',H0=shop?4.4:0,FH=bdFH(h-H0,off),ph=glz?1.6:1.05,wc=bfWall(MW[wk]).map((v,i)=>Math.min(1,v*tint[i])),tr=bfWall(off?MW.trimG||MW.granite:MW.trim||MW.conc);
   const SS=[{o:[-hw,hd],t:[1,0],n:[0,1],L:w},{o:[hw,-hd],t:[-1,0],n:[0,-1],L:w},{o:[hw,hd],t:[0,-1],n:[1,0],L:d},{o:[-hw,-hd],t:[0,1],n:[-1,0],L:d}];
   const Q=(p,n,uv,L,ce,me,col)=>{const b=P.length/3;for(let k=0;k<4;k++){P.push(p[k][0],p[k][1]+y_,p[k][2]);N.push(n[0],n[1],n[2]);U.push(uv[k*2],uv[k*2+1]);C.push(col[0],col[1],col[2]);A.push(L,ce,sd,me);}I.push(b,b+1,b+2,b,b+2,b+3);};
   const fq=(f,a0,a1,y0,y1,o,u0,v0,u1,v1,L,ce,me,col)=>{const p=(a,y)=>[f.o[0]+f.t[0]*a+f.n[0]*o,y,f.o[1]+f.t[1]*a+f.n[1]*o];Q([p(a0,y0),p(a1,y0),p(a1,y1),p(a0,y1)],[f.n[0],0,f.n[1]],[u0,v0,u1,v0,u1,v1,u0,v1],L,ce,me,col);};
@@ -51,20 +53,27 @@ function bdFar(w,d,h,type,shop,tint,MW,wk,blank,front,helo,tight){const S=bdSty(
       row(f,.5,L-.5,h-1.65,h-.75,.03,4,[.85,.95,1]);row(f,.25,L-.25,yc-.1,yc+.24,2.6,5,[.40,.44,.48]);const e=(a,o)=>[f.o[0]+f.t[0]*a+f.n[0]*o,yc+.14,f.o[1]+f.t[1]*a+f.n[1]*o];Q([e(.25,2.6),e(L-.25,2.6),e(L-.25,0),e(.25,0)],[0,1,0],[0,.68,.5,.68,.5,.66,0,.66],6,0,0,[.36,.42,.47]);}
     const hx=(lx?w:d)/2+.12,hz=(lx?d:w)/2+.22,pt=(a,y,b)=>lx?[a,y,b]:[b,y,-a];for(const s of [1,-1])Q([pt(-hx*s,h+.05,hz*s),pt(hx*s,h+.05,hz*s),pt(hx*s,h+.61,0),pt(-hx*s,h+.61,0)],lx?[0,1,s*.06]:[s*.06,1,0],[0,.74,1,.74,1,.65,0,.65],6,0,0,[.78,.80,.82]);
     for(const f of GA){const L=f.L,m=[f.o[0]+f.t[0]*L/2,h+.61,f.o[1]+f.t[1]*L/2];Q([[f.o[0],h,f.o[1]],[f.o[0]+f.t[0]*L,h,f.o[1]+f.t[1]*L],m,m],[f.n[0],0,f.n[1]],[0,.70,.5,.70,.25,.66,.25,.66],6,0,0,wc);}return fin();}
-  SS.forEach((f,si)=>{const L=f.L,bk=blank&&blank.some(n=>bdSide(n,{n:[f.n[0],0,f.n[1]]})),fr=front?bdSide(front,{n:[f.n[0],0,f.n[1]]}):(si===0||si===2||L>14),tg=tight&&tight.some(n=>bdSide(n,{n:[f.n[0],0,f.n[1]]}));let yb=0;
+  SS.forEach((f,si)=>{const L=f.L,bk=blank&&blank.some(n=>bdSide(n,{n:[f.n[0],0,f.n[1]]})),fr=front?bdSide(front,{n:[f.n[0],0,f.n[1]]}):(si===0||si===2||L>14),tg=tight&&tight.some(n=>bdSide(n,{n:[f.n[0],0,f.n[1]]})),gp=gap&&bdSide(gap.n,{n:[f.n[0],0,f.n[1]]});let yb=0,PS=[[0,L]];
     if(shop&&!bk){yb=H0;const u=Math.floor(sd+si*3)%8/8,n=Math.floor(sd*3+si)%3;if(fr)fq(f,0,L,0,H0,.1,u,(n*64+63)/512,u+L/64,(n*64+1)/512,6,-1,0,[.8,.8,.8]);else row(f,0,L,0,H0,0,7,wc,0,u);}
     const top=S.lou&&!bk?h-FH:h;
     if(bk)row(f,0,L,0,h,0,5,wc);
     else{let l,nb,B;if(off){l=glz?1:0;nb=Math.max(1,Math.round(L/1.6));B=64;}else if(bdBal(type,si,L,tg)){l=type==='concrete'&&S.gl?3:2;nb=Math.max(1,Math.round(L/3.6));B=16;}else{l=type==='apart'?5:4;nb=Math.max(1,Math.round(L/(type==='brick'?2.4:2.6)));B=32;}
       const u=Math.floor((sd*7+si*5)%B)/B,v=Math.floor(sd*3+si)%8/8,dp=l===2||l===3?1.1:0;fq(f,0,L,yb,top,0,u,v,u+nb/B,v-(top-yb)/(FH*8),l,B,glz?.45:0,glz?S.vt.map(q=>q*.8):wc);
       if(top<h)row(f,0,L,top,h,.05,4,tr.map(q=>q*1.1));}
-    row(f,0,L,h,h+ph+.1,.03,5,wc);
-    if(bk)return;const nb=Math.max(1,Math.round(L/1.6)),tc=tr.map(q=>Math.min(1,q*1.15));
+    if(gp){const k=gap.ax==='x'?1:0,q=v=>(v-gap.c-f.o[k])*f.t[k],a=Math.min(q(gap.s),q(gap.e)),b=Math.max(q(gap.s),q(gap.e));PS=[[0,a],[b,L]];}   // 屋上の壁。非常階段の出口は開ける
+    for(const [a,b] of PS){if(b-a<.05)continue;row(f,a,b,h,h+ph+.1,.03,5,wc);
+      if(gap&&LITE2){const p=(s,y,o)=>[f.o[0]+f.t[0]*s+f.n[0]*o,y,f.o[1]+f.t[1]*s+f.n[1]*o],Y=h+ph+.1,u=(b-a)/64;Q([p(b,h,-.25),p(a,h,-.25),p(a,Y,-.25),p(b,Y,-.25)],[-f.n[0],0,-f.n[1]],[0,383/512,u,383/512,u,321/512,0,321/512],6,0,0,wc);Q([p(a,Y,.03),p(b,Y,.03),p(b,Y,-.25),p(a,Y,-.25)],[0,1,0],[0,.70,u,.70,u,.69,0,.69],6,0,0,wc);}}   // 画質「低」では、この形のまま屋上に立つので、壁の内側と上も作る
+    if(bk||gp)return;const nb=Math.max(1,Math.round(L/1.6)),tc=tr.map(q=>Math.min(1,q*1.15));
     if(S.pil){const st=S.pil*(off?L/nb:L/Math.max(1,Math.round(L/(type==='brick'?2.4:2.6)))),q=off?.33:.24,o=off?.28:.16;for(let a=0;a<=L+.01;a+=st){const c=clamp(a,q,L-q);row(f,c-q,c+q,H0,h+.8,o,5,off?tc:wc);if(off&&L-a>.1){const p=[f.o[0]+f.t[0]*(c+q),f.o[1]+f.t[1]*(c+q)],e=[p[0]+f.n[0]*o,p[1]+f.n[1]*o];Q([[e[0],H0,e[1]],[p[0],H0,p[1]],[p[0],h,p[1]],[e[0],h,e[1]]],[f.t[0],0,f.t[1]],[0,.65,.01,.65,.01,.66,0,.66],6,0,0,tc);}}}
     if(bdCore(S,L,si)&&!tg){const W=type==='apart'?3:4.2,a=S.r[5]<.5?0:L-W;fq(f,a,a+W,H0,h+ph+(type==='apart'?1.2:0),.34,.02,(6*64+63)/512,.02+W/64,(6*64+1)/512,6,0,0,tc);}});
   const ro=S.r[9]<.62?0:.5;Q([[-hw,h+.02,hd],[hw,h+.02,hd],[hw,h+.02,-hd],[-hw,h+.02,-hd]],[0,1,0],[ro+.01,.02,ro+.01+w/64*.98,.02,ro+.01+w/64*.98,.02+d/32*.98,ro+.01,.02+d/32*.98],7,0,0,[.5,.5,.5]);
   if(S.ph&&!helo){const [x,z,pw,pd,H,big]=S.ph;box(x-pw/2,h,z-pd/2,x+pw/2,h+H,z+pd/2,big?4:5,big?tr:wc);}
   return fin();}
+// 玄関のひさしが道の上に出ている所 [x0,x1,z0,z1]。下の bdTrim と同じ決め方（歩道橋の階段を、ここに重ねない）
+function bdPorch(b){const off=b.vt==='office'||b.vt==='glass',w=b.maxX-b.minX,d=b.maxZ-b.minZ,A=[];if(!b.vt||b.vs||b.vt==='shed'||b.vt==='house')return A;[[0,1,w],[0,-1,w],[1,0,d],[-1,0,d]].forEach(([nx,nz,L],si)=>{const f={n:[nx,0,nz]},has=l=>l&&l.some(n=>bdSide(n,f));if(L<=6||has(b.bk)||has(b.tg)||!(b.fr?bdSide(b.fr,f):si===0||si===2||L>14)||bdBal(b.vt,si,L,false)||bdLow(b.lw,f,0,bdFH(b.h,off)))return;
+    const nb=Math.max(1,Math.round(L/1.6)),c=off?Math.round(nb/2)*L/nb-L/2:0,u=off?3.25:1.6,q=off?1.9:1.1,x=(b.minX+b.maxX)/2+nx*w/2+nz*c,z=(b.minZ+b.maxZ)/2+nz*d/2-nx*c;A.push(nx?[Math.min(x,x+nx*q),Math.max(x,x+nx*q),z-u,z+u]:[x-u,x+u,Math.min(z,z+nz*q),Math.max(z,z+nz*q)]);});return A;}
+// バルコニーと玄関のひさしが、壁から出ている所。となりのビルの非常階段（part_stair.js）を、ここに重ねない
+function bdOut(b){const A=bdPorch(b);for(const s of [1,-1]){const f={n:[0,0,s]},has=l=>l&&l.some(n=>bdSide(n,f));if(bdBal(b.vt,s>0?0:1,b.maxX-b.minX,has(b.tg))&&!has(b.bk))A.push(s>0?[b.minX,b.maxX,b.maxZ,b.maxZ+1.35]:[b.minX,b.maxX,b.minZ-1.35,b.minZ]);}return A;}
 // ---- 近くの形に足す部品。g＝形をためる入れ物、T＝面の道具、置き場は 0 壁 1 ガラス 2 金属 3 暗い色 7 石やコンクリート
 function bdTrim(g,T,w,d,h,type,o){const {SS,P_,fq,RB}=T,{H0,FH,shop}=o,S=bdSty(w,d,h,type),glz=type==='glass',off=glz||type==='office',ph=glz?1.6:1.05,R=mulberry32(Math.round(S.seed*999+h*7)),DKM=[.42,.44,.47];
   const vb=(s,f,a0,a1,y0,y1,q,c,cap)=>{fq(g,s,f,a0,a1,y0,y1,q,null,c);g.quad(s,P_(f,a0,y0,0),P_(f,a0,y0,q),P_(f,a0,y1,q),P_(f,a0,y1,0),-f.t[0],0,-f.t[2],null,c);g.quad(s,P_(f,a1,y0,q),P_(f,a1,y0,0),P_(f,a1,y1,0),P_(f,a1,y1,q),f.t[0],0,f.t[2],null,c);
@@ -87,11 +96,11 @@ function bdTrim(g,T,w,d,h,type,o){const {SS,P_,fq,RB}=T,{H0,FH,shop}=o,S=bdSty(w
     // 店の換気のダクト
     if(shop&&!front&&!bal&&!lw&&S.r[8]<.6&&L>5){const p=P_(f,.7,0,.30);g.cyl(7,p[0],2.6,p[2],.19,h+1.2-2.6,MOB?6:8,[.86,.88,.89]);const p2=P_(f,.7,0,.30);g.cyl(7,p2[0],h+1.2,p2[2],.27,.35,MOB?6:8,[.74,.76,.77],true);}});
   // 屋上：室外機の列、受変電の箱、携帯電話の基地局、塔屋、冷却塔
-  if(RB.helo)return;const hw=w/2,hd=d/2,B=(s,x0,y0,z0,x1,y1,z1,c)=>g.box(s,x0,y0,z0,x1,y1,z1,55,c);
+  if(RB.helo)return;const clr=bdClr(RB.gap,w,d),hw=w/2,hd=d/2,B=(s,x0,y0,z0,x1,y1,z1,c)=>g.box(s,x0,y0,z0,x1,y1,z1,55,c);
   if(S.ph){const [x,z,pw,pd,H,big]=S.ph;if(big){B(7,x-pw/2,h,z-pd/2,x+pw/2,h+H,z+pd/2,[.96,.97,.98]);g.box(7,x-pw/2-.15,h+H,z-pd/2-.15,x+pw/2+.15,h+H+.18,z+pd/2+.15,63,[.9,.9,.9]);
       for(const s of [1,-1]){const zz=z+s*(pd/2+.03),a=x-pw/2+.8,b=x+pw/2-.8,y=h+.9,Y=h+H-.7,l=s>0?a:b,q=s>0?b:a;g.quad(3,[l,y,zz],[q,y,zz],[q,Y,zz],[l,Y,zz],0,0,s,null,[.8,.8,.8]);const n=MOB?4:8;for(let k=0;k<n;k++){const v=y+(k+.5)*(Y-y)/n;g.box(2,a,v-.05,Math.min(zz,zz+s*.1),b,v+.05,Math.max(zz,zz+s*.1),s>0?20:36,[.62,.64,.66]);}}
       const n=pw>9?3:2;for(let k=0;k<n;k++){const cx=x+(k-(n-1)/2)*3;g.cyl(2,cx,h+H+.18,z,1.15,1.5,MOB?10:16,[.82,.84,.85]);g.cyl(3,cx,h+H+1.4,z,.98,.22,MOB?10:16,[.8,.8,.8],true);}}
     else{B(0,x-pw/2,h,z-pd/2,x+pw/2,h+H,z+pd/2,[.82,.8,.76]);g.quad(3,[x-.45,h,z+pd/2+.01],[x+.45,h,z+pd/2+.01],[x+.45,h+2.05,z+pd/2+.01],[x-.45,h+2.05,z+pd/2+.01],0,0,1);g.box(7,x-pw/2-.1,h+H,z-pd/2-.1,x+pw/2+.1,h+H+.12,z+pd/2+.1,63);}}
-  if(w>7&&d>7){let e=Math.floor(S.r[10]*4);for(let k=0;k<3&&bdSide(RB.gap&&RB.gap.n,SS[e]);k++)e=(e+1)%4;const f=SS[e],n=Math.min(MOB?4:8,Math.floor((f.L-3)/1.25)),C=[.90,.90,.87];for(let i=0;i<n;i++){const a=1.6+i*1.25,p=P_(f,a,0,-1.05),t=Math.abs(f.t[0])>.5,X=t?.45:.36,Z=t?.36:.45,H=S.tall?1.5:.98;B(7,p[0]-X,h+.12,p[2]-Z,p[0]+X,h+H,p[2]+Z,C);g.quad(3,[p[0]-.27,h+H+.01,p[2]+.27],[p[0]+.27,h+H+.01,p[2]+.27],[p[0]+.27,h+H+.01,p[2]-.27],[p[0]-.27,h+H+.01,p[2]-.27],0,1,0,null,[.7,.7,.7]);}
-    if(S.r[12]<.55&&h>9){const f2=SS[(e+2)%4];if(!bdSide(RB.gap&&RB.gap.n,f2)){const p=P_(f2,f2.L*.5,0,-1.5),t=Math.abs(f2.t[0])>.5,X=t?1.25:.6,Z=t?.6:1.25;B(7,p[0]-X,h+.1,p[2]-Z,p[0]+X,h+2.1,p[2]+Z,[.84,.86,.82]);}}
-    if(S.r[11]<.32&&h>16){const p=P_(SS[(e+1)%4],.7,0,-.7);g.cyl(2,p[0],h,p[2],.07,4.2,6,[.8,.82,.84]);for(let k=0;k<3;k++){const a=k*2.094+.4,x=p[0]+Math.cos(a)*.42,z=p[2]+Math.sin(a)*.42;B(7,x-.13,h+2.5,z-.13,x+.13,h+4.1,z+.13,[1.15,1.15,1.15]);}}}}
+  if(w>7&&d>7){let e=Math.floor(S.r[10]*4);for(let k=0;k<3&&bdSide(RB.gap&&RB.gap.n,SS[e]);k++)e=(e+1)%4;const f=SS[e],n=Math.min(MOB?4:8,Math.floor((f.L-3)/1.25)),C=[.90,.90,.87];for(let i=0;i<n;i++){const a=1.6+i*1.25,p=P_(f,a,0,-1.05),t=Math.abs(f.t[0])>.5,X=t?.45:.36,Z=t?.36:.45,H=S.tall?1.5:.98;if(clr(p[0]-X,p[2]-Z,p[0]+X,p[2]+Z))continue;B(7,p[0]-X,h+.12,p[2]-Z,p[0]+X,h+H,p[2]+Z,C);g.quad(3,[p[0]-.27,h+H+.01,p[2]+.27],[p[0]+.27,h+H+.01,p[2]+.27],[p[0]+.27,h+H+.01,p[2]-.27],[p[0]-.27,h+H+.01,p[2]-.27],0,1,0,null,[.7,.7,.7]);}
+    if(S.r[12]<.55&&h>9){const f2=SS[(e+2)%4];if(!bdSide(RB.gap&&RB.gap.n,f2)){const p=P_(f2,f2.L*.5,0,-1.5),t=Math.abs(f2.t[0])>.5,X=t?1.25:.6,Z=t?.6:1.25;if(!clr(p[0]-X,p[2]-Z,p[0]+X,p[2]+Z))B(7,p[0]-X,h+.1,p[2]-Z,p[0]+X,h+2.1,p[2]+Z,[.84,.86,.82]);}}
+    if(S.r[11]<.32&&h>16){const p=P_(SS[(e+1)%4],.7,0,-.7);if(!clr(p[0]-.6,p[2]-.6,p[0]+.6,p[2]+.6)){g.cyl(2,p[0],h,p[2],.07,4.2,6,[.8,.82,.84]);for(let k=0;k<3;k++){const a=k*2.094+.4,x=p[0]+Math.cos(a)*.42,z=p[2]+Math.sin(a)*.42;B(7,x-.13,h+2.5,z-.13,x+.13,h+4.1,z+.13,[1.15,1.15,1.15]);}}}}}

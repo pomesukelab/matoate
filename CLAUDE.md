@@ -36,7 +36,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_aim.js`、`patch_aim.py` | VR で銃を目の前に持ってくると、照準器が目に合う（銃の場所だけを寄せる。弾の飛ぶ向きは手のまま）。ロケット砲とミサイルの照準器の中の景色 |
 | `part_toss.js`、`patch_toss.py` | VR で、トリガーを引いたまま腕を振って手榴弾を投げる（発煙筒、地雷、自動の銃も）。落ちる所の点線、壁でのはね返り（スマホにも効く） |
 | `part_lit.js`、`lit_chunk.js`、`part_env.js`、`part_fx.js` | VR 用の軽い光、空、煙と爆発 |
-| `part_world.js`、`part_cull.js`、`part_win.js`、`part_grass.js`、`part_hole.js`、`part_stair.js`、`part_hangar.js` | 街の描画、間引き、窓、草、弾の跡、非常階段、格納庫の作戦室 |
+| `part_world.js`、`part_cull.js`、`part_win.js`、`part_grass.js`、`part_hole.js`、`part_hangar.js` | 街の描画、間引き、窓、草、弾の跡、格納庫の作戦室 |
+| `part_stair.js`、`patch_stair.py` | 登れる階段。建物の非常階段（VR でもスマホでも同じ鉄の階段。屋上の壁に出口が開く）、高架道路、歩道橋、神社の石段 |
 | `part_far.js`、`patch_far.py` | 遊べる範囲の外の景色（街の続き、山、海、渓谷のがけ、煙、地平線）。絵の作り方は `asset/far/` |
 | `part_town.js`、`patch_town.py` | スマホと PC の街の描き方（動かない形をまとめる、同じ形の物を見えている分だけ描く）、電柱 |
 | `part_sign.js`、`patch_sign.py` | 街の看板、標識、バス停、検問所など、スマホと PC の窓と店の奥。看板の絵の作り方は `asset/town/signs.mjs` |
@@ -45,16 +46,19 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_leaf.js`、`patch_leaf.py` | 木の葉と枝ぶり、生け垣、草の株、しだ、葦、花。絵の作り方は `asset/leaf/leaf.py`（約 3 分）。木の形を変えたら、遠い景色の木の絵も作り直す（`asset/far/trees.mjs` → `trees.py`）|
 | `part_port.js`、`patch_port.py` | 港のコンテナ、倉庫、置き場の地面と線。絵の作り方は `asset/port/` |
 | `part_bld.js`、`patch_bld.py` | 遠くのビルの外壁と、近くのビルに足す柱・ひさし・玄関・屋上の設備。絵の作り方は `asset/town/fac.py` |
+| `part_land.js`、`patch_land.py` | 電波塔・ホテル・ドームの足もと（入口、看板、窓の奥）。看板の絵の作り方は `asset/town/land.mjs` |
+| `part_shrine.js`、`patch_shrine.py` | 神社（拝殿、鳥居、こま犬、手水舎など）と給水塔 |
 | `part_rub.js`、`patch_rub.py` | こわれた建物のがれき、飛び散るかけら。絵の作り方は `asset/town/rubble.py` |
 | `part_petal.js`、`patch_petal.py` | 散る花びらと落ち葉、木の下に積もった分、街路樹をビルや店から離す計算（`trFit`）、歩道の植えこみの帯 |
 | `patch_wind.py`、`patch_tex.py`、`patch_car.py` | 風でゆれる木と草（頂点の計算だけ）、道の絵の重複をなくす、止まっている車の窓と遠くの形 |
 | `part_nat.js`、`patch_nat.py` | 森と渓谷の中（岩、地面、川、野営地、葦）。絵の作り方は `asset/nat/` |
-| `part_cave.js`、`patch_cave.py` | 地底（岩の壁、作業灯、水晶、巣。頂点ごとの光を先に計算する） |
+| `part_cave.js`、`patch_cave.py` | 地底（岩の壁、作業灯、水晶、巣。頂点ごとの光を先に計算する）。いちばん奥の壁の形（`cvEndD`）は、弾とカメラの当たりにも使う |
 | `part_tank.js`、`part_veh.js`、`part_crew.js` | 戦車と機銃、ほかの車両 3 台（設定は `VKD`）、二人乗りと車両の視点 |
 | `part_en.js` | 敵 8 種類の模型（`uchuu/fp/en`）。読み込み、脚・触角・大あご・羽の動き（頂点の計算）、距離別の細かさ、影 |
 | `part_act.js`、`patch_act.py` | 敵の身ぶり（攻撃の構えと反動、撃たれたときの揺れ、倒れ方）。足を地面に付けたまま、体・頭・前脚・腹を動かす。攻撃の間合いと威力は変えない |
 | `part_arms.js`、`part_air.js`、`patch_air.py` | あとから足した武器 11 種類（`part_arms.js`）と、支援要請 6 種類（空爆、砲撃、機銃掃射、ガンシップ、巡航ミサイル、衛星レーザー。`part_air.js`）。武器の一覧と数字、つなぎ方は `patch_air.py`。模型の作り方は下、音と無線の声は `asset/snd/` |
-| `part_net.js` | 二人プレイの通信（PeerJS）|
+| `part_ally.js`、`patch_ally.py` | 隊員は、こちらに気づいていない敵を撃たず、離れて銃を向けて待つ（撃ち始めるのは自分か相方）。敵の群れと、無線の入れ違い（作戦 10・12・13・15 の `MISSIONS` の `src`）も、ここで直す |
+| `part_net.js`、`patch_link.py` | 二人プレイの通信（PeerJS。中継は無い）。「VPN ごしに遊ぶ」、どこで止まったかの文 |
 | `part_save.js`、`patch_save.py` | 作戦の途中のセーブ（自動と手動）と「続きから」。街は種から作り直し、変わった所だけをブラウザに保存する |
 | `part_sync.js`、`patch_sync.py` | 記録とセーブをほかの端末へ引き継ぐ（4 桁の番号で 2 台をつなぎ、記録を合わせる。通信は二人プレイと同じ PeerJS） |
 | `part_phys.js`、`part_enemy.js`、`part_tumble.js`、`part_warm.js`、`part_phone.js` | 物理計算、敵の前の描画（`part_en.js` の模型を読めないときに使う）、飛ばされた敵の動き、出撃前の用意、スマホを軽くする |
@@ -89,6 +93,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 足した武器と支援要請が、二人プレイの相方にも見えるか、傷が入るか | `node coop.mjs ./c19.mjs`（`W=KB0,BK0 SIDE=AB` で選ぶ。「全部 OK」なら通過）|
 | セーブと「続きから」（保存 → 開き直し → 再開で、敵も街も元どおりか） | スマホ `ML=1 node sv_rt.mjs`（`RIDE=scout` で車両に乗る）、VR `node sv_vr.mjs`、二人 `DRAW=none node coop.mjs ./sv_co.mjs`、VR で再開してから構える・投げる `node sv_hold.mjs`、困る場面 `node sv_edge.mjs`、街を全部こわした `ML=1 node sv_all.mjs`。最後が「全部 ○」なら通過 |
 | ほかの端末への引き継ぎ | 2 台の記録がそろうか、切れたとき、おかしなデータ `node sv_sync.mjs`。Quest の途中からスマホで続け、また戻す `ML=1 node sv_move.mjs`（`FROM=ph` でスマホから）。画面の絵は `V=phl node sv_syui.mjs` |
+| 街の階段を全部、下から歩いて登り、屋上や床に入れるか、下りられるか、通り道に物がないか（街の作り方、ビル、階段、木を変えたとき） | スマホ `ML=0,1 SEEDS=1,2 NODRAW=1 node soloph_run.mjs ./stairs.mjs`（地図は `0` 住宅地、`1` 都市、`5` 高層、`7` 港）、PC は `UA=pc` を付ける、VR `ML=0,5 SEED=3 W=480 H=320 node test2.mjs ./stairs.mjs`。「NG 0」なら通過 |
+| 前の版で作った途中のセーブを、新しい版で再開できるか（街の作り方を変えたとき） | `ML=0,1,5,7 node sv_old.mjs 前の版.html index.html`。最後が「全部 ○」なら通過 |
 | 同じ種から、どの端末でも同じ街ができるか（街の作り方を変えたとき） | `node sv_seed.mjs`、`MAPS=city,port node sv_dev.mjs`（引き継ぎの「違い」が「なし」なら通過） |
 | 公開する一式で起動するか（`pub.sh` のあと） | `node pubtest.mjs`（`FLAT=1` でスマホ表示）|
 | スマホの描画の量を前の版と比べる | `SEED=7 node wt.mjs 前の版.html index.html`（`SEED` で同じ街になる。`M=0` で作戦）|
@@ -96,6 +102,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | スマホの重さの小さな差（2 つの版を交互に測る） | `M=作戦 N=5 node wab.mjs 前の版.html index.html`（計算だけ）。`DRAW=1` を付けると、描く側の時間（三角形と画素の重さの目安。比の誤差は ±3〜4%）|
 | スマホの重さの小さな差を、いくつかの街で平均する（1 つの街だけだと、同じ重さでも 1 割ずれることがある） | `python3 wabs.py 前の版.html index.html 作戦番号`（街 4 通り。「差」が「±」の 2 倍より小さければ同じ重さ） |
 | スマホの描く側の時間を、描く物ごとに比べる（どの物が重くなったか） | `M=1,5 N=2 node wdraw.mjs 前の版.html index.html`（版ごとに別のブラウザで開き、遠くの粗い形ができてから測る。くり返しのずれは 1〜2%。`wab.mjs` の `DRAW=1` は、同じ版どうしでも 3〜10% ずれることがある）|
+| 群れがまだ気づいていない作戦（6・10・13・14・15・20）で、隊員が先に撃ったり近づいたりして起こさないか、自分が撃つと隊員も撃つか（隊員の動き、敵の気づき方、武器を変えたとき） | `SEC=45 A=0,1,2,3 D=38 ML=5,9 node aware.mjs`（残りは `ML=12,13`・`ML=14,19`、2 つ目からの波は `W=1,2`、前の版は `PAGE=前の版.html`）。最後が「全部 ○」なら通過 |
+| 同じことを、二人プレイで（相方が撃つまで待つか） | `DRAW=none node coop.mjs ./awnet.mjs`（「全部 OK」なら通過）|
 | 敵が 80 体いるときのスマホの重さ | `NE=80 node wt.mjs 前の版.html index.html`。小さな差は `NE=80 M=1 N=9 node wab.mjs 前の版.html index.html`（`DRAW=1` で描く側、`PROF=1` で関数ごと） |
 | 敵の見た目を、街の中で 1 匹ずつ撮る | `T=ant,spider V=front,side node eg.mjs 名前`（`PAGE=前の版.html` で前の版、`VR=1` で VR の光）|
 | 敵の動きの連続写真（攻撃、ひるみ、倒れ方） | `T=ant A=atk SEED=7 ML=7 AT=80,-25,1.2 CLR=48 node mv.mjs 名前`（`A=atk,hold,jump,stomp,hit,die,blast`、`PAGE=前の版.html`）。倒れ方の割合は `T=ant,spider N=12 V=1 node dv.mjs` |

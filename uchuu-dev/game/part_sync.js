@@ -17,7 +17,7 @@ async function syOpen(){ // 画面を開いた：番号を出して待つ
   try{await p2pLib();}catch(e){if(n===SY.n)sySt('ng','通信の部品を読み込めませんでした。',1);return;}
   if(n===SY.n)syPeer(0);}
 function syPeer(t){
-  const n=SY.n,code=String(1000+(Math.random()*9000|0)),p=SY.peer=new Peer(SYID+code,Object.assign({debug:0},window.P2POPT||{})),me=()=>n===SY.n&&p===SY.peer;let up=false;
+  const n=SY.n,code=String(1000+(Math.random()*9000|0)),p=SY.peer=new Peer(SYID+code,p2pOpt()),me=()=>n===SY.n&&p===SY.peer;let up=false;
   p.on('open',()=>{if(!me()||up)return;up=true;SY.code=code;if(SY.want){const w=SY.want;SY.want='';syJoin(w);}else if(SY.st==='open')sySt('wait');});
   p.on('error',e=>{if(!me())return;if(!up&&e.type==='unavailable-id'&&t<6){p.destroy();syPeer(t+1);return;}
     if(e.type==='peer-unavailable'){if(SY.out)syMiss('その番号の端末が見つかりません。番号と、もう 1 台でも「データ引き継ぎ」を開いているかを確かめてください。');return;}

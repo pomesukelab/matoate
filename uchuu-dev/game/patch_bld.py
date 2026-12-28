@@ -49,7 +49,7 @@ r("""        const front=RB.front?nIs(f,RB.front):(si===0||si===2||f.L>14);
         if(lw)fq(g,0,f,0,f.L,0,lw,0);else if(hasShop&&front)shopfront(""")
 r("        const yb=H0,yt=h;\n        if(type==='glass')","        const yb=lw||H0,yt=h;\n        if(type==='glass')")
 r("else if((type==='concrete'||type==='apart')&&(si===0||si===1)&&f.L>9)balconies(","else if(bdBal(type,si,f.L,tg))balconies(")
-r("    const bk=RB.blank,fr=RB.front;return {mesh,far:q=>bdFar(w,d,h,type,hasShop,col,MW,st.wall,bk,fr,q),","    const bk=RB.blank,fr=RB.front,tg_=RB.tight;return {mesh,far:q=>bdFar(w,d,h,type,hasShop,col,MW,st.wall,bk,fr,q,tg_),")
+r("    const bk=RB.blank,fr=RB.front;return {mesh,far:q=>bdFar(w,d,h,type,hasShop,col,MW,st.wall,bk,fr,q),","    const bk=RB.blank,fr=RB.front,tg_=RB.tight;return {mesh,far:(q,gp)=>bdFar(w,d,h,type,hasShop,col,MW,st.wall,bk,fr,q,tg_,gp),")
 r("REALB.blank,REALB.front,helo);","REALB.blank,REALB.front,helo,REALB.tight);")
 r("b.fr=REALB.front;b.helo=helo;","b.fr=REALB.front;b.bk=REALB.blank;b.lw=REALB.low;b.tg=REALB.tight;b.helo=helo;")
 r("const put=(cx,cz,w,d,h,t,blank,front)=>{if(w<3.6||d<3.6||h<3)return;REALB.blank=blank||null;REALB.front=front||null;addBuilding(cx,cz,w,d,h,t);REALB.blank=null;REALB.front=null;};","const put=(cx,cz,w,d,h,t,blank,front,low,tight)=>{if(w<3.6||d<3.6||h<3)return;REALB.blank=blank||null;REALB.front=front||null;REALB.low=low||null;REALB.tight=tight||null;REALB.noShop=!!low;addBuilding(cx,cz,w,d,h,t);REALB.blank=REALB.front=REALB.low=REALB.tight=null;REALB.noShop=false;};")
@@ -68,13 +68,14 @@ r("else{fbox(g,7,f,i*bw,(i+1)*bw,ry,ry+1.05,dpt-.12,dpt);}","else{fbox(g,7,f,Mat
 r("if(y<=yb+.1)fbox(g,7,f,0,L,y-.25,y+.02,0,dpt);}}","if(y<=yb+.1)fbox(g,7,f,.03,L-.03,y-.25,y+.02,0,dpt-.02);}}")
 # 屋上の水のタンク：塔屋のあるビルでは、塔屋の上に載せる（前は、塔屋の中に半分めり込むことがあった）。大きな設備の箱に重なるときは置かない
 i=s.index("    if(RND$()<.6&&w>7&&d>7&&!RB.helo){const x=rand(-hw+2.6,hw-2.6)");j=s.index("    if(h>22&&RND$()<.7&&!RB.helo)",i)
-s=s[:i]+"""    if(RND$()<.6&&w>7&&d>7&&!RB.helo){let x=rand(-hw+2.6,hw-2.6),z=rand(-hd+2.6,hd-2.6),y=h;if(rp)if(rp[5]){if(inP(x,z,1.5))y=-1;}else{x=rp[0];z=rp[1];y=h+3.1;}
+s=s[:i]+"""    if(RND$()<.6&&w>7&&d>7&&!RB.helo){let x=rand(-hw+2.6,hw-2.6),z=rand(-hd+2.6,hd-2.6),y=h;if(rp)if(rp[5]){if(inP(x,z,1.5))y=-1;}else{x=rp[0];z=rp[1];y=h+3.1;}if(y===h&&clr(x-1.4,z-1.4,x+1.4,z+1.4))y=-1;
       if(y>0){for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])g.box(3,x+a*.95-.06,y,z+b*.95-.06,x+a*.95+.06,y+1.7,z+b*.95+.06,51);
       g.box(3,x-1.05,y+1.6,z-1.05,x+1.05,y+1.72,z+1.05,63);g.cyl(2,x,y+1.72,z,1.25,2.1,16,[.86,.88,.9],true);
       for(let k=0;k<6;k++)g.box(3,x+1.27,y+.3+k*.55,z-.2,x+1.3,y+.33+k*.55,z+.2,63);}}
 """+s[j:]
-r("    const n=Math.floor(rand(2,Math.min(9,2+w*d/80)));","    const n=Math.floor(rand(2,Math.min(9,2+w*d/80))),rp=bdSty(w,d,h,type).ph,inP=(x,z,m)=>rp&&Math.abs(x-rp[0])<rp[2]/2+m&&Math.abs(z-rp[1])<rp[3]/2+m;")
-r("      if(MOB)continue;g.col=[.88,.88,.85];","      if(MOB||inP(x,z,.6))continue;g.col=[.88,.88,.85];")
+r("    const n=Math.floor(rand(2,Math.min(9,2+w*d/80)));","    const n=Math.floor(rand(2,Math.min(9,2+w*d/80))),rp=bdSty(w,d,h,type).ph,inP=(x,z,m)=>rp&&Math.abs(x-rp[0])<rp[2]/2+m&&Math.abs(z-rp[1])<rp[3]/2+m,clr=bdClr(RB.gap,w,d);")
+r("      if(MOB)continue;g.col=[.88,.88,.85];","      if(MOB||inP(x,z,.6)||clr(x-.5,z-.4,x+.5,z+.4))continue;g.col=[.88,.88,.85];")
+r("if(h>22&&RND$()<.7&&!RB.helo){const x=rand(-hw+2,hw-2),z=rand(-hd+2,hd-2);g.cyl(3,x,h,z,.06,7,6);g.cyl(3,x,h+7,z,.12,.18,8,[3.2,.3,.2],true);}","if(h>22&&RND$()<.7&&!RB.helo){const x=rand(-hw+2,hw-2),z=rand(-hd+2,hd-2);if(!clr(x-.2,z-.2,x+.2,z+.2)){g.cyl(3,x,h,z,.06,7,6);g.cyl(3,x,h+7,z,.12,.18,8,[3.2,.3,.2],true);}}")
 # ガラスのビル：階ごとの横の桟の端が、角のたての羽と同じ面に重なっていた
 r("fbox(g,2,f,0,L,top-.09,top,-.02,.06);continue;}","fbox(g,2,f,.01,L-.01,top-.09,top,-.02,.06);continue;}")
 # 歩道橋：横の板の上の面が、床と同じ高さで重なって、ちらついていた。3cm 高くする
