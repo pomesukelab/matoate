@@ -152,7 +152,7 @@ function m26Snd(k,x,y,z,g,ref,rate){const n='a_nu_'+k;if(SFX.buf[n])playAt(n,new
 function m26Men(){const L=M26.men;L.length=0;if(!M26.ride){if(!P.downed)L.push(P);if(NET.on&&RP&&!RP.down)L.push(RP);for(const n of npcs)if(n.alive)L.push(n);}return L;}
 // ヘリに乗っている間は、照準、残弾、レーダー、操作ボタンを消して、山を見せる（一時停止のボタンは残す）
 function m26Cine(on){if(M26.cine===on)return;M26.cine=on;if(!M26.cst){const s=M26.cst=document.createElement('style'),q=['hudTL','radarWrap','armor','weapon','reloadC','cross','mateMark','joyBase','bFire','bJump','bSwap','bReload','bZoom','bSing','bVeh'].map(i=>'body.m26r #'+i).join(',');s.textContent=q+'{opacity:0!important;visibility:hidden;pointer-events:none!important;transition:opacity 1.2s,visibility 0s 1.2s}';document.head.appendChild(s);}document.body.classList.toggle('m26r',on);}
-function m26Frame(dt){const M=M26,o=M.o;if(!M.on)return;m26Cine(!!M.ride&&!VR.on&&(G.state==='playing'||G.state==='paused'));m26Men();m26SndLoad();if(G.state==='playing'){if(NET.guest)M.t+=dt;m26Mark(1);m26VrMark(1);}else{m26Mark(0);m26VrMark(0);}
+function m26Frame(dt){const M=M26,o=M.o;if(!M.on)return;m26Cine(!!M.ride&&!VR.on&&(G.state==='playing'||G.state==='paused'||G.state==='win'));m26Men();m26SndLoad();if(G.state==='playing'){if(NET.guest)M.t+=dt;m26Mark(1);m26VrMark(1);}else{m26Mark(0);m26VrMark(0);}
   for(let i=M.ev.length-1;i>=0;i--)if((M.ev[i][0]-=dt)<=0)M.ev.splice(i,1)[0][1]();
   m26Beacon(dt,G.time);if(!(M.ride&&G.state==='playing')){m26HeliStep(dt);if(M.ride&&G.state==='win')m26Ride(dt);}m26Glow(dt);if(!o||!o.g.parent)return;
   for(let i=enemies.length-1;i>=0;i--)if(enemies[i].gone26&&!enemies[i].dead)enemies.splice(i,1);
@@ -165,7 +165,7 @@ function m26Frame(dt){const M=M26,o=M.o;if(!M.on)return;m26Cine(!!M.ride&&!VR.on
   o.sh.visible=d<130;
   m26Breath(dt);
   // 地鳴り：立ち上がる間
-  const r=M.ph===2?nuS(3.2,5,M.t)*(1-nuS(17,20,M.t)):0;if(r>.01){if(!M.ride)G.shake=Math.max(G.shake,(VR.on?.03:.055)*r+(o.shake>.3?.14:0));aLoop('nur','nu_rumL',r*.9,1,m26Pt(o.pos.x,20,o.pos.z),260);
+  const r=M.ph===2?nuS(3.2,5,M.t)*(1-nuS(17,20,M.t)):0;if(r>.01){if(!M.ride)stqShake(r*(.05+.06*(1+Math.sin(M.t*1.7)*Math.sin(M.t*4.1)))+(o.shake>.3?.07:0),dt);aLoop('nur','nu_rumL',r*.9,1,m26Pt(o.pos.x,20,o.pos.z),260);
   }}
 // ---- 回収ヘリ（part_heli.js があれば、その模型で描く）
 function m26Heli(t){const C=M26C;M26.heli={x:C.LZ[0]-46,y:120,z:C.LZ[1]+430,yaw:Math.PI,st:0,t:t||0,pit:0,rol:0,rpm:1};}

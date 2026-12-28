@@ -21,7 +21,19 @@ r("url(art/thumbs.jpg) 0 0/500% 500% no-repeat;background-position:calc(var(--c)
 # ---- 逃げる虫：目あての所まで走りぬける（part_m26.js の m26Flee）
 r("    if(!e.aggro){ // idle: wander around the spot it appeared","    if(e.flee&&!e.aggro){const w=m26Flee(e,dt);want=w[0];face=w[1];mvx=w[2];mvz=w[3];}else if(!e.aggro){ // idle: wander around the spot it appeared")
 r("else if(k==='wv'){G.wave=e[2]|0;","else if(k==='nu')m26Ev(e);\n  else if(k==='wv'){G.wave=e[2]|0;")
+# ---- 話のつながり（1〜25 番の、26 番につながる所だけ。地震は part_story.js）
+# 21 番で崩れた塔は、そのあとの作戦（22〜25 番）の地平線にはもう無い
+r("spireGroup.visible=e.spires;","spireGroup.visible=e.spires&&stageIdx<21;")
+# 月の構造物の信号（28 番で読める）
+r("正体不明の巨大構造物が観測された。宇宙からの脅威に備えて","正体不明の巨大構造物が観測された。構造物は、いまも同じ信号を、くり返し送っている。宇宙からの脅威に備えて")
+r("降下部隊は全滅し、月の構造物は再び沈黙した。だが、それが終わりなのか、次の始まりなのか、知る者はまだいない――。","降下部隊は全滅し、月の構造物は再び沈黙した。だが、足もとの小さな揺れだけが、いつまでも止まらない。それが終わりなのか、次の始まりなのか、知る者はまだいない――。")
+# 9 番の「航空部隊は全滅した」は、空爆を呼べるいまと合わない。8 番の終わり（航空部隊に確認させる）から続く文にして、声も入れかえる（作り方は voice.py の「直す」）
+r("航空部隊は全滅した。空の敵は、君たちで落とすしかない。","確認に出た偵察機は、戻らなかった。空の敵は、君たちで落とすしかない。")
+import base64 as _b
+_a='"op_8_1":"';assert s.count(_a)==1;_i=s.index(_a)+len(_a);s=s[:_i]+_b.b64encode(open('op_8_1.mp3','rb').read()).decode()+s[s.index('"',_i):]
+# 最後の群れを倒したあとの「MISSION CLEAR」と勝利の曲が、2 回に 1 回出ていなかった（同じ残り時間 G.bannerT を画面の字の側でも減らしていて、そちらが先に 0 にすると、ここへ来なかった）。勝ちの待ち時間 G.breakT（6 秒）で決める
+r("if(G.bannerT>0&&G.clearing&&!G.cleared&&G.wave+1>=WAVES.length){G.bannerT-=dt;if(G.bannerT<=0){missionCleared();}}","if(G.clearing&&!G.cleared&&G.wave+1>=WAVES.length&&G.breakT<=4.3)missionCleared();")
 # ---- 部品をつなぐ
 import os as _o
-_p=''.join(open(f,encoding='utf-8').read()+'\n' for f in ('part_nushi.js','part_heli.js','part_nufx.js','part_nuwire.js','part_m26.js') if _o.path.exists(f))
+_p=''.join(open(f,encoding='utf-8').read()+'\n' for f in ('part_nushi.js','part_heli.js','part_nufx.js','part_nuwire.js','part_m26.js','part_story.js') if _o.path.exists(f))
 r("netInit();cloudInit();\n",_p+"netInit();cloudInit();\n")

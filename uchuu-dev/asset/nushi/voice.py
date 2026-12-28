@@ -3,6 +3,7 @@
    1 コマずつ突き合わせて、人ごとに「Mei の声の形 → その人の声の形」と「高さの動き」を小さな計算で覚え、新しい文に当てはめる（分析と合成は WORLD）。
      python3 voice.py index.html 覚える [人…]        → /tmp/story/vc/<人>.pkl（学ぶのに使わなかった文での近さを出す）
      python3 voice.py index.html 作る 出力の場所      → <鍵>.mp3 と voice.json
+     python3 voice.py index.html 直す 出力の場所      → 前からある台詞の作り直し（voice/fix.json）。できた物は voice/<鍵>.mp3 に置く
    人: O＝オペレーター H＝司令 D＝葛城 S＝佐伯 M＝マルコ A＝東 R＝リン。P＝回収ヘリの操縦士（新しい声。学ばずに高さと太さだけで作る）"""
 import sys,re,json,base64,os,pickle,subprocess,numpy as np,pyopenjtalk,pyworld as pw
 from scipy.signal import resample_poly,butter,sosfilt
@@ -101,14 +102,16 @@ def say(a):
     e=np.sqrt(np.maximum(U(y*y,1600),0)); y*=LEV[w]*lv/np.sqrt((y[e>e.max()*.12]**2).mean()); y=np.where(np.abs(y)>.6,np.sign(y)*(.6+.3*np.tanh((np.abs(y)-.6)/.3)),y)
     if w=='H': y=np.concatenate([sq,y])
     return key,subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-codec:a','libmp3lame','-b:a','32k','-f','mp3','-'],input=np.clip(y,-1,1).astype(np.float32).tobytes(),capture_output=True).stdout,len(y)/SR
-def make(V,out,pool,only=None):
-    os.makedirs(out,exist_ok=True); sq=dec(V['op_0_1'])[:int(.385*SR)]; L=[(k,w,t,sq) for k,w,t in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'voice','new.json'),encoding='utf-8')) if not only or re.search(only,k)]; tot=0
+def make(V,out,pool,only=None,src='new.json'):
+    os.makedirs(out,exist_ok=True); sq=dec(V['op_0_1'])[:int(.385*SR)]; L=[(k,w,t,sq) for k,w,t in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'voice',src),encoding='utf-8')) if not only or re.search(only,k)]; tot=0
     for k,b,d in pool.imap(say,L): open(f'{out}/{k}.mp3','wb').write(b); tot+=len(b); print(k,'%.2f秒'%d,len(b))
     print('合計',tot)
 if __name__=='__main__':
     V,K=game(sys.argv[1])
     if sys.argv[2]=='作る':
         with Pool(4) as p: make(V,sys.argv[3],p,sys.argv[4] if len(sys.argv)>4 else None)
+    if sys.argv[2]=='直す':
+        with Pool(4) as p: make(V,sys.argv[3],p,None,'fix.json')
     if sys.argv[2]=='覚える':
         with Pool(4) as p:
             for w in (sys.argv[3:] or 'OHDSMAR'): learn(w,V,K,p)
