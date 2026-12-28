@@ -3,8 +3,8 @@
 // 絵 fp/x/ctr.webp の作り方は asset/port/ctr.py。上半分が色、下半分が「コンテナの色で染める割合」（会社の文字、さび、金具は染めない）
 // 波板のでこぼこの光は、形ではなく計算で付ける。1 つの材質なので、描く回数は前（面ごとに 6 回）より少ない
 let CTM=null;const CTU=(x,y)=>[x/1024,y/1024];
-function ptTex(u,rs){ // 色と割合を 1 枚の絵（RGBA）にする
-  const t=new THREE.DataTexture(new Uint8Array([176,176,174,255]),1,1,THREE.RGBAFormat);t.encoding=THREE.sRGBEncoding;t.flipY=false;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;
+function ptTex(u,rs,a0=255){ // 色と割合を 1 枚の絵（RGBA）にする。a0 は、絵が届くまでの割合（0 なら、届くまで描かない）
+  const t=new THREE.DataTexture(new Uint8Array([176,176,174,a0]),1,1,THREE.RGBAFormat);t.encoding=THREE.sRGBEncoding;t.flipY=false;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;
   fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(i=>{const W=i.width,H=i.height/2,c=document.createElement('canvas');c.width=W;c.height=H*2;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const a=x.getImageData(0,0,W,H).data,m=x.getImageData(0,H,W,H).data,o=new Uint8Array(W*H*4);
     for(let k=0;k<o.length;k+=4){o[k]=a[k];o[k+1]=a[k+1];o[k+2]=a[k+2];o[k+3]=m[k];}c.width=c.height=1;t.dispose();t.image={data:o,width:W,height:H};t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.wrapS=rs?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=MOB?4:8;t.needsUpdate=true;t.onUpdate=()=>{t.onUpdate=null;if(MOB)t.image={data:null,width:W,height:H};};}).catch(()=>{});return t;}
 function ctrMat(){if(CTM)return CTM;const m=CTM=new THREE.MeshStandardMaterial({map:ptTex('fp/x/ctr.webp'),roughness:.52,metalness:.18,envMapIntensity:.7});
@@ -49,7 +49,7 @@ function ptImg(u,c0){const c=document.createElement('canvas');c.width=c.height=4
 // ================= 港：置き場の地面と、ぬった線 =================
 // 地面は 24m 四方のコンクリートの絵（asset/port/yard.py）。線は絵に入れず、コンテナの並びに合わせて別の形で重ねる（asset/port/mark.py）：区画の白線と番号、荷役の車が通る黄線と矢印、岸のクレーンのレール
 let PTY=null,PTMK=null;function ptYard(){return PTY||(PTY=ptImg('fp/x/yard.webp','#8b8882'));}
-function ptMarks(B,Z0,Z1){if(!PTMK){const t=ptTex('fp/x/mark.webp',1);PTMK=new THREE.MeshStandardMaterial({map:t,roughness:.86,metalness:0,envMapIntensity:.45,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});}
+function ptMarks(B,Z0,Z1){if(!PTMK){const t=ptTex('fp/x/mark.webp',1,0);PTMK=new THREE.MeshStandardMaterial({map:t,roughness:.86,metalness:0,envMapIntensity:.45,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});}
   const P=[],U=[],I=[],q=(p,u)=>{const b=P.length/3;for(let k=0;k<4;k++){P.push(p[k][0],.034,p[k][1]);U.push(u[k][0]/512,u[k][1]/512);}I.push(b,b+1,b+2,b,b+2,b+3);};
   const lx=(a,b,z,w,v,h)=>q([[a,z+w/2],[b,z+w/2],[b,z-w/2],[a,z-w/2]],[[a*64,v+h],[b*64,v+h],[b*64,v],[a*64,v]]),lz=(a,b,x,w,v,h)=>q([[x-w/2,b],[x+w/2,b],[x+w/2,a],[x-w/2,a]],[[b*64,v],[b*64,v+h],[a*64,v+h],[a*64,v]]);
   const cell=(cx,cz,w,h,u0,v0,u1,v1,r)=>{const c=[[-w/2,h/2],[w/2,h/2],[w/2,-h/2],[-w/2,-h/2]].map(([a,b])=>r===1?[cx-b,cz+a]:r===2?[cx-a,cz-b]:r===3?[cx+b,cz-a]:[cx+a,cz+b]);q(c,[[u0,v1],[u1,v1],[u1,v0],[u0,v0]]);},num=(n,cx,cz,h)=>cell(cx,cz,h*.665,h,n*42.6,192,n*42.6+42.6,256,0),W=[1,30],Y=[33,30];

@@ -69,7 +69,8 @@ vec3 wNg,wT,wNn,wd,wI=vec3(0.);vec2 wS,wO,wA;float wty,wrd,wM=0.,wSx=1.,wRo=1.,w
   if(!of){bool dr=vGS.z>1.5;hi.z=2.7+2.*wH(wA*5.3);lo.x=-.4-.9*w1;hi.x=wS.x+1.3-.9*w1;lo.y=dr?0.:-.9;hi.y=wS.y+(dr?.35:.42);lo.z=-1.;}
   else{float q=wc.x*4.;wGi=floor(wO.x/q);lo.x=wGi*q;hi.x=lo.x+q;k=vec2(wGi*.37,wGi*.11)+wA;hi.z=4.6+3.*wH(k*1.9);lo.y=wty<1.5?-1.:0.;hi.y=wS.y+(wty<1.5?.45:-.64);lo.z=-1.;}
   float r1=wH(k*4.7+.9),r2=wH(k*8.3+.5);vec3 o=vec3(wO,0.),D=mix(vec3(-1.),vec3(1.),step(0.,wd))*max(abs(wd),vec3(1e-4)),tt=(mix(lo,hi,step(0.,wd))-o)/D;float t=min(min(tt.x,tt.y),tt.z);vec3 p=o+D*t,c;
-  bool on=vrEm>0.?r1<.42:of&&r1<.6;vec3 lc=vrEm>0.?(of?vec3(1.25,1.28,1.2):r2<.7?vec3(1.5,1.12,.70):vec3(1.3,1.25,1.15))*vrEm*1.25:vec3(.15,.15,.145);float lp=0.,nl=.5;vec3 sl=vec3(dot(vrSun,wT),vrSun.y,dot(vrSun,wNg));
+  bool on=vrEm>0.?r1<.42:of&&r1<.6;float lq=of?wH(wA*5.3+.17):r2; // 明かりの色は、事務所は階ごと、住まいは部屋ごとに変える
+  vec3 lc=vrEm>0.?(of?(lq<.5?vec3(1.16,1.10,.96):lq<.78?vec3(.90,1.05,1.16):vec3(1.32,1.02,.70)):(lq<.60?vec3(1.55,.98,.50):lq<.85?vec3(1.34,1.16,.88):vec3(.88,1.04,1.18)))*(vrEm*1.2*(.45+.8*wH(k*6.1+.2))):vec3(.15,.15,.145);float lp=0.,nl=.5;vec3 sl=vec3(dot(vrSun,wT),vrSun.y,dot(vrSun,wNg));
   if(vrD>wFar){vec3 r=wEx*(of?.15:.13);if(on)r+=lc*(of?.52:.42);wI*=vrEm>0.&&on?lc*.42:vec3(0.);wI+=r*wM;}else{
   vec3 wl=of?mix(vec3(.60,.60,.57),vec3(.50,.53,.55),r2):mix(vec3(.62,.56,.46),vec3(.58,.58,.56),r2);
   if(t==tt.z){vec2 u=(p.xy-lo.xy)/(hi.xy-lo.xy);float n=of?floor(r2*8.):8.+floor(r2*8.);vec2 a=vec2(mod(n,4.),floor(n*.25));c=textureLod(wRm,(a+vec2(clamp(u.x,.01,.99),clamp(1.-u.y,.02,.98)))*.25,clamp(log2(wPx*(1.+t/vrD)*95.)-.2,0.,6.)).rgb;c*=c;nl=max(sl.z,0.);}

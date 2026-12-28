@@ -16,3 +16,6 @@ r("for(const b of buildings){if(b.state!==0)continue;const h=rayBox(pivot,dir,b)
 r("if(VEH.cur){driveVehicle(dt);P.rollCd-=dt;P.invuln-=dt;}else{","if(VEH.cur){driveVehicle(dt);P.rollCd-=dt;P.invuln-=dt;if(!P.downed)P.downT=0;}else{")
 # ---- 画面の大きさは、変わったときにだけ読む（毎回読むと、配置の計算をやり直して引っかかる）
 r("const [w,h]=viewSize();renderer.setSize(w,h,false);camera.aspect=w/h;","const [w,h]=viewSize();SG.W=w;SG.H=h;renderer.setSize(w,h,false);camera.aspect=w/h;")
+# ---- スマホと PC の左上の装甲：車両に乗っている間は、車両の装甲を出す（VR と同じ）。前は弾数の横に長く並べていて、狙っている所のすぐ上に字がかぶっていた
+r("setT(H.hpNum,'hp',String(Math.ceil(P.hp)));setT(H.hpMax,'hpm','/ '+P.maxhp);\n  H.hpFill.style.transform=`scaleX(${P.hp/P.maxhp})`;\n  const low=P.hp/P.maxhp<.3;","const vh=VTanks.has(VEH.cur)?VEH.cur:null,hp=vh?Math.max(0,vh.hp):P.hp,mx=vh?Math.round(vh.maxhp):P.maxhp;setT(H.hpNum,'hp',String(Math.ceil(hp)));setT(H.hpMax,'hpm','/ '+mx);setT(H.armor.firstElementChild,'hpl',vh?'車両の装甲':'ARMOR');\n  H.hpFill.style.transform=`scaleX(${Math.min(1,hp/mx)})`;\n  const low=hp/mx<.3;")
+r("H.vig.style.opacity=Math.min(1,G.dmgFlash+(low?.35:0));","H.vig.style.opacity=Math.min(1,G.dmgFlash+(low&&!vh?.35:0));") # 装甲が減ったときの赤いふちは、歩いているときだけ（車両では、バーの赤と点滅で知らせ、景色はかくさない）
