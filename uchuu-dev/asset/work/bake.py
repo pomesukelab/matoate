@@ -75,7 +75,7 @@ def run(k,S=2048,out='out',quick=False):
     if len(E): e6=np.ascontiguousarray(E[:,1:7].astype(np.float32)); ep=np.ascontiguousarray(E[:,0].astype(np.int32)); L.edgedist(m,fp(X),fp(pc),len(E),fp(e6),fp(ep),ctypes.c_float(.003),fp(ed)); ed=ed*1000
     t2=time.time()
     # 6. 質感
-    n1=fbm(X,38,4,11); n2=fbm(X,230,4,23); n3=fbm(X,2300,2,37); n4=fbm(X,900,3,41); acc=hx(J['accent']); la=float(acc@np.array([.3,.59,.11])); acc=la+(acc-la)*.58
+    n1=fbm(X,38,4,11); n2=fbm(X,230,4,23); n3=fbm(X,2300,2,37); n4=fbm(X,900,3,41); acc=hx(J['accent']); la=float(acc@np.array([.3,.59,.11])); acc=la+(acc-la)*J['meta'].get('sat',.58)
     B={'dark':((.032,.033,.036),.50,.35),'steel':((.105,.105,.112),.40,.90),'grip':((.021,.0215,.0225),.66,0),'accent':(acc*.92,.56,.0),'rubber':((.013,.013,.0135),.86,0),'brass':((.60,.40,.16),.30,1),'shell':((.27,.018,.014),.42,0),'warn':((.62,.36,.02),.52,0),'olive':((.082,.090,.042),.60,0),'tan':((.205,.158,.100),.60,0),'ceram':((.56,.54,.48),.34,0),'copper':((.50,.23,.13),.32,1),'glow':((.25,.55,1),.3,0),'hot':((1,.28,.04),.4,0),'black':((.004,.004,.004),.9,0),'wood':((.105,.044,.019),.40,0),'case':((.26,.23,.21),.34,.9),'lens':((.004,.010,.022),.04,0),'red':((.33,.015,.012),.42,0),'alu':((.55,.55,.56),.36,1)}
     C=np.zeros((m,3),np.float32); Ro=np.zeros(m,np.float32); Me=np.zeros(m,np.float32); H=np.zeros(m,np.float32); Em=np.zeros(m,np.float32)
     for name,(c,r,me) in B.items():
@@ -125,7 +125,7 @@ def run(k,S=2048,out='out',quick=False):
         if not len(s): print('  刻印なし',k,D['text']); continue
         U_=((D['z']+w/2-X[s,2]) if sg>0 else (X[s,2]-D['z']+w/2))/w*(T.shape[1]-1); V_=(D['y']+h/2-X[s,1])/h*(T.shape[0]-1); Tb=cv2.GaussianBlur(T,(0,0),max(.6,.45*tx/(h/T.shape[0]))); a=np.concatenate([cv2.remap(Tb,U_[i:i+30000].astype(np.float32).reshape(1,-1),V_[i:i+30000].astype(np.float32).reshape(1,-1),cv2.INTER_LINEAR)[0] for i in range(0,len(s),30000)])
         if D['kind']=='engrave': H[s]-=a*.10; C[s]*=(1-.62*a)[:,None]; Ro[s]+=.2*a
-        else: e=a*.88*ss(.24,.42,n2[s]*.7+n4[s]*.3); c=np.array([.62,.60,.55]) if D.get('col')!='y' else np.array([.62,.40,.03]); C[s]=C[s]*(1-e[:,None])+c*e[:,None]; Ro[s]=Ro[s]*(1-e)+.6*e; Me[s]*=1-e; H[s]+=.012*e
+        else: e=a*.88*ss(.24,.42,n2[s]*.7+n4[s]*.3); c=np.array({'y':[.62,.40,.03],'k':[.020,.020,.022]}.get(D.get('col'),[.62,.60,.55])); C[s]=C[s]*(1-e[:,None])+c*e[:,None]; Ro[s]=Ro[s]*(1-e)+.6*e; Me[s]*=1-e; H[s]+=.012*e
     s=is_('glow','hot'); Em[s]=1
     AOo=np.clip(AO*(1-.55*ss(.08,.6,CV)),0,1)
     # 7. 絵にする
