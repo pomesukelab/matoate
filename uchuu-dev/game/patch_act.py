@@ -40,3 +40,5 @@ r("for(const e of enemies){if(e.dead)continue;const n=enemySpheres(e,sphBuf);","
 # 敵の計算を軽くする（答えは同じ）：敵どうしを離す計算で、同じ値を何度も読まない。歩いて物を倒すときの関数を、毎回作らない
 r("    for(let j=i-1;j>=0;j--){\n      const o=enemies[j];if(o.dead)continue;\n      const sx=e.pos.x-o.pos.x,sz=e.pos.z-o.pos.z,mr=(e.r+o.r)*.8;\n      if(Math.abs(sx)>mr||Math.abs(sz)>mr||Math.abs(e.pos.y-o.pos.y)>3)continue;","    for(let j=i-1,p_=e.pos,r_=e.r;j>=0;j--){\n      const o=enemies[j];if(o.dead)continue;\n      const q_=o.pos,sx=p_.x-q_.x,mr=(r_+o.r)*.8;if(sx>mr||sx<-mr)continue;const sz=p_.z-q_.z;\n      if(sz>mr||sz<-mr||Math.abs(p_.y-q_.y)>3)continue;")
 r("if(e.moving>.2)bkNear(e.pos.x,e.pos.z,e.r*.55,(it,dx,dz)=>{const d=Math.hypot(dx,dz)||1;breakBk(it,e.vel.x*.8+dx/d*3,3,e.vel.z*.8+dz/d*3);});}","if(e.moving>.2){_bkE=e;bkNear(e.pos.x,e.pos.z,e.r*.55,bkStep);}}")
+# 壁や仲間に押されて 1 コマで飛ぶところを、見た目だけなめらかにする（part_act.js の enEase）
+r("    if(e.type==='spider')spPose(e,dt,e.vel.y);\n  }\n}\n","    if(e.type==='spider')spPose(e,dt,e.vel.y);\n  }\n  enEaseAll(dt);\n}\n")
