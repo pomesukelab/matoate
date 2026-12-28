@@ -255,4 +255,5 @@ exec(open('patch_stair.py',encoding='utf-8').read()) # 高架道路と歩道橋�
 exec(open('patch_aim.py',encoding='utf-8').read())
 exec(open('patch_toss.py',encoding='utf-8').read())
 exec(open('patch_ally.py',encoding='utf-8').read()) # 隊員は、気づいていない敵を撃たない
+exec(open('patch_link.py',encoding='utf-8').read()) # 二人プレイのつなぎ方（VPN ごし、止まった所の文）
 open('t/index.html','w',encoding='utf-8').write(s)
