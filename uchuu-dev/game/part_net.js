@@ -39,28 +39,40 @@ function p2pWhy(t){return t==='peer-unavailable'?'その番号の部屋が見つ
 async function p2pJoin(name){const code=String(name).replace(/\D/g,''),host=NET.role==='host';P2P.err='';P2P.taken=P2P.miss=false;P2P.rec='';P2P.step=0;p2pStep(1);
   if(P2P.vpn&&!VR.on)await p2pMic();
   try{await p2pLib();}catch(e){P2P.err='通信の部品を読み込めませんでした（1/3 で停止）。電波を確かめて、もう一度押してください。';throw e;}
-  const me=P2P.me||(P2P.me=Math.random().toString(36).slice(2,10)),subs={},fns=[],others=new Map(),O=p2pOpt;let pres={},peer=null,c=null,shut=false,tries=0,tm=0,seen=0,miss=null;
+  const me=P2P.me||(P2P.me=Math.random().toString(36).slice(2,10)),subs={},fns=[],others=new Map(),O=p2pOpt;let pres={},peer=null,c=null,shut=false,tries=0,tm=0,seen=0,job=0,jn=0,pk=null,sg=performance.now();
   const list=()=>[{peer:me,isMe:true,sameTab:true,presence:pres},...others.values()],fire=(j,l)=>{const ps=list();for(const f of fns)f({peers:ps,joined:j||[],left:l||[],updated:[]});};
   const send=(o,drop)=>{if(!c||!c.open)return;const q=c.dataChannel;if(drop&&q&&q.bufferedAmount>drop)return;try{c.send(o);}catch(e){}};
   const quick=(o,max)=>{const q=c&&c.open&&c.fu&&c.fq;if(!q||q.readyState!=='open')return false;if(q.bufferedAmount<=max){o.n=++c.fn;try{q.send(JSON.stringify(o));}catch(e){}}return true;};
   const gone=()=>{const L=[...others.values()];if(!L.length)return;others.clear();fire([],L);};
-  const lost=k=>{if(k!==c)return;c=null;gone();if(!host&&!shut)again();};
-  const got=(m,k)=>{if(!m||typeof m!=='object'||k!==c||k.bye)return;seen=performance.now();if(m.k==='e'){for(const f of subs[m.t]||[])f({topic:m.t,data:m.d,peer:m.p,sameTab:false});}
+  const lost=k=>{if(k!==c)return;c=null;gone();if(!job)again();};
+  const got=(m,k)=>{if(!m||typeof m!=='object'||k!==c||k.bye)return;seen=performance.now();if(job){stop();tries=0;}if(m.k==='e'){for(const f of subs[m.t]||[])f({topic:m.t,data:m.d,peer:m.p,sameTab:false});}
     else if(m.k==='p'){if(m.u&&!k.fx)k.fu=true;const was=others.has(m.p);if(!was)others.clear();const o={peer:String(m.p),isMe:false,sameTab:false,presence:m.v&&typeof m.v==='object'?m.v:{}};others.set(m.p,o);fire(was?[]:[o],[]);}
     else if(m.k==='full'){P2P.err='その部屋には、もう相方がいます。';shut=true;}
     else if(m.k==='bye'){k.bye=1;NET.away=0;const w=others.size;gone();if(w&&NET.goneT)NET.goneT=m.q?-2e9:-1e9;setTimeout(()=>{try{k.close();}catch(e){}lost(k);},50);}else if(m.k==='i'&&m.r===0&&k.fu&&k.fn>40){k.fu=false;k.fx=true;}};
-  const attach=k=>new Promise((ok,ng)=>{k.on('open',()=>{const o=c;c=k;seen=performance.now();if(o&&o!==k)try{o.close();}catch(e){}p2pFast(k,got);send({k:'p',p:me,v:pres,u:k.fq?1:0});tries=0;ok();});k.on('data',d=>got(d,k));k.on('close',()=>{lost(k);ng();});k.on('error',()=>{lost(k);ng();});});
-  // 参加する側：切れたら、同じ部屋へつなぎ直す
-  const again=()=>{clearTimeout(tm);if(shut)return;if(++tries>40){coGiveUp();return;}tm=setTimeout(()=>{if(shut||c)return;try{if(peer.destroyed)mk();else if(peer.disconnected){peer.reconnect();again();}else{const k=peer.connect(P2P.id+code,{reliable:true,serialization:'json',metadata:{me}});attach(k).catch(()=>{});const f=()=>{if(miss!==f)return;miss=null;clearTimeout(tm);if(!c&&!shut){try{k.close();}catch(e){}again();}};miss=f;tm=setTimeout(f,9000);}}catch(e){again();}},tries<3?900:2500);};
-  let first=null;const mk=()=>{peer=new Peer(host?P2P.id+code:'uchuu-g-'+me+Math.random().toString(36).slice(2,8),O());const p=peer;p.on('error',e=>{if(p!==peer||e.type==='webrtc')return;if(!first&&!host&&e.type==='peer-unavailable'&&miss)miss();if(first&&(host||e.type!=='peer-unavailable'||tries>0||!c)){P2P.taken=e.type==='unavailable-id';P2P.err=p2pStop(e.type);const f=first;first=null;f.ng(e);}});
+  const attach=k=>new Promise((ok,ng)=>{k.on('open',()=>{const o=c;c=k;seen=performance.now();if(o&&o!==k)try{o.close();}catch(e){}p2pFast(k,got);send({k:'p',p:me,v:pres,u:k.fq?1:0});stop();tries=0;ok();});k.on('data',d=>got(d,k));k.on('close',()=>{lost(k);ng();});k.on('error',()=>{lost(k);ng();});});
+  // つなぎ直し。電波や VPN が切れたあとは、引き合わせのサーバーへの線も固まっている（切れたと気づくまで何十秒もかかる）ので、線を作り直してから相手を呼ぶ（sig）
+  // サーバーは、前の線がまだ残っている端末が戻ったときは「open」を返さない。線が開いて 1.2 秒たっていれば、もう使える（up）
+  // 古い線がまだあるうちから試し、先に生きかえった方を使う。相手の返事が 3.5 秒で来なければ、次を試す。相手がいなくなっても 150 秒は待つ
+  const sig=()=>{sg=performance.now();try{if(peer.destroyed)return;if(!peer.disconnected)peer.disconnect();peer.reconnect();}catch(e){}};
+  const up=()=>{const q=peer.socket&&peer.socket._socket;return peer.open||!!q&&q.readyState===1&&performance.now()-sg>1200;};
+  const live=()=>!!(c&&c.open)&&performance.now()-seen<2500,stop=()=>{job=0;clearTimeout(tm);const k=pk;pk=null;if(k&&k!==c)try{k.close();}catch(e){}};
+  const again=q=>{stop();if(shut||host)return;if(++tries>3&&performance.now()-seen>150000){coGiveUp();return;}const j=job=++jn,next=()=>{if(j===job)again(q||tries%3===0);},alive=()=>{if(live()){stop();tries=0;return true;}};
+    const call=()=>{if(alive())return;let k=null;try{k=pk=peer.connect(P2P.id+code,{reliable:true,serialization:'json',metadata:{me}});}catch(e){}if(!k){tm=setTimeout(next,1000);return;}
+      tm=setTimeout(()=>{const p=k.peerConnection;if(p&&p.remoteDescription)tm=setTimeout(next,5000);else next();},3500);attach(k).catch(next);};
+    tm=setTimeout(()=>{if(alive())return;const t=performance.now();if(peer.destroyed)mk();else if(q||!peer.open)sig();const look=()=>{if(up())call();else if(performance.now()-t>6000)next();else tm=setTimeout(look,150);};look();},tries<10?800:2500);};
+  let first=null;const mk=()=>{peer=new Peer(host?P2P.id+code:'uchuu-g-'+me+Math.random().toString(36).slice(2,8),O());const p=peer;p.on('error',e=>{if(p!==peer||e.type==='webrtc')return;if(first&&(host||e.type!=='peer-unavailable'||tries>0||!c)){P2P.taken=e.type==='unavailable-id';P2P.err=p2pStop(e.type);const f=first;first=null;f.ng(e);}});
     p.on('disconnected',()=>{if(!shut&&p===peer&&!p.destroyed)setTimeout(()=>{if(!shut&&!p.destroyed&&p.disconnected)try{p.reconnect();}catch(e){}},1500);});
     if(host)p.on('connection',k=>{const id=k.metadata&&k.metadata.me,cur=[...others.keys()][0];if(c&&c.open&&cur&&cur!==id&&performance.now()-seen<7000){k.on('open',()=>{try{k.send({k:'full'});}catch(e){}setTimeout(()=>k.close(),500);});return;}
       p2pWatch(k);let up=false;const say=t=>{if(!shut&&!c&&!others.size&&!coBusy())coopMsg(t);},ng=()=>{if(!up){up=true;say(p2pPath());}};say('相手が番号を入れました。2 台の間の通り道を開いています…');setTimeout(ng,24000);
       attach(k).then(()=>{up=true;},ng);});};
-  // 2 秒ごとに合図を送り、12 秒聞こえなければ切れたとみなす。街を作っている間は手が止まるので、長めに待つ
-  let hb0=performance.now(),lim=0;const hb=setInterval(()=>{const n=performance.now();if(n-hb0>5000)seen=n;hb0=n;if(c&&c.open){send({k:'i',r:c.fr|0});if(n-seen>(lim>n?60000:12000)){const k=c;try{k.close();}catch(e){}lost(k);}}},2000);
-  let hid=0;const vis=()=>{if(shut)return document.removeEventListener('visibilitychange',vis);if(document.hidden){hid=Date.now();return;}if(!hid||Date.now()-hid<1500||!peer||peer.destroyed||first)return;hid=0;seen=performance.now();
-    if(host||!c)try{if(!peer.disconnected)peer.disconnect();peer.reconnect();}catch(e){}if(!host&&!c){tries=0;again();}};document.addEventListener('visibilitychange',vis);
+  // 2 秒ごとに合図を送る。5 秒聞こえなければ、つなぎ直しを始める。部屋を作った側は、相方のつなぎ直しが届くように、サーバーへの線を 5 秒ごとに作り直しておく（相方を待っているだけの間は 1 分ごと）
+  // 12 秒聞こえなければ、古い線は切れたとみなす。街を作っている間は手が止まるので、長めに待つ
+  let hb0=performance.now(),lim=0;const hb=setInterval(()=>{if(first)return;const n=performance.now();if(n-hb0>5000)seen=n;hb0=n;const q=n-seen,w=lim>n,z=!seen||q>150000;
+    if(c&&c.open){send({k:'i',r:c.fr|0});if(q>(w?60000:12000)){const k=c;try{k.close();}catch(e){}lost(k);}}
+    if(host){if(n-sg>(z?60000:4500)&&(z?!document.hidden:!w&&q>5000))sig();}else if(seen&&!w&&q>5000&&!job)again(1);},2000);
+  // 別のアプリから戻った、電波が戻った：サーバーへの線を作り直し、相手の合図が無ければ、すぐつなぎ直す
+  const back=()=>{if(shut||!peer||peer.destroyed||first)return;if(host)sig();else if(!live()){tries=0;again(1);}};
+  let hid=0;const vis=()=>{if(shut){document.removeEventListener('visibilitychange',vis);removeEventListener('online',back);return;}if(document.hidden){hid=Date.now();return;}if(!hid||Date.now()-hid<1500)return;hid=0;const s=seen;seen=performance.now()-2600;if(s||host)back();};document.addEventListener('visibilitychange',vis);addEventListener('online',back);
   const room={name,emit(t,d){const o={k:'e',t,d,p:me};if((t==='snap'||t==='h')&&quick(o,t==='h'?2500:5000))return Promise.resolve();send(o,t==='snap'?150000:t==='h'?60000:0);return Promise.resolve();},on(t,f){(subs[t]=subs[t]||[]).push(f);return()=>{subs[t]=subs[t].filter(q=>q!==f);};},
     presence(v){for(const q in v){if(v[q]===null)delete pres[q];else pres[q]=v[q];}const o={k:'p',p:me,v:pres};if(!(pres.g&&pres.g.p&&quick(o,2500)))send({...o,u:c&&c.fq?1:0});return Promise.resolve();},peers:list,grace(ms){lim=performance.now()+ms;},bye(){send({k:'bye'});c=null;shut=true;},
     onPeers(f){fns.push(f);setTimeout(()=>f({peers:list(),joined:[...others.values()],left:[],updated:[]}),0);return()=>{};},connected:()=>!!(c&&c.open),
@@ -99,6 +111,9 @@ function coGone(b){b.hp=0;unbatchB(b);b.state=2;if(b.mesh)b.mesh.visible=false;i
 // 部屋を作った側のスマホの画面が閉じている間（別のアプリ、電話）は、作戦が止まる。相方に知らせて、戻るまで 90 秒は作戦の中で待ってもらう（線は 12 秒で切れたとみなし、つなぎ直しをくり返す）
 document.addEventListener('visibilitychange',()=>{if(NET.role==='host'&&NET.room&&NET.on&&!VR.on)NET.room.emit('ctl',{t:'away',v:document.hidden?1:0}).catch(()=>{});});
 addEventListener('pagehide',e=>{if(!e.persisted&&NET.room&&NET.room.bye)NET.room.bye();}); // ページを閉じた・読み直したときは、戻るのを待たせず、すぐ知らせる
+// 相方の合図が 4 秒とだえたら、文と印で知らせる。もどったら、もどったと知らせる（自分の画面が止まっていた間は数えない）
+function coQuiet(now){const g=now-(NET.qn||now);NET.qn=now;if(!RP||G.state!=='playing'){NET.qt=0;return;}if(g>1000)RP.seenAt+=g;
+  const q=NET.away?0:now-RP.seenAt;if(q>4000&&!NET.qt){NET.qt=1;toastSafe('相方からの通信が途切れています。つなぎ直しています…');}else if(q<800&&NET.qt){NET.qt=0;toastSafe('相方とまたつながりました');}}
 function coAway(v){if(!!v===!!NET.away)return;NET.away=v?performance.now():0;toastSafe(v?'相方のスマホの画面が閉じています。戻るまで待ちます':'相方が戻りました');}
 // 参加した側の画面が、待っている間に消えないようにする
 let coWk=null;async function coWake(on){try{if(!on){if(coWk){const w=coWk;coWk=null;await w.release();}return;}if(coWk||!navigator.wakeLock||document.visibilityState!=='visible')return;coWk=await navigator.wakeLock.request('screen');coWk.addEventListener('release',()=>{coWk=null;});}catch(e){coWk=null;}}
@@ -106,7 +121,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 // 相方の位置と向き。敵の情報より細かく送る
 function hostPose(){const w=W.st[W.cur]||{},V=VEH.cur;return {rv:+(reviveT/REV_T).toFixed(2),p:[+P.pos.x.toFixed(2),+P.pos.y.toFixed(2),+P.pos.z.toFixed(2)],v:[+P.vel.x.toFixed(1),+P.vel.z.toFixed(1)],yaw:+P.yaw.toFixed(3),pt:+P.pitch.toFixed(3),hp:Math.ceil(P.hp),mhp:P.maxhp,dn:P.downed?1:0,
   wm:['rl','ml','gl'].includes(w.model)?'rl':'ar',wk:w.kind==='arc'?'gun':(w.kind||'gun'),f:NET.fireN&255,nick:nickOf(),vk:V?1:0,vy:V?+V.yaw.toFixed(2):0,ty:V?+V.turYaw.toFixed(2):0,k:coPack()};}
-function onHostPose(h){if(!NET.guest||G.state==='title'||!h||!Array.isArray(h.p))return;if(!RP)makeRP();NET.lastSnap=RP.seenAt=performance.now();NET.mateRev=+h.rv||0;NET.mateNick=h.nick;RP.tp.set(+h.p[0],+h.p[1],+h.p[2]);RP.vel.set(+h.v[0],0,+h.v[1]);RP.yaw=+h.yaw;RP.pitch=+h.pt;RP.hp=+h.hp;RP.maxhp=+h.mhp;RP.down=!!h.dn;RP.wm=h.wm;RP.wk=h.wk;RP.vk=+h.vk||0;RP.vy=+h.vy||0;RP.ty=+h.ty||0;if(h.k)onTk(h.k);
+function onHostPose(h){if(!NET.guest||G.state==='title'||!h||!Array.isArray(h.p))return;if(!RP){makeRP();coGrace(4000);}NET.lastSnap=RP.seenAt=performance.now();NET.mateRev=+h.rv||0;NET.mateNick=h.nick;RP.tp.set(+h.p[0],+h.p[1],+h.p[2]);RP.vel.set(+h.v[0],0,+h.v[1]);RP.yaw=+h.yaw;RP.pitch=+h.pt;RP.hp=+h.hp;RP.maxhp=+h.mhp;RP.down=!!h.dn;RP.wm=h.wm;RP.wk=h.wk;RP.vk=+h.vk||0;RP.vy=+h.vy||0;RP.ty=+h.ty||0;if(h.k)onTk(h.k);
   if((h.f|0)!==RP.fire){const n=Math.min(4,((h.f|0)-RP.fire+256)%256);RP.fire=h.f|0;for(let i=0;i<n;i++)rpShot();}}
 // タイトル画面から、すぐ「二人プレイ」を開く
 function coOpen(q){if(!TREADY)return;if(!q){initAudio();bgmStart();sfx.uiOk();}setTitleView('brief');closePanels(null);$('coop').hidden=false;$('coopBtn').setAttribute('aria-expanded','true');renderCoop();if(!NET.role&&!coarse&&!q)try{$('coopCode').focus();}catch(e){}setTimeout(()=>{try{$('coop').scrollIntoView({block:'nearest'});}catch(e){}},60);}
