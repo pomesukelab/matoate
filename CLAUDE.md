@@ -60,6 +60,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_trc.js`、`patch_trc.py` | 弾の見え方。銃の種類ごとの表は `TRL`（光る弾、冷めて赤くなる粒、火の玉、空気の輪、煙）、全体の光の強さは `TRP`（スマホと PC）と `TRV`（VR）。味方、相方、車両の機銃も同じ仕組みで、描画は 1 回。**銃の種類を足したら、`TRL` にも足す**（無い種類は、ふつうの光る弾になる）。銃口の火と、撃った瞬間に地面を照らす光の強さも `patch_trc.py` |
 | `part_sight.js`、`patch_sight.py` | 車両の照準。武器ごとの形（`sgPaint`：戦車砲、機関砲、機銃、ロケット弾）を、砲や機銃がいま向いている所に 1 つだけ出す。装填の進み、弾切れ、当たった合図も、この印のまわりに出す。砲と機銃の向きは、視線（VR は手）の向きと決まった距離 `SGD` だけで決め、敵や建物には寄せない（`sgWant`）。車体が揺れても、向きは空中で動かさない（`sgHold`） |
 | `part_hit.js`、`patch_hit.py` | 弾が敵に当たったときのしぶき（`bleed`、`SPL`）と、機銃・機関砲・戦車砲の煙（`mgSmoke`、`mgWisp`、`cannonSmoke`、`tankSmoke`）。**煙は砲口の左右へ流し、照準の先に残さない** |
+| `part_rut.js`、`patch_rut.py` | 車両の走った跡（履帯とタイヤ。舗装の上は薄く、土の上は濃く。1 つの形に輪のように書くので描画は 1 回、古い所から消える。セーブには入れない）と、走ったときの砂ぼこり、水しぶき（雨の日と川の中）、排気 |
 | `patch_view.py` | スマホと PC の画面の縦横の比、カメラの近さと広さ、計算のこわれた点を光らせない直し |
 | `part_ally.js`、`patch_ally.py` | 隊員は、こちらに気づいていない敵を撃たず、離れて銃を向けて待つ（撃ち始めるのは自分か相方）。敵の群れと、無線の入れ違い（作戦 10・12・13・15 の `MISSIONS` の `src`）も、ここで直す |
 | `part_net.js`、`patch_link.py` | 二人プレイの通信（PeerJS。中継は無い）。「VPN ごしに遊ぶ」、どこで止まったかの文、位置の合図だけを送る 2 本目の線（`p2pFast`。落ちても待たない）、切れたあとのつなぎ直し（`again`）、別のアプリに切りかえている間の待ち方、「番号を送る」。**合図の中身を変えるときは、前の版の相手とも遊べるようにする**（足すだけにし、無くても動くように）|
@@ -99,6 +100,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 画面に、とびぬけて明るい点（白い玉になって光る）が出ていないか、どの物が描いているか | `LAZY=1 DSF=2 W=HR0 N=60 node soloph_run.mjs ./flash.mjs`（「明るすぎる点が出たコマ」。計算のこわれた点は、出ても画面ではまわりの色で埋まる）|
 | スマホと PC の画面を、場面ごとに撮る（カメラの近さや広さを変えたとき） | `LAZY=1 ST=walk,zoom,fpv,tank,mg,scout,apc,mlrs node soloph_run.mjs ./view.mjs`（`BW=390 BH=844` で縦向き、`BW=1280 BH=720` で PC の形、`N=5` で撃ちながら）。カメラの数字を同じ街で比べるのは `./cam.mjs`、題字の画面は `./ttl.mjs` |
 | 車両の照準、機銃や砲の煙を撮る（車両、照準、煙、しぶきを変えたとき） | スマホ `SEED=7 LAZY=1 K=tank,scout,apc,mlrs S=a,b FO=ant FD=30 node soloph_run.mjs ./vph.mjs`（`S=a` が主な武器、`b` が機銃。`F=1 N=4 EV=6 T0=1` で撃ちながら続けて、`REL=1` で撃ち終わったあと、`ZM=1` でズーム、`FP=1` で一人称、`ML=23` で夜）、VR `SEED=7 W=960 H=520 K=tank S=a F=1 N=4 FO=ant node test2.mjs ./vveh.mjs`（`W=2400 H=1300` で Quest に近い細かさ）。`PAGE=前の版.html` で前の版。絵は `/tmp/sh/` |
+| 車両が走っているところを撮る（走った跡、砂ぼこりを変えたとき） | スマホ `SEED=7 LAZY=1 ML=1 K=tank,scout,apc,mlrs node soloph_run.mjs ./drive.mjs`（`ML=9 POS=0,20` で森、`WX=rain` で雨、`ML=10 RIV=20 YAW=1.5708 N=120` で川を渡る）、VR `SEED=7 W=960 H=520 ML=9 POS=0,20 K=tank node test2.mjs ./drivev.mjs`。絵は `/tmp/sh/` |
 | 武器を選ぶ画面と図鑑を撮る | `LAZY=1 NODRAW=1 LO=KB0,BK0/NP0,EL0 node soloph_run.mjs ./wsel.mjs`（持つ 2 つの組を `/` で区切る）|
 | 支援要請の決まり（前からのセーブに加わる、待ち時間、地下では呼べない、作戦中の保存と復元） | `NODRAW=1 LAZY=1 node soloph_run.mjs ./a4.mjs`（「全部 OK」なら通過）|
 | 足した武器と支援を使っている間の、スマホの重さ | `NODRAW=1 LAZY=1 W=MX0,BK0,KB0 node soloph_run.mjs ./a5.mjs`（前からある武器と並べて比べる）|
