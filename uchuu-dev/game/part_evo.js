@@ -52,14 +52,14 @@ function evMe(dt){const V=VEH.cur,p=P.pos;
   const w=W.st[W.cur],T=w&&!V&&w.reload>0&&w.kind!=='call'?W.reloadT[W.cur]:0,u=T>0?1-T/w.reload:-1,a=EV.ru;if(u>=0&&a>=0&&a<u)for(const [t,n,r] of SQ.RS(w.model))if(a<t&&u>=t)evS(n,VR.on?_evp.copy(camera.position):p,.5,8,r,1,2);EV.ru=u;}
 // 重い足が地面に付いた：いま着いた足の場所（模型の脚と、足並みから計算する）、足のまわりへ押し出される土ぼこり、近いときの地ひびき（VR では画面をゆらさない）
 // EVU は [足 1 本の粒の数、広がる速さ、始めと終わりの大きさ、濃さ]
-const EVU={robot:[8,4.8,1.0,3.0,.62],queen:[5,3.4,.8,2.4,.55],beetle:[2,2.2,.4,1.3,.5]},EVFT={},_evf=[new V3(),new V3(),new V3()];
-function evFeet(e,n){const t=e.type,k=t==='queen'?6:3,F=EVFT[t]||(EVFT[t]=t==='robot'?[[[.9,1.65]],[[-.9,1.65]]]:[0,1].map(o=>EN.h[k].piv.filter(q=>q&&q.m===1&&q.f&&(Math.round(q.ph/Math.PI)&1)===o).map(q=>[q.f[0],q.f[2]])));
+const EVU={robot:[10,5.2,1.2,3.4,1],queen:[6,3.8,1.0,2.8,.95],beetle:[3,2.4,.5,1.5,.85]},EVFT={},_evf=[new V3(),new V3(),new V3()];
+function evFeet(e,n){const t=e.type,k=t==='queen'?6:3,F=EVFT[t]||(EVFT[t]=t==='robot'?[[[.9,2.05]],[[-.9,2.05]]]:[0,1].map(o=>EN.h[k].piv.filter(q=>q&&q.m===1&&q.f&&(Math.round(q.ph/Math.PI)&1)===o).map(q=>[q.f[0],q.f[2]])));
   const s=e.s,S=Math.sin(e.yaw),C=Math.cos(e.yaw),st=t==='robot'?0:ENS[k].st*(e.ea>0?e.ea:.8),L=F[n&1];let c=0;for(const [a,b0] of L){const b=b0+st,x=e.pos.x+s*(a*C+b*S),z=e.pos.z+s*(b*C-a*S);_evf[c++].set(x,groundY(x,z),z);}return c;}
 function evDust(x,y,z,u,wet){const [N,v,s0,s1,al]=u,h=evSoft(x,z),V=VR.on&&XF.ok,n=V?Math.ceil(N*.6):N,a0=rand(0,6.283),A=(wet?.45:h?.8:1)*al;
   for(let i=0;i<n;i++){const a=a0+(i+rand(-.3,.3))/n*6.283,q=v*rand(.75,1.25),X=x+Math.cos(a)*s0*.6,Z=z+Math.sin(a)*s0*.6,t=rand(.85,1.35);
     if(V)xfAdd({k:1,f0:0,x:X,y,z:Z,vx:Math.cos(a)*q*1.3,vy:rand(.1,.4),vz:Math.sin(a)*q*1.3,drag:2.2,s0:s0*1.5,s1:s1*1.6,life:t*1.2,al:A*.5,roll:rand(-.6,.6),r:h?.26:.32,g:h?.22:.30,b:h?.16:.27,gy:y-.3});
     else{addFX(SMOKE,X,y+s0*.25,Z,Math.cos(a)*q,rand(.2,.6),Math.sin(a)*q,s0,s1*rand(.85,1.15),t,'dust');const f=SMOKE.list[SMOKE.list.length-1];f.al=A;f.c=EVD[wet?2:h?1:0];}}}
-const EVD=[[.66,.62,.55],[.54,.48,.37],[.66,.69,.72]]; // 固い地面、草や土、ぬれた道
+const EVD=[[.80,.76,.69],[.70,.62,.48],[.76,.79,.82]]; // 固い地面、草や土、ぬれた道
 // 戻り値は、いちばん近くに着いた足の場所（足音をそこから鳴らす）
 function evStomp(e,n,d2,k,L){const c=evFeet(e,n);let q=e.pos,m=1e9;for(let i=0;i<c;i++){const f=_evf[i],d=f.distanceToSquared(L);if(d<m){m=d;q=f;}if(d2<6400&&Math.abs(f.y-e.pos.y)<3)evDust(f.x,f.y+.1,f.z,EVU[e.type],WETU.value>0);}
   if(k&&!VR.on&&d2<2025)G.shake=Math.max(G.shake||0,k*(1-Math.sqrt(d2)/45));return q;}
