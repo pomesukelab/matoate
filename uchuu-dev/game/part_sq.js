@@ -338,9 +338,9 @@ function tick(n,dt,lk){n.aT=lk&&n.downT<=0?Math.min(1,(n.aT||0)+dt*5):Math.max(0
 // ひざ立ちの高さの銃から、敵の方が見えているか（植えこみや車のかげで撃たないように）
 const _kO=new V3(),_kD=new V3();function kneelOk(n,e){const S=SOLDIER_S;_kO.set(n.pos.x,n.pos.y+1.08*S,n.pos.z);_kD.set(e.pos.x-_kO.x,e.pos.y+1.1*e.s-_kO.y,e.pos.z-_kO.z);const L=_kD.length()||1;_kD.divideScalar(L);_kO.addScaledVector(_kD,.5);const h=rayWorld(_kO,_kD,.3,Math.min(L,45));return !h.kind||h.kind==='enemy'||h.t>Math.min(L,45)-2;}
 const can=n=>!(n.rlT>0)&&!(n.upT>.12)&&n.aT>=.9&&!(n.yl>.3&&G.time-n.ylT<.1);
-// 撃ったとき。弾倉が空になったら入れかえる（その分、いつもの撃つ間を少しつめて、1 分に撃つ数は前と同じにする）
+// 撃ったとき。弾倉が空になったら入れかえる（その分と、向き直ってからねらう分、いつもの撃つ間をつめて、1 分に撃つ数と当てる傷は前と同じにする。60 秒の戦いを 6 組くらべた）
 function fired(n,wp){n.shN=(n.shN|0)+1;const M=MAGN[wp];if(!M){if(wp==='rl'){n.rlT=n.rlD=Math.min(2.6,n.fireCd-.35);}return;}if(n.mg===undefined)n.mg=1+Math.random()*M|0;n.mg--;
-  if(wp==='ar'){if(n.burst<=0)n.fireCd=rand(.42,.90);}else n.fireCd=wp==='sg'?rand(.76,1.2):rand(1.2,1.95);
+  if(wp==='ar'){if(n.burst<=0)n.fireCd=rand(.30,.75);}else n.fireCd=wp==='sg'?rand(.62,1.05):rand(1,1.75);
   if(n.mg<=0&&(wp!=='ar'||n.burst<=0)){n.mg=M;n.rlT=n.rlD=RLT[wp];n.fireCd=n.rlT+.12;if(Math.random()<.22)chatter('ammo',n.name);}}
 // 倒れた隊員：勢いのまま飛び、壁で止まり、すべって止まる。しばらく残してから、地面へ沈めて消す
 const DEADT=14;function dead(n,dt){const v=n.vel;n.deadT-=dt;v.y-=28*dt;n.pos.addScaledVector(v,dt);if(v.x*v.x+v.z*v.z>.04||v.y<-2){const c=collide(n.pos,.5,.3);n.floor=c.floor;clampB(n.pos,.5);}

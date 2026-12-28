@@ -20,13 +20,13 @@ console.log(await ev(async([SEC,HZ,TY,V])=>{const v=__vr,Q=v.EG_,slp=ms=>new Pro
  const step=()=>v.frame_(v.lastT_()+1000/HZ);for(let i=0;i<80&&!Q.EN.ok;i++){step();await slp(100);}
  // 隊員と自分を港の広場に集めて、敵を次々に出す（だれも倒れない）
  const P=v.P,at=(p,x,z)=>p.set(x,Q.groundY(x,z),z);let a=0;at(P.pos,-75,-70);P.invuln=1e9;v.NC_.hold=false;for(const n of v.npcs_()){n.hold=null;at(n.pos,-75+Math.cos(a)*6,-70+Math.sin(a)*6);n.hp=n.maxhp=1e5;a+=.9;}
- const NM={1:'腰',6:'頭',10:'左手',14:'右手',17:'左足',21:'右足',92:'銃'},pop=[],H=new Map(),EC={};let cnt=0;const FL=[];
+ const NM={1:'腰',6:'頭',10:'左手',14:'右手',17:'左足',21:'右足',92:'銃'},pop=[],H=new Map(),EC={};let cnt=0;const FL=[],tS=v.G.time+1; // 始めの 1 秒（全員を集めた直後）は数えない
  window.POPS=(sk,q,yo,P3)=>{const O=sk.root.parent,t=v.G.time;if(q.rd){H.delete(q);return;}
   const ps=O.rotation.y+(yo?q.yo:0),s=O.scale.x,co=Math.cos(ps),si=Math.sin(ps),o=H.get(q),n={t,x:O.position.x,y:O.position.y,z:O.position.z,p:{},v:o?o.v:{},L:o?o.L:[]};
   for(const b in NM){const i=b*3,x=P3[i],y=P3[i+1]+(q.oy||0),z=P3[i+2];n.p[b]=[n.x+s*(x*co+z*si),n.y+s*y,n.z+s*(z*co-x*si)];}
   if(o&&t>o.t&&t-o.t<.1){const d=t-o.t;cnt++;n.L.push(`${t.toFixed(3)} 向${O.rotation.y.toFixed(2)} 腰${n.p[1].map(v=>v.toFixed(2))} 銃${n.p[92].map(v=>v.toFixed(2))}`);if(n.L.length>9)n.L.shift();
    for(const b in NM){const A=n.p[b],B=o.p[b],r=Math.hypot(A[0]-B[0]-(n.x-o.x),A[1]-B[1]-(n.y-o.y),A[2]-B[2]-(n.z-o.z)),w=Math.min(r,Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]))/d,h=n.v[b]||(n.v[b]=[0,0,'']);
-    if(h[1]>4.5&&h[0]<h[1]*.4&&w<h[1]*.4)pop.push([NM[b],h[1],h[2],n.L.slice()]);h[0]=h[1];h[1]=w;h[2]=`${t.toFixed(2)} 秒 ${q.I.me?'自分':'隊員'} ${q.c1}${q.w<1?'←'+q.c0:''}${q.gu>=0?' 起き上がり '+q.gu.toFixed(2):''}${q.hw>0?' くわえられ '+q.hw.toFixed(2):''}`;}}
+    if(t>tS&&h[1]>4.5&&h[0]<h[1]*.4&&w<h[1]*.4)pop.push([NM[b],h[1],h[2],n.L.slice()]);h[0]=h[1];h[1]=w;h[2]=`${t.toFixed(2)} 秒 ${q.I.me?'自分':'隊員'} ${q.c1}${q.w<1?'←'+q.c0:''}${q.gu>=0?' 起き上がり '+q.gu.toFixed(2):''}${q.hw>0?' くわえられ '+q.hw.toFixed(2):''}`;}}
   H.set(q,n);};
  // 敵：速さで動いた分より、どれだけ余計に動いたか（描く場所 = e.pos + e.vo）
  const foes=t=>{for(const e of v.enemies_()){if(e.dead||Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z)>120)continue;const o=e.vo||{a:0,b:0,c:0},h=H.get(e),n=[e.pos.x+o.a,e.pos.y+o.b,e.pos.z+o.c,Math.hypot(e.vel.x,e.vel.z),Math.abs(e.vel.y),t,h?h[6]+1:0];H.set(e,n);const k=EC[e.type]=EC[e.type]||[0,0,0,0];k[0]++;
