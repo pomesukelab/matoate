@@ -81,6 +81,7 @@ function sgTown(){if(!GRIDMAP[MAPTYPE])return;sgLoad();sgShopLoad();const D=SGQ[
     // 道に面した壁：[原点, 横の向き, 手前の向き, 長さ, 道までの近さ, 道の番号, 番号]
     const S=[[[-hw,0,hd],[1,0],[0,1],b.w,z0+32-b.maxZ,j+1,0],[[hw,0,-hd],[-1,0],[0,-1],b.w,b.minZ-z0,j,1],[[hw,0,hd],[0,-1],[1,0],b.d,x0+32-b.maxX,i+1,2],[[-hw,0,-hd],[0,1],[-1,0],b.d,b.minX-x0,i,3]].filter(s=>s[4]<3.6&&s[5]>=0&&s[5]<=GN);
     const W=(s,a,z)=>[cx+s[0][0]+s[1][0]*a+s[2][0]*z,cz+s[0][2]+s[1][1]*a+s[2][1]*z],free=(s,a,z,r)=>{const p=W(s,a,z);return sgFree(p[0],p[1],r,b);};
+    const vg=s=>b.vg&&Math.abs(b.vg.n[0]-s[2][0])+Math.abs(b.vg.n[1]-s[2][1])<.01; // 非常階段のある面
     let k=R()*20|0;const nx=()=>{k=(k+1+(R()*6|0))%20;return k;},corner=new Set();
     for(const s of S){const L=s[3],bal=(b.ty==='concrete'||b.ty==='apart')&&s[6]<2&&L>9,z=bal?1.34:.26;g.at(s[0],s[1],s[2]);if(L<4)continue;
       if(R()<(shop?(b.ty==='office'||b.ty==='glass'?.55:.96):.3)*D){const two=L>11&&R()<.45,e0=R()<.5;
@@ -88,8 +89,8 @@ function sgTown(){if(!GRIDMAP[MAPTYPE])return;sgLoad();sgShopLoad();const D=SGQ[
           let y=shop?4.72:3.5,w=(.86+.36*R())*(h>20&&R()<.35?1.4:1)*(bal?.86:1),n=1+(R()*2.8|0);if(y+w*3.88>h-.2)w=(h-.2-y)/3.88;if(w<.55)continue;
           for(let q=0;q<n;q++){const H=w*380/98;if(y+H>h-.15)break;sgSleeve(g,a,y,w,H,z,nx());y+=H+.12;}}}
       if(shop&&R()<.5*D){const a=1.6+R()*Math.max(0,L-3.2);if(free(s,a,.4,.3))sgFlat(g,a,4.98,bal?2.1:1.76,bal?1.0:.86,bal?1.26:.02,SGA.h(R()*7|0));}
-      if(h>15&&!bal&&L>7&&R()<.26*D){const w=Math.min(L*.62,3.4+h*.09),H=w*124/252;G.at(s[0],s[1],s[2]);sgFlat(G,L/2+(R()-.5)*(L-w)*.8,h-H/2-.3,w,H,.02,SGA.h([1,2,3,4,5,6][R()*6|0]));}}
-    const A=S.filter(s=>s[3]>8).sort((p,q)=>(art(q[5])?1:0)-(art(p[5])?1:0)||q[3]-p[3])[0];
+      if(h>15&&!bal&&L>7&&R()<.26*D&&!vg(s)){const w=Math.min(L*.62,3.4+h*.09),H=w*124/252;G.at(s[0],s[1],s[2]);sgFlat(G,L/2+(R()-.5)*(L-w)*.8,h-H/2-.3,w,H,.02,SGA.h([1,2,3,4,5,6][R()*6|0]));}}
+    const A=S.filter(s=>s[3]>8&&!vg(s)).sort((p,q)=>(art(q[5])?1:0)-(art(p[5])?1:0)||q[3]-p[3])[0];
     if(A&&!b.helo&&b.ty!=='glass'&&h>8&&h<48&&nb<44&&R()<.36*D){const L=A[3],w=Math.min(L-1,7.4+R()*4.4),r=R()<.42?SGA.b(R()*2|0):SGA.h([0,1,2,3,5,6][R()*6|0]);nb++;G.at(A[0],A[1],A[2]);sgRoof(G,L/2+(R()-.5)*(L-w)*.7,h,w,r);}
     if(b.helo){G.at([0,0,0],[1,0],[0,1]);sgHeli(G,b.w,b.d,h);}
     if(g.I.length){const m=b.sg=new THREE.Mesh(g.geo(),SGM);m.position.y=-h/2;b.mesh.add(m);}

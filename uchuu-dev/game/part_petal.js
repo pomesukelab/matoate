@@ -64,7 +64,7 @@ function ptlBuild(){if(!PTL.m)ptlInit();for(let i=0;i<PTL.N;i++)PTL.iP.setW(i,-1
 // ---- 街路樹と庭木の場所：幹や葉のかたまりを、ビルや家の壁にめり込ませない（前は、都市の街路樹の 4 割が、壁や店の中から生えていた）
 // 細い道では、店の前の木はやめて、ほかの壁の前は、半分を車道ぎわの小さな木にする。大通りの木は、少し車道側へ寄せる。それでも当たる分だけ小さくする。
 // 使う数は場所だけから決まるので、二人プレイでも同じ街になる
-const TRN=['treeS','broad','ginkgo','zelkova','cherry','pine','conifer'];
+const TRN=['treeS','broad','ginkgo','zelkova','cherry','pine','conifer'],TRW={treeS:2.7,broad:4.5,ginkgo:2.6,zelkova:4.4,cherry:3.75,pine:3.35,conifer:3.9};
 function trFit(){if(!GRIDMAP[MAPTYPE])return;const cel=(x,z)=>Math.floor(x/8)*4096+Math.floor(z/8),O=new Map(),B=new Map(),add=(M,k,v)=>{const L=M.get(k);L?L.push(v):M.set(k,[v]);},st={n:0,cut:0,mv:0,sc:0};
   for(const n in BK)for(const it of BK[n].items)add(O,cel(it.x,it.z),it);
   for(const b of buildings)for(let i=Math.floor((b.minX-5)/8);i<=Math.floor((b.maxX+5)/8);i++)for(let j=Math.floor((b.minZ-5)/8);j<=Math.floor((b.maxZ+5)/8);j++)add(B,i*4096+j,b);
@@ -83,6 +83,8 @@ function trFit(){if(!GRIDMAP[MAPTYPE])return;const cel=(x,z)=>Math.floor(x/8)*40
     if(w){const s=Math.max(Math.min(.42,s0),Math.min(s0,(w.d+.45)/R));if(s<s0){it.s=s;it.rr*=s/s0;st.sc++;}
       // 玄関のひさしに、葉のかたまりが当たる木はやめる（ひさしは壁のまん中。part_bld.js の bdTrim）
       const o=w.b;if(it.st&&!o.sp&&o.ty&&o.ty!=='shed'){const v=it.st===1,l=v?o.maxZ-o.minZ:o.maxX-o.minX,t=Math.abs((v?it.z:it.x)-(v?o.minZ+o.maxZ:o.minX+o.maxX)/2),g=o.ty==='office'||o.ty==='glass';if(l>6&&w.d<(g?1.9:1.1)+R*it.s*.8&&t<(g?3.6:1.6)+R*it.s*.8){it.cut=true;st.cut++;}}}}
+  // 非常階段（part_stair.js）に葉がかかる木は、小さくするか、やめる。TRW は葉の先までの半径
+  if(VR.st)for(const {p} of VST.list)for(const n of TRN)for(const it of BK[n].items){if(it.cut||Math.abs(it.x-p.r[0])>16||Math.abs(it.z-p.r[2])>16)continue;const q=r=>Math.hypot(Math.max(r[0]-it.x,0,it.x-r[1]),Math.max(r[2]-it.z,0,it.z-r[3])),e=q(p.gr),d=n==='conifer'?Math.min(q(p.r),e):q(p.r),s=(d+.25)/TRW[n];if(s<.42||d<.7||e<.6){it.cut=true;st.cut++;}else if(s<it.s){it.rr*=s/it.s;it.s=s;st.sc++;}}
   for(const n of TRN){const D=BK[n];if(D.items.some(t=>t.cut)){D.items=D.items.filter(t=>!t.cut);D.items.forEach((t,i)=>{t.i=i;});}}
   trFit.st=st;}
 const trRoad=(x,z)=>{const f=v=>{const k=Math.floor((v-ORG)/PITCH),u=v-ORG-k*PITCH;return u<RW&&(art(k)?u>.2&&u<RW-.2:u>RES.a-.2&&u<RES.b+.2);};return f(x)||f(z);};
