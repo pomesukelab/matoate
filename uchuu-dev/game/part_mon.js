@@ -22,7 +22,7 @@ function monMake(){const g=MON.g=new THREE.Group(),W=MON.w,H=MON.h,G_=[],C=(q,c)
     C(new THREE.CylinderGeometry(.006,.006,H*.62,8).translate(s*(W/2+.050),-.004,.020),mt);for(const t of [-1,1])C(new THREE.CylinderGeometry(.006,.006,.026,8).rotateZ(Math.PI/2).translate(s*(W/2+.040),-.004+t*H*.31,.020),mt);} // 取っ手
   C(new THREE.BoxGeometry(.09,.09,.02).translate(0,-.01,-.056),mt); // 台とつなぐ所
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.15}),body=new THREE.Mesh(monGeo(G_),mat);MON.st=vrOnly(new THREE.Mesh(monStand(.5),mat));MON.st.visible=false;MON.pv=new THREE.Group();MON.pv.add(g,MON.st);
-  MON.rt=new THREE.WebGLRenderTarget(576,384);MON.cam=new THREE.PerspectiveCamera(6,1.5,.4,500);
+  MON.rt=new THREE.WebGLRenderTarget(576,384);MON.cam=new THREE.PerspectiveCamera(6,1.5,.4,3600);
   const pl=(t,w,h,y,z,o)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),o?new THREE.MeshBasicMaterial(Object.assign({map:t,fog:false,toneMapped:false},o)):vrPic(t));q.position.set(0,y,z);q.renderOrder=o?2:0;g.add(q);return q;},cx=(a,b)=>{const [c,x]=cv(a,b),t=new THREE.CanvasTexture(c);t.anisotropy=4;return {x,t};};
   g.add(body);MON.scr=pl(MON.rt.texture,W,H,0,.010);MON.a=cx(768,512);MON.b=cx(512,56);MON.ovl=pl(MON.a.t,W,H,0,.0115,{transparent:true,depthWrite:false});MON.bar=pl(MON.b.t,W,W*56/512,-H/2+W*28/512,.0125,{transparent:true,depthWrite:false});g.traverse(o=>{o.frustumCulled=false;});MON.st.frustumCulled=false;vrOnly(g);g.visible=false;return g;}
 // 出撃の読み込みの終わりに、見えない大きさで 1 回描いておく（part_warm.js の vwmOn から）
