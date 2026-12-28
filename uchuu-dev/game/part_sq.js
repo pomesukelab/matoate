@@ -132,7 +132,7 @@ function pose(sk,q,dt,st){
   const jw=!st.roll&&q.gu<0&&!st.far&&jaws(O,q);if(jw||q.hw>.001||q.hq>0)held(q,O,ps,dt,jw);else q.hw=q.hu=0;const hw=q.hw,hl=hw*cl(-q.hvx*.055,-.62,.62)||0,hf=hw*cl(-q.hvz*.05,-.45,.45)||0;
   // 着地：落ちてきた勢いだけ、ひざを曲げて沈みこむ
   if(!st.air&&q.air>.12&&q.fv>2&&!st.roll&&!jw)q.dv+=Math.min(6.5,q.fv*.8);if(dt>1e-4){q.fv=st.air&&q.air>0?(q.fy-O.position.y)/dt:0;q.fy=O.position.y;}
-  q.air=st.air?q.air+dt:0;const air=q.air>.12||jw,roll=!!st.roll,c=q.c1,nc=roll?'Roll':air?'Jump_Loop':hs<(c==='Idle_Loop'?.7:.45)?'Idle_Loop':hs<(c==='Walk_Loop'?2.8:2.3)?'Walk_Loop':hs<(c==='Jog_Fwd_Loop'?6.8:6.1)?'Jog_Fwd_Loop':'Sprint_Loop',C=CP[nc];
+  q.air=st.air?q.air+dt:0;q.lc=sat((q.lc||0)+(st.air?-dt/.12:dt/.05));const air=q.air>.12||jw,roll=!!st.roll,c=q.c1,nc=roll?'Roll':air?'Jump_Loop':hs<(c==='Idle_Loop'?.7:.45)?'Idle_Loop':hs<(c==='Walk_Loop'?2.8:2.3)?'Walk_Loop':hs<(c==='Jog_Fwd_Loop'?6.8:6.1)?'Jog_Fwd_Loop':'Sprint_Loop',C=CP[nc];
   if(nc!==c){if(q.w<1){q.cz.set(q.cs);q.c0='*';}else q.c0=c;q.t0=q.t1;q.w=0;q.t1=LOCO[nc]&&LOCO[c]?q.t1/CP[c].d*C.d:0;q.c1=nc;}
   let tw=0,back=false;if(LOCO[nc]&&st.rel!=null){let r=wr(st.rel-q.yo);if(Math.abs(r)>Math.PI/2+.15){back=true;r=wr(r-Math.PI);}tw=cl(r,-1.2,1.2);}q.tw+=cl((tw-q.tw)*Math.min(1,dt*8),-7*dt,7*dt);
   const adv=(t,d,r,lp)=>{t+=dt*r;if(lp){t%=d;if(t<0)t+=d;}else t=Math.min(t,d);return t;},ra=LOCO[nc]?cl(hs/(LOCO[nc]*.94),.6,1.9)*(back?-1:1):roll?C.d/.66:1;q.t1=adv(q.t1,C.d,ra,!roll);
@@ -160,7 +160,7 @@ function pose(sk,q,dt,st){
   P3[PE*3+1]-=q.dk*(1-kn*.7);
   if(q.hq>0){const p=PE*3,w=ez(q.hq);P3[p]=mix(P3[p],q.hx,w);P3[p+1]=mix(P3[p+1],Math.max(.35,q.hy),w);P3[p+2]=mix(P3[p+2],q.hz,w);}
   for(let i=TL;i<=BR;i++)fk(i);
-  {const d=q.dk*(1-kn*.7)*(1-ws);if(d>.008&&!air&&!roll&&!far&&!(hw>0))for(let k=0;k<2;k++){const t=k?TR:TL,f=k?FR:FL,a=t*3,e=a+3,g=f*3,x=P3[g],y=P3[g+1],z=P3[g+2];limb(t,t+1,f,x,y+d,z,P3[e]-(P3[a]+x)/2+Math.sin(q.tw)*.03,P3[e+1]-(P3[a+1]+y)/2,P3[e+2]-(P3[a+2]+z)/2+Math.cos(q.tw)*.03,L1,L2,TH,CA,1,1);fkp(k?BR:BL);}} // 沈む間も、走る足は地面にもぐらせない
+  {const d=q.dk*(1-kn*.7)*(1-ws)*q.lc*(1-ro)*(1-hw);if(d>.002&&!far)for(let k=0;k<2;k++){const t=k?TR:TL,f=k?FR:FL,a=t*3,e=a+3,g=f*3,x=P3[g],y=P3[g+1],z=P3[g+2];limb(t,t+1,f,x,y+d,z,P3[e]-(P3[a]+x)/2+Math.sin(q.tw)*.03,P3[e+1]-(P3[a+1]+y)/2,P3[e+2]-(P3[a+2]+z)/2+Math.cos(q.tw)*.03,L1,L2,TH,CA,1,1);fkp(k?BR:BL);}} // 沈む間も、走る足は地面にもぐらせない
   if(hw>0)for(let k=0;k<2;k++){const t=k?TR:TL,u=q.T*10.5+k*2.7+q.sd*6;eul(D1,0,hw*(-.12-.42*Math.sin(u))-hf*.9,hl*1.1+hw*(k?-.10:.10));mul(D1,t,t);fk(t+1);eul(D1,0,hw*(.30+.45*Math.max(0,Math.cos(u))),0);mul(D1,t+1,t+1);fk(t+2);fk(t+3);} // 脚をばたつかせる
   feet(q,O,ps,dt,on,kt);
   if(ws>0){const c2=Math.cos(ps),s2=Math.sin(ps);for(let k=0;k<2;k++){const F=q.F[k],dx=(F.x-O.position.x)/S,dz=(F.z-O.position.z)/S,bx=dx*c2-dz*s2,bz=dx*s2+dz*c2,y=cl(wr(F.y-ps),-1.25,1.25),t=k?TR:TL,f=k?FR:FL,b=k?BR:BL;eul(FQ,y,F.p,0);rot(FQ,AB[0],AB[1],AB[2]);const ax=bx+V[0],ay=AB[3]+F.h+(F.g||0)+V[1],az=bz+V[2];
