@@ -218,7 +218,7 @@ function m26Save(){const M=M26,o=M.o,r=x=>Math.round(x*100)/100;if(M.ph>=5)retur
   return {ph:M.ph,t:r(M.t),k:M.k,q:M.q,say:M.say,s0:M.s0,wp:M.wp,spk:M.spk?1:0,o:o?[r(o.pos.x),r(o.pos.z),r(o.yaw),r(o.ph%1)]:null,st:o?o.st:'',h:M.heli?r(M.heli.t):-1};}
 function m26Load(R){const M=M26,C=M26C;if(!R)return;nfxReset();M.ph=clamp(R.ph|0,0,4);M.t=+R.t||0;M.k=R.k|0;M.q=+R.q||0;M.say=R.say|0;M.s0=R.s0|0;M.wp=R.wp|0;M.spk=R.spk|0;if(M.ph===2){M.t=0;M.k=0;} // 起き上がる所は、はじめから
   if(M.ph===0||M.ph===1)m26Goal(C.VP[0],C.VP[1],'灯りの見える山のふもと');else if(M.ph===2)m26Goal(C.S[0]+40,C.S[1]+20,'山の灯り',42);else m26Goal(C.LZ[0],C.LZ[1],M.ph===3?'回収地点':'ヘリが来るまで守れ');
-  if(M.ph>=1&&M.ph<=3)for(const e of enemies)if(!e.dead&&!e.aggro)e.flee={x:clamp(e.pos.x+rand(-30,30),-282,282),z:294};
+  if(M.ph>=1&&M.ph<=4)for(const e of enemies)if(!e.dead&&!e.aggro)e.flee={x:clamp(e.pos.x+rand(-30,30),-282,282),z:294};
   if(R.h>=0&&M.ph===4){m26Heli(R.h);}M.rs=R;if(M.o){m26Show();}}
 function m26Pose(R){const M=M26,o=M.o,C=M26C;if(!o)return;if(M.ph<2){nuSleep(o,C.S[0],C.S[1],C.S[2],C.S[3]);return;}if(M.ph===2){nuSleep(o,C.S[0],C.S[1],C.S[2],C.S[3]);nuWake(o);return;}const a=R.o||[C.S[0],C.S[1],C.S[2],0];nuPlace(o,a[0],a[1],a[2],0);o.goal=[0,0];o.side_=C.S[3];o.wk=1;o.ph=a[3]||0;o.st='stand';nuEyesOn(o,1);for(const b of o.blink)b.g=1;}
 // ================= ゲームへのつなぎ（ほかのファイルの関数を、作戦 26 のときだけ包む） =================
