@@ -4,7 +4,7 @@
 // 体の形と動きは part_nushi.js。ここは、場所、段階、虫、無線、足もとの決まり、ヘリ、二人プレイ、セーブ。
 // 段階（ph）：0 ふもとへ　1 逃げてくる群れ　2 目を覚ます　3 下がる　4 回収地点で待つ　5 ヘリで離れる
 const M26={on:false,o:null,ld:0,ph:0,t:0,k:0,q:0,men:[],say:0,goal:null,heli:null,ride:0,lt:0,st:0,snd:0,wp:0,sy:0,ev:[]};
-const M26C={S:[46,-232,1.05,-1],VP:[-12,-97],LZ:[196,198],HP:[205,207.5],W:[[2,-142],[-4,-50],[34,12],[74,64]],OUT:[[104,170],[92,320],[76,600]],HY:2.32}; // S 眠る所、VP ふもと、LZ 回収地点（発煙筒）、HP・HY ヘリの下りる所と向き、W 歩く道、OUT 去る道
+const M26C={S:[46,-232,1.05,-1],VP:[-12,-97],LZ:[196,198],HP:[205,207.5],W:[[2,-142],[-4,-50],[34,12],[74,64]],OUT:[[104,170],[66,320],[-70,640]],HY:2.32}; // S 眠る所、VP ふもと、LZ 回収地点（発煙筒）、HP・HY ヘリの下りる所と向き、W 歩く道、OUT 去る道
 const M26N={H:'本部',O:'オペレーター',D:'葛城博士',S:'佐伯',M:'マルコ',A:'東',R:'リン',P:'回収ヘリ'};
 // 無線。[話し手, 文, 話し手が倒れているときの代わり]。声の番号は cm_25_<組>_<行>
 const M26L=[
@@ -31,8 +31,8 @@ function m26Bind(o){o.gy=groundY;o.on=(k,f)=>{if(k==='step')m26Step(f);else if(k
   o.av=(f,w,s)=>{if(s<.74){let x=0,z=0;for(const t of M26.men){const a=w.x+f.ax-t.pos.x,b=w.z+f.az-t.pos.z,d=Math.hypot(a,b)||.1;if(d<21){f.near=1;x+=a/d*(21-d);z+=b/d*(21-d);}}const l=Math.hypot(x,z),k=l>1?1/l:1;f.ax=nuC(f.ax+x*k*.5,-17,17);f.az=nuC(f.az+z*k*.5,-17,17);}w.x+=f.ax;w.z+=f.az;};}
 function m26Show(){const o=M26.o,C=M26C;if(!o)return;scene.add(o.g);o.g.visible=true;NU.K.sun.value.copy(SKYU.sunDir.value).normalize();const n=WX==='night';NU.K.glow.value=n?1.5:.35;NU.K.eye.value=n?2.1:.9;NU.K.halo.value=n?.8:.12;if(n)NU.K.sky.value.set(.034,.047,.082,.5);else NU.K.sky.value.set(0,0,0,0);
   if(M26.rs){m26Pose(M26.rs);M26.rs=null;}else if(M26.ph<2)nuSleep(o,C.S[0],C.S[1],C.S[2],C.S[3]);else m26Late();nuStep(o,.001,0);}
-function m26On(){const M=M26,C=M26C;Object.assign(M,{on:true,ph:0,t:0,k:0,q:0,say:0,ride:0,lt:0,wp:0,sy:0,ev:[],rs:null,near:0,spk:0});m26Trees();m26Goal(C.VP[0],C.VP[1],'灯りの見える山のふもと');m26Pre();heliPre();if(M.o)m26Show();P.yaw=Math.atan2(C.VP[0]-P.pos.x,C.VP[1]-P.pos.z)+.10;P.pitch=.02;}
-function m26Off(){const M=M26;if(!M.on)return;M.on=false;if(M.fpv){FPV=M.fpv[0];M.fpv=null;}M.ride=0;M.goal=null;if(M.o)scene.remove(M.o.g);m26HeliOff();m26Mark(0);if(M26B.g)M26B.g.visible=false;}
+function m26On(){const M=M26,C=M26C;Object.assign(M,{on:true,ph:0,t:0,k:0,q:0,say:0,ride:0,lt:0,wp:0,sy:0,ev:[],rs:null,near:0,spk:0,go:0,br:0,li:0,wt:0,rt:0,fa:0,wa:0,lk:null,heli:null});m26Trees();m26Goal(C.VP[0],C.VP[1],'灯りの見える山のふもと');m26Pre();heliPre();if(M.o)m26Show();P.yaw=Math.atan2(C.VP[0]-P.pos.x,C.VP[1]-P.pos.z)+.10;P.pitch=.02;}
+function m26Off(){const M=M26;if(!M.on)return;M.on=false;if(M.fpv){FPV=M.fpv[0];M.fpv=null;}M.ride=0;M.goal=null;if(M.o)scene.remove(M.o.g);m26HeliOff();m26Mark(0);if(M26G.m){M26G.k=0;M26G.m.visible=false;}if(M26B.g)M26B.g.visible=false;}
 // 見通しと、ヘリの下りる所：木をどけて、伐った跡の空き地にする
 function m26Trees(){const C=M26C,S=C.S,sx=Math.sin(S[2]),cx=Math.cos(S[2]);for(const k in BK){if(!/^(conifer|broad|cherry|pine|zelkova|treeS)$/.test(k))continue;for(const t of BK[k].items){if(!t.alive)continue;
     const a=t.x-S[0],b=t.z-S[1],F=a*sx+b*cx,R=a*cx-b*sx; // 体の下
@@ -80,15 +80,15 @@ const M26Z=[[1,'ant',7,64,3.1],[9,'acid',4,68,3.1],[17,'spider',4,58,3.1],[26,'w
 function m26Waves(dt){const M=M26,C=M26C;M.t+=dt;G.waveT+=dt;const al=enemies.some(e=>!e.dead);
   if(M.ph===0){const d=m26D(C.VP[0],C.VP[1]);if((M.t>13&&d<66)||M.t>75){m26Go(1);m26Say(0,1);}}
   else if(M.ph===1){while(M.k<M26H.length&&M.t>=M26H[M.k][0]){const q=M26H[M.k++];m26Herd(q[1],m26N(q[2]));}
-    const L=m26Lead(),fl=enemies.some(e=>!e.dead&&(e.flee?e.pos.z<L.pos.z+24:e.aggro&&m26D(e.pos.x,e.pos.z)<70));if(M.k>=M26H.length&&M.t>26&&(!fl||M.t>62)&&M.ld===2){if(!M.say){M.say=1;M.q=0;m26Say(1);}M.q+=dt;if(M.q>7.5||(M.q>5&&!radioQ.length&&subT<=0))m26Go(2);}}
+    const L=m26Lead();let fl=0;for(const e of enemies)if(!e.dead&&(e.flee?e.pos.z<L.pos.z+24&&e.pos.z>-190:e.aggro&&m26D(e.pos.x,e.pos.z)<70))fl++;if(M.k>=M26H.length&&M.t>26&&(fl<5||M.t>52)&&M.ld===2){if(!M.say){M.say=1;M.q=0;m26Say(1);}M.q+=dt;if(M.q>7.5||(M.q>5&&!radioQ.length&&subT<=0))m26Go(2);}}
   else if(M.ph===2){if(!M.k&&M.t>1.7){M.k=1;m26Say(2,1);}if(M.t>18.5&&M.k===1){M.k=2;m26Say(3,1);}if(M.t>23.5)m26Go(3);}
   else if(M.ph===3){const L=m26Lead(),d=Math.hypot(L.pos.x-C.LZ[0],L.pos.z-C.LZ[1]);while(M.k<M26R.length&&M.t>=M26R[M.k][0]){const q=M26R[M.k];if(M.k===1)m26Say(4);if(M.k===4)m26Say(5);M.k++;m26Block(q[1],m26N(q[2]),q[3],q[4]);}
     if(d<34)m26Go(4);}
   else if(M.ph===4){if(!M.q||M.q<10){M.q=10;m26Say(6);}while(M.k<M26Z.length&&M.t>=M26Z[M.k][0]){const q=M26Z[M.k++];m26Block(q[1],m26N(q[2]),q[3],q[4]);}
     if(M.t>16&&!M.heli){m26Heli(0);hostEv('nu','h',0);}const H=M.heli;if(H&&H.st===2){if(M.q<11){M.q=11;m26Say(7,1);}if(M26.goal&&M26.goal.k!=='ヘリに乗る')m26Goal(H.x+Math.cos(H.yaw)*2.4,H.z-Math.sin(H.yaw)*2.4,'ヘリに乗る');
-      const near=t=>Math.hypot(t.pos.x-H.x,t.pos.z-H.z)<4.6;if(!P.downed&&near(P)&&(!NET.on||!RP||RP.down||Math.hypot(RP.pos.x-H.x,RP.pos.z-H.z)<17||(M.wt=(M.wt||0)+dt)>25))m26Go(5);else if(NET.on&&RP&&!RP.down&&near(RP)&&!P.downed&&Math.hypot(P.pos.x-H.x,P.pos.z-H.z)<17)m26Go(5);}}
+      const near=t=>Math.hypot(t.pos.x-H.x,t.pos.z-H.z)<6;if(!P.downed&&near(P)&&(!NET.on||!RP||RP.down||Math.hypot(RP.pos.x-H.x,RP.pos.z-H.z)<17||(M.wt=(M.wt||0)+dt)>25))m26Go(5);else if(NET.on&&RP&&!RP.down&&near(RP)&&!P.downed&&Math.hypot(P.pos.x-H.x,P.pos.z-H.z)<17)m26Go(5);}}
   else if(M.ph===5){if(!M.k){M.k=1;m26Say(8,0,0,1);}if(M.k===1&&M.t>8.6){M.k=1.5;m26Say(8,0,1);}if(M.k===1.5&&M.t>21){M.k=2;m26Say(9);const c=MISSIONS[stageIdx].close;c.forEach(([s,t],k)=>{radioQ.push({sp:SAY_NAME[s],t,key:`cl_${stageIdx}_${k}`,hq:true,story:true});hostEv('say',SAY_NAME[s],t,`cl_${stageIdx}_${k}`);});G.cleared=true;G.extDone=true;}
-    if(M.k===2&&(M.t>42||(!radioQ.length&&subT<.4&&M.t>24)))endGame(true);}
+    if(M.k===2&&(M.t>54||(!radioQ.length&&subT<.4&&M.t>24)))endGame(true);}
   // 足のそばをよけたときの一言（1 回だけ）
   if(M.near&&!M.spk&&M.ph===3){M.spk=1;m26Say(10);}}
 // ---- ヌシを動かす
@@ -98,7 +98,7 @@ function m26Walk(dt){const M=M26,o=M.o,C=M26C;if(M.ph<2||o.st!=='stand'){return;
   const last=M.wp>=W.length-1&&!M.go;if(d>14||M.go)o.tyaw=Math.atan2(dx,dz);
   // 速さ：先を行く人に少しずつ近づく。回収地点の手前で止まって、足もとの虫を追う
   let rem=d;for(let i=M.wp+1;i<W.length;i++)rem+=Math.hypot(W[i][0]-W[i-1][0],W[i][1]-W[i-1][1]);const h=Math.hypot(L.pos.x-o.pos.x,L.pos.z-o.pos.z);
-  let v=M.go?8.5:h>210?8.8:h>120?7.4:h>70?6.2:5;if(M.ph===3&&M.t<3)v=0;if(last)v=d<4?0:Math.min(v,1.2+d*.16);if(Math.abs(Math.atan2(Math.sin(o.tyaw-o.yaw),Math.cos(o.tyaw-o.yaw)))>.8)v*=.35;o.tv=v;
+  let v=M.go?8.5:h>190?10.6:h>150?9.3:h>112?7.8:h>70?6.2:5;if(M.ph===3&&M.t<3)v=0;if(last)v=d<4?0:Math.min(v,1.2+d*.16);if(Math.abs(Math.atan2(Math.sin(o.tyaw-o.yaw),Math.cos(o.tyaw-o.yaw)))>.8)v*=.35;o.tv=v;
   if(last&&d<14)o.tyaw=Math.atan2(C.LZ[0]-o.pos.x,C.LZ[1]-o.pos.z);
   // 見る相手：起きたときは人の灯り、歩くときは行く手、ヘリが上がるとヘリ
   const H=M.heli;if(M.ph===5&&!M.go&&H)M26.lk={x:H.x,y:H.y+1.5,z:H.z};else if(M.ph===3&&M.t<7)M26.lk={x:L.pos.x,y:L.pos.y+2,z:L.pos.z};else if(M.ph===4&&(M.t%19)<8)M26.lk={x:C.LZ[0],y:4,z:C.LZ[1]};else{const s=Math.sin(o.tyaw+Math.sin(M.t*.21)*.3),c=Math.cos(o.tyaw+Math.sin(M.t*.21)*.3);M26.lk={x:o.pos.x+s*240,y:26+12*Math.sin(M.t*.17),z:o.pos.z+c*240};}
@@ -137,7 +137,7 @@ function m26Snd(k,x,y,z,g,ref,rate){const n='a_nu_'+k;if(SFX.buf[n])playAt(n,new
 function m26Men(){const L=M26.men;L.length=0;if(!M26.ride){if(!P.downed)L.push(P);if(NET.on&&RP&&!RP.down)L.push(RP);for(const n of npcs)if(n.alive)L.push(n);}return L;}
 function m26Frame(dt){const M=M26,o=M.o;if(!M.on)return;m26Men();m26SndLoad();if(G.state==='playing'){if(NET.guest)M.t+=dt;m26Mark(1);}else m26Mark(0);
   for(let i=M.ev.length-1;i>=0;i--)if((M.ev[i][0]-=dt)<=0)M.ev.splice(i,1)[0][1]();
-  m26Beacon(dt,G.time);m26HeliStep(dt);if(!o||!o.g.parent)return;
+  m26Beacon(dt,G.time);m26HeliStep(dt);m26Glow(dt);if(!o||!o.g.parent)return;
   for(let i=enemies.length-1;i>=0;i--)if(enemies[i].gone26&&!enemies[i].dead)enemies.splice(i,1);
   if(dt>0){m26Walk(dt);NU.t+=dt;nuStep(o,dt,NU.t);m26Wind(dt);}
   if(M.ph>=2&&!M.ride){if(!VEH.cur)m26Push(P.pos,.6);for(const n of npcs)if(n.alive)m26Push(n.pos,.6);for(const v of VEH.list)if(!v.dead)m26Push(v.pos,2.4);for(const e of enemies)if(!e.dead&&!e.def.fly)m26Push(e.pos,e.r*.5);}
@@ -156,13 +156,29 @@ function m26HeliStep(dt){const M=M26,H=M.heli,C=M26C;if(!H)return;if(!H.g){H.g=h
   if(H.st<=1){ // 南から来て、向きを変えながら下りる（18 秒）
     const u=Math.min(1,T/12),e=1-Math.pow(1-u,2.2),ox=H.px,oz=H.pz;H.x=nuL(X-46,X,e);H.z=nuL(Z+430,Z,e);H.y=gy+nuL(74,17,nuS(0,1,u))-17*s(12,17);const vz=(H.z-(oz==null?H.z:oz))/Math.max(dt,1e-3);H.px=H.x;H.pz=H.z;H.yaw=nuL(Math.PI-.1,C.HY,s(9,15));H.pit=nuC(vz*.004,-.16,.12)+.10*s(8,11)*(1-s(12,14.5));H.rol=.09*Math.sin(s(9,15)*3.14);H.st=T>17?2:1;if(H.y-gy<16)m26Wash(dt,H,gy);}
   else if(H.st===2){H.x=X;H.z=Z;H.y=gy;H.yaw=C.HY;H.pit=H.rol=0;m26Wash(dt,H,gy);if(M.ride){H.st=3;H.t=0;}}
-  else{ // 離れる：まっすぐ上がり、顔の高さで止まってから、西へ離れる
-    const a=nuS(1.2,12.5,T),b=nuS(17,30,T);H.y=gy+70*a+16*b+Math.sin(T*.9)*.5*a;const hs=Math.sin(C.HY),hc=Math.cos(C.HY);H.x=X+hs*190*b*b-3*Math.sin(T*.5)*a*hc;H.z=Z+hc*190*b*b+3*Math.sin(T*.5)*a*hs;H.yaw=C.HY+.10*Math.sin(T*.33)*a-.25*b;H.pit=.02*Math.sin(T*.7)*a+.11*nuS(16.5,20,T)*(1-nuS(26,30,T));H.rol=.03*Math.sin(T*.53)*a;if(H.y-gy<20)m26Wash(dt,H,gy);}
+  else{ // 離れる：まっすぐ上がり、顔の高さで止まる。山が歩き出したら、左の扉を山へ向けたまま、後ろへ大きく回りこむ
+    const a=nuS(1.2,12.5,T),b=nuS(16.5,21,T),q=m26Path(T),o=M.o,oy=H.yaw;H.y=gy+70*a+q[2]+Math.sin(T*.9)*.5*a;H.x=q[0]-3*Math.sin(T*.5)*a*(1-b);H.z=q[1]+3*Math.sin(T*.5)*a*(1-b);
+    let yw=C.HY+.10*Math.sin(T*.33)*a;if(o&&b>0){const s=Math.sin(o.yaw)*34,c=Math.cos(o.yaw)*34,t=Math.atan2(o.pos.x+s-H.x,o.pos.z+c-H.z)-1.5708;yw+=Math.atan2(Math.sin(t-yw),Math.cos(t-yw))*b;}H.yaw=yw;
+    const r=(yw-oy)/Math.max(dt,1e-3);H.wr=(H.wr||0)+((Math.abs(r)<1?r:0)-(H.wr||0))*Math.min(1,dt*1.5);H.pit=.02*Math.sin(T*.7)*a-.03*b;H.rol=.03*Math.sin(T*.53)*a-.35*H.wr*b;if(M.ride&&H.t0){const w=Math.atan2(Math.sin(yw-oy),Math.cos(yw-oy));P.yaw+=w;if(VR.on)VR.yaw+=w;}H.t0=1;if(H.y-gy<20)m26Wash(dt,H,gy);}
   H.g.position.set(H.x,H.y,H.z);H.g.rotation.set(H.pit,H.yaw,H.rol);H.g.updateMatrixWorld(true);heliStep(H,dt);aLoop('nuh','nu_heliL',.85,1,m26Pt(H.x,H.y+2,H.z),60);}
+// 飛び立ったあとの道すじ（秒、X、Z、足す高さ）
+const M26P=[[0,205,207.5,0],[17,205,207.5,0],[24,250,172,8],[32,256,92,15],[40,218,18,20],[49,160,-24,24],[60,120,-30,26]];
+function m26Path(T){const L=M26P;let i=0;while(i<L.length-2&&T>L[i+1][0])i++;const a=L[Math.max(0,i-1)],b=L[i],c=L[i+1],d=L[Math.min(L.length-1,i+2)],u=nuC((T-b[0])/(c[0]-b[0]),0,1),h=c[0]-b[0],o=[];for(let k=1;k<4;k++){const m=i<1?0:(c[k]-a[k])/(c[0]-a[0])*h,n=(d[k]-b[k])/(d[0]-b[0]||1)*h,q=u*u,w=q*u;o.push((2*w-3*q+1)*b[k]+(w-2*q+u)*m+(3*q-2*w)*c[k]+(w-q)*n);}return o;}
 function m26Wash(dt,H,gy){if((H.wa=(H.wa||0)-dt)>0)return;H.wa=MOB?.07:.035;const a=rand(0,6.283),k=nuC(1-(H.y-gy)/18,.15,1),r=rand(3,7),v=rand(9,15)*k;addFX(SMOKE,H.x+Math.sin(a)*r,gy+rand(.2,.7),H.z+Math.cos(a)*r,Math.sin(a)*v,rand(.4,1.6),Math.cos(a)*v,rand(.8,1.4),rand(3.5,6)*k+1,rand(.9,1.6),'dust');}
 // 乗っている間：床に立ったまま、見回せて、撃てる
 function m26RideOn(){if(VEH.cur)try{exitVehicle(true);}catch(e){}P.downT=0;P.rollT=0;P.vel.set(0,0,0);P.heldBy=null;for(const o of LAMPS)o.b.visible=false;if(!VR.on){M26.fpv=[FPV,headlamp.intensity];FPV=true;headlamp.intensity*=.62;}}
-function m26Ride(dt){const H=M26.heli;const sens=inputMode==='touch'?(G.zoom?.0012:.0024):(G.zoom?.0011:.0023);if(!VR.on){P.yaw-=look.dx*sens;P.pitch=clamp(P.pitch-look.dy*sens,-.85,1.15);}look.dx=look.dy=0;P.vel.set(0,0,0);P.onGround=true;P.rollT=0;P.downT=0;P.invuln=1;if(H&&H.g){heliSeat(H,NET.guest?1:0,_mg);P.pos.lerp(_mg,H.t<1?Math.min(1,dt*6):1);P.floorY=P.pos.y;}}
+function m26Ride(dt){const H=M26.heli;const sens=inputMode==='touch'?(G.zoom?.0012:.0024):(G.zoom?.0011:.0023);if(!VR.on){P.yaw-=look.dx*sens;P.pitch=clamp(P.pitch-look.dy*sens,-.85,1.15);}if(!VR.on&&M26.o){ // 手を離していれば、扉の外の山へ、ゆっくり目を向ける
+    M26.li=look.dx||look.dy?0:(M26.li||0)+dt;const o=M26.o,k=nuS(.6,2.2,M26.li)*(1-Math.exp(-dt*1.5)),b=nuS(16,21,M26.t),h=o.R.p[o.R.ix.head],s=Math.sin(o.yaw),c=Math.cos(o.yaw),hz=nuL(h.z,10,b),hx=nuL(h.x,0,b),x=o.pos.x+hx*c+hz*s-P.pos.x,z=o.pos.z-hx*s+hz*c-P.pos.z,y=nuL(h.y,66,b)-P.pos.y-1.6,a=Math.atan2(x,z)-P.yaw;P.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*k;P.pitch+=(clamp(Math.atan2(y,Math.hypot(x,z)),-.6,.6)-P.pitch)*k;}
+  look.dx=look.dy=0;P.vel.set(0,0,0);P.onGround=true;P.rollT=0;P.downT=0;P.invuln=1;if(H&&H.g){heliSeat(H,NET.guest?1:0,_mg);P.pos.lerp(_mg,H.t<1?Math.min(1,dt*6):1);P.floorY=P.pos.y;}}
+// 南の空の、街の灯りの明るみ。山なみの後ろに、うすく広がる（だれも住まない山と、灯りの戻った街）
+const M26G={m:null,k:0};
+function m26Glow(dt){const n=M26.on&&WX==='night',G_=M26G;if(!G_.m){if(!n)return;const P_=[],U=[],I=[],nx=24,ny=8;for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const a=(i/nx*2-1)*1.25,e=-.06+Math.pow(j/ny,1.4)*.86;P_.push(Math.sin(a)*Math.cos(e)*500,Math.sin(e)*500,Math.cos(a)*Math.cos(e)*500);U.push(a,e);if(i<nx&&j<ny){const o=j*(nx+1)+i;I.push(o,o+1,o+nx+1,o+1,o+nx+2,o+nx+1);}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P_,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);
+    G_.m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{k:{value:0},t:{value:0}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false,toneMapped:false,
+      vertexShader:`varying vec2 q;void main(){q=uv;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=vec4(p.xy,p.w*${VR.on?'.99999':'.9999998'},p.w);}`,
+      fragmentShader:`uniform float k,t;varying vec2 q;void main(){float e=max(q.y,0.),a=q.x+.24,w=exp(-a*a*4.2),n=exp(-(a-.16)*(a-.16)*42.)*.5+exp(-(a+.21)*(a+.21)*60.)*.42;vec3 c=vec3(1.,.56,.24)*(w*.62+n)*exp(-e*9.)+vec3(.80,.36,.20)*w*.34*exp(-e*3.6);c*=smoothstep(1.25,.85,abs(q.x))*smoothstep(.80,.45,e);gl_FragColor=vec4(c*k,1.);}`}));
+    G_.m.frustumCulled=false;G_.m.renderOrder=4.3;scene.add(G_.m);}
+  G_.k+=((n?(M26.ride?1:.62):0)-G_.k)*Math.min(1,dt*.5+(n?0:1));G_.m.visible=G_.k>.01&&!VR.lobby;G_.m.material.uniforms.k.value=G_.k*(VR.on?.13:.105);}
 // ---- 二人プレイ：相方の画面でも同じ流れ
 function m26Ev(e){const k=e[2],M=M26,o=M.o;if(!M.on)return;if(k==='g')m26Go(e[3]|0,true);else if(k==='h')m26Heli(+e[3]||0);else if(k==='p'&&o){const a=e.slice(3).map(Number);if(a.some(x=>!isFinite(x)))return;const f=Math.hypot(a[0]-o.pos.x,a[1]-o.pos.z);if(f>40)m26Pose({o:a});else{o.sx=a[0]-o.pos.x;o.sz=a[1]-o.pos.z;o.syw=Math.atan2(Math.sin(a[2]-o.yaw),Math.cos(a[2]-o.yaw));o.ph+=Math.atan2(Math.sin((a[3]-o.ph)*6.28319),Math.cos((a[3]-o.ph)*6.28319))/6.28319*.5;}M.wp=a[4]|0;M.go=a[5]|0;}}
 // 見つめ合う間の、ゆっくりした息。相方の画面でも鳴る
@@ -181,18 +197,21 @@ function m26Pose(R){const M=M26,o=M.o,C=M26C;if(!o)return;if(M.ph<2){nuSleep(o,C
  // 月は西南西。ヌシの影が、下がる道（南東）に落ちて真っ暗にならないように。体の下でも足もとが見えるよう、空の明るさも少し上げる
  const mo=k=>k?_sunAz.set(-.9,0,.436).normalize():_sunAz.set(-120,0,-60).normalize();
  buildWorld=w(buildWorld,f=>function(t){mo(t==='forest'&&m26Is());f(t);});
- setWeather=w(setWeather,f=>function(n){const k=MAPTYPE==='forest'&&n==='night'&&m26Is();mo(k);f(n);if(k)hemi.intensity*=1.7;});
+ setWeather=w(setWeather,f=>function(n){const k=MAPTYPE==='forest'&&n==='night'&&m26Is();mo(k);f(n);if(k)hemi.intensity*=6;});
  resetGame=w(resetGame,f=>function(){m26Off();f();if(m26Is())m26On();});
  clearWorld=w(clearWorld,f=>function(){m26Off();f();});
  updateWaves=w(updateWaves,f=>function(dt){if(!M26.on)return f(dt);if(NET.guest)return;svTick(dt);if(NET.host&&P.downed&&RP&&RP.down&&G.state==='playing'){endGame(false);return;}m26Waves(dt);});
  startWave=w(startWave,f=>function(i){f(i);if(M26.on)G.pending=[];});
  updatePlayer=w(updatePlayer,f=>function(dt){if(M26.ride)m26Ride(dt);else f(dt);});
+ updateHeadlamp=w(updateHeadlamp,f=>function(){f();if(M26.ride&&headlamp.intensity)headlamp.position.add(aimDir(_mg).multiplyScalar(3.4));}); // 頭の灯りが、扉の枠を白く照らさないように、外へ出す
  updateNPCs=w(updateNPCs,f=>function(dt){if(M26.ride&&M26.heli&&M26.heli.g){M26.heli.g.updateMatrixWorld(true);heliCrew(M26.heli,dt);return;}f(dt);});
  armFrame=w(armFrame,f=>function(dt){f(dt);if(M26.on){m26Net(dt);m26Frame(dt);}});
  rayWorld=w(rayWorld,f=>function(o,d,a,b,s){const h=f(o,d,a,b,s);if(M26.on&&M26.o&&M26.o.g.parent&&h.t>8){const t=m26Ray(o,d,a,h.t);if(t<h.t){h.t=t;h.kind='nu';h.obj=null;}}return h;});
  bulletHole=w(bulletHole,f=>function(h,p,b){if(h.kind==='nu')return m26Chip(p,b);return f(h,p,b);});
  alSee=w(alSee,f=>function(e,d){return !e.flee&&f(e,d);});
  aggroOn=w(aggroOn,f=>function(e){if(!M26.on)return f(e);const L=[];for(const o of enemies)if(!o.dead&&o.flee&&o!==e&&o.alertT<=0){o.alertT=1e9;L.push(o);}f(e);for(const o of L)o.alertT=0;if(e.flee){e.flee=null;let k=0;for(const o of L)if(k<2&&Math.hypot(o.pos.x-e.pos.x,o.pos.z-e.pos.z)<16&&RND$()<.3){o.alertT=rand(.3,.9);k++;}}});
+ // 隊員のおしゃべり：山が起きるまでの静けさと、ヘリの中では黙る。下がっている間は、のんびりした話をしない
+ chatter=w(chatter,f=>function(kind,who,force){if(M26.on&&!force){const p=M26.ph;if(p===5||((p===1||p===2)&&kind!=='down'&&kind!=='revive')||(p>=3&&{idle:1,hold:1,clear:1,mclear:1,spot:1,cave:1}[kind]))return false;}return f(kind,who,force);});
  svSnap=w(svSnap,f=>function(){const o=f();if(M26.on)o.nu=m26Save();return o;});
  svState=w(svState,f=>function(R){f(R);if(M26.on)m26Load(R.nu);});
  bgmChoose=w(bgmChoose,f=>function(){if(M26.on&&(G.state==='playing'||G.state==='paused')&&!G.cleared){if(M26.ph===2||M26.ph===1&&M26.say)return 'silence';if(M26.ph===5)return 'silence';if(M26.ph>=3)return 'boss';}return f();});
