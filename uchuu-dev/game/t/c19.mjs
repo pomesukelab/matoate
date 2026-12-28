@@ -6,6 +6,8 @@ const ALL='KB0,BK0,KS0,GS0,MS0,EL0,VC0,XR0,DB0,RG0,NP0,VM0,CB0,MN0,TG0,LZ0,FZ0',
 await go(+(process.env.ML||1));await calm();for(const p of [A,B])await J(p,`(()=>{P.invuln=1e9;P.maxhp=P.hp=1e6;return 1;})()`);
 // 隊員は撃たせない（隊員の弾で入った傷を、武器の傷と取りちがえないように）。はじめの向きの先にはビルがあるので、二人とも、車両の置いてない大通りの方（-z）を向く
 await J(A,'(()=>{VR.yaw+=Math.PI-P.yaw;P.yaw=Math.PI;P.pos.set(-2.5,0,-4);P.vel.set(0,0,0);return 1;})()');await J(B,'(()=>{P.yaw=Math.PI;P.pos.set(2.5,0,-4);P.vel.set(0,0,0);return 1;})()');await S(600);
+// 撃つ先の道に止まっている車は、先に地面の下へどける（弾がそこで止まったり、敵や自分が車の上に立ったりすると、傷が 0 になる）
+for(const p of [A,B])console.log('どけた車など',await J(p,'(()=>{let n=0;for(const q of props){const c=propPos(q);if(q.body&&Math.abs(c.x)<16&&c.z<8&&c.z>-56){q.body.position.y=-300;q.body.sleep();n++;}}return n;})()'));
 // 計算式が作られると、Quest の画面が一瞬止まる。相方が使った物でも作られないことを確かめる
 await A.evaluate(()=>{const g=__vr.renderer.getContext(),o=g.linkProgram;window.XLP=0;g.linkProgram=function(...a){XLP++;return o.apply(this,a);};});
 const watch=p=>J(p,`(()=>{clearInterval(window.XSMT);window.XSM={支援:0,飛行機:0,隊:0,投げた物:0,地雷:0,自動の銃:0,火の海:0,凍った敵:0,レール:0,弾:0,光線:0,爆発:0,種:[]};const m=(k,v)=>{if(v>XSM[k])XSM[k]=v;};if(!window.XEO){window.XEO=1;const o=FIRE;window.XEXPN=()=>FIRE.list.length+GLOW.list.length+XF.list.length;}window.XSMT=setInterval(()=>{m('支援',AIR.on.length);m('飛行機',AIR.pl.filter(q=>q.ok).length);m('隊',AIR.gun.length);m('投げた物',ARM.thr.length);m('地雷',ARM.mines.length);m('自動の銃',ARM.turs.length);m('火の海',ARM.zones.length);m('凍った敵',enemies.filter(e=>!e.dead&&e.frz>0).length);m('レール',ARM.rail.length);m('弾',rockets.length);m('光線',ARM.beam||ARM.rp?1:0);m('爆発',XEXPN());for(const q of AIR.on)if(!XSM.種.includes(q.seed))XSM.種.push(q.seed);},8);return 1;})()`);
@@ -14,7 +16,7 @@ const watch=p=>J(p,`(()=>{clearInterval(window.XSMT);window.XSM={支援:0,飛行
 const until=async(p,t)=>{const a=await J(p,'G.time'),q=Date.now();while(await J(p,'G.time')-a<t&&Date.now()-q<60000)await S(150);};
 const seen=p=>J(p,'(()=>{clearInterval(XSMT);return XSM;})()');
 for(const id of L)for(const side of (process.env.SIDE||'AB')){const own=side==='A'?A:B,mate=side==='A'?B:A,k=id.replace(/\d+/,''),sup='KBBKKSGSMSEL'.includes(k),call='GSMSEL'.includes(k);
- for(const p of [A,B])await J(p,'(()=>{armClear();for(const r of rockets)scene.remove(r.mesh);rockets=[];return 1;})()');await calm();await S(700);for(const p of [A,B])await J(p,'(()=>{for(const e of enemies)if(e.dead&&e.body){e.body.position.y=-300;e.body.sleep();}return 1;})()'); // 前の回の死体が、細い弾をさえぎらないように
+ for(const p of [A,B])await J(p,'(()=>{armClear();for(const r of rockets)scene.remove(r.mesh);rockets=[];return 1;})()');await J(A,'(()=>{for(const e of enemies)if(!e.dead)e.hp=1;return 1;})()');await calm();await S(700);for(const p of [A,B])await J(p,'(()=>{for(const e of enemies)if(e.dead&&e.body){e.body.position.y=-300;e.body.sleep();}return 1;})()'); // 前の回の敵と死体が、弾をさえぎらないように（甲虫は傷を減らすので、calm だけでは生き残って、次の武器の弾の前に立つ）
  // 前の武器の爆風で押されて動いていることがあるので、毎回、はじめの場所と向きに戻す
  await J(A,'(()=>{VR.yaw+=Math.PI-P.yaw;P.yaw=Math.PI;P.pos.set(-2.5,0,-4);P.vel.set(0,0,0);P.downT=0;return 1;})()');await J(B,'(()=>{P.yaw=Math.PI;P.pos.set(2.5,0,-4);P.vel.set(0,0,0);P.downT=0;return 1;})()');
  await J(own,`(()=>{const i='${id}';if(!save.owned.includes(i))save.owned.push(i);W.slots[0]=i;W.st[0]=wstat(i);W.ammo[0]=W.st[0].mag;W.reloadT[0]=0;W.cur=0;W.fireCd=0;showWeaponModel(W.st[0]);P.vel.set(0,0,0);return 1;})()`);
