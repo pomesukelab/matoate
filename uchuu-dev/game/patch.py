@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','hit','save','sync','ally','sq','evo','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','hit','spl','dust','acid','rkt','flame','save','sync','ally','sq','evo','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -107,11 +107,11 @@ r("  for(const e of enemies){if(e.dead)continue;plot(e.pos.x,e.pos.z,","  if(VR.
 r("_fc=new THREE.Color(),_zAxis=","_fc=new THREE.Color(),_fcB=new THREE.Color(),_zAxis=")
 r("lerp(_v2.set(1.5,.85,.3),t/.12)","lerp(_fcB.setRGB(1.5,.85,.3),t/.12)")
 r("lerp(_v2.set(.7,.68,.64),Math.min(1,t*1.2))","lerp(_fcB.setRGB(.7,.68,.64),Math.min(1,t*1.2))")
-# 爆発と煙（VR）
-r("function boomFX(p,R){\n","function boomFX(p,R){\n  if(VR.on&&XF.ok){xfBoom(p,R);return;}\n")
-r("    if(RND$()<.9){\n      for(let k=0;k<3;k++){\n        const ex=RND$()<.5, side","    if(VR.on&&XF.ok)xfFall(b,dt);else if(RND$()<.9){\n      for(let k=0;k<3;k++){\n        const ex=RND$()<.5, side")
-r("function updateFX(dt){\n","function updateFX(dt){\n  if(VR.on)xfUpdate(dt);\n")
-r("function clearFX(){clearSparks();","function clearFX(){if(VR.on)xfClear();clearSparks();")
+# 爆発と煙（VR も、スマホと PC も part_fx.js。絵を読めないときは、前の点の煙と火）
+r("function boomFX(p,R){\n","function boomFX(p,R){\n  if(xfOn()){xfBoom(p,R);return;}\n")
+r("    if(RND$()<.9){\n      for(let k=0;k<3;k++){\n        const ex=RND$()<.5, side","    if(xfOn())xfFall(b,dt);else if(RND$()<.9){\n      for(let k=0;k<3;k++){\n        const ex=RND$()<.5, side")
+r("function updateFX(dt){\n","function updateFX(dt){\n  xfUpdate(dt);\n")
+r("function clearFX(){clearSparks();","function clearFX(){xfClear();clearSparks();")
 r("r.m.material.opacity=(1-r.t)*.75;","r.m.material.opacity=(1-r.t)*(VR.on?.25:.75);")
 # 路面の絵を細かく（ヘッドセットでは足元を間近に見るため）。同じ雑音は使い回す
 r("function fbmTile(S,octs,seed){const out=new Float32Array(S*S);","const FBMC=new Map();function fbmTile(S,octs,seed){if(!QUEST||seed==null)return fbmTile0(S,octs,seed);const k=S+'|'+octs+'|'+seed;let o=FBMC.get(k);if(!o){if(FBMC.size>3)FBMC.delete(FBMC.keys().next().value);FBMC.set(k,o=fbmTile0(S,octs,seed));}return o;}\nfunction fbmTile0(S,octs,seed){const out=new Float32Array(S*S);")
@@ -226,6 +226,8 @@ r('''function curl(fi,sign,amt){for(const ch of fi){for(let k=0;k<ch.length;k++)
   for(let k=0;k<ch.length;k++){const b=ch[k];if(!b)continue;const nx=ch[k+1]||b.children[0];if(k)b.updateMatrixWorld(true);if(!nx)continue;
   P(_c1,nx).sub(P(_c2,b)).normalize();rotLite(b,_rq2.setFromAxisAngle(_c3.crossVectors(_c1,pn).normalize(),amt*(k===0?.45:.55)));}ch[0].updateMatrixWorld(true);}}''')
 r('''    rotWorld(b.pelvis,_yq.setFromAxisAngle(_Y,sk.tw));rotWorld(b.spine_01,_yq.setFromAxisAngle(_Y,-sk.tw*.35));rotWorld(b.spine_02,_yq.setFromAxisAngle(_Y,-sk.tw*.35));rotWorld(b.spine_03,_yq.setFromAxisAngle(_Y,-sk.tw*.3));}''','''    rotLite(b.pelvis,_yq.setFromAxisAngle(_Y,sk.tw));rotLite(b.spine_01,_yq.setFromAxisAngle(_Y,-sk.tw*.35));rotLite(b.spine_02,_yq.setFromAxisAngle(_Y,-sk.tw*.35));rotLite(b.spine_03,_yq.setFromAxisAngle(_Y,-sk.tw*.3));b.pelvis.updateMatrixWorld(true);}''')
+# 最後の群れを倒したあとの「MISSION CLEAR」と勝利の曲が、2 回に 1 回出ていなかった（同じ残り時間 G.bannerT を画面の字の側でも減らしていて、そちらが先に 0 にすると、ここへ来なかった）。勝ちの待ち時間 G.breakT（6 秒）で決める
+r("if(G.bannerT>0&&G.clearing&&!G.cleared&&G.wave+1>=WAVES.length){G.bannerT-=dt;if(G.bannerT<=0){missionCleared();}}","if(G.clearing&&!G.cleared&&G.wave+1>=WAVES.length&&G.breakT<=4.3)missionCleared();")
 exec(open('patch_net.py',encoding='utf-8').read())
 exec(open('patch_tum.py',encoding='utf-8').read())
 exec(open('patch_fpv.py',encoding='utf-8').read())
@@ -257,7 +259,7 @@ exec(open('patch_toss.py',encoding='utf-8').read())
 exec(open('patch_trc.py',encoding='utf-8').read()) # 弾の見え方
 exec(open('patch_view.py',encoding='utf-8').read()) # 画面の形とカメラの寄り
 exec(open('patch_sight.py',encoding='utf-8').read()) # 車両の照準
-exec(open('patch_hit.py',encoding='utf-8').read()) # しぶきと機銃の煙
+exec(open('patch_hit.py',encoding='utf-8').read()) # 機銃と砲の煙
 exec(open('patch_rut.py',encoding='utf-8').read()) # 車両の走った跡
 exec(open('patch_sky.py',encoding='utf-8').read()) # スマホと PC の空の雲
 exec(open('patch_grass.py',encoding='utf-8').read()) # スマホと PC の足もとの草
@@ -272,4 +274,10 @@ exec(open('patch_ally.py',encoding='utf-8').read()) # 隊員は、気づいて�
 exec(open('patch_sq.py',encoding='utf-8').read()) # 隊員の撃つ・倒れる・起き上がる動き
 exec(open('patch_evo.py',encoding='utf-8').read()) # 敵の声と足音
 exec(open('patch_link.py',encoding='utf-8').read()) # 二人プレイのつなぎ方（VPN ごし、止まった所の文）
+exec(open('patch_free.py',encoding='utf-8').read()) # 出撃をくり返しても、前の街と隊員が残らないように
+exec(open('patch_spl.py',encoding='utf-8').read()) # 敵に当たったときのしぶき
+exec(open('patch_dust.py',encoding='utf-8').read()) # 壁・道・土・鉄・木・水に当たった所
+exec(open('patch_acid.py',encoding='utf-8').read()) # 敵が飛ばす酸・針・光線・砲弾
+exec(open('patch_rkt.py',encoding='utf-8').read()) # ロケットとミサイルの煙と炎
+exec(open('patch_flame.py',encoding='utf-8').read()) # 火炎放射と、燃えている敵の炎
 open('t/index.html','w',encoding='utf-8').write(s)

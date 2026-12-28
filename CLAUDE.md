@@ -35,7 +35,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_fp.js`、`part_fpg.js` | 一人称の銃と手 |
 | `part_aim.js`、`patch_aim.py` | VR で銃を目の前に持ってくると、照準器が目に合う（銃の場所だけを寄せる。弾の飛ぶ向きは手のまま）。ロケット砲とミサイルの照準器の中の景色 |
 | `part_toss.js`、`patch_toss.py` | VR で、トリガーを引いたまま腕を振って手榴弾を投げる（発煙筒、地雷、自動の銃も）。落ちる所の点線、壁でのはね返り（スマホにも効く） |
-| `part_lit.js`、`lit_chunk.js`、`part_env.js`、`part_fx.js` | VR 用の軽い光、空、煙と爆発 |
+| `part_lit.js`、`lit_chunk.js`、`part_env.js` | VR 用の軽い光、空、煙 |
+| `part_fx.js` | 爆発の炎と煙（`XP`、`xfBoom`）、建物が崩れるときの砂ぼこり（`xfFall`）。どちらも VR とスマホの両方。絵の作り方は、流れの計算 `asset/fx/boom.c` → `pack.py`（VR）、`pack_p.py`（スマホ） |
 | `part_world.js`、`part_cull.js`、`part_win.js`、`part_grass.js`、`part_hole.js`、`part_hangar.js` | 街の描画、間引き、窓、草、弾の跡、格納庫の作戦室 |
 | `part_stair.js`、`patch_stair.py` | 登れる階段。建物の非常階段（VR でもスマホでも同じ鉄の階段。屋上の壁に出口が開く）、高架道路、歩道橋、神社の石段 |
 | `part_far.js`、`patch_far.py` | 遊べる範囲の外の景色（街の続き、山、海、渓谷のがけ、煙、地平線）。絵の作り方は `asset/far/` |
@@ -71,16 +72,22 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_arms.js`、`part_air.js`、`patch_air.py` | あとから足した武器 11 種類（`part_arms.js`）と、支援要請 6 種類（空爆、砲撃、機銃掃射、ガンシップ、巡航ミサイル、衛星レーザー。`part_air.js`）。武器の一覧と数字、つなぎ方は `patch_air.py`。模型の作り方は下、音と無線の声は `asset/snd/` |
 | `part_trc.js`、`patch_trc.py` | 弾の見え方。銃の種類ごとの表は `TRL`（光る弾、冷めて赤くなる粒、火の玉、空気の輪、煙）、全体の光の強さは `TRP`（スマホと PC）と `TRV`（VR）。味方、相方、車両の機銃も同じ仕組みで、描画は 1 回。**銃の種類を足したら、`TRL` にも足す**（無い種類は、ふつうの光る弾になる）。銃口の火と、撃った瞬間に地面を照らす光の強さも `patch_trc.py` |
 | `part_sight.js`、`patch_sight.py` | 車両の照準。砲や機銃がいま向いている所に、小さな点を 1 つだけ出す（`sgPaint` の `dot`）。武器ごとの形（戦車砲、機関砲、機銃、ロケット弾）は、武器をのぞいているとき（`sgPeer`：機銃の席でズーム、一人称でズーム）だけ。装填の進み、弾切れ、当たった合図も、この印に出す。砲と機銃の向きは、視線（VR は手）の向きと決まった距離 `SGD` だけで決め、敵や建物には寄せない（`sgWant`）。車体が揺れても、向きは空中で動かさない（`sgHold`） |
-| `part_hit.js`、`patch_hit.py` | 弾が敵に当たったときのしぶき（`bleed`、`SPL`）と、機銃・機関砲・戦車砲の煙（`mgSmoke`、`mgWisp`、`cannonSmoke`、`tankSmoke`）。**煙は砲口の左右へ流し、照準の先に残さない** |
+| `part_hit.js`、`patch_hit.py` | 機銃・機関砲・戦車砲・ロケット砲の発射の煙（`mgSmoke`、`mgWisp`、`cannonSmoke`、`tankSmoke`、`backBlast`）と、爆発の光の強さ。**煙は砲口の左右へ流し、照準の先に残さない** |
 | `part_rut.js`、`patch_rut.py` | 地下道の上を通る大通りをあける（`vtDip`）、車両が通った所の草と笹を倒す（`vtFlat`）、車両の走った跡（履帯とタイヤ。舗装の上は薄く、土の上は濃く。1 つの形に輪のように書くので描画は 1 回、古い所から消える。セーブには入れない）と、走ったときの砂ぼこり、水しぶき（雨の日と川の中）、排気 |
 | `part_vlamp.js` | 夕方・夜・雨の作戦で、人が乗っている車両だけに点く前照灯と尾灯（ブレーキで尾灯が明るくなる）。にじみと光の筋を 1 回で描く。道は照らさない。つなぎ方は `patch_rut.py` |
+| `part_spl.js`、`patch_spl.py` | 弾が敵に当たったときのしぶき（`bleed`。体液の色は `SBC`）と、地面と壁に残るしみ（`stFloor`、`stWall`、`stRest`）。**敵の種類を足したら、`SBC` にも足す**（無い種類はアリの色になる）。しみの絵の作り方は `asset/fx/stain.py` |
+| `part_dust.js`、`patch_dust.py` | 弾が壁・道・土・鉄・木・水に当たった所の粉じんと破片。材質の表は `DUC`、物の名前と材質の対応は `DU_BK`（**街に置く物を足したら、鉄でない物はここにも足す**）。粉じんの絵は、流れの計算 `asset/fx/jet.c` → `pack_j.py`。火花（`sparks`）を光の筋で描くのもここ（`skInit`） |
+| `part_acid.js`、`patch_acid.py` | 敵が飛ばす物の見た目（酸、ハチの針、ドローンの光線、ロボットの砲弾、クモの糸 `WBM`）と、落ちた所、虫が地面から出るときの土けむり（`acDig`）。当たりと速さは変えていない |
+| `part_rkt.js`、`patch_rkt.py` | ロケット、ミサイル、ロケット砲車、巡航ミサイルの煙の筋と噴射の炎、砲弾とてき弾の光の尾。飛んだ道すじを区切って、板 1 枚ずつで描く（描画は全部で 1 回）。`rockets` に入れた物には自動で付く（`smoke:false` で煙なし）。ほかの物に付けるときは `RKT.x.push([{pos,vel,spd},大きさ,秒,濃さ])` を毎コマ |
+| `part_flame.js`、`patch_flame.py` | 火炎放射器、燃えている敵、燃える床、こわれて燃える車と車両（`flWreck`：炎と黒い煙）の炎。同じ動きの白い冷気（ブリザード。`cd`）。絵の作り方は、流れの計算 `asset/fx/flame.c` → `pack_f.py` |
 | `patch_view.py` | スマホと PC の画面の縦横の比、カメラの近さと広さ、計算のこわれた点を光らせない直し |
 | `part_ally.js`、`patch_ally.py` | 隊員は、こちらに気づいていない敵を撃たず、離れて銃を向けて待つ（撃ち始めるのは自分か相方）。敵の群れと、無線の入れ違い（作戦 10・12・13・15 の `MISSIONS` の `src`）も、ここで直す |
-| `part_net.js`、`patch_link.py` | 二人プレイの通信（PeerJS。中継は無い）。「VPN ごしに遊ぶ」、どこで止まったかの文、位置の合図だけを送る 2 本目の線（`p2pFast`。落ちても待たない）、切れたあとのつなぎ直し（`again`）、別のアプリに切りかえている間の待ち方、「番号を送る」。**合図の中身を変えるときは、前の版の相手とも遊べるようにする**（足すだけにし、無くても動くように）|
-| `part_save.js`、`patch_save.py` | 作戦の途中のセーブ（自動と手動）と「続きから」。街は種から作り直し、変わった所だけをブラウザに保存する |
+| `part_net.js`、`patch_link.py` | 二人プレイの通信（PeerJS。中継は無い）。「VPN ごしに遊ぶ」、どこで止まったかの文、位置の合図だけを送る 2 本目の線（`p2pFast`。落ちても待たない）、切れたあとのつなぎ直し（`again`）、別のアプリに切りかえている間の待ち方、「番号を送る」、許可のあとも家の中の住所が隠れたままの端末の呼び直し（`p2pHold`）、相方の印を操作ボタンからどける計算（`mmIn`）。**合図の中身を変えるときは、前の版の相手とも遊べるようにする**（足すだけにし、無くても動くように）|
+| `part_save.js`、`patch_save.py` | 作戦の途中のセーブ（自動と手動）と「続きから」。街は種から作り直し、変わった所だけをブラウザに保存する。スマホで画面の中身（WebGL）が消えたとき、保存してページを開き直すのも、このファイルの最後（`glBack`） |
+| `patch_free.py` | 出撃と帰還をくり返しても、前の街と隊員の形が残らないようにする。**街の形を控え（`Map` など）に入れるときは、街を捨てたら控えも消えるようにする** |
 | `part_sync.js`、`patch_sync.py` | 記録とセーブをほかの端末へ引き継ぐ（4 桁の番号で 2 台をつなぎ、記録を合わせる。通信は二人プレイと同じ PeerJS） |
 | `part_phys.js`、`part_enemy.js`、`part_tumble.js`、`part_warm.js`、`part_phone.js` | 物理計算、敵の前の描画（`part_en.js` の模型を読めないときに使う）、飛ばされた敵の動き、出撃前の用意、スマホを軽くする |
-| `tv/three-vr.js` | three.js r128 を VR 用に改造した物。`patch_three2.py` で作り、esbuild で `three-vr.min.js` にする |
+| `tv/three-vr.js` | three.js r128 を VR 用に改造した物。`patch_three2.py` で作り、esbuild で `three-vr.min.js` にする（`node_modules/.bin/esbuild tv/three-vr.js --minify > tv/three-vr.min.js`）。使われなくなった形と束の、描くための控えを自分で捨てる（`lostGeometries`、`lostInstances`） |
 
 **作戦の途中で変わる物を足したら、セーブにも足す。**`part_save.js` の `svSnap`（保存）と、`svState` か `svWorld`（再開）。支援要請と置く武器は `armSave`・`armLoad`。街を作る計算では、`Math.random` ではなく `RND$` を使う（種から同じ街を作り直すため）。VR かどうかで街を変えるときは、`VR.on` ではなく `svIron()` を使う。
 
@@ -103,7 +110,10 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | VR で車両 3 台 | `node test2.mjs ./x3.mjs`（`K=scout,apc,mlrs`。絵は `w_*.png`）|
 | 二人プレイの通し | `node coop.mjs ./c3.mjs`、地図ごとは `./c6.mjs` |
 | スマホ同士の二人プレイ（部屋を作る側もスマホ） | 二人プレイの試験の前に `HOST=ph` を付ける（`HOST=ph node coop.mjs ./c3.mjs` など、どれでも）。通信や二人プレイの進行を変えたら、付けたものと付けないものの両方で動かす |
-| 二人プレイで、抜ける、読み直す、別のアプリへ切りかえる、一時停止中に入る、番号を送る | `HOST=ph EXB=1 node coop.mjs ./cobye.mjs`、`HOST=ph` で `./phbg.mjs`、`./phpau.mjs`、`./cosend.mjs`（「全部 OK」「全部 ○」なら通過）。前の版の相手との組み合わせは `PAGE=index.html PAGE2=前の版.html node coop.mjs ./c12.mjs`（`PAGE2` が参加する側。入れかえてもう 1 回） |
+| 二人プレイで、抜ける、読み直す、別のアプリへ切りかえる、一時停止中に入る、番号を送る | `HOST=ph EXB=1 node coop.mjs ./cobye.mjs`、`HOST=ph` で `./phbg.mjs`、`./phpau.mjs`、`./cosend.mjs`（「全部 OK」「全部 ○」なら通過）。前の版の相手との組み合わせは `PAGE=index.html PAGE2=前の版.html node coop.mjs ./c12.mjs`（`PAGE2` が参加する側。入れかえてもう 1 回）。three.js を変えたあとは、前の版の three を `t/前の版.three.js` に置く |
+| 二人プレイを、でたらめな操作で長く遊ぶ（歩く、撃つ、244 種の武器、乗り降り、倒れる、回線が切れる、抜けてまた入る）。2 台の戦場がそろっているか | `HOST=ph DRAW=none ML=1,7 SEC=120 SEED=1 node coop.mjs ./corand.mjs`（`ML` は作戦、`SEED` を変えると別の動き。「全部 OK」なら通過） |
+| マイクを許可しても家の中の住所が隠れたままの端末、相方の印とボタンの重なり、画面の中身（WebGL）が消えたとき、位置を送る速い線がこわれたとき | `HOST=ph DRAW=none` で `./cohold.mjs`、`./comark.mjs`、`./gllost.mjs`、`./coheal.mjs`（「全部 ○」なら通過） |
+| 何回も続けて出撃して、残る物が増えないか（街、隊員、敵の形や、形の控えを足したとき） | スマホ `HOST=ph DRAW=none K=6 MS=1,0,5 node coop.mjs ./many.mjs`（`DUO=1` で二人）、VR `W=480 H=320 K=4 node test2.mjs ./many.mjs`（「OK」なら通過） |
 | 離れた回線の二人プレイ（自宅と、外から VPN） | root で `ON=ab vpn/run.sh full vpn`（つながるか）、`ON=ab vpn/run.sh full cut`（作戦の途中で 5・15・25 秒切れて、もどるか）、`ON=ab LAT="60 25 1" vpn/run.sh full far`（悪い電波でなめらかか）。`SW=1` で外のスマホが部屋を作る |
 | 二人プレイの画面の絵、部屋を作る側のスマホの重さと通信の量 | `HOST=ph node coop.mjs ./coui.mjs`（`BW=390 BH=844` で縦）、VR の作戦室は `node coop.mjs ./uivr.mjs`、重さは `HOST=ph node coop.mjs ./cowt.mjs` |
 | 同じ車両に二人、別々の車両 | `node coop.mjs ./c7.mjs`（戦車）、`./c15.mjs`（ほかの 3 台）、`./c17.mjs`（弾が相方に見えるか）、`./c18.mjs`（弾が相方の画面でも同じ所まで飛ぶか。ほかの試験と同時に動かさない）、自動操縦は `./c10.mjs` |
@@ -112,14 +122,17 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 二人プレイで、相方の弾が同じ見え方と向きで見えるか | `node coop.mjs ./trcnet.mjs`（「全部 OK」なら通過）|
 | 画面に、とびぬけて明るい点（白い玉になって光る）が出ていないか、どの物が描いているか | `LAZY=1 DSF=2 W=HR0 N=60 node soloph_run.mjs ./flash.mjs`（「明るすぎる点が出たコマ」。計算のこわれた点は、出ても画面ではまわりの色で埋まる）|
 | スマホと PC の画面を、場面ごとに撮る（カメラの近さや広さを変えたとき） | `LAZY=1 ST=walk,zoom,fpv,tank,mg,scout,apc,mlrs node soloph_run.mjs ./view.mjs`（`BW=390 BH=844` で縦向き、`BW=1280 BH=720` で PC の形、`N=5` で撃ちながら）。カメラの数字を同じ街で比べるのは `./cam.mjs`、題字の画面は `./ttl.mjs` |
+| しぶき、粉じん、炎、酸を、1 コマずつ続けて撮る（それぞれの部品を変えたとき、敵や材質を足したとき） | 敵に当たったしぶきと、地面と壁のしみ `LAZY=1 FO=ant,spider M=hit TS=.05,.12,.3 node soloph_run.mjs ./spl.mjs`（`M=kill` でたおす、`M=wall` で壁のしみ）、VR `FO=ant node test2.mjs ./splv.mjs`、壁や道 `LAZY=1 K=wall,road node soloph_run.mjs ./imp.mjs`（`C=road,wall,soil` で材質の見本）、酸 `LAZY=1 T=ant node soloph_run.mjs ./acid.mjs`（`SAMPLE=1` で、針、光線、砲弾の見本）。使い方は各ファイルの先頭 |
+| 爆発、しぶき、火炎放射器、粉じんの重さを、前の版と比べる | `K=boom,volley,mg,rob,fire,wall,fall N=1 node wfx.mjs 前の版.html index.html`（描く側は効果だけ、計算は 1 コマ全体。ほかの重い作業を止めてから） |
 | 車両の照準、機銃や砲の煙を撮る（車両、照準、煙、しぶきを変えたとき） | スマホ `SEED=7 LAZY=1 K=tank,scout,apc,mlrs S=a,b FO=ant FD=30 node soloph_run.mjs ./vph.mjs`（`S=a` が主な武器、`b` が機銃。`F=1 N=4 EV=6 T0=1` で撃ちながら続けて、`REL=1` で撃ち終わったあと、`ZM=1` でズーム、`FP=1` で一人称、`ML=23` で夜）、VR `SEED=7 W=960 H=520 K=tank S=a F=1 N=4 FO=ant node test2.mjs ./vveh.mjs`（`W=2400 H=1300` で Quest に近い細かさ）。`PAGE=前の版.html` で前の版。絵は `/tmp/sh/` |
 | 車両が通れない大通りがないか（道、壁、街の作り方を変えたとき） | `ML=0,1,5,7 SEEDS=1,2 NODRAW=1 node soloph_run.mjs ./roads.mjs`（「NG 0」なら通過。地下道に突き当たる細い道は、もともと行き止まり） |
 | 車両が走っているところを撮る（走った跡、砂ぼこりを変えたとき） | スマホ `SEED=7 LAZY=1 ML=1 K=tank,scout,apc,mlrs node soloph_run.mjs ./drive.mjs`（`ML=9 POS=0,20` で森、`WX=rain` で雨、`ML=10 RIV=20 YAW=1.5708 N=120` で川を渡る）、VR `SEED=7 W=960 H=520 ML=9 POS=0,20 K=tank node test2.mjs ./drivev.mjs`。絵は `/tmp/sh/` |
 | 武器を選ぶ画面と図鑑を撮る | `LAZY=1 NODRAW=1 LO=KB0,BK0/NP0,EL0 node soloph_run.mjs ./wsel.mjs`（持つ 2 つの組を `/` で区切る）|
+| 最後の群れを倒したあと、「MISSION CLEAR」の字と勝利の曲が 1 回だけ出て、作戦の成功も 1 回だけ進むか（群れの流れや、画面の字を変えたとき） | `NODRAW=1 LAZY=1 node soloph_run.mjs ./clear.mjs`（「全部 OK」なら通過）|
 | 支援要請の決まり（前からのセーブに加わる、待ち時間、地下では呼べない、作戦中の保存と復元） | `NODRAW=1 LAZY=1 node soloph_run.mjs ./a4.mjs`（「全部 OK」なら通過）|
 | 足した武器と支援を使っている間の、スマホの重さ | `NODRAW=1 LAZY=1 W=MX0,BK0,KB0 node soloph_run.mjs ./a5.mjs`（前からある武器と並べて比べる）|
 | 足した武器と支援要請を VR で使って、止まらないか（計算式が作られない） | `W=480 H=320 WP=BK0+VC0,GS0+RG0 node test2.mjs ./x21.mjs`（出撃ごとに持つ 2 つ。「計算式の合計」が 0 なら通過。`SHOT=1 SH=/tmp/sh/` で絵）|
-| 足した武器と支援要請が、二人プレイの相方にも見えるか、傷が入るか | `node coop.mjs ./c19.mjs`（`W=KB0,BK0 SIDE=AB` で選ぶ。「全部 OK」なら通過）|
+| 足した武器と支援要請が、二人プレイの相方にも見えるか、傷が入るか | `node coop.mjs ./c19.mjs`（`W=KB0,BK0 SIDE=AB` で選ぶ。街は `SEED=1` に決めてある。「全部 OK」なら通過）|
 | セーブと「続きから」（保存 → 開き直し → 再開で、敵も街も元どおりか） | スマホ `ML=1 node sv_rt.mjs`（`RIDE=scout` で車両に乗る）、VR `node sv_vr.mjs`、二人 `DRAW=none node coop.mjs ./sv_co.mjs`、VR で再開してから構える・投げる `node sv_hold.mjs`、困る場面 `node sv_edge.mjs`、街を全部こわした `ML=1 node sv_all.mjs`。最後が「全部 ○」なら通過 |
 | ほかの端末への引き継ぎ | 2 台の記録がそろうか、切れたとき、おかしなデータ `node sv_sync.mjs`。Quest の途中からスマホで続け、また戻す `ML=1 node sv_move.mjs`（`FROM=ph` でスマホから）。画面の絵は `V=phl node sv_syui.mjs` |
 | 街の階段を全部、下から歩いて登り、屋上や床に入れるか、下りられるか、通り道に物がないか（街の作り方、ビル、階段、木を変えたとき） | スマホ `ML=0,1 SEEDS=1,2 NODRAW=1 node soloph_run.mjs ./stairs.mjs`（地図は `0` 住宅地、`1` 都市、`5` 高層、`7` 港）、PC は `UA=pc` を付ける、VR `ML=0,5 SEED=3 W=480 H=320 node test2.mjs ./stairs.mjs`。「NG 0」なら通過 |
@@ -172,6 +185,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 - 建物に登るのは、壁ではなく非常階段で
 - 爆発で敵が不自然にひっくり返らないようにする。車両には重さを感じる動きを付ける
 - 操作ボタンは、視点を動かす指の邪魔にならない所に置く
+- 二人プレイに、「合図」（集まれ・助けてなど）のボタンは足さない（案を見せて、「足さない」が選ばれた）
 - 遊ぶのは無料。クレジットの表記は消さない（MBROLA の声 jp1・jp3 は無料で配る物に限って使える。手袋は SteamVR の BSD 3-Clause、meshoptimizer と PeerJS と three.js は MIT）
 - 「写実版」のアーティファクト（claude.ai）は変更しない
 - パスワードや鍵をコミットしない。このリポジトリは公開で、メモも誰でも読める
