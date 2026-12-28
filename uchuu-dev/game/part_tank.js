@@ -50,7 +50,7 @@ class VTank{constructor(v){this.v=v;const R=this.root=new THREE.Group(),B=this.b
     const ac=dt>0?clamp((v.spd-this.sp0)/dt,-14,14):0;this.sp0=v.spd;const wy=v.wy||0,W2=52,D=5.6;this.pv+=(-W2*(this.p-ac*.0072)-D*this.pv)*dt;this.rv+=(-W2*(this.ro-wy*v.spd*.0052)-D*this.rv)*dt;const bump=Math.abs(v.spd)>.4?(Math.sin(this.trk[0]*5.1)*.5+Math.sin(this.trk[1]*3.3+1))*Math.min(1,Math.abs(v.spd)/9)*.9:0;this.hv+=(-70*this.h-7*this.hv+bump)*dt;this.p=clamp(this.p+this.pv*dt,-.11,.11);this.ro=clamp(this.ro+this.rv*dt,-.08,.08);this.h=clamp(this.h+this.hv*dt,-.1,.1);
     const idle=on?Math.sin(time*47)*.0012+Math.sin(time*31)*.0009:0;this.rec=Math.max(0,this.rec-dt*(this.rec>.8?7:1.5));
     const R=this.root;R.position.set(v.pos.x,v.pos.y,v.pos.z);R.rotation.set(-this.tp,v.yaw,this.tr,'YXZ');R.updateMatrix();this.body.position.set(0,this.h+idle,0);this.body.rotation.set(-this.p,0,this.ro);this.body.position.y+=0;
-    this.tur.rotation.y=v.turYaw-v.yaw;this.gun.rotation.x=-v.pitch;const e=this.rec;this.brl.position.z=-1.20-.46*(e>.8?(1-e)*5:Math.pow(e/.8,1.6));mgPose(this,dt,me);
+    sgHold(this,v,me,-.13,.50);this.tur.rotation.y=v.turYaw-v.yaw;this.gun.rotation.x=-v.pitch;const e=this.rec;this.brl.position.z=-1.20-.46*(e>.8?(1-e)*5:Math.pow(e/.8,1.6));mgPose(this,dt,me);
     const vis=(()=>{const dx=v.pos.x-camera.position.x,dz=v.pos.z-camera.position.z;return dx*dx+dz*dz<90000;})();R.visible=vis;if(!vis)return;{const d=Math.hypot(v.pos.x-camera.position.x,v.pos.z-camera.position.z);const l=PH.on&&!VR.on?(d<9?1:2):(VR.on&&on)||d<8.5?0:d<27*(VW.lq||1)?1:2;this.detail(l,PH.on&&me&&FPV&&v.mg?0:l);}
     const dl=(v.spd+wy*1.47*-1)*dt,dr=(v.spd-wy*1.47*-1)*dt;this.trk[0]+=dl;this.trk[1]+=dr;const nw=M.rw.length,mv=Math.abs(dl)+Math.abs(dr)>1e-5;
     if(mv||!this.set){this.set=true;for(let s=0;s<2;s++){const x=s?-1.47:1.47,a=this.trk[s];for(let i=0;i<nw;i++){const z=M.rw[i],f=this.floor(v.pos.x+hx*z+lx*x,v.pos.z+hz*z+lz*x),b=v.pos.y+Math.tan(this.tp)*z+Math.tan(this.tr)*x,t=clamp(f-b,-.10,.13)+(Math.abs(v.spd)>.6?Math.sin(a*2.2+i*2.1)*.012:0),j=s*nw+i;this.dy[j]+=(t-this.dy[j])*Math.min(1,dt*16);this.wheel(this.w,j,x,.42+this.dy[j],z,a/.36);}
@@ -109,9 +109,7 @@ function tkDrive(v,dt){if(v.kind!=='tank'){vkDrive(v,dt);return;}const [st,th]=c
   P.pos.copy(v.pos);P.vel.set(hx*v.spd,0,hz*v.spd);P.onGround=true;}
 function tkMuzzle(o,d){const T=VEH.cur&&VTanks.get(VEH.cur);if(!T||!T.mz)return false;T.root.updateMatrixWorld(true);o.copy(T.mz).applyMatrix4(T.gun.matrixWorld);d.set(0,0,1).transformDirection(T.gun.matrixWorld);return true;}
 function tkFired(v,m,dir){const T=VTanks.get(v);v.ck=false;if(T){T.rec=1;const f=wrapPi(v.turYaw-v.yaw);T.pv+=1.05*Math.cos(f);T.rv+=.9*Math.sin(f);T.hv+=.35;}tkBoom();vrBuzz('gun',1,260);vrBuzz('sup',1,260);v.spd-=Math.cos(v.turYaw-v.yaw)*.9;
-  // 砲口の煙と、地面を走る砂ぼこり
-  for(let i=0;i<22;i++){const s=rand(3,15);smoke.emit(m.x+dir.x*rand(0,1.5),m.y+dir.y,m.z+dir.z*rand(0,1.5),dir.x*s+rand(-2.6,2.6),dir.y*s+rand(-.6,1.8),dir.z*s+rand(-2.6,2.6),rand(.9,2.0),.58,.55,.50);}
-  const g=groundY(m.x,m.z)+.15;for(let i=0;i<26;i++){const a=i/26*6.283,s=rand(4,9);smoke.emit(m.x+Math.cos(a)*1.4,g,m.z+Math.sin(a)*1.4,Math.cos(a)*s,rand(.2,1),Math.sin(a)*s,rand(.7,1.5),.52,.47,.40);}flashLight.position.copy(m);flashLight.intensity=Math.max(flashLight.intensity,9);}
+  tankSmoke(m,dir);flashLight.position.copy(m);flashLight.intensity=Math.max(flashLight.intensity,4.5);}
 // ---- 砲塔の上の重機関銃。ハッチのまわりの輪で 360 度回せる。B で主砲と切り替え、その間も運転は続けられる
 const MGR=4.4,MGW={name:'車載重機関銃',kind:'gun',model:'hmg',snd:'hmg',dmg:45,rof:9,mag:200,reload:MGR,spread:.0055,range:170,vel:640,pierce:2,glow:0xffa63a};
 // 銃座：0＝中央のハッチ（Quest の人。一人で遊ぶときはスマホも）、1＝右後ろのハッチ（二人プレイの、スマホの人）。x,z＝ハッチの場所、k＝大きさ、s＝使わないときの向き
@@ -128,11 +126,12 @@ function mgAt(m,o,d){const M=TK.M.meta,p=M.part.piv;if(o)o.set(M.mz[0]-p[0],M.mz
 function mgMuzzle(o,d){const T=mgOf();if(!T)return false;mgAt(T.my,o,d);return true;}
 function mgPose(T,dt,on){if(!T.v.dead)for(let i=0;i<T.G.length;i++)mgPose1(T,T.G[i],i,dt,on&&T.v.mg&&i===T.mgi());}
 function mgPose1(T,m,i,dt,own){const v=T.v,S=m.S,p=TK.M.meta.part.piv,mt=own?null:coGun(v,i);m.use=own||!!mt;let wy=m.y,wp=m.p,sp=5.5,k=17;
-  if(own&&G.state==='playing'&&(!VR.on||VR.R.visible)){const pr=T.mgp||T.tur;pr.updateWorldMatrix(true,false);sgPoint(_mA,VR.on?SGD.vrMg:SGD.mg);
-    _mA.applyMatrix4(_mM.copy(pr.matrixWorld).invert());_mA.x-=S.x;_mA.z-=S.z;const r=Math.hypot(_mA.x,_mA.z);wy=Math.atan2(_mA.x,_mA.z);wp=Math.atan2(_mA.y-S.y-p[1]*S.k,Math.max(1,r-p[2]*S.k));if(S.cw)wy=mgClear(wy,S);}
+  if(own&&G.state==='playing'&&(!VR.on||VR.R.visible)){const pr=T.mgp||T.tur;pr.updateWorldMatrix(true,false);_mM.copy(pr.matrixWorld).invert();if(m.w){_mB.copy(m.w).transformDirection(_mM);m.y=Math.atan2(_mB.x,_mB.z);m.p=Math.asin(clamp(_mB.y,-1,1));} // 台が揺れても、銃の向きは空中で保つ
+    sgPoint(_mA,VR.on?SGD.vrMg:SGD.mg);_mA.applyMatrix4(_mM);_mA.x-=S.x;_mA.z-=S.z;const r=Math.hypot(_mA.x,_mA.z);wy=Math.atan2(_mA.x,_mA.z);wp=Math.atan2(_mA.y-S.y-p[1]*S.k,Math.max(1,r-p[2]*S.k));if(S.cw)wy=mgClear(wy,S);}
   else if(mt){wy=mt.y;wp=mt.p;sp=9;k=22;}
   else if(!own){wy=S.s;wp=.10;sp=1.8;k=5;} // 使わないときは、じゃまにならない向きへよけておく
   const e=1-Math.exp(-dt*k);m.y=wrapPi(m.y+clamp(wrapPi(wy-m.y)*e,-sp*dt,sp*dt));m.p+=clamp((clamp(wp,-.52,.87)-m.p)*e,-sp*dt,sp*dt);
+  if(own){const c=Math.cos(m.p);(m.w||(m.w=new V3())).set(Math.sin(m.y)*c,Math.sin(m.p),Math.cos(m.y)*c).transformDirection((T.mgp||T.tur).matrixWorld);}else m.w=null;
   m.rc*=Math.exp(-dt*24);const q=Math.exp(-dt*20);m.jy*=q;m.jp*=q;m.bf=Math.max(0,m.bf-dt*11);m.Y.rotation.y=m.y+m.jy;m.P.rotation.x=-(m.p+m.jp);m.B.position.z=-p[2]-.026*m.rc;m.L.position.x=-p[0]+.0245*m.bf;
   const R=own?v.mgR||0:mt?mt.r:0,A=own?v.mgA===undefined||v.mgA>0||R>0:!mt||mt.a>0||R>0,h=R>0&&R<1.25?Math.max(0,Math.sin((1.25-R)/1.25*2*Math.PI*1.999-Math.PI/2)*.5+.5):0;m.H.position.z=-p[2]-.125*h;m.L.visible=!(R>1.7&&R<MGR-.35)&&A;if(m.hot)mgWisp(m,dt);}
 // 銃身が、ほかの人の体や砲塔に当たる向き（c を中心に ±cw）では、その手前で止める

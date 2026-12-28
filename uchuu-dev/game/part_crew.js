@@ -97,4 +97,4 @@ let COx=false; // 車両に乗っている間はクロスヘアを隠す。砲�
 function coHud(){if(VR.on)return;const v=VEH.cur,t=!!v&&VTanks.has(v),b=$('bSwap');if(b.dataset.w===undefined)b.dataset.w=b.textContent;const D=t&&vkD(v),s=!t?b.dataset.w:coMate()?'席替え':v.mg?{'機関砲':'砲塔','運転席':'運転','ロケット':'砲撃'}[D.gun]||D.gun:'機銃';if(b.textContent!==s)b.textContent=s;
   const n0=t?(v.kind==='tank'?'戦車砲':D.wn||'運転席'):WBYID[W.slots[0]].name,n1=t?MGW.name:WBYID[W.slots[1]].name;H.w0.textContent=n0;H.w1.textContent=n1;const c=t?(v.mg?1:0):W.cur;H.w0.classList.toggle('on',c===0);H.w1.classList.toggle('on',c===1);last.cur=undefined;last.rl=undefined;}
 function coAmmo(){const v=VEH.cur;if(!v)return;const A=vkAmmo(v);setT(H.ammo,'ammo',String(A.a));setT(H.mag,'mag',(A.b==='km/h'?' ':'/ ')+A.b+'　装甲 '+Math.max(0,Math.round(v.hp)));
-  if(last.rl!==A.r){last.rl=A.r;H.reloadTxt.hidden=!A.r;H.reloadBar.hidden=!A.r;}if(A.r)H.reloadFill.style.transform=`scaleX(${clamp(A.p,0,1)})`;}
+  if(last.rl!==false){last.rl=false;H.reloadTxt.hidden=H.reloadBar.hidden=true;}/* 装填の進みは、照準の印のまわりの輪で見せる（まん中の文字は、狙う所をかくす） */}

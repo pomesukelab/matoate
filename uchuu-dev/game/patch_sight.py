@@ -12,3 +12,5 @@ r("const sc=G.zoom&&W.st[W.cur]&&W.st[W.cur].model==='sr';","const sc=G.zoom&&!V
 r("show(VWU.g);show(VRvig);","show(VWU.g);show(VRvig);sgWarm(show,tiny);")
 # ---- 車両の視点：低いビルの屋上のへりの陰に入らないよう、建物を少し大きく、高く見て、その手前で止める
 r("for(const b of buildings){if(b.state!==0)continue;const h=rayBox(pivot,dir,b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}\n  if(CAVE)","for(const b of buildings){if(b.state!==0)continue;const h=rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}\n  if(CAVE)")
+# ---- 倒れた直後に乗ると、倒れている残り時間が止まったままになり、降りたあとにまた倒れていた
+r("if(VEH.cur){driveVehicle(dt);P.rollCd-=dt;P.invuln-=dt;}else{","if(VEH.cur){driveVehicle(dt);P.rollCd-=dt;P.invuln-=dt;if(!P.downed)P.downT=0;}else{")

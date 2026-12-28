@@ -9,6 +9,11 @@ const _g1=new V3(),_g2=new V3(),_g3=new V3(),_gm=new M4(),_go={y:0,p:0},_gh={t:0
 function sgPoint(o,D){if(VR.on)return VR.R.getWorldPosition(o).addScaledVector(VR.aim,D);const c=Math.cos(P.pitch);return o.set(Math.sin(P.yaw)*c,Math.sin(P.pitch),Math.cos(P.yaw)*c).multiplyScalar(D).add(camera.position);}
 // 砲の付け根から狙う点への向きを返す。y＝世界の座標での左右、p＝車体から見た上下。車体の傾きや揺れの分は、ここで打ち消される
 function sgWant(T,g,D){_gm.copy(T.body.matrixWorld).invert();sgPoint(_g1,VR.on?SGD.vr:D).applyMatrix4(_gm);g.getWorldPosition(_g2).applyMatrix4(_gm);const x=_g1.x-_g2.x,z=_g1.z-_g2.z;_go.y=T.root.rotation.y+Math.atan2(x,z);_go.p=Math.atan2(_g1.y-_g2.y,Math.hypot(x,z));return _go;}
+// 車体が傾いたり揺れたりしても、砲の向きを空中で保つ（本物の戦車と同じ）。車体の新しい姿勢が決まったところで、毎コマ呼ぶ
+const _hq=new THREE.Quaternion(),_hq2=new THREE.Quaternion(),_hv=new V3();
+function sgHold(T,v,me,lo,hi){if(!me||v.mg){T.hy=undefined;return;}_hq.copy(T.root.quaternion).multiply(T.body.quaternion);if(!T.hq)T.hq=new THREE.Quaternion();
+  if(T.hy!==undefined){const c=Math.cos(v.pitch),a=v.turYaw-T.hy;_hv.set(Math.sin(a)*c,Math.sin(v.pitch),Math.cos(a)*c).applyQuaternion(T.hq).applyQuaternion(_hq2.copy(_hq).invert());v.turYaw+=wrapPi(v.yaw+Math.atan2(_hv.x,_hv.z)-v.turYaw);v.pitch=clamp(Math.asin(clamp(_hv.y,-1,1)),lo,hi);}
+  T.hq.copy(_hq);T.hy=v.yaw;}
 // 視線が地面か建物に当たる所。敵、車、小物、木は通り抜ける
 function sgGround(o,d,a,max){let t=max,b0=null;for(const L of [buildings,SLABS])for(const b of L){if(L===buildings&&b.state!==0)continue;const q=rayBox(o,d,b);if(q>a&&q<t){t=q;b0=b;}}
   const f=q=>o.y+d.y*q-groundY(o.x+d.x*q,o.z+d.z*q);let p=0,s=3;for(let q=s;;q+=s){const e=Math.min(q,t);if(f(e)<0){let l=p,h=e;for(let i=0;i<7;i++){const m=(l+h)/2;if(f(m)<0)h=m;else l=m;}t=h;b0=null;break;}if(e>=t)break;p=e;s=Math.min(s*1.15,12);}
