@@ -79,7 +79,7 @@ function actStep(e,A,dt,time,near){const D=ACT.d[e.type],Hd=ACT.h[e.type],K=ACT.
   let c=e.dead?0:e.remote?(e.nac|0):actNow(e),U=e.remote?-1:_aU;const c0=A.c;
   if(!e.remote&&c===0&&!(e.stag>.1)&&!e.dead){if(e.type==='robot'&&c0===3&&A.u>.9)c=4;else if(e.type==='beetle'&&c0===2)c=3;}
   if(c!==c0&&(c||e.dead||e.remote||!Hd||A.t>=(Hd[c0]||0))){A.c=c;A.t=e.remote?(e.nau||0)*(D[c]||0):0;A.n=0;A.hs=0;}else A.t+=dt;
-  c=A.c;if(U>=0&&c&&c!==2)A.t=U*D[c];const t=A.t,u=A.u=D[c]?Math.min(1,t/D[c]):0;{const nw=A.c0!==c||t<A.t0,t1=Math.max(t,.0002);if(c&&t<4&&(nw||t1>A.t0))actBeat(e,A,c,t1,nw?t1+1:t1-A.t0,near);A.t0=t1;A.c0=c;}
+  c=A.c;if(U>=0&&c&&c!==2)A.t=U*D[c];const t=A.t,u=A.u=D[c]?Math.min(1,t/D[c]):0;{const nw=A.c0!==c||t<A.t0,t1=Math.max(t,.0002);if(c&&t<4&&(nw||t1>A.t0)){actBeat(e,A,c,t1,nw?t1+1:t1-A.t0,near);evBeat(e,c,t1);}A.t0=t1;A.c0=c;}
   if(ASHOT[e.type]&&!e.dead){if(e.remote){if(c===2){const n=1+Math.floor(t/ASHOT[e.type][0]);if(n>A.n&&n<=6){A.n=n;actShot(e,A);}}}else{const b=e.burst|0;if(b<(A.b||0))actShot(e,A);A.b=b;}}
   g.fill(0);let st=.15;const p=e.phase||0;
   if(e.dead){const q=aSS(.3,2.4,A.td),d=A.dr||0;st=.22;if(A.k===5){g[6]=.40;g[7]=.22*d;g[9]=-.34;}else if(A.k!==4){g[10]=.34;g[11]=(A.k===1?.35:A.k===2?.7:.42)*q;g[6]=.26;g[7]=.30*d;}}
@@ -123,7 +123,7 @@ function bitePoint(e,H_,out){if(EN.ok&&e.A&&H_!==P&&H_!==RP)return bugPoint(e,0,
 const actOld=e=>EN.ok?0:(e.vp||0)-(e.rec||0)*.32;
 // 二人プレイ：動きの番号（4 ビット）と進み（4 ビット）を送る。相方の画面では、弾が当たった合図で小さく揺らす
 function actPack(L){let s='';for(const e of L){const A=e.A,c=A?A.c:0,d=c?ACT.d[e.type][c]:0;s+=String.fromCharCode(c<<4|(d?Math.min(15,Math.round(A.t/d*15)):0));}return btoa(s);}
-function actNet(e){if(!EN.ok||!e.A||e.A.ht>1.45)return;const q=RP&&!RP.down?RP:P;actHit(e,TMu.set(e.pos.x-q.pos.x,0,e.pos.z-q.pos.z).normalize(),3,e.maxhp*.03,false,false);}
+function actNet(e){evCry(e,true,.5);if(!EN.ok||!e.A||e.A.ht>1.45)return;const q=RP&&!RP.down?RP:P;actHit(e,TMu.set(e.pos.x-q.pos.x,0,e.pos.z-q.pos.z).normalize(),3,e.maxhp*.03,false,false);}
 // ================= 倒れ方 =================
 // 弾で倒したとき：脚の力が 1 本ずつ抜けて、撃たれた向きへくずれ落ちる（脚は地面に付けたまま。ひざが外へ張り出し、あとからゆっくり縮む）。
 // 爆発や車で倒したとき：いまの姿のまま、押された向きへ回りながら飛ぶ。飛ぶ虫：羽をばたつかせて、回りながら落ちる。
@@ -173,7 +173,7 @@ function actFall(e,b,dt){const A=e.A,L=e.sl,s=e.s,B=CBX[e.type],aw=b.sleepState!
   // 地面に落ちた：土ぼこりと音。大きな敵は、画面も少し揺れる
   const vy=V.y;if((e.lv||0)<-3.2&&vy>e.lv*.45){const q=clamp(-e.lv/14,.25,1)*Math.min(2.4,s/1.65),d=Math.hypot(e.cp.x-P.pos.x,e.cp.z-P.pos.z);
     if(d<90&&!(e.nl>2)){e.nl=(e.nl||0)+1;const n=Math.round((MOB?5:9)*Math.min(1.6,q)),y=b.position.y-B[1]*s*.8;for(let i=0;i<n;i++){const a=rand(0,6.283),r=s*rand(.8,2.2);smoke.emit(b.position.x+Math.cos(a)*r,Math.max(y,.1),b.position.z+Math.sin(a)*r,Math.cos(a)*rand(1.5,4)*q,rand(.3,1.3),Math.sin(a)*rand(1.5,4)*q,rand(.5,1.0),.46,.42,.36);}
-      if(thudT<G.time-.07||thudT>G.time){thudT=G.time;playAt('boom1',e.cp,{gain:.16*q,ref:18,rate:clamp(2.3-s*.28,.7,2)});}
+      if(thudT<G.time-.07||thudT>G.time){thudT=G.time;if(!evBody(e,q))playAt('boom1',e.cp,{gain:.16*q,ref:18,rate:clamp(2.3-s*.28,.7,2)});}
       if(s>2.7&&d<70)G.shake=Math.max(G.shake||0,(e.type==='robot'?.42:.34)*(1-d/70));}}e.lv=aw?vy:0;
   // 背中や横になったら、脚を腹の側へたたむ（回りながら飛んでいる間は変えない）
   if(A.k<4||A.k===6){const w=Math.hypot(W.x,W.y,W.z);if(L&&!L.fl||w<2.2)A.bk=(A.bk||0)+(aSS(.45,-.55,1-2*(e.cq.x*e.cq.x+e.cq.z*e.cq.z))-(A.bk||0))*Math.min(1,dt*5);}

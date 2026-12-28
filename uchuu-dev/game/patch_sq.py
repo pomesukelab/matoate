@@ -3,7 +3,7 @@ r("return {load,attach,update,arms:crewArms,get ready(){return !!TPL;}};","retur
 # 隊員（ホストと 1 人のとき）
 r("{air:!n.onGround,down:n.downT>0,far:camFar(n.pos)}","{n,dn:n.downT,v:n.vel,fl:n.floor,air:!n.onGround,down:n.downT>0,far:camFar(n.pos)}")
 r("      n.deadT-=dt;n.vel.y-=28*dt;n.pos.addScaledVector(n.vel,dt);\n      if(n.pos.y<=n.floor){n.pos.y=n.floor;n.vel.set(0,0,0);}\n","      const sink=SQ.dead(n,dt);\n")
-r("m.root.position.copy(n.pos);if(m.T&&m.T.sk&&m.root.visible)SKIN.update(m.T.sk,dt,{hs:0,dead:true});\n      if(n.deadT<=0&&m.root.visible){m.root.visible=false;m.sh.visible=false;}\n","m.root.position.copy(n.pos);m.sh.position.set(n.pos.x,n.floor+.04,n.pos.z);if(m.T&&m.T.sk&&m.root.visible)SKIN.update(m.T.sk,dt,{hs:0,dead:true,n,v:n.vel,fl:n.floor,sink});\n")
+r("m.root.position.copy(n.pos);if(m.T&&m.T.sk&&m.root.visible)SKIN.update(m.T.sk,dt,{hs:0,dead:true});\n      if(n.deadT<=0&&m.root.visible){m.root.visible=false;m.sh.visible=false;}\n","m.root.position.copy(n.pos);m.sh.position.set(n.pos.x,n.floor+.04,n.pos.z);if(m.T&&m.T.sk&&m.root.visible){const sdt=VR.on?vrAnim(n,dt):dt;if(sdt)SKIN.update(m.T.sk,sdt,{hs:0,dead:true,n,v:n.vel,fl:n.floor,sink});}\n")
 r("let ty;const lk=n.tgt||alWat(n);","let ty;const lk=n.tgt||alWat(n);SQ.tick(n,dt,lk);")
 r("if(n.downT<=0&&n.fireCd<=0&&G.state==='playing')npcShoot(n,e);","if(n.downT<=0&&n.fireCd<=0&&G.state==='playing'&&SQ.can(n))npcShoot(n,e);")
 r("    n.fireCd-=dt;\n    if(n.downT>0){n.downT-=dt;","    if(n.upT>0){const u=1-n.upT*1.55;wx*=u;wz*=u;}\n    n.fireCd-=dt;\n    if(n.downT>0){n.downT-=dt;if(!n.onGround&&n.downT<.85)n.downT=.72+n.sgr*.3;") # 空中にいる間は起き上がらない。起き上がってすぐは、ゆっくり動き出す
@@ -24,3 +24,5 @@ r("n.ptgt=a[6]|0;n.downT=a[7]?1:0;","n.ptgt=a[6]|0;n.downT=a[7]?1:0;SQ.net(n,a[8
 r("m.hpFill.visible=m.hpBg.visible=false;if(m.T&&m.T.sk)SKIN.update(m.T.sk,dt,{hs:0,dead:true});continue;}","m.hpFill.visible=m.hpBg.visible=false;const sink=SQ.netDead(n,dt);if(m.T&&m.T.sk&&m.root.visible)SKIN.update(m.T.sk,dt,{hs:0,dead:true,n,sink});continue;}\n    if(n.dsk){n.dsk=0;m.root.visible=true;m.sh.visible=QLV<2||MOB;}if(n.rlT>0)n.rlT-=dt;")
 r("{down:!!n.downT,far:camFar(n.pos)}","{n,down:!!n.downT,far:camFar(n.pos)}")
 r("if(e&&!e.dead&&!e.hidden){n.fireCd=rand(.11,.2);","if(e&&!e.dead&&!e.hidden){n.fireCd=rand(.11,.2);n.shN=(n.shN|0)+1;")
+r("    updateNPCs(dt);animRP(dt);if(G.state==='playing')updateRevive(dt);","    if(G.state==='over')SQ.meDie(dt);updateNPCs(dt);animRP(dt);if(G.state==='playing')updateRevive(dt);")
+r("  if(!over){boomFX(p,R);flashLight","  SQ.boom(p,R);if(!over){boomFX(p,R);flashLight")
