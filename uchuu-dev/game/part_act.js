@@ -29,7 +29,7 @@ const ACTG=[
    if(c===2){const q=t<.34?1:0;g[4]=1.02*q;g[0]=-.50*q;g[11]=2.36*q;g[6]=.44*q;g[8]=.50*q;g[10]=.35;g[12]=Math.max(0,Math.cos(t*36))*Math.exp(-t*4.5)*1.6;return q?.05:.115;}}
   else if(c===1){const a=aSS(0,.52,u),h=aSS(.45,1,u);g[0]=-.38*a-.07*h+Math.sin(T*37+p)*.012*h;g[5]=-.55*a-.35*h;g[4]=.10*a;g[6]=-.26*a;g[7]=Math.sin(T*6.3+p)*.10*h;g[1]=Math.sin(T*4.1+p)*.03*a;g[10]=.14+.66*a;g[8]=.95*a;g[11]=-.30*a;return .09;}
   else if(c===2){if(t<.20){g[0]=.20;g[5]=1.15;g[4]=-.30;g[6]=.34;g[10]=0;g[8]=.95;g[9]=1;g[11]=-.10;return .032;}g[0]=.06;g[5]=.25;g[4]=-.12;g[10]=.10;g[8]=.35;g[9]=1;return .12;}
-  else if(c===3){const w=T*9+p,env=.40+.60*Math.max(0,Math.sin(T*2.1+p*3)),s=Math.sin(w*1.55)*env;g[0]=.10+.05*Math.sin(w*.9);g[5]=.35-.55*Math.max(0,Math.sin(T*3.1+p));g[4]=-.34;g[6]=.16+.10*Math.sin(w*1.3);g[7]=.40*s;g[2]=-.13*s;g[1]=.08*s;g[3]=.16*s;g[8]=1;g[9]=1;g[10]=.17+.05*Math.sin(T*13);return .045;}
+  else if(c===3){const w=T*9+p,env=.45+.55*Math.max(0,Math.sin(T*2.1+p*3)),s=Math.sin(w*1.13)*env,l=aSS(.04,.34,t);g[0]=.10-.06*l+.05*Math.sin(w*.9);g[5]=.35-.45*Math.max(0,Math.sin(T*3.1+p));g[4]=-.34+.08*l;g[6]=.16-.15*l+.09*Math.sin(w*.8);g[7]=.36*s;g[2]=-.13*s;g[1]=.08*s;g[3]=.16*s;g[8]=1;g[9]=1;g[10]=.17+.05*Math.sin(T*13);return .045;}
   if(c===5){const k=Math.max(0,1-t/.3);g[4]=-.55*k;g[0]=.06*k;return .04;}return .15;},
  function(e,A,g,c,t,u,T){const p=e.phase||0; // クモ
   if(c===1){const a=aSS(0,.36,u),h=aSS(.62,1,u),s=Math.sin(T*6.6+p)*a*(1-h);g[0]=-.40*a-.10*h;g[4]=.30*a-.10*h;g[5]=-.25*a-.35*h;g[3]=.30*s;g[1]=-.10*s;g[8]=a;g[11]=(.10+.25*Math.sin(T*19))*a*(1-h)+1.15*h;g[10]=.6*a;return .065;}
@@ -56,7 +56,7 @@ const ACTG=[
   if(c===2){if(t<.30){g[0]=.19;g[6]=.44;g[5]=.95;g[4]=-.22;g[8]=.30;g[9]=1;g[10]=.92;g[11]=-.15;g[12]=1.4;return .065;}g[10]=.30;return .22;}return .28;}];
 const ACTS=[.15,.14,.16,.16,.17,.24,.28]; // 何もしていないときの、なじむ秒数
 // 弾が当たった側から押される。dir=弾の進む向き、連射は小さな揺れが重なる
-function actHit(e,dir,force,dmg,blast,ric){if(!EN.ok||e.dead)return;e.fln=1;const A=e.A||actNew(e),K=ACT.k[A.k],fx=Math.sin(e.yaw),fz=Math.cos(e.yaw),f=dir.x*fx+dir.z*fz,s=dir.x*fz-dir.z*fx,k=Math.min(1.7,.16+(force||0)*.085+Math.min(.5,dmg/e.maxhp)*2.2)*K.m*(ric?.5:1)*(K.w/13),W=A.W,r=()=>RND$()*2-1;
+function actHit(e,dir,force,dmg,blast,ric){if(!EN.ok||e.dead)return;e.fln=1;evHit(e,force||0,blast,ric);const A=e.A||actNew(e),K=ACT.k[A.k],fx=Math.sin(e.yaw),fz=Math.cos(e.yaw),f=dir.x*fx+dir.z*fz,s=dir.x*fz-dir.z*fx,k=Math.min(1.7,.16+(force||0)*.085+Math.min(.5,dmg/e.maxhp)*2.2)*K.m*(ric?.5:1)*(K.w/13),W=A.W,r=()=>RND$()*2-1;
   W[0]+=f*k*3.6;W[1]-=s*k*4.6;W[2]+=(s*1.5+r()*1.2)*k;W[3]+=s*k*5.4;W[4]-=k*2.4;W[5]+=f*k*5.0;W[6]+=(-f*2.4+r()*1.4)*k;W[7]+=(s*2.4+r()*2.4)*k;for(let i=0;i<8;i++)W[i]=clamp(W[i],-8,8);A.ht=1.6;A.hj=Math.min(1,(A.hj||0)+k*.55);}
 const actKick=(A,i,v)=>{A.W[i]+=v;A.ht=1.6;};
 // 技のとちゅうの出来事：反動、土ぼこり
@@ -79,7 +79,7 @@ function actStep(e,A,dt,time,near){const D=ACT.d[e.type],Hd=ACT.h[e.type],K=ACT.
   let c=e.dead?0:e.remote?(e.nac|0):actNow(e),U=e.remote?-1:_aU;const c0=A.c;
   if(!e.remote&&c===0&&!(e.stag>.1)&&!e.dead){if(e.type==='robot'&&c0===3&&A.u>.9)c=4;else if(e.type==='beetle'&&c0===2)c=3;}
   if(c!==c0&&(c||e.dead||e.remote||!Hd||A.t>=(Hd[c0]||0))){A.c=c;A.t=e.remote?(e.nau||0)*(D[c]||0):0;A.n=0;A.hs=0;}else A.t+=dt;
-  c=A.c;if(U>=0&&c&&c!==2)A.t=U*D[c];const t=A.t,u=A.u=D[c]?Math.min(1,t/D[c]):0;{const nw=A.c0!==c||t<A.t0,t1=Math.max(t,.0002);if(c&&t<4&&(nw||t1>A.t0))actBeat(e,A,c,t1,nw?t1+1:t1-A.t0,near);A.t0=t1;A.c0=c;}
+  c=A.c;if(U>=0&&c&&c!==2)A.t=U*D[c];const t=A.t,u=A.u=D[c]?Math.min(1,t/D[c]):0;{const nw=A.c0!==c||t<A.t0,t1=Math.max(t,.0002);if(c&&t<4&&(nw||t1>A.t0)){actBeat(e,A,c,t1,nw?t1+1:t1-A.t0,near);evBeat(e,c,t1);}A.t0=t1;A.c0=c;}
   if(ASHOT[e.type]&&!e.dead){if(e.remote){if(c===2){const n=1+Math.floor(t/ASHOT[e.type][0]);if(n>A.n&&n<=6){A.n=n;actShot(e,A);}}}else{const b=e.burst|0;if(b<(A.b||0))actShot(e,A);A.b=b;}}
   g.fill(0);let st=.15;const p=e.phase||0;
   if(e.dead){const q=aSS(.3,2.4,A.td),d=A.dr||0;st=.22;if(A.k===5){g[6]=.40;g[7]=.22*d;g[9]=-.34;}else if(A.k!==4){g[10]=.34;g[11]=(A.k===1?.35:A.k===2?.7:.42)*q;g[6]=.26;g[7]=.30*d;}}
@@ -109,12 +109,19 @@ function actStep(e,A,dt,time,near){const D=ACT.d[e.type],Hd=ACT.h[e.type],K=ACT.
 function actPose(A,wx,wz,wy){const o=A.o,K=ACT.k[A.k],p=clamp(o[0]+wx,-1.35,.9)*.5,r=clamp(o[1]+wz,-.7,.7)*.5,t=clamp(o[2],-.6,.6)*.5,a=Math.cos(p),b=Math.sin(p),c=Math.cos(t),d=Math.sin(t),e=Math.cos(r),f=Math.sin(r),u=a*a-b*b,v=2*a*b,y=K.pv[0]-1.2,z=K.pv[1];
   A.q.set(b*c*e+a*d*f,a*d*e-b*c*f,a*c*f-b*d*e,a*c*e+b*d*f);A.T.set(clamp(o[3],-1,1),clamp(o[4],-1.2,1.4)+wy+y-(y*u-z*v),clamp(o[5],-1.4,1.6)+z-(y*v+z*u));}
 // 模型の中の点（足もとが 0）を、いまの姿での場所にする。part：0 体、1 頭（ロボットは上半身）、2 腹の先
+// 見た目の場所：壁や仲間に押されて 1 コマで飛んだぶんを少しだけ残し、すばやく追いつかせる（弾の当たる球も、見た目に合う）
+function enEase(e,dt,k){const p=e.pos,v=e.vel;let E=e.vo;if(!E){e.vo={x:p.x,y:p.y,z:p.z,u:v.x,v:v.y,w:v.z,a:0,b:0,c:0};return;}if(!(dt>0))return;
+  let x=p.x-E.x,y=p.y-E.y,z=p.z-E.z;const X=x-E.u*dt,Y=y-E.v*dt,Z=z-E.w*dt,n=X*X+Y*Y+Z*Z;x-=v.x*dt;y-=v.y*dt;z-=v.z*dt;let m=x*x+y*y+z*z;if(n<m){x=X;y=Y;z=Z;m=n;}
+  if(m>49||e.tum||e.remote||e.dead)E.a=E.b=E.c=0;
+  else{const L=.10+1.4*dt*Math.sqrt(Math.max(v.x*v.x+v.y*v.y+v.z*v.z,E.u*E.u+E.v*E.v+E.w*E.w));if(m>L*L){E.a-=x;E.b-=y;E.c-=z;const l=E.a*E.a+E.b*E.b+E.c*E.c;if(l>16){const q=4/Math.sqrt(l);E.a*=q;E.b*=q;E.c*=q;}}E.a*=k;E.b*=k;E.c*=k;}
+  E.x=p.x;E.y=p.y;E.z=p.z;E.u=v.x;E.v=v.y;E.w=v.z;}
+const enEaseAll=dt=>{const k=Math.exp(-dt*10);for(const e of enemies)enEase(e,dt,k);}; // 敵が全部動いたあとに 1 回
 function actPoint(e,part,x,y,z,out){const A=e.A,h=ENS[A.k].hd,o=A.o;out.set(x,y,z);
   if(part===3){const c=Math.cos(o[9]),s=Math.sin(o[9]),Y=y-4.72,Z=z+.1;out.y=4.72+Y*c+Z*s;out.z=Z*c-Y*s-.1;part=1;}
   if(part===1&&h){_ae.set(o[6],o[7],0,'YXZ');out.y-=h[2];out.z-=h[3];out.applyEuler(_ae);out.y+=h[2];out.z+=h[3];}
   else if(part===2){const q=EN.h[A.k].piv[13];if(q){const a=q.k[0]*o[11],L=ENS[A.k].ab,rx=(v,t)=>{const c=Math.cos(t),s=Math.sin(t),Y=v.y*c-v.z*s;v.z=v.y*s+v.z*c;v.y=Y;};out.y-=q.h[1];out.z-=q.h[2]-.45*L;rx(out,a*.42);out.z-=.45*L;rx(out,a*.58);out.y+=q.h[1];out.z+=q.h[2];}}
   out.y-=1.2;out.applyQuaternion(A.q).add(A.T).multiplyScalar(e.s);if(e.pitch||e.roll){_ae.set(e.pitch,e.yaw,e.roll,'YXZ');out.applyEuler(_ae);}else{const c=Math.cos(e.yaw),s=Math.sin(e.yaw),X=out.x*c+out.z*s;out.z=out.z*c-out.x*s;out.x=X;}
-  out.x+=e.pos.x;out.y+=e.pos.y+1.2*e.s;out.z+=e.pos.z;return out;}
+  const E=e.vo;if(E){out.x+=E.a;out.y+=E.b;out.z+=E.c;}out.x+=e.pos.x;out.y+=e.pos.y+1.2*e.s;out.z+=e.pos.z;return out;}
 // 弾の当たる球（胴と頭か腹）の場所。1 コマのあいだは、計算した答えを使い回す
 function actSph(e,L,out){const A=e.A,mi=e.def.mesh,B=A.sb||(A.sb=[new V3(),new V3()]);if(A.sf!==EN.f){A.sf=EN.f;for(let i=0;i<L.length;i++){const s=L[i];actPoint(e,s[2]>1.2||s[1]>4?1:s[2]<-1&&mi!==3?2:0,s[0],s[1],s[2],B[i]);}}for(let i=0;i<L.length;i++)out[i].c.copy(B[i]);}
 // かまれている相手の場所。自分と相方は、画面が揺れないように、頭の振りを入れない所にする
@@ -123,7 +130,7 @@ function bitePoint(e,H_,out){if(EN.ok&&e.A&&H_!==P&&H_!==RP)return bugPoint(e,0,
 const actOld=e=>EN.ok?0:(e.vp||0)-(e.rec||0)*.32;
 // 二人プレイ：動きの番号（4 ビット）と進み（4 ビット）を送る。相方の画面では、弾が当たった合図で小さく揺らす
 function actPack(L){let s='';for(const e of L){const A=e.A,c=A?A.c:0,d=c?ACT.d[e.type][c]:0;s+=String.fromCharCode(c<<4|(d?Math.min(15,Math.round(A.t/d*15)):0));}return btoa(s);}
-function actNet(e){if(!EN.ok||!e.A||e.A.ht>1.45)return;const q=RP&&!RP.down?RP:P;actHit(e,TMu.set(e.pos.x-q.pos.x,0,e.pos.z-q.pos.z).normalize(),3,e.maxhp*.03,false,false);}
+function actNet(e){evCry(e,true,.5);if(!EN.ok||!e.A||e.A.ht>1.45)return;const q=RP&&!RP.down?RP:P;actHit(e,TMu.set(e.pos.x-q.pos.x,0,e.pos.z-q.pos.z).normalize(),3,e.maxhp*.03,false,false);}
 // ================= 倒れ方 =================
 // 弾で倒したとき：脚の力が 1 本ずつ抜けて、撃たれた向きへくずれ落ちる（脚は地面に付けたまま。ひざが外へ張り出し、あとからゆっくり縮む）。
 // 爆発や車で倒したとき：いまの姿のまま、押された向きへ回りながら飛ぶ。飛ぶ虫：羽をばたつかせて、回りながら落ちる。
@@ -136,7 +143,7 @@ function actDie(e,dir,force){const live=enemies.filter(x=>x.body);if(live.length
   const A=e.A||actNew(e),B=CBX[e.type],s=e.s,m=1/e.mass,fly=!!e.def.fly,tk=Math.sqrt(s/1.65);
   // いま描いている姿（土台の向き × 体の傾き）を、そのまま始まりの姿にする
   if(e.tum&&e.tq)_adq.copy(e.tq);else _adq.setFromEuler(_ae.set(e.pitch,e.yaw,e.roll,'YXZ'));
-  const p0=new V3(e.pos.x,e.pos.y+(1.2+(fly?0:tumLift(e))+(A.by||0))*s,e.pos.z),q0=_adq.clone();e.cq=q0.clone().multiply(A.q);e.cp=A.T.clone().multiplyScalar(s).applyQuaternion(q0).add(p0);
+  const E_=e.vo,p0=new V3(e.pos.x+(E_?E_.a:0),e.pos.y+(E_?E_.b:0)+(1.2+(fly?0:tumLift(e))+(A.by||0))*s,e.pos.z+(E_?E_.c:0)),q0=_adq.clone();e.cq=q0.clone().multiply(A.q);e.cp=A.T.clone().multiplyScalar(s).applyQuaternion(q0).add(p0);
   for(const L of [A.S,A.V,A.H,A.W,A.o])for(let i=0;i<6;i++)L[i]=0;A.td=0;
   e.co=new V3(0,(B[3]-1.2)*s,B[4]*s);_adv.copy(e.co).applyQuaternion(e.cq).add(e.cp);
   const b=new CANNON.Body({mass:e.type==='queen'?300:e.type==='beetle'?30:e.type==='robot'?120:8});b.addShape(new CANNON.Box(CV(B[0]*s,B[1]*s,B[2]*s)));b.position.set(_adv.x,_adv.y,_adv.z);b.quaternion.set(e.cq.x,e.cq.y,e.cq.z,e.cq.w);b.updateInertiaWorld(true);b.aabbNeedsUpdate=true;
@@ -173,7 +180,7 @@ function actFall(e,b,dt){const A=e.A,L=e.sl,s=e.s,B=CBX[e.type],aw=b.sleepState!
   // 地面に落ちた：土ぼこりと音。大きな敵は、画面も少し揺れる
   const vy=V.y;if((e.lv||0)<-3.2&&vy>e.lv*.45){const q=clamp(-e.lv/14,.25,1)*Math.min(2.4,s/1.65),d=Math.hypot(e.cp.x-P.pos.x,e.cp.z-P.pos.z);
     if(d<90&&!(e.nl>2)){e.nl=(e.nl||0)+1;const n=Math.round((MOB?5:9)*Math.min(1.6,q)),y=b.position.y-B[1]*s*.8;for(let i=0;i<n;i++){const a=rand(0,6.283),r=s*rand(.8,2.2);smoke.emit(b.position.x+Math.cos(a)*r,Math.max(y,.1),b.position.z+Math.sin(a)*r,Math.cos(a)*rand(1.5,4)*q,rand(.3,1.3),Math.sin(a)*rand(1.5,4)*q,rand(.5,1.0),.46,.42,.36);}
-      if(thudT<G.time-.07||thudT>G.time){thudT=G.time;playAt('boom1',e.cp,{gain:.16*q,ref:18,rate:clamp(2.3-s*.28,.7,2)});}
+      if(thudT<G.time-.07||thudT>G.time){thudT=G.time;if(!evBody(e,q))playAt('boom1',e.cp,{gain:.16*q,ref:18,rate:clamp(2.3-s*.28,.7,2)});}
       if(s>2.7&&d<70)G.shake=Math.max(G.shake||0,(e.type==='robot'?.42:.34)*(1-d/70));}}e.lv=aw?vy:0;
   // 背中や横になったら、脚を腹の側へたたむ（回りながら飛んでいる間は変えない）
   if(A.k<4||A.k===6){const w=Math.hypot(W.x,W.y,W.z);if(L&&!L.fl||w<2.2)A.bk=(A.bk||0)+(aSS(.45,-.55,1-2*(e.cq.x*e.cq.x+e.cq.z*e.cq.z))-(A.bk||0))*Math.min(1,dt*5);}
