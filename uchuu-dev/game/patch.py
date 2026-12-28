@@ -260,4 +260,5 @@ exec(open('patch_sight.py',encoding='utf-8').read()) # 車両の照準
 exec(open('patch_hit.py',encoding='utf-8').read()) # しぶきと機銃の煙
 exec(open('patch_ally.py',encoding='utf-8').read()) # 隊員は、気づいていない敵を撃たない
 exec(open('patch_link.py',encoding='utf-8').read()) # 二人プレイのつなぎ方（VPN ごし、止まった所の文）
+exec(open('patch_free.py',encoding='utf-8').read()) # 出撃をくり返しても、前の街と隊員が残らないように
 open('t/index.html','w',encoding='utf-8').write(s)
