@@ -104,7 +104,7 @@ function tkDrive(v,dt){if(v.kind!=='tank'){vkDrive(v,dt);return;}const [st,th]=c
   if(Math.abs(v.spd)>2.5)for(const e of enemies){if(e.dead||e.def.fly)continue;const dx=e.pos.x-v.pos.x,dz=e.pos.z-v.pos.z,q=Math.hypot(dx,dz);if(q<e.r+2.4&&(dx*hx+dz*hz)*v.spd>-1){hurtEnemy(e,Math.abs(v.spd)*46*dt*10,tmpC.set(dx/(q||1),0,dz/(q||1)),Math.abs(v.spd)*.5);if(!e.rh||time-e.rh>.35){e.rh=time;v.spd*=.93;vrBuzz('sup',.8,90);vrBuzz('gun',.8,90);}}}
   // 砲塔と砲：重いので、狙いに遅れてついてくる
   if(v.mg){v.tv=0;v.turYaw+=v.wy*dt;v.pitch-=clamp(v.pitch,-.3*dt,.3*dt);} // 機銃に着いている間、砲塔は車体といっしょに動く
-  else{const tm=VR.on?1.15:1.7,dy=wrapPi((VR.on?Math.atan2(VR.aim.x,VR.aim.z):P.yaw)-v.turYaw);v.tv=(v.tv||0)+clamp(clamp(dy*4,-tm,tm)-(v.tv||0),-3.2*dt*tm,3.2*dt*tm);v.turYaw+=v.tv*dt;v.pitch+=clamp(clamp(P.pitch,-.13,.50)-v.pitch,-.55*dt,.55*dt);}
+  else{const tm=VR.on?1.15:1.7,q=sgWant(T,T.gun,SGD.tank),dy=wrapPi(q.y-v.turYaw);v.tv=(v.tv||0)+clamp(clamp(dy*5.5,-tm,tm)-(v.tv||0),-3.2*dt*tm,3.2*dt*tm);v.turYaw+=v.tv*dt;v.pitch+=clamp((clamp(q.p,-.13,.50)-v.pitch)*Math.min(1,dt*14),-.75*dt,.75*dt);}
   v.rl-=dt;if(v.rl<.42&&!v.ck&&v.ammo>0){v.ck=true;tkClank();vrBuzz('gun',.5,50);}placeVeh(v);
   P.pos.copy(v.pos);P.vel.set(hx*v.spd,0,hz*v.spd);P.onGround=true;}
 function tkMuzzle(o,d){const T=VEH.cur&&VTanks.get(VEH.cur);if(!T||!T.mz)return false;T.root.updateMatrixWorld(true);o.copy(T.mz).applyMatrix4(T.gun.matrixWorld);d.set(0,0,1).transformDirection(T.gun.matrixWorld);return true;}
@@ -128,7 +128,7 @@ function mgAt(m,o,d){const M=TK.M.meta,p=M.part.piv;if(o)o.set(M.mz[0]-p[0],M.mz
 function mgMuzzle(o,d){const T=mgOf();if(!T)return false;mgAt(T.my,o,d);return true;}
 function mgPose(T,dt,on){if(!T.v.dead)for(let i=0;i<T.G.length;i++)mgPose1(T,T.G[i],i,dt,on&&T.v.mg&&i===T.mgi());}
 function mgPose1(T,m,i,dt,own){const v=T.v,S=m.S,p=TK.M.meta.part.piv,mt=own?null:coGun(v,i);m.use=own||!!mt;let wy=m.y,wp=m.p,sp=5.5,k=17;
-  if(own&&G.state==='playing'&&(!VR.on||VR.R.visible)){const pr=T.mgp||T.tur;pr.updateWorldMatrix(true,false);if(VR.on)VR.R.getWorldPosition(_mA).addScaledVector(VR.aim,clamp(VR.hd||60,8,140));else coAimPt(_mA);
+  if(own&&G.state==='playing'&&(!VR.on||VR.R.visible)){const pr=T.mgp||T.tur;pr.updateWorldMatrix(true,false);sgPoint(_mA,VR.on?SGD.vrMg:SGD.mg);
     _mA.applyMatrix4(_mM.copy(pr.matrixWorld).invert());_mA.x-=S.x;_mA.z-=S.z;const r=Math.hypot(_mA.x,_mA.z);wy=Math.atan2(_mA.x,_mA.z);wp=Math.atan2(_mA.y-S.y-p[1]*S.k,Math.max(1,r-p[2]*S.k));if(S.cw)wy=mgClear(wy,S);}
   else if(mt){wy=mt.y;wp=mt.p;sp=9;k=22;}
   else if(!own){wy=S.s;wp=.10;sp=1.8;k=5;} // 使わないときは、じゃまにならない向きへよけておく
@@ -139,7 +139,7 @@ function mgPose1(T,m,i,dt,own){const v=T.v,S=m.S,p=TK.M.meta.part.piv,mt=own?nul
 function mgClear(y,S){const d=wrapPi(y-S.c);return Math.abs(d)<S.cw?S.c+(d<0?-S.cw:S.cw):y;}
 // 主砲と機銃を替える。二人で乗っているときは、相方と席を替わる
 function tkSeat(){const v=VEH.cur,T=v&&VTanks.get(v);if(!T||G.state!=='playing')return;if(NET.on&&coMate()){coSwap();return;}v.mg=!v.mg;mgSet(v);toast(v.mg?(VR.on?'機銃に移った（運転はそのまま）':'機銃に移った'):`${vkD(v).gun}に戻った`);coHud();}
-function mgSet(v){if(v.mgA===undefined)v.mgA=MGW.mag;v.tv=0;CO.lt=0;tkClank();if(VR.on){VR.wait=true;VR.hd=60;VRam.key=null;vrHands();VR.helpT=Math.max(VR.helpT,6);}}
+function mgSet(v){if(v.mgA===undefined)v.mgA=MGW.mag;v.tv=0;CO.lt=0;tkClank();if(VR.on){VR.wait=true;VRam.key=null;vrHands();VR.helpT=Math.max(VR.helpT,6);}}
 function mgReload(){const v=VEH.cur;if(!v||!v.mg||v.mgR>0||v.mgA>=MGW.mag)return;v.mgR=MGR;v.mgS=0;}
 function mgTick(dt){const v=VEH.cur,T=VTanks.get(v);if(!T)return;v.mgC=(v.mgC||0)-dt;if(v.mgA===undefined)v.mgA=MGW.mag;
   if(v.mgR>0){v.mgR-=dt;const e=MGR-v.mgR,S=[[.02,()=>{tkClank();}],[.45,()=>{nz({f:900,f2:300,vol:.12,dur:.12});}],[1.9,()=>{playS('swRL',{gain:.75,rate:.7});}],[2.8,()=>{tkClank();}],[3.35,()=>{playS('swAR',{gain:.9,rate:.72});}],[3.95,()=>{playS('swAR',{gain:.9,rate:.66});}]];

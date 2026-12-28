@@ -2,14 +2,14 @@
 // 席は 1＝運転と主な武器、2＝機銃。先に乗った人が 1、あとの人が 2（先の人が機銃を使っていれば逆）。その車両に一人だけのときは 1 で、機銃も使える。
 // 席を決めるのは部屋を作った側。動きは運転している側が決めて 1 秒に 20 回送り、もう一方は少し遅らせてなめらかにつなぐ。装甲は部屋を作った側が数える。
 // h,g＝部屋を作った側と参加した側の席、hv,gv＝乗っている車両の番号（VEH.list の順）。車両ごとの受け取りの記録は v.co
-var CO={h:0,g:0,hv:0,gv:0,mg:{y:0,p:.1,r:0,a:200,on:0,t:0},id:0,nf:0,rq:0,sink:[0,0],at:60,z:0,lt:0};
+var CO={h:0,g:0,hv:0,gv:0,mg:{y:0,p:.1,r:0,a:200,on:0,t:0},id:0,nf:0,rq:0,sink:[0,0],lt:0};
 const coIsG=()=>NET.role==='guest',coMe=()=>NET.on?(coIsG()?CO.g:CO.h):0,coMyI=()=>coIsG()?CO.gv:CO.hv,coMaI=()=>coIsG()?CO.hv:CO.gv;
 const coMaR=()=>NET.on?(coIsG()?CO.h:CO.g):0,coMaV=()=>coMaR()?VEH.list[coMaI()]||null:null; // 相方の席と車両（別の車両でも）
 const coMate=()=>coMaR()&&coMe()&&coMyI()===coMaI()?coMaR():0; // 同じ車両にいる相方の席
 const coN=v=>v.co||(v.co={buf:[],off:null,pt:null,pl:0,e:null,hand:false,mf:null});
 function coAboard(v){const i=VEH.list.indexOf(v);return !!(NET.on&&i>=0&&(CO.h&&CO.hv===i||CO.g&&CO.gv===i));}
 function coAuth(v){if(!NET.on)return true;const i=VEH.list.indexOf(v||VEH.cur||VEH.list[0]);return (CO.g===1&&CO.gv===i?'guest':'host')===NET.role;} // その車両の動きを決める側か
-function coGun(v,i){if(!NET.on||!CO.mg.on||coMaV()!==v)return null;const k=v.kind==='tank'?1-mgMe():v.kind==='mlrs'&&coMaR()===2?1:0;return i===k?CO.mg:null;}
+function coGun(v,i){if(!NET.on||!CO.mg.on||coMaV()!==v)return null;const k=v.kind==='tank'?1-mgMe():0;return i===k?CO.mg:null;}
 function coReset(){CO.h=CO.g=CO.hv=CO.gv=0;CO.mg.on=0;CO.nf=0;CO.lt=0;for(const v of VEH.list)v.co=null;}
 // スティック：左右と前後
 const _cs=[0,0];function coStick(){if(VR.on){_cs[0]=clamp(joy.vx,-1,1);_cs[1]=clamp(-joy.vy,-1,1);}else{moveInput(wish);const s=Math.sin(P.yaw),c=Math.cos(P.yaw);_cs[1]=clamp(wish.x*s+wish.z*c,-1,1);_cs[0]=clamp(-wish.x*c+wish.z*s,-1,1);}return _cs;}
@@ -52,7 +52,7 @@ function onTk(m){if(!m||G.state!=='playing')return;const now=performance.now();
 // 相方が主砲や機関砲を撃った（ロケット弾は、1 発ずつ別に届く）
 function coBang(v){const T=VTanks.get(v);if(!T||!T.mz)return;if(v.kind==='apc'){vkCannon(v,T,false);return;}const m=new V3(),d=new V3();T.root.updateMatrixWorld(true);m.copy(T.mz).applyMatrix4(T.gun.matrixWorld);d.set(0,0,1).transformDirection(T.gun.matrixWorld);muzzleFlash(m,d,true);tkFired(v,m,d);}
 // 相方の機銃の 1 発：炎、弾の筋、音、薬きょう
-function coShot(){const v=coMaV(),T=v&&VTanks.get(v);if(!T)return false;if(!CO.mg.on)return true;const m=T.G[v.kind==='tank'?1-mgMe():v.kind==='mlrs'&&coMaR()===2?1:0];if(!m)return true;const o=new V3(),d=new V3();T.root.updateMatrixWorld(true);mgAt(m,o,d);
+function coShot(){const v=coMaV(),T=v&&VTanks.get(v);if(!T)return false;if(!CO.mg.on)return true;const m=T.G[v.kind==='tank'?1-mgMe():0];if(!m)return true;const o=new V3(),d=new V3();T.root.updateMatrixWorld(true);mgAt(m,o,d);
   const hit=rayWorld(o,d,.3,220);addTracer(o,o.clone().addScaledVector(d,hit.t));mgKick(T,m);muzzleFlash(o,d,false);if(npcSfxT<=0){npcSfxT=.05;if(v===VEH.cur){playS('ar'+(RND$()*4|0),{rate:rand(.64,.70),gain:.85});playS('boom0',{rate:2.2,gain:.18,lp:3000});}else sfx.npcShot(clamp(1-v.pos.distanceTo(P.pos)/150,.12,1),v.pos.distanceTo(P.pos),v.pos);}return true;}
 // ---- 相手が動かしている車両：届いた動きを少し遅らせて、なめらかにつなぐ
 const _ct=[0,0,0,0,0,0,0,0,0,0];
@@ -80,9 +80,8 @@ function coCrew(dt){const u=coMaV(),T=u&&VTanks.get(u);
   else if(RP&&RP.inT){RP.inT=false;for(const c of RP.m.root.children)if(c.isSprite)c.visible=true;RP.m.sh.visible=true;if(RP.m.T.sk)RP.m.T.sk.gp.visible=true;}
   if(!VR.on){const v=VEH.cur,V=v&&VTanks.get(v);if(V&&!v.dead&&G.state==='playing'){V.root.updateMatrixWorld(true);const S=vkMine(V);S.on=!!v.mg;coCrewPose(V,S,player,TP.sk,P.yaw,dt);CO.inT=true;}else if(CO.inT){CO.inT=false;if(TP.sk)TP.sk.gp.visible=true;}}}
 // 毎コマ（スマホや PC）：戦車の形、乗っている人、操作の札。Quest では vrAfter から同じものを呼ぶ
-function coFrame(dt){if(!VTanks.size&&TK.ld!==2)return;tkFrame(dt);coCrew(dt);coBar();}
+function coFrame(dt){if(!VTanks.size&&TK.ld!==2)return;tkFrame(dt);coCrew(dt);}
 // ---- スマホの視点：機銃では、撃つ人のすぐ後ろ。ズームで銃の照準をのぞく
-function coAimPt(o){if(CO.z^=1){aimDir(o);CO.at=clamp(rayWorld(camera.position,o,camOff.dist*.9,320).t,6,160);}aimDir(o).multiplyScalar(CO.at).add(camera.position);}
 // 一人称（「視点：一人称」のとき）：ハッチから上半身を出した人の目。揺れは車体といっしょ、向きは狙いのまま
 function coFpv(dt,T,v,S,f){const eye=S.y+(v.mg?.70:.76);CO.zk=(CO.zk||0)+((G.zoom?1:0)-(CO.zk||0))*Math.min(1,dt*10);const k=CO.zk,z=v.mg?k:0,sn=v.kind==='tank'?CO.sink[mgMe()]:0;camOff.dist=.3;if(k>.35)player.visible=false;
   camera.position.copy(_k1.set(S.x,eye-sn*.62-.10*z,S.z).applyMatrix4(S.par.matrixWorld)).addScaledVector(f,S.sit?0:.03-.13*z);
@@ -93,10 +92,7 @@ function coCam(dt){const v=VEH.cur,T=v&&VTanks.get(v);if(!T||!v.mg&&!FPV)return 
   const ck=1-k,cb=vkD(v).cb||[2.22,1.48,.40];camera.position.set(e.x,e.y+.60+(cb[1]-.60)*ck,e.z).addScaledVector(f,-.13-cb[0]*ck).addScaledVector(tmpR,cb[2]*ck);{const gy=groundY(camera.position.x,camera.position.z)+.4;if(camera.position.y<gy)camera.position.y=gy;}
   const sh=reduceMotion?G.shake*.3:G.shake*.6;if(sh>0){camera.position.x+=rand(-sh,sh)*.3;camera.position.y+=rand(-sh,sh)*.3;camera.position.z+=rand(-sh,sh)*.3;}camera.lookAt(tmpA.copy(camera.position).add(f));
   const asp=camera.aspect||1,minV=2*Math.atan(Math.tan(84*Math.PI/360)/asp)*180/Math.PI,fov=G.zoom?38:clamp(Math.max(66,minV),66,96);if(Math.abs(camera.fov-fov)>.1){camera.fov+=(fov-camera.fov)*Math.min(1,dt*12);camera.updateProjectionMatrix();}return true;}
-// 戦車ではクロスヘアを出さず、砲（機銃の席では機銃）が今向いている所の輪だけを出す。当たると赤くなる
-let CObar=null,COx=false;function coBar(){const v=VEH.cur,T=!VR.on&&!!v&&VTanks.has(v);if(T!==COx){COx=T;H.cross.style.visibility=T?'hidden':'';}if(!T||G.state!=='playing'){if(CObar)CObar.visible=false;return;}
-  if(!CObar){CObar=new THREE.Mesh(new THREE.RingGeometry(.84,1,36),new THREE.MeshBasicMaterial({color:0xffc21a,transparent:true,opacity:.95,depthTest:false,depthWrite:false,fog:false,side:THREE.DoubleSide}));CObar.renderOrder=50;CObar.frustumCulled=false;const q=new THREE.Mesh(new THREE.RingGeometry(.78,1.06,36),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.45,depthTest:false,depthWrite:false,fog:false,side:THREE.DoubleSide}));q.renderOrder=49;q.frustumCulled=false;CObar.add(q);scene.add(CObar);}
-  const m=_k1,d=_k2;const mk=vkMark(v);CObar.visible=!!(mk||(v.mg?mgMuzzle(m,d):tkMuzzle(m,d)));if(!CObar.visible)return;CObar.material.color.setHex(G.hitT>0?0xff4b3a:0xffc21a);if(mk)CObar.position.copy(mk);else{if((CO.bz=(CO.bz|0)^1))CO.bt=rayWorld(m,d,.2,400).t;CObar.position.copy(m).addScaledVector(d,Math.min(CO.bt||80,160));}CObar.quaternion.copy(camera.quaternion);CObar.scale.setScalar(CObar.position.distanceTo(camera.position)*(v.mg?.040:.060)*Math.tan(camera.fov*Math.PI/360)/.70);}
+let COx=false; // 車両に乗っている間はクロスヘアを隠す。砲や機銃が今向いている所の印は part_sight.js
 // ---- スマホの表示：武器の名前とボタン
 function coHud(){if(VR.on)return;const v=VEH.cur,t=!!v&&VTanks.has(v),b=$('bSwap');if(b.dataset.w===undefined)b.dataset.w=b.textContent;const D=t&&vkD(v),s=!t?b.dataset.w:coMate()?'席替え':v.mg?{'機関砲':'砲塔','運転席':'運転','ロケット':'砲撃'}[D.gun]||D.gun:'機銃';if(b.textContent!==s)b.textContent=s;
   const n0=t?(v.kind==='tank'?'戦車砲':D.wn||'運転席'):WBYID[W.slots[0]].name,n1=t?MGW.name:WBYID[W.slots[1]].name;H.w0.textContent=n0;H.w1.textContent=n1;const c=t?(v.mg?1:0):W.cur;H.w0.classList.toggle('on',c===0);H.w1.classList.toggle('on',c===1);last.cur=undefined;last.rl=undefined;}
