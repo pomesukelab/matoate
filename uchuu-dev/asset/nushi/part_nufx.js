@@ -21,6 +21,11 @@ function nfxTuft(x,z,q){const T=UND.T;if(q)for(let i=Math.floor((x-q)/T);i<=(x+q
 // 動かない低い茂み・しだ・草の株も、足の下になった分は地面に押しつぶす（街は出撃のたびに作り直すので、もどさなくてよい）
 function nfxFlat(x,z,s,c,R,rz){if(NFX.fw!==worldGroup.children[0]){NFX.fw=worldGroup.children[0];NFX.fl=worldGroup.children.filter(o=>{const g=o.geometry;if(!o.isInstancedMesh||o.count<200||(g.index||g.attributes.position).count>330)return false;if(!g.boundingBox)g.computeBoundingBox();return g.boundingBox.max.y<1.8;});}
   const q=Math.max(R,rz);for(const o of NFX.fl){const M=o.instanceMatrix.array;let n=0;for(let i=0;i<o.count*16;i+=16){const a=M[i+12]-x,b=M[i+14]-z;if(a*a+b*b>q*q||Math.hypot((a*c-b*s)/R,(a*s+b*c)/rz)>.95)continue;M[i+4]*=.1;M[i+5]*=.1;M[i+6]*=.1;n++;}if(n)o.instanceMatrix.needsUpdate=true;}}
+// 足の下になった大きな岩は、割れて飛び散る（見た目と当たりの両方。二人プレイでは、それぞれの画面で）
+function nfxCrush(x,z,R,quiet){for(const b of buildings){const m=b.mesh;if(b.hp!==Infinity||!m||!m.scale.y||m.material!==nxMat(nxMoss()))continue;const X=m.position.x,Z=m.position.z;if(Math.hypot(X-x,Z-z)>R-1)continue;
+  const g=groundY(X,Z),t=b.top,q=Math.max(m.scale.x,m.scale.z),n=nfxLow()?6:9;m.scale.set(0,0,0);m.visible=false;m.updateMatrixWorld(true);for(const S of TWS.L)if(S.name==='岩'&&S.hi===m.geometry)for(let i=0;i<S.n;i++)if(Math.abs(S.M[i*16+12]-X)<.01&&Math.abs(S.M[i*16+14]-Z)<.01){S.setMatrixAt(i,m.matrixWorld);TWS.dirty=true;}
+  b.top=b.h=g-.1;if(b.body){b.body.position.y-=t-b.top;b.body.aabbNeedsUpdate=true;}if(quiet)continue;
+  for(let i=0;i<n;i++){const a=(i+rand(-.3,.3))/n*6.283,v=rand(4,9),u=Math.sin(a),w=Math.cos(a);nfxBit(X+u*q*.7,g+rand(.5,1.6),Z+w*q*.7,u*v,rand(3,8),w*v,q*rand(.12,.30));}}}
 function nfxWipe(){if(NFX.D1&&NXG.D===NFX.D1){NFX.D1.set(NFX.D0);nfxTuft();const T=NXG.s.value;if(T&&T.image&&T.image.data===NFX.D1)T.needsUpdate=true;}NFX.D0=NFX.D1=null;}
 // ---- 体の表面の点：骨で動かしたあとの、世界での場所と向き
 const _nfp=new THREE.Vector3(),_nfn=new THREE.Vector3(),_nfq=new THREE.Vector3();
@@ -33,8 +38,11 @@ function nfxPick(o){const I=o.lod[3].index.array,n=o.lod[0].attributes.normal.ar
 function nfxRockGeo(){const g=new THREE.IcosahedronGeometry(1,3),p=g.attributes.position,R=mulberry32(77),C=[],v=new V3();for(let i=0;i<11;i++){const a=R()*6.283,y=R()*2-1,s=Math.sqrt(1-y*y);C.push([new V3(Math.cos(a)*s,y,Math.sin(a)*s),.58+.30*R()]);}
   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const f=1+.16*(NAT.fbm(v.x*1.7+3,v.y*1.7,v.z*1.7+8,3)-.5);v.multiplyScalar(f);for(const [n,h] of C){const d=v.dot(n)-h;if(d>0)v.addScaledVector(n,-d*.94);}p.setXYZ(i,v.x*1.15,v.y*.86,v.z);}g.computeVertexNormals();g.deleteAttribute('uv');return g;}
 function nfxRock(o,k,big){const n=nfxLow()?30:54;if(NFX.R.length>=n||!NFX.c)return;const c=camera.position;for(let t=0;t<9;t++){nfxPt(o,NFX.c[rand(0,NFX.c.length)|0]);const h=_nfp.y-groundY(_nfp.x,_nfp.z),vx=c.x-_nfp.x,vz=c.z-_nfp.z;if(h<17||_nfn.y<-.25||_nfn.y>.62||(t<7&&_nfn.x*vx+_nfn.z*vz<-.15*Math.hypot(vx,vz)))continue;
-    const s=big?rand(2.4,4.2):Math.pow(RND$(),1.8)*2.2+.7,v=k*rand(.6,1.3);NFX.R.push({x:_nfp.x+_nfn.x*s*.4,y:_nfp.y,z:_nfp.z+_nfn.z*s*.4,vx:_nfn.x*v+rand(-1.5,1.5),vy:rand(-1,1.5)+k*.12,vz:_nfn.z*v+rand(-1.5,1.5),s,q:new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(0,6),rand(0,6),rand(0,6))),ax:new V3(rand(-1,1),rand(-1,1),rand(-1,1)).normalize(),w:rand(1,4.5)/Math.sqrt(s),st:0,b:0});
+    const s=big?rand(2.4,4.2):Math.pow(RND$(),1.8)*2.2+.7,v=k*rand(.6,1.3);nfxBit(_nfp.x+_nfn.x*s*.4,_nfp.y,_nfp.z+_nfn.z*s*.4,_nfn.x*v+rand(-1.5,1.5),rand(-1,1.5)+k*.12,_nfn.z*v+rand(-1.5,1.5),s);
     if(RND$()<.6)nfxDust(_nfp.x,_nfp.y,_nfp.z,_nfn.x*3,-2,_nfn.z*3,s*1.1,s*rand(3,4.4),rand(1.2,2));return;}}
+// 岩を 1 つ飛ばす。入れ物がいっぱいのときは、いちばん遠くで止まっている岩を使い回す
+function nfxBit(x,y,z,vx,vy,vz,s){const L=NFX.R,c=camera.position;let r=null;if(L.length>=(nfxLow()?30:54)){let D=1600;for(const q of L){const d=(q.x-c.x)**2+(q.z-c.z)**2;if(q.st&&d>D){D=d;r=q;}}if(!r)return;}else L.push(r={});
+  Object.assign(r,{x,y,z,vx,vy,vz,s,q:new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(0,6),rand(0,6),rand(0,6))),ax:new V3(rand(-1,1),rand(-1,1),rand(-1,1)).normalize(),w:rand(1,4.5)/Math.sqrt(s),st:0,b:0});}
 const _nfr=new THREE.Quaternion(),_nfs=new THREE.Vector3(),_nfm=new THREE.Matrix4();
 function nfxRocks(dt){const L=NFX.R,m=NFX.r;if(!m)return;let d=0;for(let i=0;i<L.length;i++){const r=L[i];if(r.st)continue;d=1;r.vy-=9.8*dt;r.x+=r.vx*dt;r.y+=r.vy*dt;r.z+=r.vz*dt;const g=groundY(r.x,r.z)+r.s*.42;
     if(r.y<g){r.y=g;const v=-r.vy;if(v>2.6&&r.b<3){if(v>8){const n=r.s>1.9?(nfxLow()?4:6):2;for(let j=0;j<n;j++){const a=rand(0,6.283),q=rand(3,7)*Math.sqrt(r.s);nfxDust(r.x+Math.sin(a)*r.s,g,r.z+Math.cos(a)*r.s,Math.sin(a)*q,rand(.8,3),Math.cos(a)*q,r.s*1.1,r.s*rand(3.2,4.8),rand(1.4,2.4));}
