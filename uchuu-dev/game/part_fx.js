@@ -50,13 +50,16 @@ function xfBoom(p,R){const V=VR.on,gy=groundY(p.x,p.z),low=p.y-gy<R*.6,k=R/8,big
   for(let i=0,n=xfN(big?3:1);i<n;i++){const a=i/n*6.28+rand(-.6,.6),d=R*rand(.35,.6);xfAdd({k:0,delay:rand(.03,.13),x:p.x+Math.cos(a)*d,y:p.y+R*rand(0,.35),z:p.z+Math.sin(a)*d,vx:Math.cos(a)*R*.4,vy:R*rand(.05,.35),vz:Math.sin(a)*R*.4,drag:2.4,s0:R*rand(1.2,1.6),s1:R*rand(1.6,2),life:rand(1.05,1.4)*(V?1:.9),al:1,heat:1,roll:rand(-.8,.8),r:.12,g:.11,b:.1,gy});}
   for(let i=0,n=xfN(big?V?5:4:2);i<n;i++){const c=rand(.085,.15);xfAdd({k:1,f0:.12,delay:rand(.3,.75),x:p.x+rand(-.5,.5)*R,y:p.y+R*rand(.35,.95),z:p.z+rand(-.5,.5)*R,vx:rand(-1,1),vy:rand(2.2,4.6)*k,vz:rand(-1,1),drag:.45,rise:.5,s0:R*rand(1.3,1.8)*(V?1:.85),s1:R*rand(2.4,3.3)*w,life:rand(3.2,5.4)*l,al:V?.8:.62,roll:rand(-3.1,3.1),spin:rand(-.12,.12),r:c*1.04,g:c,b:c*.96,gy:gy-9});}
   if(low){for(let i=0,n=xfN(big?V?6:5:3);i<n;i++){const a=i/n*6.28+rand(-.3,.3),v=rand(9,15)*k;xfAdd({k:1,f0:0,x:p.x+Math.cos(a)*R*.25,y:gy+R*.08,z:p.z+Math.sin(a)*R*.25,vx:Math.cos(a)*v,vy:rand(.4,1.4),vz:Math.sin(a)*v,drag:2.1,s0:R*.35,s1:R*rand(1.1,1.5)*(V?1:.85),life:rand(1.5,2.4)*(V?1:.7),al:V?.6:.46,roll:rand(-.6,.6),r:.30,g:.265,b:.21,gy});}
-    const r=RINGS[ringI];ringI=(ringI+1)%RINGS.length;r.m.position.set(p.x,floorAt(p.x,p.z)+.12,p.z);r.t=0;r.R=R*2.4;r.m.visible=true;splat(p.x,floorAt(p.x,p.z),p.z,R*rand(1.1,1.5),[.06,.05,.045],25);}}
+    splat(p.x,floorAt(p.x,p.z),p.z,R*rand(1.1,1.5),[.06,.05,.045],25);}}
 // 建物が崩れるときの砂ぼこり
 function xfFall(b,dt){const V=VR.on,cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,S=clamp(Math.sqrt(b.w*b.d)*.5,4,V?11:9.5);
   const dust=(a,del,v,y,vy,k)=>{const c=rand(.27,.36);xfAdd({k:1,f0:.02,delay:del,x:cx+Math.cos(a)*b.w*.5,y,z:cz+Math.sin(a)*b.d*.5,vx:Math.cos(a)*v,vy,vz:Math.sin(a)*v,drag:.9,s0:S*.8*k,s1:S*k*(V?rand(2,2.7):rand(1.9,2.5)),life:(V?rand(4,6):rand(3.2,4.6))*(.5+.5*k),al:V?.82:.78,roll:rand(-3,3),spin:rand(-.1,.1),r:c,g:c*.92,b:c*.8,gy:0});};
   if(!b.xf){b.xf=1;b.xfT=0;for(let i=0,n=xfN(V?10:9);i<n;i++)dust(i/n*6.28+rand(-.2,.2),rand(.1,.7)+i%3*.4,rand(4,8),S*.25,rand(.6,2.2),1);} // 足もとから、順に吹き出す
   if(b.xf===1&&b.t>2.1){b.xf=2;const o=rand(0,6.28);for(let i=0,n=xfN(V?6:5);i<n;i++)dust(o+i/n*6.28,rand(0,.25),rand(7,11),S*.2,rand(.5,1.5),.95);} // 最後の階が落ちたときに、まわりへ広がる
   b.xfT+=dt;if(b.xfT>(V?.24:.3)&&b.t<2.4){b.xfT=0;dust(rand(0,6.28),0,rand(2,5),Math.max(1,b.h*rand(.1,.55)*(1-Math.pow(Math.min(1,b.t/2.6),2))),-rand(1,4),.7);}} // 落ちていく壁から
+// 元の板の煙（addFX の SMOKE。大きい敵の着地、虫が出る所、空爆の土、衛星レーザーの煙など）も、同じ絵にする
+const XFP={dust:[.22,.195,.155,.62,.2,.02],kick:[.30,.275,.235,.62,.2,.02],soot:[.075,.07,.066,.6,.9,.1]};
+function xfPuff(x,y,z,vx,vy,vz,s0,s1,life,q){const v=rand(.85,1.15);xfAdd({k:1,f0:q[5],x,y,z,vx,vy,vz,drag:1.5,rise:q[4],s0:s0*1.15,s1:s1*1.1,life:life*1.15,al:q[3]*(VR.on?1.15:1),roll:rand(-3,3),spin:rand(-.3,.3),r:q[0]*v,g:q[1]*v,b:q[2]*v,gy:-1e4});}
 // 元の点の煙（土けむり、車両のほこり、こわれた所の煙など）を置き換える：数を減らし、1 つを大きく
 function xfDots(){let w=9;smoke.emit=function(...a){if(xfOn())xfSmoke(...a);else PSys.prototype.emit.apply(this,a);};smoke.update=function(dt){PSys.prototype.update.call(this,dt);this.pts.visible=!!this.active||w>0;if(w>0)w--;};}
 function xfSmoke(x,y,z,vx,vy,vz,life,r,g,b){if(RND$()>(XF.list.length>70?.12:.24))return;const L=v=>Math.pow(Math.max(v,0),2.1)*.8,s=rand(.8,1.2);xfAdd({k:1,f0:.06,x,y,z,vx,vy:vy+.4,vz,drag:1.2,rise:.8,s0:1.3*s,s1:(VR.on?3.9:3.1)*s,life:life*1.5,al:VR.on?.62:.5,roll:rand(-3,3),spin:rand(-.3,.3),r:L(r),g:L(g),b:L(b),gy:-1e4});}
