@@ -3,6 +3,7 @@
 import fs from 'fs';import {J,init,step,gun,look} from './alib.mjs';const {ev,S}=X;let ng=0;const ok=(n,v,m='')=>{if(!v)ng++;console.log(v?'OK':'NG',n,m);};
 if(process.env.ARS){const NEW='VC,XR,DB,RG,NP,VM,CB,MN,LZ,FZ,TG,KB,BK,KS,GS,MS,EL'.split(',');const d=JSON.parse(await J(`JSON.stringify(ARSENAL.filter(w=>!${JSON.stringify(NEW)}.includes(w.series)).map(w=>wstat(w.id)))`));fs.writeFileSync(process.env.ARS,JSON.stringify(d,null,0));console.log('前からある武器',d.length);}
 else{const calm=()=>J("(()=>{G.pending=[{type:'ant',n:1,t:99999}];for(const e of enemies)e.dead||(e.dead=true,e.deathT=0);enemies=[];return 1;})()");await init();await calm(); // 次の敵の群れを呼ばない
+await J('(()=>{knockPlayer=()=>{};return 1;})()'); // この試験で呼ぶ空爆の爆風で、自分が飛ばされて倒れることがある。倒れている間は、乗ることも投げることもできないので、飛ばされないようにする
 {const r=JSON.parse(await J(`(()=>{save.owned=['HR0','BS0','LS0','ST0','HM0','GL0','TH0','FL0'];save.loadout=['HR0','ST0'];ensureOwned();return JSON.stringify([save.owned.length,ARSENAL.filter(w=>w.cat==='ca'&&save.owned.includes(w.id)).length,save.loadout.join()]);})()`));ok('前からのセーブに、最初の 17 個が加わる',r[0]===25&&r[1]===6&&r[2]==='HR0,ST0',r.join(' '));}
 // 待ち時間：もう片方の武器を持っている間も、車両に乗っている間も進む
 await gun('HR0',1);await gun('KB0',0);await look(0,-.1);const T=await J('W.st[0].reload'),w=()=>J('JSON.stringify([W.ammo[0],+W.reloadT[0].toFixed(2),AIR.on.length+ARM.thr.length])').then(JSON.parse),fire=async()=>{await J('(()=>{input.fire=true;return 1;})()');await step(4);await J('(()=>{input.fire=false;return 1;})()');};
