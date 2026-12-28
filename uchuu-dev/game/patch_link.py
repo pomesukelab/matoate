@@ -11,12 +11,22 @@ r("""  if(!NET.R)return;await leaveRoom();
   if(!NET.room){""","""  if(!NET.R)return;await leaveRoom();const n=NET.jn;
   NET.code=code;NET.role='guest';coopMsg('部屋 '+code+' につないでいます…');
   const room=await p2pFind('coop-'+code,n);if(n!==NET.jn){if(room)room.leave();return;}
-  NET.room=room;if(!room){""")
+  NET.room=room;if(room&&NET.R.p2p)coMem('g',code);if(!room){""")
 r("""async function leaveRoom(){
 ""","""async function leaveRoom(){NET.jn=(NET.jn|0)+1;NET.away=NET.late=0;
 """)
 # 部屋を作った側のスマホの画面が閉じている間は、相方を作戦から出さずに待つ
-r("if(NET.goneT&&performance.now()-NET.goneT>10000){","if(NET.goneT&&performance.now()-NET.goneT>(NET.away?90000:10000)){")
+r("if(NET.goneT&&performance.now()-NET.goneT>10000){NET.goneT=0;mateLeft();}","if(NET.goneT&&performance.now()-NET.goneT>(NET.away?90000:10000)){const g=NET.goneT;NET.goneT=0;mateLeft(g<-15e8?2:g<0?1:0);}")
+# 相手がいなくなったとき：by は 2＝自分で部屋を出た、1＝ページを閉じたか読み直した、0＝通信が切れた（10 秒待っても戻らない）
+r("function mateLeft(){","function mateLeft(by){")
+r("NET.on=false;toastSafe('ホストとの接続が切れました');","NET.on=false;toastSafe(by===2?'相方が部屋を出ました':by?'相方の画面が閉じました':'相方との接続が切れました');")
+r("coopMsg('ホストとの接続が切れました。つなぎ直しています…');}","if(by===2){leaveRoom().then(()=>coopMsg('相方が部屋を出ました。'));return;}coopMsg(by?'相方の画面が閉じました。相方が開き直して「部屋を作る」を押すと、自動でつながります。':'相方との接続が切れました。つなぎ直しています…');}")
+r("toastSafe('相方との接続が切れた');","toastSafe(by?'相方が部屋を出ました':'相方との接続が切れました');")
+r("coopMsg(`部屋番号は ${NET.code} です。相手を待っています。`);}","coopMsg((by?'相方が部屋を出ました。':'')+`部屋番号は ${NET.code} です。相手を待っています。`);}")
+# 部屋を作り直すときは、さっきと同じ番号から試す（読み直した直後は、前の線がまだ残っていることがあるので 3 回まで）。用意している間に「部屋を出る」を押したら、やめる
+r("if(!NET.R)return;await leaveRoom();\n  NET.role='host';","if(!NET.R)return;await leaveRoom();const n=NET.jn,old=coMem('h');\n  NET.role='host';")
+r("for(let k=0;k<5&&!NET.room;k++){NET.code=String(1000+(Math.random()*9000|0));NET.room=await NET.R.join('coop-'+NET.code).catch(()=>null);if(!P2P.taken)break;}","for(let k=0;k<8&&!NET.room;k++){const w=old&&k<3;if(w&&k)await new Promise(f=>setTimeout(f,1500));if(n!==NET.jn)return;NET.code=w?old.c:String(1000+(Math.random()*9000|0));const q=await NET.R.join('coop-'+NET.code).catch(()=>null);if(n!==NET.jn){if(q)q.leave();return;}NET.room=q;if(!P2P.taken)break;}")
+r("  NET.R.presence({coop:{code:NET.code,nick:nickOf(),busy:false}});\n","  NET.R.presence({coop:{code:NET.code,nick:nickOf(),busy:false}});if(NET.R.p2p)coMem('h',NET.code);\n")
 r("toastSafe('ホストからの通信が途切れています…');}","toastSafe(NET.away?'相方のスマホの画面が閉じています。戻るまで待ちます':'相方からの通信が途切れています…');}")
 r("if(!NET.guest||G.state==='title'||!d)return;NET.lastSnap=performance.now();","if(!NET.guest||G.state==='title'||!d)return;NET.lastSnap=performance.now();if(NET.away&&NET.lastSnap-NET.away>1500)coAway(0);")
 r("  else if(d.t==='title'){NET.on=false;toTitle();}","  else if(d.t==='away')coAway(d.v);\n  else if(d.t==='wait'){NET.want=0;coopMsg('相方は一時停止中です。再開すると、作戦に加わります。');}\n  else if(d.t==='title'){NET.on=false;if(G.state!=='title')toTitle();}") # 読み直して入ったばかりの画面では、まだ戻る作戦が無い
