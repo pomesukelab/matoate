@@ -18,7 +18,7 @@ const evEar=()=>VR.on||G.state==='title'?camera.position:P.pos,evR=e=>clamp(Math
 function evS(nm,p,g,f,rate,pr,step){const v=EV.v[nm];if(!v||!AC)return false;const L=evEar(),d=Math.hypot(p.x-L.x,(p.y||0)-L.y,p.z-L.z),T=AC.currentTime,h=g/(1+d/f);if(h<.06||EV.nx[nm]>T)return true;
   if(!pr){const k=EVB[step|0];if(EV[k]<(h<.15?step?2.5:4:1))return true;EV[k]--;}EV.nx[nm]=T+.07;let i=RND$()*v.length|0;if(v.length>1&&i===EV.la[nm])i=(i+1)%v.length;EV.la[nm]=i;playAt(v[i],p,{gain:g,ref:f,rate:(rate||1)*rand(.95,1.06)});return true;}
 // 撃たれた声と、倒れる声（写実版の cry の代わり）。ふだんの声と気づいた声は evFrame が鳴らす
-function evCry(e,hurt,p){const K=EVK[e.type];if(!K||!EV.v[K.v+'_die'])return false;if(!hurt||e.hidden)return true;const A=e.A,r=K.r*evR(e);
+function evCry(e,hurt,p){const K=EVK[e.type];if(!K)return false;if(!EV.v[K.v+'_die']){evNeed(e.type);return false;}if(!hurt||e.hidden)return true;const A=e.A,r=K.r*evR(e);
   if(hurt==='die'){if(A&&!e.def.mech)A.vt=rand(.9,1.5);evS(K.v+'_die',e.pos,K.g*1.05,K.f*1.2,r,1);return true;}
   if(e.dead||e.cryT>G.time||RND$()>(p==null?1:p))return true;e.cryT=G.time+rand(.7,1.5);evS(K.v+'_hurt',e.pos,K.g*.85,K.f,r);return true;}
 // 技の声：actBeat のすぐあとに呼ぶ。aAt(x)＝技が始まって x 秒の瞬間。自分がねらわれているときは、少し大きく、必ず鳴らす
@@ -50,6 +50,19 @@ function evMe(dt){const V=VEH.cur,p=P.pos;
     if(!P.onGround)EV.air+=dt;else{if(EV.air>.3&&P.downT<=0){evFoot(p.x,p.y,p.z,Math.min(2.2,1.1+EV.air),1);evS('gear',p,.2,8,1,1,2);}EV.air=0;}
     if(P.rollT>0!==EV.ro){EV.ro=P.rollT>0;if(EV.ro)evS('gear',p,.4,8,1,1,2);}}
   const w=W.st[W.cur],T=w&&!V&&w.reload>0&&w.kind!=='call'?W.reloadT[W.cur]:0,u=T>0?1-T/w.reload:-1,a=EV.ru;if(u>=0&&a>=0&&a<u)for(const [t,n,r] of SQ.RS(w.model))if(a<t&&u>=t)evS(n,VR.on?_evp.copy(camera.position):p,.5,8,r,1,2);EV.ru=u;}
+// 重い足が地面に付いた：いま着いた足の場所（模型の脚と、足並みから計算する）、足のまわりへ押し出される土ぼこり、近いときの地ひびき（VR では画面をゆらさない）
+// EVU は [足 1 本の粒の数、広がる速さ、始めと終わりの大きさ、濃さ]
+const EVU={robot:[8,4.8,1.0,3.0,.62],queen:[5,3.4,.8,2.4,.55],beetle:[2,2.2,.4,1.3,.5]},EVFT={},_evf=[new V3(),new V3(),new V3()];
+function evFeet(e,n){const t=e.type,k=t==='queen'?6:3,F=EVFT[t]||(EVFT[t]=t==='robot'?[[[.9,1.65]],[[-.9,1.65]]]:[0,1].map(o=>EN.h[k].piv.filter(q=>q&&q.m===1&&q.f&&(Math.round(q.ph/Math.PI)&1)===o).map(q=>[q.f[0],q.f[2]])));
+  const s=e.s,S=Math.sin(e.yaw),C=Math.cos(e.yaw),st=t==='robot'?0:ENS[k].st*(e.ea>0?e.ea:.8),L=F[n&1];let c=0;for(const [a,b0] of L){const b=b0+st,x=e.pos.x+s*(a*C+b*S),z=e.pos.z+s*(b*C-a*S);_evf[c++].set(x,groundY(x,z),z);}return c;}
+function evDust(x,y,z,u,wet){const [N,v,s0,s1,al]=u,h=evSoft(x,z),V=VR.on&&XF.ok,n=V?Math.ceil(N*.6):N,a0=rand(0,6.283),A=(wet?.45:h?.8:1)*al;
+  for(let i=0;i<n;i++){const a=a0+(i+rand(-.3,.3))/n*6.283,q=v*rand(.75,1.25),X=x+Math.cos(a)*s0*.6,Z=z+Math.sin(a)*s0*.6,t=rand(.85,1.35);
+    if(V)xfAdd({k:1,f0:0,x:X,y,z:Z,vx:Math.cos(a)*q*1.3,vy:rand(.1,.4),vz:Math.sin(a)*q*1.3,drag:2.2,s0:s0*1.5,s1:s1*1.6,life:t*1.2,al:A*.5,roll:rand(-.6,.6),r:h?.26:.32,g:h?.22:.30,b:h?.16:.27,gy:y-.3});
+    else{addFX(SMOKE,X,y+s0*.25,Z,Math.cos(a)*q,rand(.2,.6),Math.sin(a)*q,s0,s1*rand(.85,1.15),t,'dust');const f=SMOKE.list[SMOKE.list.length-1];f.al=A;f.c=EVD[wet?2:h?1:0];}}}
+const EVD=[[.66,.62,.55],[.54,.48,.37],[.66,.69,.72]]; // 固い地面、草や土、ぬれた道
+// 戻り値は、いちばん近くに着いた足の場所（足音をそこから鳴らす）
+function evStomp(e,n,d2,k,L){const c=evFeet(e,n);let q=e.pos,m=1e9;for(let i=0;i<c;i++){const f=_evf[i],d=f.distanceToSquared(L);if(d<m){m=d;q=f;}if(d2<6400&&Math.abs(f.y-e.pos.y)<3)evDust(f.x,f.y+.1,f.z,EVU[e.type],WETU.value>0);}
+  if(k&&!VR.on&&d2<2025)G.shake=Math.max(G.shake||0,k*(1-Math.sqrt(d2)/45));return q;}
 function evFrame(dt){if(!AC)return;if(!EV.raw){if(EN.ok)evLoad();return;}const S=G.state;if(S!=='playing'&&S!=='win'&&S!=='over')return;
   if(EV.st!==WAVES){EV.st=WAVES;EV.sa=EV.sb=EV.sw=null;const s=JSON.stringify(WAVES);evNeed('all');for(const t in EVK)if(s.includes('"'+t+'"'))evNeed(t);}
   EV.tk=Math.min(8,EV.tk+dt*13);EV.ts=Math.min(4,EV.ts+dt*9);EV.tf=Math.min(3,EV.tf+dt*9);EV.th=Math.min(3,EV.th+dt*13);if(S==='playing')evMe(dt);const L=evEar(),F=EV.fl,nE=enemies.length;F.length=0;let a=0,ax=0,ay=0,az=0,b=0,bx=0,by=0,bz=0,w=0,wx=0,wy=0,wz=0,wn=0,nc=0,ch=0;
@@ -66,7 +79,7 @@ function evFrame(dt){if(!AC)return;if(!EV.raw){if(EN.ok)evLoad();return;}const S
     // 足音：足が付く時（足並みが半周するたび）に合わせる
     const g=(e.gait||0)*ENS[t==='queen'?6:e.def.mesh].K+(A.gp||0)+(e.phase||0),n=Math.floor((t==='robot'?g-1.571:g)/Math.PI),o=A.vs;
     if(t==='ant'||t==='acid'){if(gnd&&e.moving>.08&&d2<3600){const q=e.moving/(1+d2/144);a+=q;ax+=p.x*q;ay+=p.y*q;az+=p.z*q;}if(d2<196)nc++;}
-    if(n!==o){A.vs=n;if(o!=null&&gnd&&Math.abs(n-o)<3&&e.moving>.1){if(t==='robot')evS('robot_step',p,1.25,42,1,1);else if(t==='queen')evS('step_l',p,1.25,42,1,1);else if(t==='beetle'){if(c!==2)evS('step_m',p,.85,20,1,0,1);}else if(d2<36||d2<196&&EV.nc<4)evS('step_s',p,.42,7,evR(e)*(t==='acid'?.92:1.05),0,1);}}
+    if(n!==o){A.vs=n;if(o!=null&&gnd&&Math.abs(n-o)<3&&e.moving>.1){if(t==='robot')evS('robot_step',evStomp(e,n,d2,.10,L),1.25,42,1,1);else if(t==='queen')evS('step_l',evStomp(e,n,d2,.12,L),1.25,42,1,1);else if(t==='beetle'){if(c!==2)evS('step_m',evStomp(e,n,d2,0,L),.85,20,1,0,1);}else if(d2<36||d2<196&&EV.nc<4)evS('step_s',p,.42,7,evR(e)*(t==='acid'?.92:1.05),0,1);}}
     if(t==='robot'){const h=Math.floor(g/Math.PI);if(h!==A.vh){if(A.vh!=null&&gnd&&e.moving>.1)evS('robot_servo',p,.42,16,1);A.vh=h;}}}
   EV.nc=nc;
   // 羽の音：近い 3 匹は 1 匹ずつ、残りは群れとしてまとめて 1 つ
