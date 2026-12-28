@@ -105,6 +105,11 @@ function cvJoin(ch){UG.J=[];const K=new Map();ch.forEach((h,k)=>{for(const m of 
     for(const k in F[0].attributes){const a=F[0].attributes[k],A=new a.array.constructor(nv*a.itemSize);let o=0;for(const q of F){A.set(q.attributes[k].array,o);o+=q.attributes[k].array.length;}g.setAttribute(k,new THREE.BufferAttribute(A,a.itemSize,a.normalized));}
     let o=0,v=0;for(const q of G){S.push(o);if(!q)continue;const J=q.index.array;for(let i=0;i<J.length;i++)I[o+i]=J[i]+v;o+=J.length;v+=q.attributes.position.count;}S.push(o);g.setIndex(new THREE.BufferAttribute(I,1));g.computeBoundingSphere();
     const m=new THREE.Mesh(g,mt);m.renderOrder=L.find(Boolean).renderOrder;m.frustumCulled=false;m.userData.cvS=S;worldGroup.add(m);UG.J.push(m);if(mt===CVM[1])groundMesh=m;}}
+// ---- 奥の行き止まりの壁。形（cvBuild）と、弾とカメラの当たり（caveOut）の両方で使う。e は 0（トンネルのはし）〜1（まん中の縦の線）
+const cvRel=(X,Y,Z)=>{const n3=NAT.n3,g=Math.abs(n3(X*.10+9,Y*.15,Z*.10+4)*2-1);return .15*(NAT.fbm(X*.17,Y*.2,Z*.17,3)-.5)+.055*(n3(X*.7,Y*.8,Z*.7)-.5)-(g<.22?.055*(1-g/.22):0);}; // 岩のでこぼこ
+const cvEndD=(e,h,X,Y,Z)=>12.65*Math.pow(e,.8)+cvSm(0,.35,e)*((NAT.fbm(X*.07+3,Y*.10,Z*.07,3)-.5)*20+h*26); // 道の終わりから、壁までの奥行き
+function cvPast(x,y,z,pad){const p=CAVE.end,al=(x-p.x)*p.tx+(z-p.z)*p.tz;if(al<=0)return false;const X=x-p.tx*al,Z=z-p.tz*al,l=Math.hypot(X-p.x,Z-p.z)/(p.w+4),v=Math.max(0,y-p.y+1);
+  let a=0,b=1;for(let k=0;k<8;k++){const s=(a+b)/2;if(Math.hypot(l/(1.001-s),v/(p.h*(1-s)+(p.h*.34+1)*s))<1)a=s;else b=s;}return al>cvEndD(Math.pow(a,1/.62),cvRel(X,y,Z),X,y,Z)-(pad||0);}
 // ---- 洞くつ全体
 function cvBuild(C){NXG.on=false;nxDefs();const S=C.smp,N=S.length,LN=C.L,R=mulberry32(7700),q=MOB?.9:1.3,SEG=HQN?68:48,COL=HQN?52:38,nf=NAT.fbm,n3=NAT.n3,J=12,NR=N+J*2,halo=[],K=Math.ceil((N-1)/CVN),ch=[];
   UG.src=[];UG.F=[];UG.n=0;UG.sh=null;UG.wm=[];UG.wn=30;for(let k=0;k<K;k++)ch.push({r:cvG(),f:cvG(),g:cvG(),m:new SgB(),s:[]});UG.ch=ch;
@@ -114,14 +119,16 @@ function cvBuild(C){NXG.on=false;nxDefs();const S=C.smp,N=S.length,LN=C.L,R=mulb
   const FW=COL+1,WW=SEG+1,FP=new Float32Array(NR*FW*3),WP=new Float32Array(NR*WW*3),FA=new Float32Array(NR*FW),WA=new Float32Array(NR*WW),FI=[],WI=[],mw=10.5,mh=8.6,MD=11,AL=[];
   for(let k=0,s=66;s<LN-60;k++){const i=idx(s);if(S[i].ch<.35)AL.push({s,i,e:R()<.5?-1:1,d:.42+.34*R(),l:4.6+2.4*R(),h:.34+.14*R()});s+=30+34*R();}
   const al=(p,a)=>{let v=0;for(const A of AL){const d=(p.s-A.s)/A.l;if(d>3||d<-3)continue;const q=(A.e>0?a:Math.PI-a)/A.h;v+=A.d*Math.exp(-d*d*d*d*.6-q*q*q*q*.7);}return v;};
-  for(let r=0;r<NR;r++){const e=r<J?(J-r)/J:r>=N+J?(r-N-J+1)/J:0,p=S[clamp(r-J,0,N-1)],dz=e?(r<J?-1:1)*MD*(r<J?e:Math.pow(e,.8)*1.15):0,nx=-p.tz,nz=p.tx,ox=p.x+p.tx*dz,oz=p.z+p.tz*dz,sq=e?Math.pow(e,.62):0;
-    for(let c=0;c<=COL;c++){const u=c/COL*2-1,w=((p.w+3)*(1-sq)+(r<J?mw+3:2)*sq+(c===0||c===COL?(p.w+4)*al(p,c?0:Math.PI)*1.15:0))*u,x=ox+nx*w,z=oz+nz*w,o=(r*FW+c)*3;FP[o]=x;FP[o+1]=p.y+(Math.abs(u)>.85?(Math.abs(u)-.85)*6:0)+C.bump(x,z)+.10*(n3(x*1.3,3,z*1.3)-.5);FP[o+2]=z;FA[r*FW+c]=1-.55*cvSm(.84,1,Math.abs(u));}
+  for(let r=0;r<NR;r++){const e=r<J?(J-r)/J:r>=N+J?(r-N-J+1)/J:0,p=S[clamp(r-J,0,N-1)],dz=e?(r<J?-1:1)*MD*(r<J?e:Math.pow(e,.8)*1.15):0,nx=-p.tz,nz=p.tx,en=r>=N+J,fz=en?e*24:dz,ox=p.x+p.tx*fz,oz=p.z+p.tz*fz,sq=e?Math.pow(e,.62):0; // 奥（en）の床は、同じ幅のまま壁の下をくぐるまでのばす
+    for(let c=0;c<=COL;c++){const u=c/COL*2-1,w=((p.w+3)*(1-(en?0:sq))+(en?0:mw+3)*sq+(c===0||c===COL?(p.w+4)*al(p,c?0:Math.PI)*1.15:0))*u,x=ox+nx*w,z=oz+nz*w,o=(r*FW+c)*3;FP[o]=x;FP[o+1]=p.y+(Math.abs(u)>.85?(Math.abs(u)-.85)*6:0)+C.bump(x,z)+.10*(n3(x*1.3,3,z*1.3)-.5);FP[o+2]=z;FA[r*FW+c]=1-.55*cvSm(.84,1,Math.abs(u));}
     for(let c=0;c<=SEG;c++){const a=Math.PI*c/SEG,ca=Math.cos(a),sa=Math.sin(a),bx=p.x+nx*ca*(p.w+4),bz=p.z+nz*ca*(p.w+4),by=p.y+sa*p.h,o=(r*WW+c)*3,mi=nf(bx*.17,by*.2,bz*.17,3)-.5,hi=n3(bx*.7,by*.8,bz*.7)-.5,rg=Math.abs(n3(bx*.10+9,by*.15,bz*.10+4)*2-1);
-      const f=.15*mi+.055*hi-(rg<.22?.055*(1-rg/.22):0),n=1+.32*(nf(bx*.04,by*.055,bz*.04,4)-.5)+f+(e?0:al(p,a));let x=nx*ca*(p.w+4)*n,y=-1+sa*p.h*n,z=nz*ca*(p.w+4)*n,d=dz;
-      if(e){const g=1+.34*(n3(ca*2.3+7,sa*2.3+r*.21,e*1.4+(r<J?0:9))-.5),tx=nx*ca*(r<J?mw:1)*g,ty=r<J?-1+sa*(mh+1)*g:p.h*.34+sa*.6,tz=nz*ca*(r<J?mw:1)*g,k=clamp(sq+.5*mi*e*(1-e)*4,0,1);x+=(tx-x)*k;y+=(ty-y)*k;z+=(tz-z)*k;d+=(nf(bx*.07+3,by*.10,bz*.07,3)-.5)*26*e*(1-e)*3;}
+      let f=.15*mi+.055*hi-(rg<.22?.055*(1-rg/.22):0);const n=1+.32*(nf(bx*.04,by*.055,bz*.04,4)-.5)+f+(e?0:al(p,a));let x=nx*ca*(p.w+4)*n,y=-1+sa*p.h*n,z=nz*ca*(p.w+4)*n,d=dz;
+      if(en){x*=1-sq;z*=1-sq;y=-1+sa*(p.h*n*(1-sq)+(p.h*.34+1)*sq);const X=p.x+x,Y=p.y+y,Z=p.z+z,h=cvRel(X,Y,Z);f+=(h-f)*cvSm(0,.25,e);d=cvEndD(e,h,X,Y,Z);} // 奥：下のはしは床の高さのまま、まん中の縦の線まで縮めて閉じる
+      else if(e){const g=1+.34*(n3(ca*2.3+7,sa*2.3+r*.21,e*1.4)-.5),tx=nx*ca*mw*g,ty=-1+sa*(mh+1)*g,tz=nz*ca*mw*g,k=clamp(sq+.5*mi*e*(1-e)*4,0,1);x+=(tx-x)*k;y+=(ty-y)*k;z+=(tz-z)*k;d+=(nf(bx*.07+3,by*.10,bz*.07,3)-.5)*26*e*(1-e)*3;}
       WP[o]=p.x+p.tx*d+x;WP[o+1]=p.y+y;WP[o+2]=p.z+p.tz*d+z;WA[r*WW+c]=clamp(.98-3.2*f,.42,1.2)*(.46+.54*cvSm(-.5,2.8,y))*(1-.45*Math.min(1,e?0:al(p,a)*1.4));}}
   for(let r=0;r<NR-1;r++){for(let c=0;c<COL;c++){const a=r*FW+c,d=a+FW;FI.push(a,a+1,d,a+1,d+1,d);}for(let c=0;c<SEG;c++){const a=r*WW+c,d=a+WW;WI.push(a,a+1,d,a+1,d+1,d);}}
-  const FN=cvNorm(FP,FI),WN=cvNorm(WP,WI),wv=(i,c)=>{const o=((i+J)*WW+c)*3;return [WP[o],WP[o+1],WP[o+2],WN[o],WN[o+1],WN[o+2]];};
+  const FN=cvNorm(FP,FI),WN=cvNorm(WP,WI);for(let c=0;c<=SEG/2;c++){const a=((NR-1)*WW+c)*3,b=((NR-1)*WW+SEG-c)*3,q=[0,1,2].map(j=>WN[a+j]+WN[b+j]),l=Math.hypot(...q)||1;for(let j=0;j<3;j++)WN[a+j]=WN[b+j]=q[j]/l;} // 閉じた線の左右で、面の向きをそろえる
+  const wv=(i,c)=>{const o=((i+J)*WW+c)*3;return [WP[o],WP[o+1],WP[o+2],WN[o],WN[o+1],WN[o+2]];};
   ch.forEach((h,k)=>{const r0=k?k*CVN+J:0,r1=k===K-1?NR-1:Math.min(NR-1,k*CVN+CVN+J);for(let r=r0;r<=r1;r++){const p=S[clamp(r-J,0,N-1)],t=tr(clamp(r-J,0,N-1)),T=cvTint(t),ns=cvSm(.50,.80,t),wz=.30*cvSm(.22,.40,t)*(1-cvSm(.62,.75,t));
       for(let c=0;c<=COL;c++){const o=(r*FW+c)*3,x=FP[o],z=FP[o+2],u=Math.abs(c/COL*2-1),b=C.bump(x,z),v=.9+.2*n3(x*.21,5,z*.21);cvV(h.f,x,FP[o+1],z,FN[o],FN[o+1],FN[o+2],[T[0]*v,T[1]*v,T[2]*v],cvSm(.12,.66,u)*.9+.5*(n3(x*.13+4,1,z*.13)-.5),.10+wz+.62*cvSm(-.06,-.42,b),FA[r*FW+c]);}
       for(let c=0;c<=SEG;c++){const o=(r*WW+c)*3,x=WP[o],y=WP[o+1],z=WP[o+2],a=Math.PI*c/SEG,st=cvSm(.60,.80,n3(p.s*.17+3,a*.9,7.5)),v=(.88+.24*n3(x*.11,y*.13,z*.11))*(1+.5*st);
