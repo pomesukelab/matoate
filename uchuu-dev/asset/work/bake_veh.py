@@ -18,7 +18,7 @@ def run(k,S,out='out/veh',centers=None):
     X=np.ascontiguousarray((v[f[:,0]]*w0[:,None]+v[f[:,1]]*b[:,:1]+v[f[:,2]]*b[:,1:]).astype(np.float32)); Nn=unit(n[f[:,0]]*w0[:,None]+n[f[:,1]]*b[:,:1]+n[f[:,2]]*b[:,1:]).astype(np.float32); mt=mat[tt]; pc=np.ascontiguousarray(piece[tt].astype(np.int32)); pt=part[tt]; m=len(ii)
     q=3 if S>=2048 else 2; yy,xx=ii//S,ii%S; sel=((yy%q)==0)&((xx%q)==0); so=X[sel]; sn=Nn[sel]; Gn=unit(np.cross(v[F[:,1]]-v[F[:,0]],v[F[:,2]]-v[F[:,0]]))[tt[sel]]; R=48; ao=np.empty(len(so),np.float32); cav=np.empty(len(so),np.float32)
     TT=v[F]
-    if kd!='wheel': g=30.; TT=np.concatenate([TT,np.array([[[-g,.0,-g],[-g,.0,g],[g,.0,-g]],[[g,.0,g],[g,.0,-g],[-g,.0,g]]],np.float32)]) # 地面も光をさえぎる
+    if kd not in('wheel','air'): g=30.; TT=np.concatenate([TT,np.array([[[-g,.0,-g],[-g,.0,g],[g,.0,-g]],[[g,.0,g],[g,.0,-g],[-g,.0,g]]],np.float32)]) # 地面も光をさえぎる
     sc=rays(TT); ch=50000; rad=1.3 if kd!='wheel' else .35
     for i in range(0,len(so),ch):
         D=hemi(sn[i:i+ch],R,rng); o=np.repeat(so[i:i+ch]+Gn[i:i+ch]*8e-4,R,0); h=cast(sc,o,D.reshape(-1,3)).reshape(-1,R); ao[i:i+ch]=1-np.where(h<rad,np.clip(1-h/rad,0,1)**.7,0).mean(1); cav[i:i+ch]=(h<.034).mean(1)
@@ -71,6 +71,7 @@ def run(k,S,out='out/veh',centers=None):
     # 凹凸：すべり止め、鋳肌、布
     s=o&(Nn[:,1]>.80)&(ed>14)&(CV<.10); d1,_=worley(np.ascontiguousarray(X[s]),150,81); H[s]+=.55*(1-np.clip(d1*1.3,0,1)); H[o]+=.10*(n4[o]-.5)+.05*(n3[o]-.5)
     s=is_('steel','dark'); H[s]+=.10*(n4[s]-.5)+.06*(n3[s]-.5); s=is_('tan'); H[s]+=1.4*(n2[s]-.5)+.3*(n4[s]-.5); s=is_('rubber'); H[s]+=.16*(n4[s]-.5)
+    if 'hook' in cf: cf['hook'](k,dict(X=X/np.float32(sc_),N=Nn,mt=mt,pt=pt,C=C,Ro=Ro,Me=Me,H=H,n1=n1,n2=n2,n3=n3,n4=n4,CV=CV,AO=AO,tx=tx/sc_)) # 機体の継ぎ目と印（bake_air.py）
     for D_ in J['decals']:
         T=textimg(D_['text']); h=D_['h'];w_=h*T.shape[1]/T.shape[0]
         if w_>D_['w']: h*=D_['w']/w_; w_=D_['w']
