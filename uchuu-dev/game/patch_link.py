@@ -76,3 +76,4 @@ r("el.style.setProperty('--a',(Math.atan2(dy,dx)*180/Math.PI+90).toFixed(0)+'deg
 # 参加した側の画面でも、まだ合流していない分隊（待機中）を見分ける。隊員の数に入れず、レーダーでは緑にする（前は、最初から仲間に数えていた）
 r("n.fireCd<.3?n.tgt.nid||0:0,n.downT>0?1:0]),","n.fireCd<.3?n.tgt.nid||0:0,n.downT>0?1:0,n.wait?1:0]),")
 r("n.downT=a[7]?1:0;});","n.downT=a[7]?1:0;n.wait=!!a[8];});")
+r("<li><kbd>追従/待機</kbd>隊員への指示</li>","") # 遊び方の説明：もう無い操作（隊員への指示）の行を消す
