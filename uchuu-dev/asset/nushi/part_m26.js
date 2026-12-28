@@ -73,7 +73,7 @@ function m26Go(ph,net){const M=M26,o=M.o,C=M26C;M.ph=ph;M.t=0;M.k=0;if(!NET.gues
   if(ph===2){m26Goal(null);if(o){nuWake(o);}}
   if(ph===3){m26Goal(C.LZ[0],C.LZ[1],'回収地点');banner('回収地点まで下がれ','巨大な生き物との交戦は避けること',3.6);if(o&&o.st!=='stand')o.st='stand';M.wp=0;}
   if(ph===4)m26Goal(C.LZ[0],C.LZ[1],'ヘリが来るまで守れ');
-  if(ph===5){m26Goal(null);M.ride=1;M.lt=0;radioQ=[];m26RideOn();}}
+  if(ph===5){m26Goal(null);M.ride=1;M.lt=0;radioQ=[];m26RideOn();if(!NET.guest)for(const e of enemies)if(!e.dead&&!e.flee){e.aggro=false;e.alertT=0;e.flee={x:clamp(e.pos.x+rand(-60,60),-282,282),z:294};}}} // 残った虫は、山から逃げていく
 const M26H=[[.5,'ant',11],[3,'acid',5],[6,'spider',5],[8,'wasp',5],[10,'ant',9],[14,'beetle',3],[16,'spider',4],[18,'acid',5],[21,'ant',5]];
 const M26R=[[2.5,'ant',8,62,.9],[9,'spider',3,58,1.3],[24,'acid',4,72,.8],[32,'ant',6,60,1.3],[46,'beetle',2,70,.6],[54,'wasp',4,74,1.2],[70,'spider',4,60,1.2],[90,'ant',6,60,1.4],[115,'acid',4,66,1.2],[140,'wasp',5,70,1.3]];
 const M26Z=[[1,'ant',7,64,3.1],[9,'acid',4,68,3.1],[17,'spider',4,58,3.1],[26,'wasp',5,72,3.1],[34,'ant',6,60,3.1],[44,'beetle',2,66,3.1]];
@@ -109,12 +109,13 @@ function m26Step(f){if(!M26.on)return;const x=f.w.x,z=f.w.z,y=f.gy||0,c=camera.p
   // 土けむり：足のまわりへ低く広がる
   if(d<260){const n=MOB?14:26,s=d>120?1.5:1;for(let i=0;i<n;i++){const a=i/n*6.283+rand(-.1,.1),q=R*rand(.75,1.0),v=rand(7,13);addFX(SMOKE,x+Math.sin(a)*q,y+rand(.4,1.4),z+Math.cos(a)*q,Math.sin(a)*v,rand(1,3.2),Math.cos(a)*v,rand(2,3)*s,rand(8,13)*s,rand(1.8,3),'dust');}
     for(let i=0;i<(MOB?8:18);i++){const a=rand(0,6.283),v=rand(3,10);puff.emit(x+Math.sin(a)*R,y+.4,z+Math.cos(a)*R,Math.sin(a)*v,rand(5,13),Math.cos(a)*v,rand(.6,1.2),.20,.16,.11);}}
-  bkNear(x,z,R-1,it=>breakBk(it,(it.x-x)*.5,3,(it.z-z)*.5));if(NET.guest)return;
+  bkNear(x,z,R-1,it=>breakBk(it,(it.x-x)*.5,3,(it.z-z)*.5));
+  // 近くに立っていると、着地の風と揺れでよろける（傷は受けない）。相方は、相方の画面で決める
+  for(const t of NET.guest?[P]:[P,...npcs]){if(t===P?(P.downed||VEH.cur||M26.ride||P.invuln>0):!t.alive)continue;const a=t.pos.x-x,b=t.pos.z-z,l=Math.hypot(a,b)||1;if(l<R+9&&t.pos.y<y+8)knockTarget(t,new V3(a/l,0,b/l),7,3.2);}
+  if(NET.guest)return;
   if(f.near&&f.near26===undefined)M26.near=1;
   for(const e of enemies)if(!e.dead){const a=e.pos.x-x,b=e.pos.z-z,l=Math.hypot(a,b);if(l<R+e.r*.35&&e.pos.y<y+14){const k0=G.kills;killEnemy(e,new V3(a/(l||1),0,b/(l||1)),l<R*.8?4:16);G.kills=k0;}}
-  for(const b of buildings)if(b.state===0&&b.hp!==Infinity&&x>b.minX-R+2&&x<b.maxX+R-2&&z>b.minZ-R+2&&z<b.maxZ+R-2)damageBuilding(b,1e5);
-  // 近くに立っていると、着地の風と揺れでよろける（傷は受けない）
-  for(const t of [P,...npcs]){if(t===P?(P.downed||VEH.cur||M26.ride||P.invuln>0):!t.alive)continue;const a=t.pos.x-x,b=t.pos.z-z,l=Math.hypot(a,b)||1;if(l<R+9&&t.pos.y<y+8)knockTarget(t,new V3(a/l,0,b/l),7,3.2);}}
+  for(const b of buildings)if(b.state===0&&b.hp!==Infinity&&x>b.minX-R+2&&x<b.maxX+R-2&&z>b.minZ-R+2&&z<b.maxZ+R-2)damageBuilding(b,1e5);}
 function m26Roar(){const o=M26.o;if(!M26.on||!o)return;M26.rt=.01;M26.ev.push([1.9,()=>m26Snd('roar',o.pos.x+Math.sin(o.yaw)*110,72,o.pos.z+Math.cos(o.yaw)*110,1,320,1)]);}
 // ほえ声の風：木の葉が散り、土ぼこりが流れてくる
 function m26Wind(dt){const M=M26,o=M.o;if(!M.rt||!o)return;M.rt+=dt;const u=M.rt-2;if(u>3.6){M.rt=0;return;}if(u<0)return;const c=camera.position,dx=c.x-o.pos.x,dz=c.z-o.pos.z,l=Math.hypot(dx,dz)||1,fx=dx/l,fz=dz/l;if(!M.ride)G.shake=Math.max(G.shake,(VR.on?.05:.11)*(1-u/3.6));
@@ -137,7 +138,7 @@ function m26Snd(k,x,y,z,g,ref,rate){const n='a_nu_'+k;if(SFX.buf[n])playAt(n,new
 function m26Men(){const L=M26.men;L.length=0;if(!M26.ride){if(!P.downed)L.push(P);if(NET.on&&RP&&!RP.down)L.push(RP);for(const n of npcs)if(n.alive)L.push(n);}return L;}
 function m26Frame(dt){const M=M26,o=M.o;if(!M.on)return;m26Men();m26SndLoad();if(G.state==='playing'){if(NET.guest)M.t+=dt;m26Mark(1);}else m26Mark(0);
   for(let i=M.ev.length-1;i>=0;i--)if((M.ev[i][0]-=dt)<=0)M.ev.splice(i,1)[0][1]();
-  m26Beacon(dt,G.time);m26HeliStep(dt);m26Glow(dt);if(!o||!o.g.parent)return;
+  m26Beacon(dt,G.time);if(!(M.ride&&G.state==='playing')){m26HeliStep(dt);if(M.ride&&G.state==='win'&&!VR.on)m26Ride(dt);}m26Glow(dt);if(!o||!o.g.parent)return;
   for(let i=enemies.length-1;i>=0;i--)if(enemies[i].gone26&&!enemies[i].dead)enemies.splice(i,1);
   if(dt>0){m26Walk(dt);NU.t+=dt;nuStep(o,dt,NU.t);m26Wind(dt);}
   if(M.ph>=2&&!M.ride){if(!VEH.cur)m26Push(P.pos,.6);for(const n of npcs)if(n.alive)m26Push(n.pos,.6);for(const v of VEH.list)if(!v.dead)m26Push(v.pos,2.4);for(const e of enemies)if(!e.dead&&!e.def.fly)m26Push(e.pos,e.r*.5);}
@@ -152,7 +153,7 @@ function m26Frame(dt){const M=M26,o=M.o;if(!M.on)return;m26Men();m26SndLoad();if
 function m26Heli(t){const C=M26C;M26.heli={x:C.LZ[0]-46,y:120,z:C.LZ[1]+430,yaw:Math.PI,st:0,t:t||0,pit:0,rol:0,rpm:1};}
 function m26HeliOff(){const H=M26.heli;if(H&&H.g)scene.remove(H.g);M26.heli=null;}
 function m26HeliStep(dt){const M=M26,H=M.heli,C=M26C;if(!H)return;if(!H.g){H.g=heliNew();H.g.rotation.order='YXZ';scene.add(H.g);}
-  const X=C.HP[0],Z=C.HP[1],gy=groundY(X,Z);if(G.state==='playing'||G.state==='win')H.t+=dt;const T=H.t,s=(a,b)=>nuS(a,b,T);
+  const X=C.HP[0],Z=C.HP[1],gy=groundY(X,Z);if(G.state==='playing'||G.state==='win'&&!VR.on)H.t+=dt;const T=H.t,s=(a,b)=>nuS(a,b,T);
   if(H.st<=1){ // 南から来て、向きを変えながら下りる（18 秒）
     const u=Math.min(1,T/12),e=1-Math.pow(1-u,2.2),ox=H.px,oz=H.pz;H.x=nuL(X-46,X,e);H.z=nuL(Z+430,Z,e);H.y=gy+nuL(74,17,nuS(0,1,u))-17*s(12,17);const vz=(H.z-(oz==null?H.z:oz))/Math.max(dt,1e-3);H.px=H.x;H.pz=H.z;H.yaw=nuL(Math.PI-.1,C.HY,s(9,15));H.pit=nuC(vz*.004,-.16,.12)+.10*s(8,11)*(1-s(12,14.5));H.rol=.09*Math.sin(s(9,15)*3.14);H.st=T>17?2:1;if(H.y-gy<16)m26Wash(dt,H,gy);}
   else if(H.st===2){H.x=X;H.z=Z;H.y=gy;H.yaw=C.HY;H.pit=H.rol=0;m26Wash(dt,H,gy);if(M.ride){H.st=3;H.t=0;}}
@@ -166,7 +167,7 @@ const M26P=[[0,205,207.5,0],[17,205,207.5,0],[24,250,172,8],[32,256,92,15],[40,2
 function m26Path(T){const L=M26P;let i=0;while(i<L.length-2&&T>L[i+1][0])i++;const a=L[Math.max(0,i-1)],b=L[i],c=L[i+1],d=L[Math.min(L.length-1,i+2)],u=nuC((T-b[0])/(c[0]-b[0]),0,1),h=c[0]-b[0],o=[];for(let k=1;k<4;k++){const m=i<1?0:(c[k]-a[k])/(c[0]-a[0])*h,n=(d[k]-b[k])/(d[0]-b[0]||1)*h,q=u*u,w=q*u;o.push((2*w-3*q+1)*b[k]+(w-2*q+u)*m+(3*q-2*w)*c[k]+(w-q)*n);}return o;}
 function m26Wash(dt,H,gy){if((H.wa=(H.wa||0)-dt)>0)return;H.wa=MOB?.07:.035;const a=rand(0,6.283),k=nuC(1-(H.y-gy)/18,.15,1),r=rand(3,7),v=rand(9,15)*k;addFX(SMOKE,H.x+Math.sin(a)*r,gy+rand(.2,.7),H.z+Math.cos(a)*r,Math.sin(a)*v,rand(.4,1.6),Math.cos(a)*v,rand(.8,1.4),rand(3.5,6)*k+1,rand(.9,1.6),'dust');}
 // 乗っている間：床に立ったまま、見回せて、撃てる
-function m26RideOn(){if(VEH.cur)try{exitVehicle(true);}catch(e){}P.downT=0;P.rollT=0;P.vel.set(0,0,0);P.heldBy=null;for(const o of LAMPS)o.b.visible=false;if(!VR.on){M26.fpv=[FPV,headlamp.intensity];FPV=true;headlamp.intensity*=.62;}}
+function m26RideOn(){if(VEH.cur)try{exitVehicle(true);}catch(e){}if(P.downed)reviveSelf();P.downT=0;P.rollT=0;P.vel.set(0,0,0);P.heldBy=null;for(const o of LAMPS)o.b.visible=false;if(!VR.on){M26.fpv=[FPV,headlamp.intensity];FPV=true;headlamp.intensity*=.62;}}
 function m26Ride(dt){const H=M26.heli;const sens=inputMode==='touch'?(G.zoom?.0012:.0024):(G.zoom?.0011:.0023);if(!VR.on){P.yaw-=look.dx*sens;P.pitch=clamp(P.pitch-look.dy*sens,-.85,1.15);}if(!VR.on&&M26.o){ // 手を離していれば、扉の外の山へ、ゆっくり目を向ける
     M26.li=look.dx||look.dy?0:(M26.li||0)+dt;const o=M26.o,k=nuS(.6,2.2,M26.li)*(1-Math.exp(-dt*1.5)),b=nuS(16,21,M26.t),h=o.R.p[o.R.ix.head],s=Math.sin(o.yaw),c=Math.cos(o.yaw),hz=nuL(h.z,10,b),hx=nuL(h.x,0,b),x=o.pos.x+hx*c+hz*s-P.pos.x,z=o.pos.z-hx*s+hz*c-P.pos.z,y=nuL(h.y,66,b)-P.pos.y-1.6,a=Math.atan2(x,z)-P.yaw;P.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*k;P.pitch+=(clamp(Math.atan2(y,Math.hypot(x,z)),-.6,.6)-P.pitch)*k;}
   look.dx=look.dy=0;P.vel.set(0,0,0);P.onGround=true;P.rollT=0;P.downT=0;P.invuln=1;if(H&&H.g){heliSeat(H,NET.guest?1:0,_mg);P.pos.lerp(_mg,H.t<1?Math.min(1,dt*6):1);P.floorY=P.pos.y;}}
@@ -186,10 +187,12 @@ function m26Breath(){const M=M26,o=M.o,n=M.ph===5?(M.t>10?1:0)+(M.t>15.4?1:0):0;
 function m26Net(dt){const M=M26,o=M.o;if(!o)return;if(NET.guest&&o.sx!=null){const k=Math.min(1,dt*1.1);o.pos.x+=o.sx*k;o.pos.z+=o.sz*k;o.yaw+=o.syw*k;o.sx*=1-k;o.sz*=1-k;o.syw*=1-k;}
   if(NET.host&&M.ph>=3&&(M.sy-=dt)<=0){M.sy=1.2;hostEv('nu','p',+o.pos.x.toFixed(1),+o.pos.z.toFixed(1),+o.yaw.toFixed(3),+(o.ph%1).toFixed(3),M.wp,M.go?1:0);}}
 // ---- セーブ
-function m26Save(){const M=M26,o=M.o,r=x=>Math.round(x*100)/100;return {ph:M.ph>=5?4:M.ph,t:r(M.t),k:M.k,q:M.q,say:M.say,wp:M.wp,spk:M.spk?1:0,o:o?[r(o.pos.x),r(o.pos.z),r(o.yaw),r(o.ph%1)]:null,st:o?o.st:'',h:M.heli?r(M.heli.t):-1};}
+const C_LAST=M26C.W.length-1;
+function m26Save(){const M=M26,o=M.o,r=x=>Math.round(x*100)/100;if(M.ph>=5)return {ph:4,t:60,k:M26Z.length,q:11,say:1,wp:C_LAST,spk:1,o:[M26C.W[C_LAST][0],M26C.W[C_LAST][1],.73,0],st:'stand',h:17.5}; // 乗ったあとのセーブは、ヘリが待っている所から
+  return {ph:M.ph,t:r(M.t),k:M.k,q:M.q,say:M.say,wp:M.wp,spk:M.spk?1:0,o:o?[r(o.pos.x),r(o.pos.z),r(o.yaw),r(o.ph%1)]:null,st:o?o.st:'',h:M.heli?r(M.heli.t):-1};}
 function m26Load(R){const M=M26,C=M26C;if(!R)return;M.ph=clamp(R.ph|0,0,4);M.t=+R.t||0;M.k=R.k|0;M.q=+R.q||0;M.say=R.say|0;M.wp=R.wp|0;M.spk=R.spk|0;if(M.ph===2){M.t=0;M.k=0;} // 起き上がる所は、はじめから
   if(M.ph===0||M.ph===1)m26Goal(C.VP[0],C.VP[1],'灯りの見える山のふもと');else if(M.ph===2)m26Goal(null);else m26Goal(C.LZ[0],C.LZ[1],M.ph===3?'回収地点':'ヘリが来るまで守れ');
-  if(M.ph===1)for(const e of enemies)if(!e.dead&&!e.aggro)e.flee={x:clamp(e.pos.x+rand(-30,30),-282,282),z:294};
+  if(M.ph>=1&&M.ph<=3)for(const e of enemies)if(!e.dead&&!e.aggro)e.flee={x:clamp(e.pos.x+rand(-30,30),-282,282),z:294};
   if(R.h>=0&&M.ph===4){m26Heli(R.h);}M.rs=R;if(M.o){m26Show();}}
 function m26Pose(R){const M=M26,o=M.o,C=M26C;if(!o)return;if(M.ph<2){nuSleep(o,C.S[0],C.S[1],C.S[2],C.S[3]);return;}if(M.ph===2){nuSleep(o,C.S[0],C.S[1],C.S[2],C.S[3]);nuWake(o);return;}const a=R.o||[C.S[0],C.S[1],C.S[2],0];nuPlace(o,a[0],a[1],a[2],0);o.goal=[0,0];o.side_=C.S[3];o.wk=1;o.ph=a[3]||0;o.st='stand';nuEyesOn(o,1);for(const b of o.blink)b.g=1;}
 // ================= ゲームへのつなぎ（ほかのファイルの関数を、作戦 26 のときだけ包む） =================
@@ -202,7 +205,8 @@ function m26Pose(R){const M=M26,o=M.o,C=M26C;if(!o)return;if(M.ph<2){nuSleep(o,C
  clearWorld=w(clearWorld,f=>function(){m26Off();f();});
  updateWaves=w(updateWaves,f=>function(dt){if(!M26.on)return f(dt);if(NET.guest)return;svTick(dt);if(NET.host&&P.downed&&RP&&RP.down&&G.state==='playing'){endGame(false);return;}m26Waves(dt);});
  startWave=w(startWave,f=>function(i){f(i);if(M26.on)G.pending=[];});
- updatePlayer=w(updatePlayer,f=>function(dt){if(M26.ride)m26Ride(dt);else f(dt);});
+ updatePlayer=w(updatePlayer,f=>function(dt){if(M26.ride){m26HeliStep(dt);m26Ride(dt);}else f(dt);}); // 乗っている間は、先にヘリを動かしてから、人を床に立たせる
+ animRP=w(animRP,f=>function(dt){const H=M26.heli,on=M26.ride&&RP&&H&&H.g;if(on){heliSeat(H,NET.guest?0:1,RP.tp);RP.pos.copy(RP.tp);RP.vel.set(0,0,0);RP.down=false;}f(dt);if(on)RP.m.sh.visible=false;}); // 相方も、それぞれの画面のヘリの床に合わせる
  updateHeadlamp=w(updateHeadlamp,f=>function(){f();if(M26.ride&&headlamp.intensity)headlamp.position.add(aimDir(_mg).multiplyScalar(3.4));}); // 頭の灯りが、扉の枠を白く照らさないように、外へ出す
  updateNPCs=w(updateNPCs,f=>function(dt){if(M26.ride&&M26.heli&&M26.heli.g){M26.heli.g.updateMatrixWorld(true);heliCrew(M26.heli,dt);return;}f(dt);});
  armFrame=w(armFrame,f=>function(dt){f(dt);if(M26.on){m26Net(dt);m26Frame(dt);}});

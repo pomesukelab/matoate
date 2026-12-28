@@ -114,13 +114,13 @@ function nuGround(o,x,z){return o.gy?o.gy(x,z):0;}
 // 体の座標での、しゃがんで眠るときの足先（前足は前へ伸ばして、あごの横に置く）
 function nuHome(o,f,c){const h=f.home;return f.f?_uV[3].set(nuL(h.x,f.x*47,c),nuL(0,-3.5,c),nuL(h.z,63,c)):_uV[3].set(nuL(h.x,f.x*46,c),nuL(0,-6,c),nuL(h.z,-38,c));}
 function nuToW(o,v,out){const s=Math.sin(o.yaw),c=Math.cos(o.yaw);return out.set(o.pos.x+v.x*c+v.z*s,v.y,o.pos.z-v.x*s+v.z*c);}
-function nuPlace(o,x,z,yaw,cr){o.pos.set(x,0,z);o.yaw=o.tyaw=yaw;o.cr=[cr,cr];o.cv=[0,0];o.v=0;for(const f of o.F){nuToW(o,nuHome(o,f,cr),f.w);f.y=yaw;f.sw=0;f.lift=0;f.h=0;f.t=0;f.down=true;}}
+function nuPlace(o,x,z,yaw,cr){o.pos.set(x,0,z);o.yaw=o.tyaw=yaw;o.cr=[cr,cr];o.cv=[0,0];o.v=o.tv=o.yr=0;o.hit=[0,0];o.hv=[0,0];for(const f of o.F){nuToW(o,nuHome(o,f,cr),f.w);f.y=yaw;f.sw=0;f.rise=null;f.near=0;f.lift=0;f.h=0;f.t=0;f.down=true;}}
 // 1 コマ進める。o.tv=目ざす速さ、o.tyaw=目ざす向き、o.goal=[前, 後ろ] のしゃがみ具合（0 立つ、1 眠る）
 function nuStep(o,dt,time){nuTrack(o,dt);const R=o.R,ix=R.ix,K=1-Math.exp(-dt*1.2);o.v+=nuC(o.tv-o.v,-1.6*dt,1.3*dt);
   let dy=o.tyaw-o.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const wr=nuC(dy*.6,-.10,.10)*nuS(.4,4,Math.abs(o.v)+(Math.abs(dy)>.25?3:0));o.yr=(o.yr||0)+(wr-(o.yr||0))*K;o.yaw+=o.yr*dt;
   o.pos.x+=Math.sin(o.yaw)*o.v*dt;o.pos.z+=Math.cos(o.yaw)*o.v*dt;
   // 足の運び：1 周 T 秒、そのうち duty の間は地面に付いている
-  const mv=nuS(.3,2.5,Math.abs(o.v)+Math.abs(o.yr)*40),T=nuL(8.2,6.2,nuS(3,9,Math.abs(o.v))),duty=.74;if(mv>.01||o.F.some(f=>f.sw>0))o.ph+=dt/T*Math.max(.55,mv);
+  const mv=nuS(.3,2.5,Math.abs(o.v)+Math.abs(o.yr)*40),T=nuL(8.2,6.2,nuS(3,9,Math.abs(o.v)))-.7*nuS(9,11.5,Math.abs(o.v)),duty=.74;if(mv>.01||o.F.some(f=>f.sw>0))o.ph+=dt/T*Math.max(.55,mv);
   if(o.goal)for(let k=0;k<2;k++){const a=(o.goal[k]-o.cr[k])*.9-o.cv[k]*1.5;o.cv[k]+=a*dt*o.sleepK;o.cr[k]=nuC(o.cr[k]+o.cv[k]*dt,-.06,1.04);}
   const land=[0,0];
   for(const f of o.F){const c=o.cr[f.f?0:1],p=((o.ph-f.p)%1+1)%1;const hm=nuHome(o,f,nuC(c,0,1));let want;
@@ -167,7 +167,7 @@ function nuTrack(o,dt){for(const n in o.tr||{}){const q=o.tr[n],k=q.k;q.t+=dt;le
 const nuPaw=(i,rt,rh)=>o=>{const f=o.F[i];f.a.copy(f.w);f.rise=0;f.rt=rt;f.rh=rh;};
 function nuEyesOn(o,on,head){o.h.eyes.forEach((e,i)=>{if(head==null||!!e[10]===head)o.blink[i].on=on;});}
 function nuBlink(o,n,t){const k=[[0,1]];for(let i=0;i<n;i++){const a=(t||0)+i*1.5;k.push([a,1],[a+.34,0],[a+.52,0],[a+1.05,1]);}nuPlay(o,{bk:k});} // 全部の目で、いっしょに n 回
-function nuSleep(o,x,z,yaw,side){nuPlace(o,x,z,yaw,1);o.goal=[1,1];o.side_=side||1;o.wk=0;o.roar=o.jaw=o.shake=0;o.tr={};o.evq=null;o.st='sleep';nuEyesOn(o,1,false);nuEyesOn(o,0,true);for(let i=0;i<o.blink.length;i++)o.blink[i].g=o.blink[i].on;}
+function nuSleep(o,x,z,yaw,side){nuPlace(o,x,z,yaw,1);o.goal=[1,1];o.side_=side||1;o.wk=0;o.roar=o.jaw=o.shake=o.ly=o.lp=o.tw=0;o.bk=1;o.look=null;o.tr={};o.evq=null;o.st='sleep';nuEyesOn(o,1,false);nuEyesOn(o,0,true);for(let i=0;i<o.blink.length;i++)o.blink[i].g=o.blink[i].on;}
 // 起き上がる（約 17 秒）：そろってまばたき 2 回 → 顔の目が開き、首をもたげる → 手をつく → 前、後ろの順に立つ → 体をゆする → ほえる
 function nuWake(o){o.st='wake';nuBlink(o,2,.2);nuPlay(o,{wk:[[3.6,0],[7,1]],shake:[[0,0],[3.4,0],[4.4,.10],[9,.14],[11,.05],[13.4,.02],[14.0,.9],[14.9,.8],[15.8,0]],ev:[[3.4,o=>nuEyesOn(o,1,true)],[5.2,nuPaw(1,2.0,13)],[7.0,nuPaw(3,2.0,13)],[7.2,o=>{o.goal=[0,o.goal[1]];}],[9.2,nuPaw(0,1.8,8)],[10.6,nuPaw(2,1.8,8)],[10.2,o=>{o.goal=[0,0];}],[16.4,nuRoar],[22,o=>{o.st='stand';}]]});}
 function nuRoar(o){nuPlay(o,{roar:[[0,0],[.9,-.35],[2.0,1],[4.6,.92],[6.2,0]],jaw:[[0,0],[1.1,.05],[1.9,1],[4.4,.9],[5.6,0]],shake:[[1.8,0],[2.2,.16],[4.4,.13],[5.2,0]]});o.on&&o.on('roar');}
