@@ -978,10 +978,10 @@ input,textarea{-webkit-user-select:text;user-select:text}
         <div><h2>PC</h2><ul>
           <li><kbd>WASD</kbd>移動</li><li><kbd>マウス</kbd>照準（画面クリックで固定）</li><li><kbd>左クリック</kbd>射撃（長押しで連射）</li>
           <li><kbd>右クリック</kbd>ズーム</li><li><kbd>Space / Shift</kbd>ジャンプ（左右・斜めに移動中は緊急回避）</li><li><kbd>R</kbd>リロード</li>
-          <li><kbd>Q / ホイール</kbd>武器切替</li><li><kbd>G</kbd>歌う（隊員と合唱）</li><li><kbd>F</kbd>戦車に乗る・降りる</li><li><kbd>V</kbd>一人称・三人称の切替</li><li><kbd>5〜8</kbd>合図（二人プレイ：集まれ・助けて・ここに敵・了解）</li><li><kbd>Esc</kbd>一時停止</li></ul></div>
+          <li><kbd>Q / ホイール</kbd>武器切替</li><li><kbd>G</kbd>歌う（隊員と合唱）</li><li><kbd>F</kbd>戦車に乗る・降りる</li><li><kbd>V</kbd>一人称・三人称の切替</li><li><kbd>Esc</kbd>一時停止</li></ul></div>
         <div><h2>スマホ</h2><ul>
           <li><kbd>左側</kbd>ドラッグで移動</li><li><kbd>右側</kbd>ドラッグで視点（ボタンの上から指を滑らせても動く）</li><li><kbd>FIRE</kbd>押したままドラッグで照準しながら連射</li>
-          <li><kbd>JUMP/回避</kbd>ジャンプ（左右・斜めに移動中は緊急回避）</li><li><kbd>武器 / R</kbd>武器切替 / リロード</li><li><kbd>歌</kbd>隊員と合唱</li><li><kbd>乗車</kbd>戦車の近くで表示</li><li><kbd>追従/待機</kbd>隊員への指示</li><li><kbd>合図</kbd>二人プレイの合図</li><li><kbd>横画面</kbd>推奨</li></ul></div>
+          <li><kbd>JUMP/回避</kbd>ジャンプ（左右・斜めに移動中は緊急回避）</li><li><kbd>武器 / R</kbd>武器切替 / リロード</li><li><kbd>歌</kbd>隊員と合唱</li><li><kbd>乗車</kbd>戦車の近くで表示</li><li><kbd>横画面</kbd>推奨</li></ul></div>
       </div>
     </section>
     <section class="tpanel" id="credits" hidden>
@@ -1324,7 +1324,7 @@ const camera=new THREE.PerspectiveCamera(70,viewSize()[0]/viewSize()[1],0.1,3600
 const hemi=new THREE.HemisphereLight(0xa9b6d6,0x4a3628,0.75);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffd0a0,0.95);
 sun.position.set(-120,90,-60);scene.add(sun);
-const flashLight=new THREE.PointLight(0xff7a2a,0,62,2);scene.add(flashLight);
+const flashLight=new THREE.PointLight(0xff9448,0,62,2);scene.add(flashLight);
 const muzzleLight=new THREE.PointLight(0xffd080,0,14,2);scene.add(muzzleLight);
 
 // Sky: procedural atmosphere with sun and drifting clouds (follows the camera)
@@ -2110,7 +2110,7 @@ function updateBuildings(dt){
     b.mesh.position.y=b.h/2-(Math.max(b.h,b.top||0)+.2)*e;if(b.rubble)ruGrow(b,p);
     b.mesh.rotation.z=b.tilt*p+Math.sin(b.t*40)*.006;
     b.mesh.rotation.x=b.tilt*.6*p;
-    if(VR.on&&XF.ok)xfFall(b,dt);else if(RND$()<.9){
+    if(xfOn())xfFall(b,dt);else if(RND$()<.9){
       for(let k=0;k<3;k++){
         const ex=RND$()<.5, side=RND$()<.5;
         const x=ex?(side?b.minX:b.maxX):rand(b.minX,b.maxX), z=ex?rand(b.minZ,b.maxZ):(side?b.minZ:b.maxZ);
@@ -3048,7 +3048,7 @@ function bkGraze(o,d,t0,t1,dmg){if(!BKGRID.size||!(t1>t0))return;const seen=new 
   for(let t=Math.max(0,t0);t<L+5;t+=5){const tt=Math.min(t,L);bkNear(o.x+d.x*tt,o.z+d.z*tt,6,(it)=>{const D=it.d;if(!D.cr||seen.has(it))return;seen.add(it);
     const gy=it.gy==null?(it.gy=groundY(it.x,it.z)):it.gy,cx=it.x-o.x,cy=gy+D.cr[0]*it.s-o.y,cz=it.z-o.z,r=D.cr[1]*it.s,b=cx*d.x+cy*d.y+cz*d.z,q=cx*cx+cy*cy+cz*cz-b*b;if(q>r*r)return;
     const h=Math.sqrt(r*r-q),ta=b-h,tb=b+h;if(tb<t0||ta>t1)return;const te=Math.max(ta,t0);if(te<bt){bt=te;bi=it;}});}
-  if(bi){for(let i=0;i<2;i++)puff.emit(o.x+d.x*bt,o.y+d.y*bt,o.z+d.z*bt,rand(-1,1),rand(-.3,1),rand(-1,1),rand(.25,.45),.3,.42,.2);bkShot(bi,null,d,dmg);}}
+  if(bi){duAdd(o.x+d.x*bt,o.y+d.y*bt,o.z+d.z*bt,-d.x,.3-d.y,-d.z,.9,DUC.leaf,1);bkShot(bi,null,d,dmg);}}
 // co-op: the other player shot something down; break the object standing at that spot here as well
 function netBreakBk(x,z,vx,vz){let best=null,bd=1.2;bkNear(x,z,1.2,(it,dx,dz)=>{const q=Math.hypot(dx,dz);if(q<bd){bd=q;best=it;}});if(best)breakBk(best,clamp(vx||0,-12,12),3,clamp(vz||0,-12,12));}
 // containers and yard tractors count as objects: bullets wear them down (buildings still need explosives)
@@ -4896,7 +4896,6 @@ function updateGibs(dt){
   let nb=0,nl=0;
   for(let i=GIBS.length-1;i>=0;i--){const g=GIBS[i];g.life-=dt;if(g.life<=0){PHYS.remove(g.body);GIBS.splice(i,1);}}
   for(const g of GIBS){const b=g.body;
-    if(g.trail>0){g.trail-=dt;if(RND$()<.5&&b.velocity.norm2()>9)splDrop(b.position.x,b.position.y,b.position.z,rand(-1,1),rand(0,1),rand(-1,1),g.blood,1.3);}
     _p.set(b.position.x,b.position.y-(g.life<1.5?(1.5-g.life)*1.2:0),b.position.z);_q.set(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w);
     if(g.k==='blob'){_m.compose(_p,_q,g.s);gibBlobM.setMatrixAt(nb,_m);gibBlobM.setColorAt(nb,g.col);nb++;}
     else{_s.set(g.s.x,g.s.y,g.s.x);_m.compose(_p,_q,_s);gibLimbM.setMatrixAt(nl,_m);gibLimbM.setColorAt(nl,g.col);nl++;}
@@ -4975,9 +4974,9 @@ function updatePhysics(dt){
     if(b.sleepState!==2&&p.kind!=='scrap'&&b.velocity.norm2()>49)bkNear(b.position.x,b.position.z,p.r*.8,(it,dx,dz)=>breakBk(it,b.velocity.x*.6,3,b.velocity.z*.6));
     if(outB(b.position,6)||b.position.y<-10){clampB(b.position,2);b.position.y=p.he.y+1;b.velocity.set(0,0,0);}
     p.mesh.position.set(b.position.x,b.position.y,b.position.z);p.mesh.quaternion.set(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w);
-    if(p.fireT>0){p.fireT-=dt;
+    if(p.fireT>0){p.fireT-=dt;if(FL.ok&&xfOn())flWreck(p,b.position.x,b.position.y+p.he.y*.4,b.position.z,dt,1.5,clamp((p.fireT-1.5)/4,0,1));else{
       if(RND$()<.55)smoke.emit(b.position.x+rand(-.6,.6),b.position.y+p.he.y,b.position.z+rand(-.6,.6),rand(-.5,.5),rand(2,4),rand(-.5,.5),rand(1.5,2.6),.16,.15,.14);
-      if(p.fireT>4&&RND$()<.4)sparks.emit(b.position.x+rand(-.8,.8),b.position.y+p.he.y*.6,b.position.z+rand(-.8,.8),rand(-1,1),rand(2,5),rand(-1,1),rand(.3,.6),1,.55,.15);}
+      if(p.fireT>4&&RND$()<.4)sparks.emit(b.position.x+rand(-.8,.8),b.position.y+p.he.y*.6,b.position.z+rand(-.8,.8),rand(-1,1),rand(2,5),rand(-1,1),rand(.3,.6),1,.55,.15);}}
   }
   crashT-=dt;updateGibs(dt);updateSnipes(dt);
   for(let i=props.length-1;i>=0;i--){const p=props[i];if(p.life!=null){p.life-=dt;if(p.life<=0)removeProp(i);}}
@@ -5507,7 +5506,7 @@ function loseLeg(e,dir,force,dry){const g=meshes[e.def.mesh][0].geometry,hips=g.
   _s.setScalar(e.s);_m.compose(_p,_q,_s).multiply(TL);const h=hips[li];_v1.set(h[0],h[1],h[2]).applyMatrix4(_m);
   const t=e.tint||e.def.tint,bc=BLOODC[e.type]||BLOODC.ant;if(!dry)bleed(e,_v1,dir,10,false);
   if(PHYS){_e.set(rand(0,3),rand(0,3),rand(0,3));const gq=new THREE.Quaternion().setFromEuler(_e),sp=rand(3,7)+force*.3;
-    const gb=addGib('limb',_v1.x,_v1.y,_v1.z,.24*e.s,1.3*e.s,.24*e.s,gq,[.8*t[0],.78*t[1],.75*t[2]],dir.x*sp+rand(-2,2),rand(3,7),dir.z*sp+rand(-2,2),9);gb.blood=bc;if(dry)gb.trail=0;}
+    const gb=addGib('limb',_v1.x,_v1.y,_v1.z,.24*e.s,1.3*e.s,.24*e.s,gq,[.8*t[0],.78*t[1],.75*t[2]],dir.x*sp+rand(-2,2),rand(3,7),dir.z*sp+rand(-2,2),9);if(!dry){const v=gb.body.velocity;sbAdd(_v1.x,_v1.y,_v1.z,v.x,v.y,v.z,.9*e.s**.5,SBC[e.type]||SBC.ant,1,1.1,2);}}
   return true;}
 // a bullet into a corpse: shove it, and after enough damage a leg comes off. No blood: it is already dead
 function corpseHit(e,hp,dir,dmg,imp){const b=e.body;if(!b)return;b.wakeUp();
@@ -5579,22 +5578,22 @@ class PSys{
 }
 const sparks=new PSys(900,{size:.55,additive:true,grav:14,drag:1.5});
 const smoke=new PSys(700,{size:4.2,opacity:.42,grav:-1.2,drag:1.2});
-const puff=new PSys(420,{size:1.5,opacity:.5,grav:-.5,drag:2.6});   // where a bullet lands on wood, leaves, walls or the ground
 // point sprites are sized against the canvas, but the scene goes into a buffer that is smaller on phones and when frames are slow: without this the smoke there is 1.5-2x too big
-let _ptK=0;function ptFit(){const z=REALX.size,k=z&&z[3]?z[1]/z[3]:1;if(k===_ptK)return;_ptK=k;smoke.pts.material.size=4.2*k;puff.pts.material.size=1.5*k;}
-const goo=new PSys(900,{size:.85,grav:24,drag:.8});
+let _ptK=0;function ptFit(){const z=REALX.size,k=z&&z[3]?z[1]/z[3]:1;if(k===_ptK)return;_ptK=k;smoke.pts.material.size=4.2*k;}
 // Enemy blood colours: ants orange, spiders purple, wasps green.
 const BLOODC={ant:[.66,.42,.12],acid:[.6,.58,.16],spider:[.38,.47,.56],wasp:[.58,.62,.26],beetle:[.5,.44,.24],queen:[.64,.38,.1]};
 const SPLATN=HQN?260:110;
-const splatMesh=(()=>{const [c,x]=cv(128,128);x.fillStyle='#fff';
-  for(let i=0;i<14;i++){x.globalAlpha=rand(.5,1);x.beginPath();x.arc(64+rand(-30,30),64+rand(-30,30),rand(6,22),0,7);x.fill();}
-  for(let i=0;i<30;i++){x.globalAlpha=rand(.4,.9);x.beginPath();x.arc(64+rand(-58,58),64+rand(-58,58),rand(1,4),0,7);x.fill();}
+const splatMesh=(()=>{const N=192,[c,x]=cv(N,N),d=x.createImageData(N,N),h=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);},f=t=>t*t*(3-2*t),
+    n=(a,b)=>{const i=Math.floor(a),j=Math.floor(b),u=f(a-i),v=f(b-j);return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v;};
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const X=(i+.5)/N*2-1,Y=(j+.5)/N*2-1,r=Math.hypot(X,Y),q=r||1,S=n(X/q*7+9,Y/q*7+r*1.5+9)*.65+n(X/q*17+40,Y/q*17+r*2+40)*.35,F=n(X*9+70,Y*9+70)*.6+n(X*23+90,Y*23+90)*.4,e=clamp((1-r*(.86+.9*(S-.35)))/.62,0,1),o=(j*N+i)*4;
+    d.data[o]=d.data[o+1]=d.data[o+2]=255;d.data[o+3]=255*Math.min(1,f(e)*1.5)*(.70+.30*F)*(.82+.18*clamp(r/.3,0,1))*clamp((1-r)*8,0,1);}
+  x.putImageData(d,0,0);
   const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);
   const a=new THREE.InstancedBufferAttribute(new Float32Array(SPLATN),1);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aA',a);
-  const mat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,opacity:.85});
+  const mat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,opacity:.85});
   mat.onBeforeCompile=sh=>{sh.vertexShader='attribute float aA;varying float vAA;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvAA=aA;');
     sh.fragmentShader='varying float vAA;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.a*=vAA;');};
-  const m=inst(g,mat,SPLATN);
+  const m=inst(g,mat,SPLATN);m.renderOrder=1;
   return m;})();
 // Splat lifetimes: each stain holds, then fades out (blood ~9 s, scorch ~25 s).
 let splatI=0;const SPLAT_T=new Float32Array(SPLATN),SPLAT_L=new Float32Array(SPLATN);
@@ -5602,7 +5601,7 @@ function updateSplats(dt){const a=splatMesh.geometry.attributes.aA;let ch=false;
   for(let i=0;i<splatMesh.count;i++){if(SPLAT_L[i]<=0)continue;SPLAT_T[i]+=dt;const r=SPLAT_L[i]-SPLAT_T[i];const v=r<=0?0:Math.min(1,r/3.5);
     if(a.array[i]!==v){a.array[i]=v;ch=true;}if(r<=0)SPLAT_L[i]=0;}
   if(ch)a.needsUpdate=true;}
-function splat(x,y,z,size,c,life){SPLAT_T[splatI]=0;SPLAT_L[splatI]=life||rand(8,10);splatMesh.geometry.attributes.aA.array[splatI]=1;splatMesh.geometry.attributes.aA.needsUpdate=true;_q.setFromAxisAngle(_v1.set(0,1,0),rand(0,6.28));_p.set(x,y+.03,z);_s.set(size,1,size);_m.compose(_p,_q,_s);
+function splat(x,y,z,size,c,life){SPLAT_T[splatI]=0;SPLAT_L[splatI]=life||rand(8,10);splatMesh.geometry.attributes.aA.array[splatI]=1;splatMesh.geometry.attributes.aA.needsUpdate=true;_q.setFromAxisAngle(_v1.set(0,1,0),rand(0,6.28));_p.set(x,y+.06,z);_s.set(size,1,size);_m.compose(_p,_q,_s);
   splatMesh.setMatrixAt(splatI,_m);splatMesh.setColorAt(splatI,_col.setRGB(c[0]*.8,c[1]*.8,c[2]*.8));splatI=(splatI+1)%SPLATN;
   splatMesh.count=Math.min(SPLATN,Math.max(splatMesh.count,splatI||SPLATN));splatMesh.instanceMatrix.needsUpdate=true;if(splatMesh.instanceColor)splatMesh.instanceColor.needsUpdate=true;}
 function floorAt(x,z){let f=groundY(x,z);for(const b of bNear(x,z,.5))if(b.state===0&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)f=Math.max(f,b.top);return f;}
@@ -5671,6 +5670,8 @@ function fxPool(n,add,map){
 }
 const FIRE=fxPool(HQ?340:170,'fire',fxTexture(false)),SMOKE=fxPool(HQ?620:260,false,fxTexture(true)),GLOW=fxPool(48,'add',fxTexture(false));
 function addFX(P_,x,y,z,vx,vy,vz,s0,s1,life,kind){
+  if(P_===FIRE&&FL.ok){flFrom(x,y,z,vx,vy,vz,s0,s1,life);return;}
+  if(P_===SMOKE&&XFP[kind]&&xfOn()){xfPuff(x,y,z,vx,vy,vz,s0,s1,life,XFP[kind]);return;}
   if(P_.list.length>=P_.n)P_.list.shift();
   P_.list.push({x,y,z,vx,vy,vz,s0,s1,life,age:0,roll:rand(0,6.28),spin:rand(-1.2,1.2),kind,v:RND$()*4|0});
 }
@@ -5679,7 +5680,7 @@ for(let i=0;i<4;i++){const g=new THREE.RingGeometry(.82,1,56);g.rotateX(-Math.PI
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffd2a0,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));m.visible=false;scene.add(m);RINGS.push({m,t:1,R:1});}
 let ringI=0;
 function boomFX(p,R){if(R>1&&R<3){popFX(p,R);return;}
-  if(VR.on&&XF.ok){xfBoom(p,R);return;}
+  if(xfOn()){xfBoom(p,R);return;}
   const k=R/8;
   addFX(GLOW,p.x,p.y+.8,p.z,0,0,0,R*1.6,R*2.6,.22,'flash');addFX(GLOW,p.x,p.y+1.2,p.z,0,1,0,R*.9,R*1.8,.6,'glow');
   for(let i=0;i<20;i++){const a=rand(0,6.28),u=rand(-.1,1),sp=rand(5,12)*k;
@@ -5704,7 +5705,7 @@ function fireCol(t,kind){
   const u=(t-.45)/.55;return _fc.setRGB(1.2*(1-u)+.4*u,.36*(1-u)+.05*u,.07*(1-u));
 }
 function updateFX(dt){
-  if(VR.on)xfUpdate(dt);
+  xfUpdate(dt);flUpdate(dt);
   const cq=camera.quaternion;
   for(const P_ of [FIRE,SMOKE,GLOW]){
     const fire=P_!==SMOKE;let n=0;
@@ -5726,7 +5727,7 @@ function updateFX(dt){
   }
   for(const r of RINGS){if(!r.m.visible)continue;r.t+=dt/.38;if(r.t>=1){r.m.visible=false;continue;}r.m.scale.setScalar(.5+r.R*Math.sqrt(r.t));r.m.material.opacity=(1-r.t)*(VR.on?.25:.75);}
 }
-function clearFX(){if(VR.on)xfClear();clearSparks();FIRE.list.length=0;SMOKE.list.length=0;GLOW.list.length=0;FIRE.m.count=SMOKE.m.count=GLOW.m.count=0;for(const r of RINGS)r.m.visible=false;}
+function clearFX(){xfClear();flClear();clearSparks();FIRE.list.length=0;SMOKE.list.length=0;GLOW.list.length=0;FIRE.m.count=SMOKE.m.count=GLOW.m.count=0;for(const r of RINGS)r.m.visible=false;}
 
 /* ---------- Hot sparks drawn as motion-blurred streaks (camera-facing quads stretched along velocity) ---------- */
 const STREAK=(()=>{
@@ -5769,7 +5770,7 @@ function updateSparks(dt){
     _sv.set(s.vx,s.vy,s.vz);const sp=_sv.length();const L=Math.max(.12,Math.min(sp*.05,3.2));
     _sd.copy(_sv).divideScalar(sp||1);
     _sw.set(s.x-cp.x,s.y-cp.y,s.z-cp.z);const dist=_sw.length();_sw.cross(_sd).normalize();
-    const w=Math.max(.06*s.w,dist*.0034)*(.6+.4*h);
+    const w=Math.max(.024,dist*.0019)*s.w*(.6+.4*h);
     const c=sparkCol(h),k=Math.min(1,(1-t)*4);
     const hx=s.x,hy=s.y,hz=s.z,tx=hx-_sd.x*L,ty=hy-_sd.y*L,tz=hz-_sd.z*L;
     const o=n*S.V*3;const P_=S.pos,C=S.col;
@@ -5817,7 +5818,6 @@ let SNIPES=[];
 const GLOW_DEF={ar:0xffd27a,sg:0xfff0c0,sr:0x9fe6ff,rl:0xffa040,ml:0xffa040,gl:0xffc070,hand:0xffc070,ft:0xff8a3a,lg:0xbfe8ff};
 // Acid globs
 const MAXG=220;
-const globMesh=inst(new THREE.SphereGeometry(.38,7,5),new THREE.MeshBasicMaterial({color:0xffffff}),MAXG);
 let globs=[];
 
 // Rockets: lathed body, ogive nose with a fuze, warning band, four swept fins, nozzle; child 4 is the exhaust flame (scaled per frame)
@@ -7280,20 +7280,18 @@ function shoot(w){
         if(hit.kind==='enemy'){
           const rd=hit.t-cd0,fall=rd<=w.range?1:Math.max(.25,1-(rd-w.range)/w.range*.75);
           const ric=hurtEnemy(hit.obj,w.dmg*fall,d,w.pierce?12:4);G.hitT=.08;
-          if(ric)for(let i=0;i<5;i++)sparks.emit(hp.x,hp.y,hp.z,rand(-6,6)-d.x*4,rand(2,7),rand(-6,6)-d.z*4,rand(.15,.3),1,.95,.7);
-          else{bleed(hit.obj,hp,d,pel>1?5:14,false);if(RND$()<(pel>1?.12:.3))fluidSplash(hit.obj,hp,d);}
+          if(ric)sbRic(hit.obj,hp,d,pel>1?.45:.8);
+          else{const S=w.model==='sr',N=pel>1?5:S?30:w.model==='hmg'?24:14;bleed(hit.obj,hp,d,N,false);if(S)sbExit(hit.obj,hp,d,26);}
         }else if(hit.kind==='corpse'){corpseHit(hit.obj,hp,d,w.dmg*(pel>1?.6:1),w.pierce?9:pel>1?2:5);
-        }else if(hit.kind==='bk'){const wood=BK_WOOD[hit.obj.d.name];bkShot(hit.obj,hp,d,w.dmg);
-          if(wood)for(let i=0;i<2;i++)puff.emit(hp.x,hp.y,hp.z,rand(-1,1)-d.x*1.5,rand(.3,1.6),rand(-1,1)-d.z*1.5,rand(.3,.5),.42,.34,.25);
-          else for(let i=0;i<5;i++)sparks.emit(hp.x,hp.y,hp.z,rand(-4,4)-d.x*3,rand(1,6),rand(-4,4)-d.z*3,rand(.12,.3),1,.8,.45);
+        }else if(hit.kind==='bk'){bkShot(hit.obj,hp,d,w.dmg);
+          duHit(hit,hp,d,duS(w,pel));
         }else if(hit.kind==='prop'){
           hitProp(hit.obj,hp,d,w.dmg,1.4);
-          for(let i=0;i<6;i++)sparks.emit(hp.x,hp.y,hp.z,rand(-5,5)-d.x*3,rand(1,6),rand(-5,5)-d.z*3,rand(.12,.3),1,.85,.5);
+          duHit(hit,hp,d,duS(w,pel));
         }else if(hit.kind){
           if(hit.kind==='bld')objShot(hit.obj,w.dmg);
           bulletHole(hit,hp,w.snd==='sr');
-          for(let i=0;i<(pel>1?2:4);i++)sparks.emit(hp.x,hp.y,hp.z,rand(-4,4),rand(1,6),rand(-4,4),rand(.15,.3),1,.75,.35);
-          if(RND$()<.5)puff.emit(hp.x,hp.y,hp.z,rand(-.5,.5),rand(.4,1.2),rand(-.5,.5),.45,.55,.5,.44);
+          duHit(hit,hp,d,duS(w,pel));
         }});}
         if(hit.kind!=='enemy'||!w.pierce)break;
         (skip=skip||new Set()).add(hit.obj);from=hit.t+.2;
@@ -7318,9 +7316,9 @@ function shoot(w){
       rockets.push({mesh,pos:m.clone().addScaledVector(d,k*.2),vel:dir.multiplyScalar(w.speed||78),life:w.grav?6:5,R:w.radius,dmg:w.dmg,grav:w.grav||0,home:!!w.home,tgt,spd:w.speed||78,smoke:w.rk!=='gl',w:w.ex?w:null,up,ap:up?hp.clone().add(new V3(rand(-3,3),0,rand(-3,3))):null});
       if(NET.on){const a=[+m.x.toFixed(2),+m.y.toFixed(2),+m.z.toFixed(2),+dir.x.toFixed(2),+dir.y.toFixed(2),+dir.z.toFixed(2),w.rk||'rl',w.grav||0];if(NET.host)hostEv('rk',...a);else guestEv('rk',...a);}
     }
-    fwdFlat(tmpF);for(let i=0;i<(w.rk==='rl'?14:6);i++)smoke.emit(P.pos.x-tmpF.x*1.6,P.pos.y+2,P.pos.z-tmpF.z*1.6,-tmpF.x*rand(4,10)+rand(-2,2),rand(0,2),-tmpF.z*rand(4,10)+rand(-2,2),rand(.6,1.2),.72,.68,.6);
+    fwdFlat(tmpF);if(!VR.on&&XP.ok)backBlast(P.pos,tmpF,w.rk==='rl'&&w.rof<3);else for(let i=0;i<(w.rk==='rl'?14:6);i++)smoke.emit(P.pos.x-tmpF.x*1.6,P.pos.y+2,P.pos.z-tmpF.z*1.6,-tmpF.x*rand(4,10)+rand(-2,2),rand(0,2),-tmpF.z*rand(4,10)+rand(-2,2),rand(.6,1.2),.72,.68,.6);
     G.shake=Math.max(G.shake,w.radius>10?.2:w.rk==='rl'?.12:.06);
-    for(let i=0;i<8;i++)smoke.emit(m.x,m.y,m.z,rand(-2,2)-d0.x*.1,rand(0,2),rand(-2,2)-d0.z*.1,rand(.5,1),.6,.56,.5);
+    cannonSmoke(m,d0);cannonSmoke(m,d0);
   }
   return true;
 }
@@ -7349,8 +7347,8 @@ function arcShot(w,o,m,d){
   nz({f:5200,f2:1600,type:'bandpass',q:.8,vol:.16,dur:.12,att:.002});
 }
 function flameShot(w,m,d){
-  for(let i=0;i<(HQ?3:2);i++){const sp=rand(24,32);addFX(FIRE,m.x+d.x*.6,m.y+d.y*.6,m.z+d.z*.6,d.x*sp+rand(-1.5,1.5),d.y*sp+rand(-1,1.5),d.z*sp+rand(-1.5,1.5),.35,rand(2.2,3.4),rand(.5,.75),'hot');}
-  if(RND$()<.5)addFX(GLOW,m.x+d.x*2,m.y+d.y*2,m.z+d.z*2,d.x*10,d.y*10,d.z*10,.8,2.4,.25,'glow');
+  if(FL.ok)flJet(m,d,0);else for(let i=0;i<(HQ?3:2);i++){const sp=rand(24,32);addFX(FIRE,m.x+d.x*.6,m.y+d.y*.6,m.z+d.z*.6,d.x*sp+rand(-1.5,1.5),d.y*sp+rand(-1,1.5),d.z*sp+rand(-1.5,1.5),.35,rand(2.2,3.4),rand(.5,.75),'hot');}
+  if(RND$()<.5&&!FL.ok)addFX(GLOW,m.x+d.x*2,m.y+d.y*2,m.z+d.z*2,d.x*10,d.y*10,d.z*10,.8,2.4,.25,'glow');
   muzzleLight.position.copy(m);muzzleLight.intensity=3;
   if(RND$()<.5)nz({f:900,f2:400,type:'lowpass',q:.5,vol:.13,dur:.12,att:.01});
   const cosA=Math.cos(.24);
@@ -7389,9 +7387,6 @@ function updateRockets(dt){
     r.mesh.position.copy(r.pos);r.mesh.lookAt(tmpA.copy(r.pos).add(r.vel));r.mesh.children[4].scale.set(1+RND$()*.4,1+RND$()*.4,2+RND$());
     if(r.vis&&r.home===false&&r.life>2.9){}
     rocketLight.position.copy(r.pos);rocketLight.intensity=2.4;
-    if(r.smoke!==false&&(HQ||RND$()<.5))addFX(SMOKE,r.pos.x,r.pos.y,r.pos.z,rand(-.4,.4),rand(0,.5),rand(-.4,.4),.45,2.6,rand(1.2,1.9),'trail');
-    addFX(GLOW,r.pos.x-r.vel.x*.012,r.pos.y-r.vel.y*.012,r.pos.z-r.vel.z*.012,0,0,0,.9,.25,.07,'ex');
-    sparks.emit(r.pos.x,r.pos.y,r.pos.z,-r.vel.x*.05,-r.vel.y*.05,-r.vel.z*.05,.12,1,.6,.2);
     if(boom||r.life<=0||outB(r.pos,40)){
       if(r.w)armEnd(r);if(!r.vis)explode(r.pos,r.R||8,r.dmg||200,r.ally?'ally':undefined);
       scene.remove(r.mesh);rockets.splice(i,1);
@@ -7405,7 +7400,7 @@ function explode(p,R,dmg,src){
   if(over&&src==='net')return;
   if(!over&&NET.guest&&src!=='host')guestEv('bx',+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2),+R.toFixed(2),Math.round(dmg));
   if(!over&&NET.host&&src!=='guest')hostEv('bx',+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2),+R.toFixed(2));
-  SQ.boom(p,R);if(!over){boomFX(p,R);flashLight.position.copy(p).add(tmpA.set(0,2.5,0));if(R<3)flashLight.intensity=Math.max(flashLight.intensity,1.3);else{flashLight.intensity=5+8*REALU.night.x;sparkBurst(p,R);}}
+  SQ.boom(p,R);if(!over){boomFX(p,R);flashLight.position.copy(p).add(tmpA.set(0,2.5,0));if(R<3)flashLight.intensity=Math.max(flashLight.intensity,1.3);else{flashLight.intensity=5+3*REALU.night.x;sparkBurst(p,R);}}
   if(!visual)for(const e of enemies){
     if(e.dead){if(e.body&&!(e.type==='queen'&&e.A&&e.A.td<2.4)){const dd=p.distanceTo(e.cp)-e.r;if(dd<R){const f=1-Math.max(0,dd)/R,b=e.body;b.wakeUp();if(e.sl)e.sl.t=99;_v1.copy(e.cp).sub(p);_v1.y=0;if(_v1.lengthSq()<1e-4)_v1.set(rand(-1,1),0,rand(-1,1));_v1.normalize();
       const J=b.mass*(5+16*f)*(e.type==='queen'?.15:1);b.applyImpulse(CV(_v1.x*J,(.6+f)*J,_v1.z*J),CV(e.cp.x+rand(-.6,.6),e.cp.y+rand(-.6,.6),e.cp.z+rand(-.6,.6)));if(!e.def.mech&&f>.35)loseLeg(e,_v1,12,true);}}continue;}
@@ -7413,7 +7408,7 @@ function explode(p,R,dmg,src){
     if(d>R)continue;
     const f=1-d/R;
     const dir=tmpA.copy(e.pos).sub(p);dir.y=0;if(dir.lengthSq()<1e-4)dir.set(rand(-1,1),0,rand(-1,1));dir.normalize();
-    hurtEnemy(e,dmg*(.35+.65*f),dir,8+14*f,true);
+    hurtEnemy(e,dmg*(.35+.65*f),dir,8+14*f,true);if(!over&&!e.dead&&f>.3&&dmg>20)sbBlast(e,p,f);
   }
   if(!visual)for(const b of buildings){
     if(b.state!==0)continue;
@@ -7477,7 +7472,7 @@ function killEnemy(e,dir,force){
   if(!makeCorpse(e,dir,force))e.deathT=Math.min(e.deathT,2.4);else if(!e.def.mech&&force>10){const k=1+(RND$()*2|0);for(let j=0;j<k;j++)loseLeg(e,dir,force);}
   e.vel.set(dir.x*force*m,(5+force*.75)*m,dir.z*force*m);e.onGround=false;e.rollV=rand(-8,8)*(force>10?1:.4);
   const c=tmpB.set(e.pos.x,e.pos.y+1.3*e.s,e.pos.z);
-  if(!e.def.mech){bleed(e,c,dir,e.type==='queen'?90:40,true);splat(e.pos.x+rand(-2,2),floorAt(e.pos.x,e.pos.z),e.pos.z+rand(-2,2),rand(4,7)*e.s*.6,BLOODC[e.type]||BLOODC.ant);if(!evBurst(e,c))sfx.squish();}
+  if(!e.def.mech){bleed(e,c,dir,e.type==='queen'?90:40,true);if(!evBurst(e,c))sfx.squish();}
   if(!e.remote||NET.guest){G.kt=(G.kt||[]).filter(t=>t>G.time-2.5);G.kt.push(G.time);if(G.kt.length>=5){G.kt=[];chatter('multi');}}
   if(RND$()<.12)chatter('kill');
   if(e.type==='queen'){
@@ -7534,7 +7529,7 @@ function spit(e,count,spread,speedK,big){
     globs.push({pos:src.clone(),vel:new V3(rx/tt+rand(-1,1),(tgt.y-src.y)/tt+.5*g*tt+rand(-1,1),rz/tt+rand(-1,1)),life:4,big,needle:false,dmg:(big?34:20)*DF.dmg});
     if(NET.host){const gl=globs[globs.length-1];hostEv('gl',+gl.pos.x.toFixed(1),+gl.pos.y.toFixed(1),+gl.pos.z.toFixed(1),+gl.vel.x.toFixed(1),+gl.vel.y.toFixed(1),+gl.vel.z.toFixed(1),big?1:0,0);}
   }
-  sfx.spit();
+  acSpit(src,globs[globs.length-1].vel,big);sfx.spit();
 }
 function needle(e){
   const T=e.tgt;const src=bugPoint(e,0,EN.ok?-.56:-.38,-3.25,new V3(),2);
@@ -7570,9 +7565,6 @@ function bindK(T){if(NET.guest&&T===P){if(NET.held)return .1;let n=0;for(const w
   if(T.heldBy&&!T.heldBy.dead)return .1;let n=0;for(const w of WEBS)if(w.att===T)n++;return Math.max(.3,1-.27*n);}
 /* ---------- Spider threads ---------- */
 const WEBS=[],WEBN=HQ?420:260;
-const webMesh=(()=>{const pos=new Float32Array(WEBN*12),idx=[];for(let i=0;i<WEBN;i++){const b=i*4;idx.push(b,b+1,b+2,b+1,b+3,b+2);}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));g.setIndex(idx);g.setDrawRange(0,0);
-  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xf4f2ea,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}));m.frustumCulled=false;scene.add(m);return m;})();
 function shootWeb(e){
   const T=e.tgt,src=bugPoint(e,0,.55,1.4,new V3()),tgt=new V3(T.pos.x,T.pos.y+1.1,T.pos.z);
   const base=tgt.clone().sub(src);const L=base.length();base.divideScalar(L||1);
@@ -7600,15 +7592,8 @@ function updateWebs(dt){
       if(w.t>DF.webLife||(T===P?G.state!=='playing'||P.downed:T===RP?(!RP||RP.down||!NET.on):!T.alive)){WEBS.splice(i,1);continue;}
       dotTarget(T,DF.webDps*dt);}
   }
-  // draw: a thin camera-facing ribbon from the spider to the thread end
-  const pa=webMesh.geometry.attributes.position,A=pa.array,cp=camera.position;let n=0;
-  for(const w of WEBS){if(n>=WEBN)break;
-    bugPoint(w.sp,0,.55,1.4,_wa);if(w.att)_wb.set(w.att.pos.x,w.att.pos.y+1.1,w.att.pos.z);else _wb.copy(w.pos);
-    _wd.copy(_wb).sub(_wa);const L=_wd.length();if(L<.1)continue;_wd.divideScalar(L);
-    _ws.set((_wa.x+_wb.x)/2-cp.x,(_wa.y+_wb.y)/2-cp.y,(_wa.z+_wb.z)/2-cp.z);const dist=_ws.length();_ws.cross(_wd).normalize().multiplyScalar(Math.max(.05,dist*.0022));
-    const o=n*12;A[o]=_wa.x-_ws.x;A[o+1]=_wa.y-_ws.y;A[o+2]=_wa.z-_ws.z;A[o+3]=_wa.x+_ws.x;A[o+4]=_wa.y+_ws.y;A[o+5]=_wa.z+_ws.z;
-    A[o+6]=_wb.x-_ws.x;A[o+7]=_wb.y-_ws.y;A[o+8]=_wb.z-_ws.z;A[o+9]=_wb.x+_ws.x;A[o+10]=_wb.y+_ws.y;A[o+11]=_wb.z+_ws.z;n++;}
-  webMesh.geometry.setDrawRange(0,n*6);pa.needsUpdate=true;
+  let n=0;for(const w of WEBS){if(n>=WEBN)break;bugPoint(w.sp,0,.55,1.4,_wa);if(w.att)_wb.set(w.att.pos.x,w.att.pos.y+1.1,w.att.pos.z);else _wb.copy(w.pos);if(w.sd===undefined)w.sd=sbR();n=wbAdd(n,w.sp,_wa,_wb,w.sd,w.att?Math.min(1,w.t*5):0);}
+  wbDraw(n);
 }
 let splashT=0;
 function updateGlobs(dt){
@@ -7627,8 +7612,7 @@ function updateGlobs(dt){
     }
     if(gone){
       if(g.shell){explode(g.pos.clone(),5,0,'host');if(!g.vis)enemyBlast(g.pos.clone(),6.5,g.dmg);globs.splice(i,1);continue;}
-      if(g.needle)for(let k=0;k<4;k++)sparks.emit(g.pos.x,g.pos.y,g.pos.z,rand(-3,3),rand(1,3),rand(-3,3),rand(.1,.25),1,.8,.3);
-      else{for(let k=0;k<7;k++)goo.emit(g.pos.x,g.pos.y+.2,g.pos.z,rand(-3,3),rand(1,4),rand(-3,3),rand(.3,.6),.7,1,.25);if(splashT<=0){splashT=.06;playAt('splash',g.pos,{gain:.85,ref:14,rate:rand(.9,1.12)});}}
+      acHit(g);if(!g.needle){if(splashT<=0){splashT=.06;playAt('splash',g.pos,{gain:.85,ref:14,rate:rand(.9,1.12)});}}
       globs.splice(i,1);
     }
   }
@@ -7696,7 +7680,7 @@ function spawnAmbush(g,n){
     else if(A.kind==='ceiling'&&CAVE){const r=CAVE.near(x,z);e.pos.y=r.y+r.h*.75;e.onGround=false;}
     else if(A.kind==='burrow'){e.stag=.5;e.vel.y=9;e.onGround=false;
       for(let k=0;k<5;k++)addFX(SMOKE,x+rand(-2,2),e.pos.y+.6,z+rand(-2,2),rand(-3,3),rand(2,6),rand(-3,3),1.5,5,rand(1.4,2.2),'dust');
-      for(let k=0;k<10;k++)goo.emit(x,e.pos.y+.5,z,rand(-5,5),rand(5,12),rand(-5,5),rand(.6,1.1),.32,.24,.16);}}
+      acDig(x,z);}}
   if(A.kind==='burrow'){G.shake=Math.max(G.shake,.35);sfx.rumble(P.pos.x,P.pos.z);}
   const key=AMB_LINE[A.kind];radioQ=radioQ.filter(m=>m.story);radioQ.unshift({sp:'オペレーター',t:AMB_TEXT[key],key,hq:true,story:true});subT=Math.min(subT,0);
   hostEv('say','オペレーター',AMB_TEXT[key],key);
@@ -7782,7 +7766,7 @@ function updateEnemies(dt,time){
     if(e.dead){
       e.deathT-=dt;
       if(e.body){const b=e.body;if(e.co)actFall(e,b,dt);else{e.cp.set(b.position.x,b.position.y,b.position.z);e.cq.set(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w);}
-        e.pos.set(e.cp.x,e.cp.y-1.2*e.s,e.cp.z);if(b.velocity.norm2()>49)bkNear(b.position.x,b.position.z,e.r*.6,(it)=>breakBk(it,b.velocity.x*.5,4,b.velocity.z*.5));
+        e.pos.set(e.cp.x,e.cp.y-1.2*e.s,e.cp.z);if(!e.stn&&e.dT0-e.deathT>.7)stRest(e);if(b.velocity.norm2()>49)bkNear(b.position.x,b.position.z,e.r*.6,(it)=>breakBk(it,b.velocity.x*.5,4,b.velocity.z*.5));
         if(e.deathT<.8){PHYS.remove(b);e.body=null;}continue;}
       if(e.cq){e.cp.y-=dt*2.5*e.s;if(e.sl&&e.sl.p)e.sl.p.y-=dt*2.5*e.s;if(e.deathT<=0)enemies.splice(i,1);continue;}
       e.vel.y-=30*dt;e.pos.addScaledVector(e.vel,dt);
@@ -7819,7 +7803,7 @@ function updateEnemies(dt,time){
         else if(e.beh==='wander'){mvx=Math.cos(e.bAng);mvz=Math.sin(e.bAng);want=e.spd*.45;}
         else if(RND$()<dt*.08)cry(e,false,1);}}
     const dmg=d.dmg*DF.dmg;
-    if(e.burnT>0){e.burnT-=dt;e.hp-=e.burnDps*dt;if(RND$()<dt*12)addFX(FIRE,e.pos.x+rand(-1,1)*e.s,e.pos.y+rand(.8,2.2)*e.s,e.pos.z+rand(-1,1)*e.s,0,rand(2,4),0,.6*e.s,1.6*e.s,.5,'hot');
+    if(e.burnT>0){e.burnT-=dt;e.hp-=e.burnDps*dt;if(FL.ok)flBurn(e,dt);else if(RND$()<dt*12)addFX(FIRE,e.pos.x+rand(-1,1)*e.s,e.pos.y+rand(.8,2.2)*e.s,e.pos.z+rand(-1,1)*e.s,0,rand(2,4),0,.6*e.s,1.6*e.s,.5,'hot');
       if(e.hp<=0){killEnemy(e,tmpC.set(dx,0,dz),3);continue;}}
     if(!e.aggro){
       if(e.alertT>0){e.alertT-=dt;if(e.alertT<=0)aggroOn(e);}
@@ -7988,16 +7972,6 @@ function syncEnemyMeshes(time){
     for(const [m,n] of list){m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;if(m.geometry.attributes.aAnim)m.geometry.attributes.aAnim.needsUpdate=true;if(m.geometry.attributes.aGone)m.geometry.attributes.aGone.needsUpdate=true;}}
   shadowMesh.count=sh;shadowMesh.instanceMatrix.needsUpdate=true;
   }
-  let gi=0;
-  for(const g of globs){
-    if(gi>=MAXG)break;
-    _p.copy(g.pos);_q.identity();
-    if(g.needle){_q.setFromUnitVectors(tmpC.set(0,0,1),tmpB.copy(g.vel).normalize());if(g.laser){_s.set(.28,.28,4.5);_col.setRGB(3,.4,.25);}else{_s.set(.35,.35,2.2);_col.setRGB(1,.82,.35);}}
-    else if(g.shell){_s.setScalar(1.3);_col.setRGB(2.4,1.3,.4);}
-    else{_s.setScalar(g.big?2:1);_col.setRGB(.7,1,.23);}
-    _m.compose(_p,_q,_s);globMesh.setMatrixAt(gi,_m);globMesh.setColorAt(gi,_col);gi++;
-  }
-  globMesh.count=gi;globMesh.instanceMatrix.needsUpdate=true;if(globMesh.instanceColor)globMesh.instanceColor.needsUpdate=true;
 }
 
 /* ---------- Player update ---------- */
@@ -8178,7 +8152,7 @@ const decalTex=(kind)=>{const [c,x]=cv(64,64);
   return new THREE.CanvasTexture(c);};
 function decalMesh(kind){const g=new THREE.PlaneGeometry(1,1);const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({map:decalTex(kind),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,color:0xffffff}),DEC.n);
   m.frustumCulled=false;m.count=0;m.renderOrder=2;for(let i=0;i<DEC.n;i++){m.setMatrixAt(i,_zeroM);m.setColorAt(i,_white);}scene.add(m);return {m,i:0,t:new Float32Array(DEC.n),used:0};}
-const DECH=decalMesh('hole'),DECF=decalMesh('fluid');
+const DECH=decalMesh('hole');
 const _dq=new Q(),_dn=new V3(),_dz=new V3(0,0,1),_dr=new Q();
 function addDecal(D,p,n,size,col,life){
   const i=D.i;D.i=(D.i+1)%DEC.n;D.used=Math.min(DEC.n,D.used+1);D.m.count=D.used;
@@ -8192,16 +8166,10 @@ function hitNormal(hit,hp,out){
 const _holeC=new THREE.Color();
 function bulletHole(hit,hp,big){if(VR.on&&vdHole(hit,hp,big))return;if(hit.kind==='slab'){const s=hit.obj;_dn.set(0,Math.abs(hp.y-s.top)<Math.abs(hp.y-s.y0)?1:-1,0);addDecal(DECH,hp,_dn,(big?.55:.3)*rand(.8,1.25),_white,45);return;}if(hit.kind!=='bld'&&hit.kind!=='ground')return;if(!hitNormal(hit,hp,_dn))return;
   const v=rand(.75,1);addDecal(DECH,hp,_dn,(big?.55:.3)*rand(.8,1.25),_holeC.setRGB(v,v,v),45);}
-// fluid thrown from a wound onto whatever is behind the bug
-const _flc=new THREE.Color();
-function fluidSplash(e,p,dir){if(e.def.mech)return;const skip=new Set([e]);
-  const d=tmpE.copy(dir);d.y-=.35;d.normalize();const hit=rayWorld(p,d,.2,9,skip);if(hit.kind!=='bld'&&hit.kind!=='ground')return;
-  const hp=tmpD.copy(p).addScaledVector(d,hit.t);if(!hitNormal(hit,hp,_dn))return;const c=BLOODC[e.type]||BLOODC.ant;
-  addDecal(DECF,hp,_dn,rand(1.2,2.6)*Math.min(2,e.s*.7),_flc.setRGB(c[0]*.8,c[1]*.8,c[2]*.8),35);}
 let decT=0;
 function updateDecals(dt){decT-=dt;if(decT>0)return;decT=.5;
-  for(const D of [DECH,DECF]){let ch=false;for(let i=0;i<D.used;i++){if(D.t[i]>0&&G.time>D.t[i]){D.t[i]=0;D.m.setMatrixAt(i,_zeroM);ch=true;}}if(ch)D.m.instanceMatrix.needsUpdate=true;}}
-function clearDecals(){if(VR.on)vdhClear();for(const D of [DECH,DECF]){for(let i=0;i<DEC.n;i++)D.m.setMatrixAt(i,_zeroM);D.t.fill(0);D.used=0;D.i=0;D.m.count=0;D.m.instanceMatrix.needsUpdate=true;}}
+  for(const D of [DECH]){let ch=false;for(let i=0;i<D.used;i++){if(D.t[i]>0&&G.time>D.t[i]){D.t[i]=0;D.m.setMatrixAt(i,_zeroM);ch=true;}}if(ch)D.m.instanceMatrix.needsUpdate=true;}}
+function clearDecals(){if(VR.on)vdhClear();for(const D of [DECH]){for(let i=0;i<DEC.n;i++)D.m.setMatrixAt(i,_zeroM);D.t.fill(0);D.used=0;D.i=0;D.m.count=0;D.m.instanceMatrix.needsUpdate=true;}}
 
 function updatePlayer(dt){
   const sens=inputMode==='touch'?(G.zoom?.0012:.0024):(G.zoom?.0011:.0023);
@@ -8289,7 +8257,8 @@ function makeSoldier(){
 }
 const hpBarMat={bg:new THREE.SpriteMaterial({color:0x111111,transparent:true,opacity:.7,depthTest:false,depthWrite:false})};
 let npcs=[],npcSfxT=0;
-function removeSquad(){for(const n of npcs){scene.remove(n.m.root);scene.remove(n.m.sh);}npcs=[];}
+function lampCut(o){for(let i=LAMPS.length-1;i>=0;i--){let p=LAMPS[i].l;while(p&&p!==o)p=p.parent;if(p)LAMPS.splice(i,1);}}
+function removeSquad(){for(const n of npcs){scene.remove(n.m.root);scene.remove(n.m.sh);lampCut(n.m.root);}npcs=[];}
 // squad loadout per mission: rifles always, plus rockets against armour and machines, snipers against flyers, shotguns against spiders
 function npcWeapon(i){
   const types=new Set();for(const w of (WAVES||[]))for(const g of (w.groups||[]))types.add(g.type);
@@ -8368,12 +8337,12 @@ function npcShoot(n,e){
   const hp=o.clone().addScaledVector(d,hit.t);if(k<(wp==='sg'?5:2))addTracer(o,hp,TRL[wp]);
   if(hit.kind==='enemy'){
     const ric=hurtEnemy(hit.obj,dmg,d,wp==='sr'?9:3);
-    if(ric)sparks.emit(hp.x,hp.y,hp.z,rand(-4,4),rand(2,5),rand(-4,4),.2,1,.95,.7);
+    if(ric)sbRic(hit.obj,hp,d,.45);
     else bleed(hit.obj,hp,d,4,false);
   }else if(hit.kind==='corpse'){corpseHit(hit.obj,hp,d,3,1.5);}
-  else if(hit.kind==='prop'){hitProp(hit.obj,hp,d,Math.max(7,dmg),.8);sparks.emit(hp.x,hp.y,hp.z,rand(-3,3),rand(1,4),rand(-3,3),.2,1,.85,.5);}
-  else if(hit.kind==='bk'){bkShot(hit.obj,hp,d,dmg);sparks.emit(hp.x,hp.y,hp.z,rand(-3,3),rand(1,4),rand(-3,3),.2,1,.8,.45);}
-  else if(hit.kind){if(hit.kind==='bld')objShot(hit.obj,dmg);sparks.emit(hp.x,hp.y,hp.z,rand(-3,3),rand(1,4),rand(-3,3),.2,1,.75,.35);}}
+  else if(hit.kind==='prop'){hitProp(hit.obj,hp,d,Math.max(7,dmg),.8);duHit(hit,hp,d,wp==='sr'?1:wp==='sg'?.5:.65);}
+  else if(hit.kind==='bk'){bkShot(hit.obj,hp,d,dmg);duHit(hit,hp,d,wp==='sr'?1:wp==='sg'?.5:.65);}
+  else if(hit.kind){if(hit.kind==='bld')objShot(hit.obj,dmg);duHit(hit,hp,d,wp==='sr'?1:wp==='sg'?.5:.65);}}
   SQ.fired(n,wp);
   if(npcSfxT<=0){npcSfxT=.05;const dd=n.pos.distanceTo(P.pos);if(wp==='sr'&&playAt('sr',o,{gain:.6,ref:24}))return;if(wp==='sg'&&playAt('sg',o,{gain:.6,ref:20}))return;sfx.npcShot(clamp(1-dd/150,.12,1)*.7,dd,n.pos);}
 }
@@ -8887,7 +8856,7 @@ function drawRadar(){
   else{const B=BOUNDS,pts=[toR(B.x0,B.z0),toR(B.x1,B.z0),toR(B.x1,B.z1),toR(B.x0,B.z1)];rctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<4;i++)rctx.lineTo(pts[i][0],pts[i][1]);rctx.closePath();}
   rctx.stroke();rctx.restore();
   for(const p of pickups)plot(p.m.position.x,p.m.position.z,p.kind==='armor'?'#ff8f6a':p.kind==='weapon'?'#5fe07a':'#ffffff',p.big?12:9,true);
-  for(const n of npcs)if(n.alive)plot(n.pos.x,n.pos.z,n.wait?'#7dff9a':'#7fc4ff',n.wait?10:8,n.wait);
+  for(const n of npcs)if(n.alive){const w=n.wait||n.nw;plot(n.pos.x,n.pos.z,w?'#7dff9a':'#7fc4ff',w?10:8,w);}
   airRadar(plot);if(NET.on&&RP)plot(RP.pos.x,RP.pos.z,RP.down?'#ff7a5a':'#ffe24a',15);
   if(VR.on)for(const q of VST.list)if(q.b.state===0&&Math.abs(q.gate.x-P.pos.x)+Math.abs(q.gate.z-P.pos.z)<95)plot(q.gate.x,q.gate.z,'#37e08a',6,true);
   for(const v of VEH.list)if(!v.dead&&v!==VEH.cur&&VTanks.has(v))plot(v.pos.x,v.pos.z,'#6fb8ff',8,true);
@@ -8897,6 +8866,10 @@ function drawRadar(){
 }
 // co-op partner marker: always on screen (through walls), pinned to the edge with an arrow when out of view
 const _mm=new V3();
+const MMK={t:-1e9,L:[],q:0};
+function mmIn(x,y,w){const n=performance.now(),L=MMK.L;if(n-MMK.t>1500){MMK.t=n;L.length=0;for(const id of ['joyBase','bFire','bJump','bSwap','bReload','bZoom','bVeh','bPause','bSing','radarWrap','armor','hudTL','weapon']){const r=$(id).getBoundingClientRect();if(r.width)L.push([r.left-4,r.top-4,r.right+4,r.bottom+4]);}}
+  const cx=innerWidth/2,cy=innerHeight/2,D=Math.hypot(cx-x,cy-y)||1,ux=(cx-x)/D,uy=(cy-y)/D;let q=0;for(;q<D*.75;q+=6){const X=x+ux*q,Y=y+uy*q;let hit=false;for(const r of L)if(X+w/2>r[0]&&X-w/2<r[2]&&Y>r[1]&&Y-36<r[3]){hit=true;break;}if(!hit)break;}
+  MMK.q+=(q-MMK.q)*.3;_mm.x=x+ux*MMK.q;_mm.y=y+uy*MMK.q;}
 function updateMateMark(){
   const el=$('mateMark');const on=NET.on&&RP&&G.state==='playing'&&$('pause').hidden&&!(coMe()&&coMate());if(el.hidden===!!on)el.hidden=!on;if(!on)return;
   _mm.set(RP.pos.x,RP.pos.y+(RP.inT?3.6:2.56*SOLDIER_S),RP.pos.z).project(camera);
@@ -8904,7 +8877,7 @@ function updateMateMark(){
   const m=40,inView=!behind&&x>m&&x<W_-m&&y>m&&y<H_-m;
   if(!inView){let dx=x-W_/2,dy=y-H_/2;if(behind){dx=-dx;dy=-dy;}if(Math.abs(dx)<1e-3&&Math.abs(dy)<1e-3)dy=1;
     const k=Math.min((W_/2-m)/Math.abs(dx||1e-6),(H_/2-m)/Math.abs(dy||1e-6));x=W_/2+dx*k;y=H_/2+dy*k;
-    el.style.setProperty('--a',(Math.atan2(dy,dx)*180/Math.PI+90).toFixed(0)+'deg');}
+    el.style.setProperty('--a',(Math.atan2(dy,dx)*180/Math.PI+90).toFixed(0)+'deg');mmIn(x,y,el.lastChild.textContent.length*10+8);x=_mm.x;y=_mm.y;}else MMK.q=0;
   el.classList.toggle('edge',!inView);el.classList.toggle('down',!!RP.down);
   el.style.transform=`translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-100%)`;
   const d=Math.round(Math.hypot(RP.pos.x-P.pos.x,RP.pos.z-P.pos.z));
@@ -8913,7 +8886,7 @@ function updateMateMark(){
 function updateHUD(dt){
   updateMateMark();
   setT(H.waveNum,'wave',`WAVE ${G.wave+1}/${WAVES.length}`);setT($('stageLbl'),'stg',`MISSION ${String(stageIdx+1).padStart(2,'0')}  ${ST.name}  ${DF.name}`);
-  setT($('squadN'),'sq',String(npcs.filter(n=>n.alive&&!n.wait).length));setT($('squadT'),'sqt','/'+npcs.filter(n=>!n.wait).length);
+  setT($('squadN'),'sq',String(npcs.filter(n=>n.alive&&!n.wait&&!n.nw).length));setT($('squadT'),'sqt','/'+npcs.filter(n=>!n.wait&&!n.nw).length);
   let alive=0,queen=null;for(const e of enemies)if(!e.dead){alive++;if(e.type==='queen')queen=e;}
   let pend=0;for(const g of G.pending)pend+=g.n;
   setT(H.leftN,'left',String(NET.guest?(NET.left||0):alive+pend));
@@ -8978,7 +8951,7 @@ function updateWaves(dt){
     const last=G.wave+1>=WAVES.length;G.clearing=true;G.sudden=!last&&RND$()<.25;G.breakT=last?6:G.sudden?rand(1.5,3):rand(7,11);G.warned=false;chatter('clear');hostEv('cl',last?1:0,G.wave);
     if(last)G.bannerT=3.4;
   }
-  if(G.bannerT>0&&G.clearing&&!G.cleared&&G.wave+1>=WAVES.length){G.bannerT-=dt;if(G.bannerT<=0){missionCleared();}} // only the last wave's banner leads to MISSION CLEAR (a '戦闘不能' banner used to trigger it too)
+  if(G.clearing&&!G.cleared&&G.wave+1>=WAVES.length&&G.breakT<=4.3)missionCleared(); // only the last wave's banner leads to MISSION CLEAR (a '戦闘不能' banner used to trigger it too)
   if(G.clearing){G.breakT-=dt;
     if(!G.warned&&!G.sudden&&G.breakT<=3&&G.wave+1<WAVES.length){G.warned=true;const k='hqn_'+(RND$()*3|0),t={hqn_0:'新たな敵反応を確認。そちらへ接近中だ。迎撃態勢を取れ。',hqn_1:'レーダーに次の群れを捕捉。到達まで少し時間がある。態勢を整えろ。',hqn_2:'次の群れが動き出した。物資を回収しつつ、備えろ。'}[k];radioQ.push({sp:'本部',t,key:k,hq:true});hostEv('radio',t,k);}
     if(G.breakT<=0){if(G.wave+1<WAVES.length)startWave(G.wave+1);else startExtract();}}
@@ -9004,11 +8977,11 @@ function updateExtract(dt){
 }
 function clearWorld(){
   if(PHYS)for(const e of enemies)if(e.body)PHYS.remove(e.body);
-  enemies=[];globs=[];tracers.length=0;trClear();WEBS.length=0;clearDecals();P.heldBy=null;clearDebris();clearGibs();clearFX();
+  enemies=[];globs=[];tracers.length=0;trClear();sbClear();WEBS.length=0;clearDecals();P.heldBy=null;clearDebris();clearGibs();clearFX();
   for(const r of rockets)scene.remove(r.mesh);rockets=[];armClear();
   for(const p of pickups)scene.remove(p.m);pickups=[];
   removeSquad();stopSong();stopVoice();radioQ=[];hideSub();subT=0;
-  sparks.clear();smoke.clear();puff.clear();goo.clear();splClear();splatMesh.count=0;splatI=0;
+  sparks.clear();smoke.clear();splatMesh.count=0;splatI=0;
 }
 function resetGame(){
   clearWorld();buildWorld(MISSIONS[stageIdx].map);setWeather(MISSION_WEATHER[stageIdx]||'clear');spawnVehicles();
@@ -11624,7 +11597,7 @@ async function hostRoom(){
     if(g&&!NET.matePeer){NET.matePeer=g.peer;NET.goneT=0;NET.mateNick=String(g.presence.g.nick||'相方').slice(0,10);coopMsg(`${NET.mateNick} が参加しました。ミッションを選んで出撃してください。`);coJoined();}
     if(NET.matePeer){const cur=ch.peers.find(p=>p.peer===NET.matePeer);if(!cur){if(!NET.goneT)NET.goneT=performance.now();}else{NET.goneT=0;if(cur.presence&&cur.presence.g)onGuestState(cur.presence.g);}}
     renderCoop();});
-  coopMsg(NET.R.p2p?`部屋番号は ${NET.code} です。相手に同じページの「二人プレイ」を開いてもらい、この番号を入れてもらってください。`:`部屋番号 ${NET.code} を作りました。相手の画面に部屋が出ない場合は、この番号を伝えて「番号で参加」してもらってください。`);renderCoop();
+  coopMsg(NET.R.p2p?`部屋番号は ${NET.code} です。相手に同じページの「二人プレイ」を開いてもらい、この番号を入れてもらってください。${P2P.mng&&!P2P.mic?'（マイクが許可されなかったので、「VPN ごしに遊ぶ」は OFF です）':''}`:`部屋番号 ${NET.code} を作りました。相手の画面に部屋が出ない場合は、この番号を伝えて「番号で参加」してもらってください。`);renderCoop();
 }
 async function joinRoom(code){
   if(!NET.R)return;await leaveRoom();const n=NET.jn;
@@ -11684,7 +11657,7 @@ function makeRP(){
   RP={isRP:true,pos:new V3(),vel:new V3(),tp:new V3(),yaw:0,pitch:0,alive:true,down:false,hp:500,maxhp:BASE_HP,heldBy:null,m:{root,T,fill,sh,rl:gunRL2},walk:0,fire:0,wk:'gun',wm:'ar',seenAt:0};
   return RP;
 }
-function removeRP(){if(!RP)return;scene.remove(RP.m.root);scene.remove(RP.m.sh);RP=null;}
+function removeRP(){if(!RP)return;scene.remove(RP.m.root);scene.remove(RP.m.sh);lampCut(RP.m.root);RP=null;}
 function rpTarget(){return RP&&RP.alive&&!RP.down&&NET.on?RP:null;}
 // pose the RP model from its state
 const _rpX=new V3();
@@ -11709,9 +11682,9 @@ function rpShot(){
   const d=new V3(Math.sin(RP.yaw)*Math.cos(RP.pitch),Math.sin(RP.pitch),Math.cos(RP.yaw)*Math.cos(RP.pitch));if((RP.wk==='gun'||RP.wk==='rail')&&Array.isArray(RP.ad)&&RP.ad.length===3)d.set(+RP.ad[0]||0,+RP.ad[1]||0,+RP.ad[2]||0).normalize();
   const fy=Math.sin(RP.yaw),fz=Math.cos(RP.yaw),S_=SOLDIER_S;
   const o=RP.m.T.sk&&RP.m.T.gp.visible?(RP.m.root.updateMatrixWorld(true),RP.m.T.gp.localToWorld(new V3(0,.01,1.17))):new V3(RP.pos.x-fz*.42*S_+fy*.98*S_,RP.pos.y+1.42*S_,RP.pos.z+fy*.42*S_+fz*.98*S_);
-  if(rpArm(RP.wk,o,d));else if(RP.wk==='gun'){const hit=rayWorld(o,d,.3,220);trMate(RP.ws,o,d,hit.t);
+  if(rpArm(RP.wk,o,d));else if(RP.wk==='gun'){const hit=rayWorld(o,d,.3,220);trMate(RP.ws,o,d,hit.t);if(hit.kind==='enemy'){if(!hit.obj.dead)bleed(hit.obj,o.clone().addScaledVector(d,hit.t),d,10,false);}else duHit(hit,o.clone().addScaledVector(d,hit.t),d,.75);
     if(npcSfxT<=0){npcSfxT=.05;const dd=RP.pos.distanceTo(P.pos);sfx.npcShot(clamp(1-dd/150,.12,1)*.8,dd,RP.pos);}}
-  else if(RP.wk==='flame'){for(let i=0;i<2;i++){const sp=rand(24,32);addFX(FIRE,o.x+d.x*.6,o.y+d.y*.6,o.z+d.z*.6,d.x*sp,d.y*sp+rand(-1,1.5),d.z*sp,.35,rand(2.2,3.4),rand(.5,.75),'hot');}}
+  else if(RP.wk==='flame'){if(FL.ok)flJet(o,d,1);else for(let i=0;i<2;i++){const sp=rand(24,32);addFX(FIRE,o.x+d.x*.6,o.y+d.y*.6,o.z+d.z*.6,d.x*sp,d.y*sp+rand(-1,1.5),d.z*sp,.35,rand(2.2,3.4),rand(.5,.75),'hot');}}
   muzzleFlash(o,d,RP.wk!=='gun');
 }
 // ---- host side: receive the guest's state
@@ -11793,7 +11766,7 @@ function sendSnap(){
   let pend=0;for(const g of G.pending)pend+=g.n;
   const hdr={t:+(G.time).toFixed(2),w:G.wave,left:live.length+pend,
     h:NET.R.p2p?undefined:hostPose(),
-    n:npcs.map(n=>[+n.pos.x.toFixed(1),+n.pos.y.toFixed(1),+n.pos.z.toFixed(1),+n.yaw.toFixed(2),Math.round(n.hp/n.maxhp*100),n.alive?1:0,n.tgt&&!n.tgt.dead&&n.fireCd<.3?n.tgt.nid||0:0,n.downT>0?1:0,SQ.bits(n)]),
+    n:npcs.map(n=>[+n.pos.x.toFixed(1),+n.pos.y.toFixed(1),+n.pos.z.toFixed(1),+n.yaw.toFixed(2),Math.round(n.hp/n.maxhp*100),n.alive?1:0,n.tgt&&!n.tgt.dead&&n.fireCd<.3?n.tgt.nid||0:0,n.downT>0?1:0,SQ.bits(n),n.wait?1:0]),
     x:+(G.extract||0).toFixed(1),ga:NET.gIn,held:RP&&RP.heldBy&&!RP.heldBy.dead?(()=>{const mp=bitePoint(RP.heldBy,RP,tmpC);return [+mp.x.toFixed(1),+mp.z.toFixed(1)];})():0,
     webs:WEBS.slice(-40).map(w=>[w.sp.nid||0,w.att===P?-1:w.att===RP?-2:w.att?(npcs.indexOf(w.att)):-9,+w.pos.x.toFixed(1),+w.pos.y.toFixed(1),+w.pos.z.toFixed(1)])};
   const chunks=Math.min(3,Math.max(1,Math.ceil(live.length/180)));
@@ -11815,7 +11788,7 @@ function onSnap(d,peer){
     const tnow=performance.now();
     for(let o=0;o+SNAP_BYTES<=b.length;o+=SNAP_BYTES){
       const id=dv.getUint16(o),fl=b[o+2],x=dv.getInt16(o+3)/20,y=dv.getInt16(o+5)/20,z=dv.getInt16(o+7)/20,yaw=b[o+9]/256*6.2832,pit=dv.getInt8(o+10)*.02,roll=dv.getInt8(o+11)*.025,hp=b[o+12]/255,amp=b[o+13]/100,cr=b[o+14]/255;
-      let e=NET.emap&&NET.emap.get(id);
+      let e=NET.emap&&NET.emap.get(id);if(e&&e.dead&&e.dT0-e.deathT>2.5)e=null;
       if(!e){const t=TYPE_BY[fl&7]||'ant';e=spawnEnemy(t,x,z);e.remote=true;e.nid=id;e.aggro=true;e.pos.set(x,y,z);e.tp=new V3(x,y,z);(NET.emap=NET.emap||new Map()).set(id,e);}
       if(e.dead)continue;
       {const ds=(tnow-(e.seen||0))/1000;if(ds>.03&&ds<1.2)e.nvy=(y-e.tp.y)/ds;}
@@ -11829,23 +11802,19 @@ function netEnemyStep(e,dt){ // guest: smooth mirrored enemies toward their late
   e.pos.x+=(e.tp.x-e.pos.x)*k;e.pos.y+=(e.tp.y-e.pos.y)*k;e.pos.z+=(e.tp.z-e.pos.z)*k;
   if(e.nd)tumNetStep(e,dt);else{e.yaw=angLerp(e.yaw,e.tyaw,k);const q=1-Math.exp(-dt*18);e.pitch+=((e.tpit||0)-e.pitch)*q;e.roll=angLerp(e.roll,e.trol||0,q);}e.moving=e.netAmp||0;if(!e.def.fly)e.onGround=e.pos.y<=floorAt(e.pos.x,e.pos.z)+.9;e.gait=(e.gait||0)+(e.def.fly?dt*e.def.legSpeed*.75:(e.onGround?Math.min(e.spd,Math.hypot(e.vel.x,e.vel.z))*dt*e.def.legSpeed*.75/e.def.speed:0));e.floor=e.pos.y;e.crouch=(e.crouch||0)+((e.netCr||0)-(e.crouch||0))*Math.min(1,dt*14);
   if(e.type==='spider'){const wasAir=(e.airT||0)>.25&&!(e.gndT>0);spPose(e,dt,e.nvy||0);if(wasAir&&e.onGround)spDust(e,clamp(-(e.nvy||0)/34,.4,1));}
-  if(e.burnT>0&&RND$()<dt*12)addFX(FIRE,e.pos.x+rand(-1,1)*e.s,e.pos.y+rand(.8,2.2)*e.s,e.pos.z+rand(-1,1)*e.s,0,rand(2,4),0,.6*e.s,1.6*e.s,.5,'hot');
+  if(e.burnT>0&&FL.ok)flBurn(e,dt);else if(e.burnT>0&&RND$()<dt*12)addFX(FIRE,e.pos.x+rand(-1,1)*e.s,e.pos.y+rand(.8,2.2)*e.s,e.pos.z+rand(-1,1)*e.s,0,rand(2,4),0,.6*e.s,1.6*e.s,.5,'hot');
   if(performance.now()-(e.seen||0)>2500)e.hidden=true;
 }
 function drawNetWebs(){
-  const pa=webMesh.geometry.attributes.position,A=pa.array,cp=camera.position;let n=0;
-  for(const w of NET.webs||[]){if(n>=WEBN)break;const sp=NET.emap&&NET.emap.get(w[0]);if(!sp||sp.dead)continue;
+  let n=0;for(const w of NET.webs||[]){if(n>=WEBN)break;const sp=NET.emap&&NET.emap.get(w[0]);if(!sp||sp.dead)continue;
     bugPoint(sp,0,.55,1.4,_wa);
     if(w[1]===-2)_wb.set(P.pos.x,P.pos.y+1.1,P.pos.z);else if(w[1]===-1&&RP)_wb.set(RP.pos.x,RP.pos.y+1.1,RP.pos.z);else if(w[1]>=0&&npcs[w[1]])_wb.set(npcs[w[1]].pos.x,npcs[w[1]].pos.y+1.1,npcs[w[1]].pos.z);else _wb.set(+w[2],+w[3],+w[4]);
-    _wd.copy(_wb).sub(_wa);const L=_wd.length();if(L<.1)continue;_wd.divideScalar(L);
-    _ws.set((_wa.x+_wb.x)/2-cp.x,(_wa.y+_wb.y)/2-cp.y,(_wa.z+_wb.z)/2-cp.z);const dist=_ws.length();_ws.cross(_wd).normalize().multiplyScalar(Math.max(.05,dist*.0022));
-    const o=n*12;A[o]=_wa.x-_ws.x;A[o+1]=_wa.y-_ws.y;A[o+2]=_wa.z-_ws.z;A[o+3]=_wa.x+_ws.x;A[o+4]=_wa.y+_ws.y;A[o+5]=_wa.z+_ws.z;
-    A[o+6]=_wb.x-_ws.x;A[o+7]=_wb.y-_ws.y;A[o+8]=_wb.z-_ws.z;A[o+9]=_wb.x+_ws.x;A[o+10]=_wb.y+_ws.y;A[o+11]=_wb.z+_ws.z;n++;}
-  webMesh.geometry.setDrawRange(0,n*6);pa.needsUpdate=true;
+    n=wbAdd(n,sp,_wa,_wb,n*.377%1,w[1]===-9?0:1);}
+  wbDraw(n);
 }
 function syncNPCProxies(arr){
   while(npcs.length<arr.length){const m=makeSoldier();npcs.push({name:'隊員',extra:true,off:[0,0],m,pos:new V3(),vel:new V3(),hp:100,maxhp:100,alive:true,yaw:0,onGround:true,downT:0,fireCd:0,burst:0,tgt:null,retgt:0,walk:0,deadT:5,floor:0,tp:new V3(),proxy:true});}
-  arr.forEach((a,i)=>{const n=npcs[i];n.proxy=true;if(NPC_DEFS[i])n.name=NPC_DEFS[i].name;if(!n.tp)n.tp=n.pos.clone();n.tp.set(+a[0],+a[1],+a[2]);n.tyaw=+a[3];n.hp=(+a[4])/100*n.maxhp;n.alive=!!a[5];n.ptgt=a[6]|0;n.downT=a[7]?1:0;SQ.net(n,a[8]);});
+  arr.forEach((a,i)=>{const n=npcs[i];n.proxy=true;if(NPC_DEFS[i])n.name=NPC_DEFS[i].name;if(!n.tp)n.tp=n.pos.clone();n.tp.set(+a[0],+a[1],+a[2]);n.tyaw=+a[3];n.hp=(+a[4])/100*n.maxhp;n.alive=!!a[5];n.ptgt=a[6]|0;n.downT=a[7]?1:0;SQ.net(n,a[8]);n.nw=!!a[9];});
 }
 function updateNPCProxies(dt){
   npcSfxT-=dt;
@@ -11890,7 +11859,7 @@ function applyHostEv(e){
   else if(k==='arm'){armorGet(!!e[2],true);}
   else if(k==='wgt'){weaponGet(e[2],true);}
   else if(k==='bx'){explode(new V3(+e[2],+e[3],+e[4]),+e[5]||8,0,'host');}
-  else if(k==='gl'){globs.push({pos:new V3(+e[2],+e[3],+e[4]),vel:new V3(+e[5],+e[6],+e[7]),life:4,big:!!e[8],needle:e[9]===1,shell:e[9]===2,dmg:0,vis:true});if(e[9]===1){const p=new V3(+e[2],+e[3],+e[4]);if(!evS('wasp_sting',p,.9,22,1,1))playAt('shing',p,{gain:.7,ref:20});}else sfx.spit();}
+  else if(k==='gl'){globs.push({pos:new V3(+e[2],+e[3],+e[4]),vel:new V3(+e[5],+e[6],+e[7]),life:4,big:!!e[8],needle:e[9]===1,shell:e[9]===2,dmg:0,vis:true});if(e[9]===1){const p=new V3(+e[2],+e[3],+e[4]);if(!evS('wasp_sting',p,.9,22,1,1))playAt('shing',p,{gain:.7,ref:20});}else {const g=globs[globs.length-1];if(!g.shell)acSpit(g.pos,g.vel,g.big);sfx.spit();}}
   else if(k==='rk'){visRocket(e.slice(2));}
   else if(k==='ar'){airNet(e.slice(2));}
   else if(k==='hit'){netHit(+e[2]||0,+e[3]||0,+e[4]||0,+e[5]||0,+e[6]||0,!!e[7]);}
@@ -12731,16 +12700,16 @@ function vwUnbatch(b){if(!VR.on)return;const L=[];for(const [mm,o,c] of b.bt||[]
   if(b.vwR){for(const [m,a,,n] of b.vwR)L.push([m,a,n]);b.vwR=null;}const ok=SV.quiet||vwCut(b,L);for(const [m,a,n] of L)vwEraseR(m,a,n);if(b.lod)b.lod.visible=!ok;
   vlHurt(b.minX-6,b.maxX+6,b.minZ-6,b.maxZ+6,b.h+4);VW.aoT=.5;}
 // ---- 遠くの物を粗い形にする（meshoptimizer）
-const VSM=new Map();
+const VSM=new Map(),VSF=typeof FinalizationRegistry==='function'?new FinalizationRegistry(k=>VSM.delete(k)):null,vsSet=(g,k,q)=>{VSM.set(k,q===g?null:q);if(VSF)VSF.register(g,k);return q;};
 function vwSimp(g,ratio,err){const LD=g.userData.lods;if(LD)return LD[ratio>.1?0:1]; // 遠くの形を自分で持っている物（車）
-  const key=g.uuid+'|'+ratio;if(VSM.has(key))return VSM.get(key);let out=g;const S=window.MOPT&&MOPT.MeshoptSimplifier,A=g.attributes;
+  const key=g.uuid+'|'+ratio;if(VSM.has(key))return VSM.get(key)||g;let out=g;const S=window.MOPT&&MOPT.MeshoptSimplifier,A=g.attributes;
   if(S&&VW.mok&&A.position.array){const n=A.position.count,P=A.position.array instanceof Float32Array?A.position.array:Float32Array.from(A.position.array),ix=g.index?g.index.array:null,at=new Float32Array(n*6),no=A.normal,nd=no?vwDiv(no):1,co=A.color,cd=co?vwDiv(co):1;
     for(let i=0;i<n;i++){if(no)for(let c=0;c<3;c++)at[i*6+c]=no.array[i*no.itemSize+c]/nd;if(co)for(let c=0;c<3;c++)at[i*6+3+c]=co.array[i*co.itemSize+c]/cd;}
-    const grs=g.groups.length?g.groups:[{start:0,count:ix?ix.length:n,materialIndex:0}],I=[],G=[];let same=false;const tk=g.userData.vkey&&g.userData.vkey+'|'+ratio+'|'+n;if(tk&&VSM.has(tk)){const q=VSM.get(tk);out=new THREE.BufferGeometry();for(const a in A)out.setAttribute(a,A[a]);out.setIndex(q.index);out.boundingSphere=q.boundingSphere;out.userData.keep=true;VSM.set(key,out);return out;}
+    const grs=g.groups.length?g.groups:[{start:0,count:ix?ix.length:n,materialIndex:0}],I=[],G=[];let same=false;const tk=g.userData.vkey&&g.userData.vkey+'|'+ratio+'|'+n;if(tk&&VSM.has(tk)){const q=VSM.get(tk);out=new THREE.BufferGeometry();for(const a in A)out.setAttribute(a,A[a]);out.setIndex(q.index);out.boundingSphere=q.boundingSphere;out.userData.keep=true;return vsSet(g,key,out);}
     for(const q of grs){const src=new Uint32Array(q.count);for(let i=0;i<q.count;i++)src[i]=ix?ix[q.start+i]:q.start+i;let r=src;const T=Math.max(12,Math.floor(q.count*ratio/3)*3);try{r=S.simplifyWithAttributes(src,P,3,at,6,[.25,.25,.25,.7,.7,.7],g.userData.lk&&A.em?Uint8Array.from({length:n},(_,i)=>A.em.array[i*4]+A.em.array[i*4+1]+A.em.array[i*4+2]>.5?1:0):null,T,err,['Permissive','Prune'])[0];}catch(e){try{r=S.simplify(src,P,3,T,err,['Prune'])[0];}catch(f){}}
       G.push([I.length,r.length,q.materialIndex]);for(let i=0;i<r.length;i++)I.push(r[i]);}
     out=new THREE.BufferGeometry();for(const a in A)out.setAttribute(a,A[a]);out.setIndex(n>65535?new THREE.BufferAttribute(new Uint32Array(I),1):new THREE.BufferAttribute(new Uint16Array(I),1));if(g.groups.length)for(const q of G)out.addGroup(q[0],q[1],q[2]);if(!g.boundingSphere)g.computeBoundingSphere();out.boundingSphere=g.boundingSphere;out.userData.keep=true;if(tk)VSM.set(tk,out);}
-  VSM.set(key,out);return out;}
+  return vsSet(g,key,out);}
 const vwTri=g=>(g.index?g.index.count:g.attributes.position.count)/3;
 // ---- 同じ形をたくさん並べる物。毎回、見える分だけを、距離に応じた細かさの束へ振り分ける
 function vwIM(g,mat,n,ro){const im=new THREE.InstancedMesh(g,mat,Math.max(1,n));im.frustumCulled=false;im.matrixAutoUpdate=false;im.count=0;im.visible=false;im.renderOrder=ro||0;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1,n)*3).fill(1),3);im.instanceColor.setUsage(THREE.DynamicDrawUsage);im.userData.vrOwn=true;im.vrId=true;CULL.grp.add(im);return im;}
@@ -12758,9 +12727,9 @@ function vwBkSets(){for(const n in BK){const d=BK[n],L=d.items;if(!L.length)cont
     const s=vwSet({name:n,n:N,M,C,R,mat:d.mat,geos,far,items:L});vwPrepMat(d.mat);
     if(!(MOB&&br<1.1)&&d.solid!==false||d.baseLo||br>1.4){const sg=d.baseSh||d.baseLo||geos[Math.min(1,geos.length-1)][0],sh=new THREE.InstancedMesh(sg,d.mat,N);sh.instanceMatrix.array.set(M);sh.count=N;sh.matrixAutoUpdate=false;const im=L[0].im||d.inst;if(im&&im.customDepthMaterial)sh.customDepthMaterial=im.customDepthMaterial;s.sh=sh;VW.casters.push(sh);}}}
 // 遠くの木：幹だけを粗くする（葉の板はもともと少ない）
-function vwSimp2(g){const key=g.uuid+'|t';if(VSM.has(key))return VSM.get(key);const S=window.MOPT&&MOPT.MeshoptSimplifier;let out=g;if(S&&VW.mok&&g.groups.length>1){const a=g.groups[0],b=g.groups[1],I=g.index.array,src=new Uint32Array(I.slice(a.start,a.start+a.count));let r=src;try{r=S.simplify(src,g.attributes.position.array,3,Math.max(30,Math.floor(a.count*.10/3)*3),.2,['Prune'])[0];}catch(e){}
+function vwSimp2(g){const key=g.uuid+'|t';if(VSM.has(key))return VSM.get(key)||g;const S=window.MOPT&&MOPT.MeshoptSimplifier;let out=g;if(S&&VW.mok&&g.groups.length>1){const a=g.groups[0],b=g.groups[1],I=g.index.array,src=new Uint32Array(I.slice(a.start,a.start+a.count));let r=src;try{r=S.simplify(src,g.attributes.position.array,3,Math.max(30,Math.floor(a.count*.10/3)*3),.2,['Prune'])[0];}catch(e){}
     const J=new Uint32Array(r.length+b.count);J.set(r);for(let i=0;i<b.count;i++)J[r.length+i]=I[b.start+i];out=new THREE.BufferGeometry();for(const k in g.attributes)out.setAttribute(k,g.attributes[k]);out.setIndex(new THREE.BufferAttribute(J,1));out.addGroup(0,r.length,0);out.addGroup(r.length,b.count,1);out.boundingSphere=g.boundingSphere;out.userData.keep=true;}
-  VSM.set(key,out);return out;}
+  return vsSet(g,key,out);}
 function vwGenSet(im){const g=im.geometry,n=im.count,mt=wnMats(g,im.material),mats=vwMats(mt);if(!g.boundingSphere)g.computeBoundingSphere();const b=g.boundingSphere,br=b.radius+b.center.length(),tr=vwTri(g),tp=mats.some(m=>m.transparent),U=g.userData.vr||{},geos=U.lo?[[g,U.d0],[U.lo,1e9]]:[[g,1e9]]; // U：住宅地の家や庭のように、数が多くて細かい形の、切りかえる距離（d0・d1）と描く遠さ（far）
   if(!U.lo&&tr>260&&!tp&&mats.every(m=>!m.alphaTest)){geos[0][1]=U.d0||(br>6?55:26);geos.push([vwSimp(g,U.tr||.3,U.te||.03),U.d1||(br>6?1e9:60)]);if(U.d1)geos.push([vwSimp(g,.16,.07),1e9]);else if(br<=6)geos.push([vwSimp(g,.08,.1),1e9]);}
   const s=vwSet({name:'gen',n,im,M:null,C:null,R:null,br,mat:mt,geos,far:U.far||(br>9?1e9:br>4?230:br>1.5?120:br>.7?60:34),ro:im.renderOrder});vwPrepMat(mt);im.layers.set(VRHID);
@@ -13163,21 +13132,36 @@ function vdHole(hit,hp,big){if(!VH.c)return false;if(hit.kind==='slab'){const s=
   if(hit.kind==='bld'&&Math.abs(_dn.y)<.1){const d=_wpv.copy(hp).sub(camera.position).normalize(),r=vdhGlass(hp,d,_dn);if(r){const g=VH.g.geometry,A=g.attributes,i=VH.gi;VH.gi=(i+1)%VH.NG;VH.gn=Math.min(VH.NG,(VH.gn|0)+1);A.ip.setXYZW(i,r.x,r.y,r.z,r.rd);A.iq.setXYZW(i,_dn.x,_dn.z,(big?.95:.62)*rand(.8,1.25),rand(0,6.283));A.ib.setXYZW(i,...r.b);for(const k of ['ip','iq','ib'])A[k].needsUpdate=true;g.instanceCount=VH.gn;VH.g.visible=true;
       for(let k=0;k<9;k++)sparks.emit(r.x,r.y,r.z,_dn.x*rand(.6,3)+rand(-.9,.9),rand(-.4,1.8),_dn.z*rand(.6,3)+rand(-.9,.9),rand(.25,.6),.62,.74,.82);if(performance.now()-(VH.st||0)>70){VH.st=performance.now();nz({f:6400,f2:2700,vol:.16,dur:.14});}return true;}}
   const C=VH.c,i=VH.ci;VH.ci=(i+1)%VH.NC;VH.cn=Math.min(VH.NC,(VH.cn|0)+1);C.count=VH.cn;C.visible=true;const s=(big?.62:.36)*rand(.8,1.25);_dq.setFromUnitVectors(_dz,_dn);_dr.setFromAxisAngle(_dz,rand(0,6.283));_dq.multiply(_dr);_p.copy(hp).addScaledVector(_dn,.006);_s.set(s,s,1);_m.compose(_p,_dq,_s);C.setMatrixAt(i,_m);const v=hit.kind==='ground'?.42:rand(.8,1);C.instanceColor.setXYZ(i,v,v,v);C.instanceMatrix.needsUpdate=C.instanceColor.needsUpdate=true;return true;}
-// ---- 爆発と煙（VR）。流れの計算で作ったコマの絵（自作）を板に貼り、太陽の向きに合わせて 6 方向の明るさを組み合わせる
-const XF={t:0,ok:false,max:120,list:[],m:null,A:null,B:null,C:null,acc:0,wind:new V3(.7,0,.35),ord:[]};
+// ---- 爆発と煙。流れの計算で作ったコマの絵（自作）を板に貼り、太陽の向きに合わせて 6 方向の明るさを組み合わせる
+// XF：VR 用（絵は 1 コマ 256px）。XP：スマホと PC 用（同じ絵を 192px に縮めた物。asset/fx/pack_p.py）。粒の一覧 XF.list と動かし方は同じ
+const XF={t:0,ok:false,max:120,list:[],m:null,A:null,B:null,C:null,acc:0,wind:new V3(.7,0,.35),ord:[]},XP={t:0,ok:false,m:null,w:0,g:3.2},xfOn=()=>VR.on?XF.ok:XP.ok;
 function xfLoad(){if(XF.t)return;XF.t=1;const L=async(u,fl)=>{const b=await (await fetch(u)).blob(),i=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:'flipY'}),t=new THREE.Texture(i);t.flipY=false;t.premultiplyAlpha=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;};
   Promise.all([L('fp/x/fx_a.webp'),L('fp/x/fx_b.jpg')]).then(([a,b])=>xfInit(a,b)).catch(()=>{XF.t=0;});}
-function xfInit(a,b){
-  const g=new THREE.InstancedBufferGeometry(),n=XF.max;g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0],3));g.setIndex([0,1,2,0,2,3]);
-  for(const k of ['A','B','C']){const q=XF[k]=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);q.setUsage(THREE.DynamicDrawUsage);g.setAttribute('i'+k,q);}g.instanceCount=0;
-  const m=new THREE.ShaderMaterial({uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,REALFOGU,{xa:{value:null},xb:{value:null},xG:{value:9}}]),transparent:true,depthWrite:false,fog:true,
-    vertexShader:`attribute vec4 iA,iB,iC;uniform vec3 xH,fxSun;varying vec2 vU;varying vec4 vB;varying vec3 vT,vLl;varying float vG;
+function xfGeo(){if(XF.g)return XF.g;const g=XF.g=new THREE.InstancedBufferGeometry(),n=XF.max;g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0],3));g.setIndex([0,1,2,0,2,3]);
+  for(const k of ['A','B','C']){const q=XF[k]=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);q.setUsage(THREE.DynamicDrawUsage);g.setAttribute('i'+k,q);}g.instanceCount=0;g.userData.keep=true;return g;}
+const XF_VS=`attribute vec4 iA,iB,iC;uniform vec3 xH,fxSun;varying vec2 vU;varying vec4 vB;varying vec3 vT,vLl;varying float vG;
 #include <fog_pars_vertex>
 void main(){vec3 F=xH-iA.xyz;F/=max(length(F),.001);vec3 X=normalize(vec3(F.z+.00001,0.,-F.x)),Y=cross(F,X);float c=cos(iB.x),s=sin(iB.x);vec3 X2=X*c+Y*s,Y2=Y*c-X*s;float S=abs(iA.w),fl=sign(iA.w);
  vec3 P=iA.xyz+(X2*position.x+Y2*(position.y+(iB.y<36.?.185:.1)))*S;vU=vec2(position.x*fl+.5,position.y+.5);vB=iB;vT=iC.rgb;vLl=vec3(dot(fxSun,X2)*fl,dot(fxSun,Y2),dot(fxSun,F));vG=(P.y-iC.a)/(S*.10+.05);
  vec4 mvPosition=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
-}`,
+}`;
+// スマホと PC 用。絵は 2 枚（すけ具合も色の成分に入れてある）：xa＝右・上・左からの光、xb＝火・すけ具合・手前からの光。向こう側からの光は、うすい所ほど明るいとみなす
+function xpLoad(){if(XP.t||QUEST)return;XP.t=1;const L=async u=>{const q=await fetch(u);if(!q.ok)throw 0;const t=new THREE.Texture(await createImageBitmap(await q.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}));t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;};
+  Promise.all([L('fp/x/fxp_a.webp'),L('fp/x/fxp_b.webp')]).then(([a,b])=>{const m=new THREE.ShaderMaterial({uniforms:Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog,REALFOGU]),{xa:{value:a},xb:{value:b},xG:{value:3},xH:{value:new V3()},fxSun:{value:REALU.sunDir},fxA:{value:REALU.fxA},fxS:{value:REALU.fxS}}),transparent:true,depthWrite:false,fog:true,vertexShader:XF_VS,
+    fragmentShader:`uniform sampler2D xa,xb;uniform vec3 fxA,fxS;uniform float xG;varying vec2 vU;varying vec4 vB;varying vec3 vT,vLl;varying float vG;
+#include <fog_pars_fragment>
+void main(){float f=floor(vB.y),b=vB.y-f,h=min(f+1.,vB.y<36.?35.:47.);vec2 u=clamp(vec2(vU.x,1.-vU.y),.008,.992),K=vec2(.125,.1666667),p0=(vec2(mod(f,8.),floor(f*.125+.001))+u)*K,p1=(vec2(mod(h,8.),floor(h*.125+.001))+u)*K;
+ vec3 q=mix(texture2D(xb,p0).rgb,texture2D(xb,p1).rgb,b);float al=clamp(q.g*1.04-.02,0.,1.)*vB.z*clamp(vG,0.,1.);if(al<.006)discard;vec3 a=mix(texture2D(xa,p0).rgb,texture2D(xa,p1).rgb,b);
+ vec3 l=normalize(vLl),p=l*l;float s=p.x*(l.x>0.?a.r:a.b)+p.y*(l.y>0.?a.g:.2)+p.z*(l.z>0.?q.b:.5*(a.r+a.b)*(1.-.6*q.g));vec3 c=vT*(fxS*s*.95+fxA*(.34+.46*a.g+.2*q.b));
+ if(vB.w>0.){float e=q.r*q.r*vB.w,k=clamp(e*3.3,0.,1.),j=clamp((e-.3)*1.6,0.,1.);c*=1.-.72*clamp(e*5.,0.,1.);c+=mix(mix(vec3(1.,.15,.01),vec3(1.,.36,.035),k),vec3(1.,.72,.32),j)*pow(e,1.12)*xG;}
+ gl_FragColor=vec4(c,al);
+#include <fog_fragment>
+}`}),o=XP.m=new THREE.Mesh(xfGeo(),m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;o.name='boom';scene.add(o);XP.ok=true;XP.w=3;xfDots();}).catch(()=>{XP.t=2;});}
+function xfInit(a,b){
+  const g=xfGeo();
+  const m=new THREE.ShaderMaterial({uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,REALFOGU,{xa:{value:null},xb:{value:null},xG:{value:9}}]),transparent:true,depthWrite:false,fog:true,
+    vertexShader:XF_VS,
     fragmentShader:`uniform sampler2D xa,xb;uniform vec3 fxA,fxS;uniform float xG;varying vec2 vU;varying vec4 vB;varying vec3 vT,vLl;varying float vG;
 #include <fog_pars_fragment>
 void main(){float f=floor(vB.y),b=vB.y-f,h=min(f+1.,vB.y<36.?35.:47.);vec2 u=clamp(vU,.006,.994),K=vec2(.125,.1666667),p0=(vec2(mod(f,8.),5.-floor(f*.125+.001))+u)*K,p1=(vec2(mod(h,8.),5.-floor(h*.125+.001))+u)*K;
@@ -13189,33 +13173,45 @@ void main(){float f=floor(vB.y),b=vB.y-f,h=min(f+1.,vB.y<36.?35.:47.);vec2 u=cla
 #include <fog_fragment>
 }`});
   const U=m.uniforms;U.xa.value=a;U.xb.value=b;U.xH={value:new V3()};U.fxSun={value:REALU.sunDir};U.fxA={value:REALU.fxA};U.fxS={value:REALU.fxS};
-  const o=XF.m=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;scene.add(o);XF.g=g;XF.ok=true;smoke.emit=function(...a){if(VR.on)xfSmoke(...a);else PSys.prototype.emit.apply(this,a);};}
+  const o=XF.m=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;scene.add(o);XF.ok=true;xfDots();}
 function xfAdd(o){const L=XF.list;if(L.length>=XF.max-2){let w=0,v=-1;for(let i=0;i<L.length;i++){const q=L[i],k=(q.k?1:0)+Math.max(0,q.age)/q.life;if(k>v){v=k;w=i;}}L.splice(w,1);}
   o.age=-(o.delay||0);o.drag=o.drag||0;o.rise=o.rise||0;o.spin=o.spin||0;o.heat=o.heat||0;o.fl=RND$()<.5?1:-1;if(o.gy===undefined)o.gy=groundY(o.x,o.z);L.push(o);return o;}
 const xfN=n=>Math.max(1,Math.round(n*clamp(VW.dq||1,.5,1.15)));
-function xfBoom(p,R){const gy=groundY(p.x,p.z),low=p.y-gy<R*.6,k=R/8,big=R>6.5;
-  addFX(GLOW,p.x,p.y+.8,p.z,0,0,0,R*1.5,R*2.4,.16,'flash');
-  xfAdd({k:0,x:p.x,y:p.y+R*.12,z:p.z,vx:0,vy:R*.10,vz:0,drag:1,s0:R*2.5,s1:R*2.75,life:1.5,al:1,heat:1,roll:rand(-.3,.3),r:.10,g:.088,b:.08,gy});
-  for(let i=0,n=xfN(big?3:1);i<n;i++){const a=i/n*6.28+rand(-.6,.6),d=R*rand(.35,.6);xfAdd({k:0,delay:rand(.03,.13),x:p.x+Math.cos(a)*d,y:p.y+R*rand(0,.35),z:p.z+Math.sin(a)*d,vx:Math.cos(a)*R*.4,vy:R*rand(.05,.35),vz:Math.sin(a)*R*.4,drag:2.4,s0:R*rand(1.2,1.6),s1:R*rand(1.6,2),life:rand(1.05,1.4),al:1,heat:1,roll:rand(-.8,.8),r:.12,g:.11,b:.1,gy});}
-  for(let i=0,n=xfN(big?5:2);i<n;i++){const c=rand(.085,.15);xfAdd({k:1,f0:.12,delay:rand(.3,.75),x:p.x+rand(-.5,.5)*R,y:p.y+R*rand(.35,.95),z:p.z+rand(-.5,.5)*R,vx:rand(-1,1),vy:rand(2.2,4.6)*k,vz:rand(-1,1),drag:.45,rise:.5,s0:R*rand(1.3,1.8),s1:R*rand(2.4,3.3),life:rand(3.2,5.4),al:.8,roll:rand(-3.1,3.1),spin:rand(-.12,.12),r:c*1.04,g:c,b:c*.96,gy:gy-9});}
-  if(low){for(let i=0,n=xfN(big?6:3);i<n;i++){const a=i/n*6.28+rand(-.3,.3),v=rand(9,15)*k;xfAdd({k:1,f0:0,x:p.x+Math.cos(a)*R*.25,y:gy+R*.08,z:p.z+Math.sin(a)*R*.25,vx:Math.cos(a)*v,vy:rand(.4,1.4),vz:Math.sin(a)*v,drag:2.1,s0:R*.35,s1:R*rand(1.1,1.5),life:rand(1.5,2.4),al:.6,roll:rand(-.6,.6),r:.30,g:.265,b:.21,gy});}
-    const r=RINGS[ringI];ringI=(ringI+1)%RINGS.length;r.m.position.set(p.x,floorAt(p.x,p.z)+.12,p.z);r.t=0;r.R=R*2.4;r.m.visible=true;splat(p.x,floorAt(p.x,p.z),p.z,R*rand(1.1,1.5),[.06,.05,.045],25);}}
+// スマホと PC（V=false）は、画面が小さくて的がかくれやすいので、煙と砂ぼこりを小さく、うすく、早く消す（描く画素も減る）
+function xfBoom(p,R){const V=VR.on,gy=groundY(p.x,p.z),low=p.y-gy<R*.6,k=R/8,big=R>6.5,w=V?1:.74,l=V?1:.62;
+  if(V)addFX(GLOW,p.x,p.y+.8,p.z,0,0,0,R*1.5,R*2.4,.16,'flash');else addFX(GLOW,p.x,p.y+.8,p.z,0,0,0,R*.7,R*1.3,.09,'flash');
+  xfAdd({k:0,x:p.x,y:p.y+R*.12,z:p.z,vx:0,vy:R*.10,vz:0,drag:1,s0:R*(V?2.5:2.2),s1:R*(V?2.75:2.4),life:V?1.5:1.25,al:1,heat:1,roll:rand(-.3,.3),r:.10,g:.088,b:.08,gy});
+  for(let i=0,n=xfN(big?3:1);i<n;i++){const a=i/n*6.28+rand(-.6,.6),d=R*rand(.35,.6);xfAdd({k:0,delay:rand(.03,.13),x:p.x+Math.cos(a)*d,y:p.y+R*rand(0,.35),z:p.z+Math.sin(a)*d,vx:Math.cos(a)*R*.4,vy:R*rand(.05,.35),vz:Math.sin(a)*R*.4,drag:2.4,s0:R*rand(1.2,1.6),s1:R*rand(1.6,2),life:rand(1.05,1.4)*(V?1:.9),al:1,heat:1,roll:rand(-.8,.8),r:.12,g:.11,b:.1,gy});}
+  for(let i=0,n=xfN(big?V?5:4:2);i<n;i++){const c=rand(.085,.15);xfAdd({k:1,f0:.12,delay:rand(.3,.75),x:p.x+rand(-.5,.5)*R,y:p.y+R*rand(.35,.95),z:p.z+rand(-.5,.5)*R,vx:rand(-1,1),vy:rand(2.2,4.6)*k,vz:rand(-1,1),drag:.45,rise:.5,s0:R*rand(1.3,1.8)*(V?1:.85),s1:R*rand(2.4,3.3)*w,life:rand(3.2,5.4)*l,al:V?.8:.62,roll:rand(-3.1,3.1),spin:rand(-.12,.12),r:c*1.04,g:c,b:c*.96,gy:gy-9});}
+  if(low){for(let i=0,n=xfN(big?V?6:5:3);i<n;i++){const a=i/n*6.28+rand(-.3,.3),v=rand(9,15)*k;xfAdd({k:1,f0:0,x:p.x+Math.cos(a)*R*.25,y:gy+R*.08,z:p.z+Math.sin(a)*R*.25,vx:Math.cos(a)*v,vy:rand(.4,1.4),vz:Math.sin(a)*v,drag:2.1,s0:R*.35,s1:R*rand(1.1,1.5)*(V?1:.85),life:rand(1.5,2.4)*(V?1:.7),al:V?.6:.46,roll:rand(-.6,.6),r:.30,g:.265,b:.21,gy});}
+    splat(p.x,floorAt(p.x,p.z),p.z,R*rand(1.1,1.5),[.06,.05,.045],25);}}
 // 建物が崩れるときの砂ぼこり
-function xfFall(b,dt){const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,S=clamp(Math.min(b.w,b.d)*.55,4,11);const dust=(a,del,v,y)=>{const ex=Math.cos(a)*b.w*.5,ez=Math.sin(a)*b.d*.5,c=rand(.27,.36);xfAdd({k:1,f0:.02,delay:del,x:cx+ex,y,z:cz+ez,vx:Math.cos(a)*v,vy:rand(.6,2.2),vz:Math.sin(a)*v,drag:.9,s0:S*.8,s1:S*rand(2,2.7),life:rand(4,6),al:.82,roll:rand(-3,3),spin:rand(-.1,.1),r:c,g:c*.92,b:c*.8,gy:0});};
-  if(!b.xf){b.xf=1;b.xfT=0;for(let i=0,n=xfN(10);i<n;i++)dust(i/n*6.28+rand(-.2,.2),rand(.1,.7),rand(4,8),S*.25);}
-  b.xfT+=dt;if(b.xfT>.24&&b.t<2.5){b.xfT=0;const a=rand(0,6.28),y=Math.max(1,b.h-(b.h-1.4)*Math.pow(Math.min(1,b.t/2.6),2));dust(a,0,rand(2,5),rand(.1,.9)*y);}}
-// 元の点の煙を置き換える：数を減らし、1 つを大きく
-function xfSmoke(x,y,z,vx,vy,vz,life,r,g,b){if(RND$()>(XF.list.length>70?.12:.24))return;const L=v=>Math.pow(Math.max(v,0),2.1)*.8,s=rand(.8,1.2);xfAdd({k:1,f0:.06,x,y,z,vx,vy:vy+.4,vz,drag:1.2,rise:.8,s0:1.3*s,s1:3.9*s,life:life*1.5,al:.62,roll:rand(-3,3),spin:rand(-.3,.3),r:L(r),g:L(g),b:L(b),gy:-1e4});}
-function xfUpdate(dt){if(!XF.ok)return;if(XF.ts!==undefined)dt*=XF.ts;const L=XF.list,H=XF.m.material.uniforms.xH.value;H.copy(camera.position);XF.m.material.uniforms.xG.value=9/Math.max(.6,Math.pow(VLU.vrEx.y/.9,.7));
+function xfFall(b,dt){const V=VR.on,cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,S=clamp(Math.sqrt(b.w*b.d)*.5,4,V?11:9.5);
+  const dust=(a,del,v,y,vy,k)=>{const c=rand(.27,.36);xfAdd({k:1,f0:.02,delay:del,x:cx+Math.cos(a)*b.w*.5,y,z:cz+Math.sin(a)*b.d*.5,vx:Math.cos(a)*v,vy,vz:Math.sin(a)*v,drag:.9,s0:S*.8*k,s1:S*k*(V?rand(2,2.7):rand(1.9,2.5)),life:(V?rand(4,6):rand(3.2,4.6))*(.5+.5*k),al:V?.82:.78,roll:rand(-3,3),spin:rand(-.1,.1),r:c,g:c*.92,b:c*.8,gy:0});};
+  if(!b.xf){b.xf=1;b.xfT=0;for(let i=0,n=xfN(V?10:9);i<n;i++)dust(i/n*6.28+rand(-.2,.2),rand(.1,.7)+i%3*.4,rand(4,8),S*.25,rand(.6,2.2),1);} // 足もとから、順に吹き出す
+  if(b.xf===1&&b.t>2.1){b.xf=2;const o=rand(0,6.28);for(let i=0,n=xfN(V?6:5);i<n;i++)dust(o+i/n*6.28,rand(0,.25),rand(7,11),S*.2,rand(.5,1.5),.95);} // 最後の階が落ちたときに、まわりへ広がる
+  b.xfT+=dt;if(b.xfT>(V?.24:.3)&&b.t<2.4){b.xfT=0;dust(rand(0,6.28),0,rand(2,5),Math.max(1,b.h*rand(.1,.55)*(1-Math.pow(Math.min(1,b.t/2.6),2))),-rand(1,4),.7);}} // 落ちていく壁から
+// 元の板の煙（addFX の SMOKE。大きい敵の着地、虫が出る所、空爆の土、衛星レーザーの煙など）も、同じ絵にする
+const XFP={dust:[.22,.195,.155,.62,.2,.02],kick:[.30,.275,.235,.62,.2,.02],soot:[.075,.07,.066,.6,.9,.1]};
+function xfPuff(x,y,z,vx,vy,vz,s0,s1,life,q){const v=rand(.85,1.15);xfAdd({k:1,f0:q[5],x,y,z,vx,vy,vz,drag:1.5,rise:q[4],s0:s0*1.15,s1:s1*1.1,life:life*1.15,al:q[3]*(VR.on?1.15:1),roll:rand(-3,3),spin:rand(-.3,.3),r:q[0]*v,g:q[1]*v,b:q[2]*v,gy:-1e4});}
+// 元の点の煙（土けむり、車両のほこり、こわれた所の煙など）を置き換える：数を減らし、1 つを大きく
+function xfDots(){let w=9;smoke.emit=function(...a){if(xfOn())xfSmoke(...a);else PSys.prototype.emit.apply(this,a);};smoke.update=function(dt){PSys.prototype.update.call(this,dt);this.pts.visible=!!this.active||w>0;if(w>0)w--;};}
+function xfSmoke(x,y,z,vx,vy,vz,life,r,g,b){if(RND$()>(XF.list.length>70?.12:.24))return;const L=v=>Math.pow(Math.max(v,0),2.1)*.8,s=rand(.8,1.2);xfAdd({k:1,f0:.06,x,y,z,vx,vy:vy+.4,vz,drag:1.2,rise:.8,s0:1.3*s,s1:(VR.on?3.9:3.1)*s,life:life*1.5,al:VR.on?.62:.5,roll:rand(-3,3),spin:rand(-.3,.3),r:L(r),g:L(g),b:L(b),gy:-1e4});}
+// 地下では、空と太陽のかわりに、まわりの弱い光と、近くのいちばん明るい作業灯で照らす（外の値のままだと、煙がまっ黒になる）
+const XFC={A:{x:0,y:0,z:0},S:{x:0,y:0,z:0},D:{x:0,y:1,z:0}};
+function xfCave(f){const A=XFC.A,S=XFC.S,D=XFC.D,h=hemi.intensity*3.2,a=hemi.color,b=hemi.groundColor;A.x=(a.r+b.r)*h;A.y=(a.g+b.g)*h;A.z=(a.b+b.b)*h;let L=null;for(const q of UG.F)if(q.L.intensity>(L?L.intensity:.02))L=q.L;S.x=S.y=S.z=0;D.x=D.z=0;D.y=1;const fl=flashLight.intensity*.03,c=flashLight.color;A.x+=c.r*fl;A.y+=c.g*fl;A.z+=c.b*fl; // 爆発の光そのものも、煙を中から照らす
+  if(L){const p=L.position,x=p.x-f.x,y=p.y-f.y,z=p.z-f.z,d=Math.hypot(x,y,z)||1,k=L.intensity*Math.pow(clamp(1-d/30.5,0,1),1.7)*2;S.x=L.color.r*k;S.y=L.color.g*k;S.z=L.color.b*k;D.x=x/d;D.y=y/d;D.z=z/d;}}
+function xfUpdate(dt){if(!VR.on&&!XP.t)xpLoad();if(!xfOn())return;const M=VR.on?XF.m:XP.m,N=VR.on?XP.m:XF.m,L=XF.list;if(N)N.visible=false;if(!L.length){M.visible=XP.w>0&&!VR.on;if(M.visible){XP.w--;XF.A.array.set([0,-999,0,1]);XF.B.array.set([0,0,0,0]);XF.A.needsUpdate=XF.B.needsUpdate=true;XF.g.instanceCount=1;}return;} // はじめに 1 回、見えない形で描いて、計算式を先に作る
+  if(XF.ts!==undefined)dt*=XF.ts;const U=M.material.uniforms,H=U.xH.value;H.copy(camera.position);if(CAVE)xfCave(L[0]);U.fxA.value=CAVE?XFC.A:REALU.fxA;U.fxS.value=CAVE?XFC.S:REALU.fxS;U.fxSun.value=CAVE?XFC.D:REALU.sunDir;U.xG.value=VR.on?9/Math.max(.6,Math.pow(VLU.vrEx.y/.9,.7)):XP.g/Math.max(.6,Math.pow(REALX.grade.ex/.6,.7));
   for(let i=L.length-1;i>=0;i--){const f=L[i];if(f.age>=0&&!f.sn)f.sn=1;else f.age+=dt;if(f.age>=f.life){L.splice(i,1);continue;}if(f.age<0)continue;const dr=Math.exp(-f.drag*dt);f.vx*=dr;f.vz*=dr;f.vy=f.vy*dr+f.rise*dt;const w=f.k?Math.min(1,f.age*.5):0;f.x+=(f.vx+XF.wind.x*w)*dt;f.y+=f.vy*dt;f.z+=(f.vz+XF.wind.z*w)*dt;f.d=Math.hypot(f.x-H.x,f.y-H.y,f.z-H.z);}
   const O=XF.ord;O.length=0;for(const f of L)if(f.age>=0)O.push(f);O.sort((a,b)=>b.d-a.d);let n=0,cov=0;const A=XF.A.array,B=XF.B.array,C=XF.C.array;
   for(const f of O){const t=f.age/f.life,s=f.s0+(f.s1-f.s0)*(1-(1-t)*(1-t));let al,fr;
-    if(f.k){const q=f.f0+(1-f.f0)*t;fr=36+11*q;al=f.al*Math.min(1,t/.07)*(1-clamp((t-.72)/.28,0,1));}else if(f.fr1){fr=f.fr0+(f.fr1-f.fr0)*t;al=f.al*(1-t*t*.6);}else{fr=35*Math.pow(t,.82);al=f.al*(1-clamp((t-.6)/.4,0,1));}
+    if(f.k){const q=f.f0+(1-f.f0)*t;fr=36+11*q;al=f.al*Math.min(1,t/.07)*(1-clamp((t-.72)/.28,0,1));}else if(f.fr1){fr=f.fr0+(f.fr1-f.fr0)*t;al=f.al*(1-t*t*.6);}else{fr=35*Math.pow(t,VR.on?.82:1.02);al=f.al*(1-clamp((t-.6)/.4,0,1));}
     const r=s*.42;al*=clamp((f.d-r*(f.nf||.35))/(r*.85),0,1);if(al<.01)continue;f.cv=Math.min(1,Math.pow(s*.33/Math.max(f.d,.4),2));cov+=f.cv;const o=n*4;A[o]=f.x;A[o+1]=f.y;A[o+2]=f.z;A[o+3]=s*f.fl;B[o]=f.roll+f.spin*f.age;B[o+1]=fr;B[o+2]=al;B[o+3]=f.heat;C[o]=f.r;C[o+1]=f.g;C[o+2]=f.b;C[o+3]=f.gy;n++;}
   // 画面をおおう量の上限。超えたら、古い煙から早めに消す
   let ov=cov-4.6*Math.pow(VW.dq||1,2);XF.cov=cov;if(ov>0){const q=O.filter(f=>f.k&&f.cv>.05&&f.age/f.life<.7).sort((a,b)=>b.age/b.life-a.age/a.life);for(const f of q){f.life=Math.min(f.life,Math.max(f.age/.72,f.age+.2));ov-=f.cv;if(ov<=0)break;}}
-  XF.g.instanceCount=n;XF.m.visible=n>0;if(n)for(const k of ['A','B','C']){XF[k].updateRange.count=n*4;XF[k].needsUpdate=true;}}
-function xfClear(){XF.list.length=0;if(XF.m){XF.m.visible=false;XF.g.instanceCount=0;}}
+  XF.g.instanceCount=n;M.visible=n>0;if(n)for(const k of ['A','B','C']){XF[k].updateRange.count=n*4;XF[k].needsUpdate=true;}}
+function xfClear(){XF.list.length=0;XP.w=3;for(const o of [XF.m,XP.m])if(o)o.visible=false;if(XF.g)XF.g.instanceCount=0;}
 // ---- 近くを漂うほこりと火の粉（奥行きが分かる）、太陽のまぶしさ
 const VN={m:null,u:null,emb:0,gl:null,an:0};
 function vnInit(){const N=280,g=new THREE.InstancedBufferGeometry(),s=new Float32Array(N*4);for(let i=0;i<N*4;i++)s[i]=Math.random();for(let i=0;i<N;i++)s[i*4+3]=(i+.5)/N;
@@ -13747,7 +13743,7 @@ const VTanks=new Map();
 VTank.prototype.burn=function(){const v=this.v;v.spd=v.wy=0;v.pitch=-.11;this.root.traverse(o=>{if(o.isMesh&&o.material.userData.tk)o.material=tkBurnt(o.material);});this.tur.position.set(.10,.045,-.12);this.tur.rotation.z=.055;for(const m of this.G){m.P.rotation.x=-.42;m.Y.rotation.y+=.5;}};
 function tkFrame(dt){for(const v of VEH.list){if(!VTanks.has(v)){if(!vkReady(v))continue;const T=v.kind==='tank'?new VTank(v):new VCar(v);VTanks.set(v,T);for(const o of v.g.root.children)o.visible=false;v.g.root.visible=false;}if(NET.on)mgPair(VTanks.get(v));}
   for(const [v,T] of VTanks){if(!VEH.list.includes(v)){scene.remove(T.root);VTanks.delete(v);continue;}if(v.dead&&!T.bn){v.g.root.visible=false;T.burn();T.bn=time||1;}
-    T.update(dt);if(v.dead&&time-T.bn<40&&(T.bs=(T.bs||0)-dt)<=0){T.bs=.16;smoke.emit(v.pos.x+rand(-.5,.5),v.pos.y+(v.kind==='scout'?1.3:2.3),v.pos.z+rand(-.5,.5),rand(-.3,.3),rand(1.2,2.2),rand(-.3,.3),rand(1.2,2.2),.10,.09,.085);}} // 壊れたら、焼けた残がいになって煙を上げる
+    T.update(dt);if(v.dead&&time-T.bn<40&&FL.ok&&xfOn()){const q=v.kind==='scout';flWreck(T,v.pos.x,v.pos.y+(q?.9:1.7),v.pos.z,dt,q?1.5:2.1,clamp((30-time+T.bn)/8,0,1));}else if(v.dead&&time-T.bn<40&&(T.bs=(T.bs||0)-dt)<=0){T.bs=.16;smoke.emit(v.pos.x+rand(-.5,.5),v.pos.y+(v.kind==='scout'?1.3:2.3),v.pos.z+rand(-.5,.5),rand(-.3,.3),rand(1.2,2.2),rand(-.3,.3),rand(1.2,2.2),.10,.09,.085);}} // 壊れたら、焼けた残がいになって煙を上げる
   vkFrame(dt);vkNear();tkSquash(dt);const v=VEH.cur||coMaV();tkSound(!!v&&!v.dead&&G.state==='playing');if(v&&TK.snd){const D=vkD(v),ry=v.turYaw-v.yaw,tr=Math.abs(wrapPi(ry-(TK.ty||0)))/Math.max(dt,1e-3);TK.ty=ry;tkSnd(v,dt,D.tur||v.kind==='tank'?tr:0);if(!VEH.cur){const d=Math.hypot(v.pos.x-P.pos.x,v.pos.z-P.pos.z);TK.snd.out.gain.setTargetAtTime(.5*clamp(1-d/90,0,1)**2,AC.currentTime,.1);}
     if(VEH.cur&&(TK.bz=(TK.bz||0)-dt)<=0){TK.bz=.1;const a=(.05+TK.snd.rpm*.10+clamp(Math.abs(v.spd)*.012,0,.14))*(v.kind==='tank'?1:.7);vrBuzz('gun',a,110);vrBuzz('sup',a,110);}
     if((TK.ex=(TK.ex||0)-dt)<=0){TK.ex=.09;const hx=Math.sin(v.yaw),hz=Math.cos(v.yaw),r=TK.snd.rpm,sp=Math.abs(v.spd),E=D.exh,at=(x,y,z,f)=>f(v.pos.x+hz*x+hx*z,v.pos.y+y,v.pos.z-hx*x+hz*z);
@@ -14329,45 +14325,53 @@ function vwmOff(){for(const [o,c,v] of VWU.f){o.frustumCulled=c;o.visible=v;}VWU
 // ================= 2 台をつなぐ通信（二人プレイ） =================
 // 公開ページには Claude の部屋の機能が無いので、WebRTC で 2 台を直接つなぐ。はじめの引き合わせだけ、PeerJS の無料の共有サーバーを使う。
 // 中継は無い（PeerJS の無料の中継サーバーは無くなった。2026-12-28 に確かめた）。直接つながらない回線どうしでは遊べない。呼び方は元の room 機能にそろえてある。
-var P2P={id:'uchuu-bouei-coop-',lib:null,me:null,err:'',taken:false,vpn:false,mic:false,step:0,a:{},b:{},rec:'',miss:false,wait:false};
+var P2P={id:'uchuu-bouei-coop-',lib:null,me:null,err:'',taken:false,vpn:false,mic:false,step:0,a:{},b:{},rec:'',miss:false,wait:false,ask:false,ms:null,hn:0,re:false};
 try{P2P.vpn=localStorage.getItem('hf.vpn')==='1';}catch(e){}
 function p2pOpt(){return Object.assign({debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}],sdpSemantics:'unified-plan'}},window.P2POPT||{});}
 // ---- 自宅の Wi‑Fi の 1 台と、外から自宅へ VPN でつないだ 1 台で遊ぶとき
 // ブラウザは、家の中での住所（192.168…）を相手に見せず、その場限りの名前に変えて送る。VPN ごしではその名前が引けないので、通り道が開かない。
 // マイクを許可したページでは住所をそのまま送る決まり（Safari も Chrome も）なので、許可だけもらって、マイクはすぐ止める。音は録らないし、送らない。
 async function p2pMic(){if(P2P.mic)return true;const M=navigator.mediaDevices;if(!M||!M.getUserMedia)return false;
-  try{const m=await M.getUserMedia({audio:true});for(const t of m.getTracks())t.stop();P2P.mic=true;}catch(e){P2P.mng=String(e&&e.name);P2P.mic=/NotReadable|Abort/.test(P2P.mng);} // 通話中などでマイクを使えなくても、「許可」を選んでいれば住所は隠されない
+  try{const m=await M.getUserMedia({audio:true});for(const t of m.getTracks())t.stop();P2P.mic=true;P2P.mng='';}catch(e){P2P.mng=String(e&&e.name);P2P.mic=/NotReadable|Abort/.test(P2P.mng);} // 通話中などでマイクを使えなくても、「許可」を選んでいれば住所は隠されない
   if(AC&&AC.state!=='running')try{AC.resume();}catch(e){}return P2P.mic;}
-const vpnNg=()=>P2P.mng==='NotFoundError'?'マイクが見つからないので、VPN ごしにはつなげません（音は使いませんが、許可をもらうのにマイクが要ります）。マイクのある機械で試してください。':'マイクが許可されなかったので、VPN ごしにはつなげません（音は使いません）。ページを開き直して、もう一度「VPN ごしに遊ぶ」を押し、「許可」を選んでください。';
+// 許可のあとも家の中の住所が隠れたままの端末のため（マイクを使っている間だけ見せる、という作りかもしれない。iPhone では確かめられていない）：つながるまでマイクを開いたままにして、呼び直す。音は使わず、つながったら閉じる
+async function p2pHold(){if(P2P.ms||P2P.hn>1)return false;P2P.hn++;try{const m=P2P.ms=await navigator.mediaDevices.getUserMedia({audio:true});setTimeout(()=>{if(P2P.ms===m)p2pDrop();},60000);return true;}catch(e){return false;}}
+function p2pDrop(){const m=P2P.ms;P2P.ms=null;P2P.hn=0;if(!m)return;for(const t of m.getTracks())t.stop();if(AC&&AC.state!=='running')try{AC.resume();}catch(e){}}
+const vpnNg=()=>/\bLine\/|FBA[NV]|Instagram|Twitter|MicroMessenger/i.test(navigator.userAgent)?'アプリの中の画面では、マイクの許可をもらえないことがあります。このページを Safari か Chrome で開き直してから、「VPN ごしに遊ぶ」を押してください（音は使いません）。':P2P.mng==='NotFoundError'?'マイクが見つからないので、VPN ごしにはつなげません（音は使いませんが、許可をもらうのにマイクが要ります）。マイクのある機械で試してください。':'マイクが許可されなかったので、VPN ごしにはつなげません（音は使いません）。ページを開き直して、もう一度「VPN ごしに遊ぶ」を押し、「許可」を選んでください。';
 async function coVpn(){if(P2P.vpn){P2P.vpn=false;}else{P2P.vpn=await p2pMic();if(!NET.role||NET.role==='host'&&!NET.matePeer)coopMsg(!P2P.vpn?vpnNg():NET.role?`部屋番号は ${NET.code} です。相手のスマホでも「VPN ごしに遊ぶ」を ON にしてから、この番号を入れてもらってください。`:'ON にしました。相手のスマホでも ON にしてから、部屋を作るか、番号で参加してください。');}
-  try{localStorage.setItem('hf.vpn',P2P.vpn?'1':'0');}catch(e){}renderCoop();}
+  vpnKeep();}
+function vpnKeep(){P2P.ask=false;try{localStorage.setItem('hf.vpn',P2P.vpn?'1':'0');}catch(e){}renderCoop();}
 // どこまで進んだか（参加する側の画面に出す）と、止まったときの文
 const P2PS=['','引き合わせのサーバーにつないでいます','相手の部屋をさがしています','2 台の間の通り道を開いています'];
 function p2pStep(n){if(NET.role!=='guest'||NET.room)return;P2P.step=n;if(P2P.wait&&n<3)return;coopMsg(`部屋 ${NET.code} につないでいます…（${n}/3　${P2PS[n]}）`);}
 // 通り道の候補の種類だけを数える（住所そのものは残さない）：内＝家の中の住所、隠＝隠された名前、外＝外から見た住所
 function p2pCand(o,s){const m=/ (\S+) \d+ typ (\w+)/.exec(String(s||''));if(!m)return;const v=m[1].includes(':')?6:4;o[m[2]==='host'?(/\.local$/i.test(m[1])?'隠':'内'+v):m[2]==='relay'?'中継':'外'+v]=1;}
-function p2pWatch(k,ans){const p=k&&k.peerConnection;P2P.a={};P2P.b={};if(!p)return;const a=P2P.a,b=P2P.b;p.addEventListener('icecandidate',e=>p2pCand(a,e.candidate&&e.candidate.candidate));
+function p2pWatch(k,ans,re){const p=k&&k.peerConnection;P2P.a={};P2P.b={};if(!p)return;const a=P2P.a,b=P2P.b;let hk=0;p.addEventListener('icecandidate',e=>{p2pCand(a,e.candidate&&e.candidate.candidate);
+    if(!hk&&P2P.vpn&&P2P.mic&&!P2P.mng&&a.隠&&!a.内4&&!a.内6){hk=1;setTimeout(()=>{if(!a.内4&&!a.内6&&!k.open)p2pHold().then(ok=>{if(ok&&re)setTimeout(re,1500);});},700);}});
   const sdp=()=>{const d=p.remoteDescription;if(!d||!d.sdp)return;for(const l of d.sdp.split('\n'))p2pCand(b,l);if(ans){ans();ans=null;}};p.addEventListener('signalingstatechange',sdp);sdp();
   const add=p.addIceCandidate;p.addIceCandidate=function(c){p2pCand(b,c&&c.candidate);return add.apply(p,arguments);};}
 function p2pPath(){const l=o=>Object.keys(o).sort().join('・')||'なし',on=P2P.vpn&&P2P.mic;P2P.rec=`記録 3　自分 ${l(P2P.a)}／相手 ${l(P2P.b)}`;
-  return VR.on?'相手は部屋を見つけましたが、2 台の間の通り道が開きませんでした。相手の画面に出た案内を見てもらってください。':'相手は見つかりましたが、2 台の間の通り道が開きませんでした（3/3 で停止）。'+(!on?'1 台が自宅、もう 1 台が自宅への VPN のときは、2 台とも下の「VPN ごしに遊ぶ」を ON にして、もう一度つないでください。VPN なしの離れた回線どうしは、回線によってはつながりません。':
+  return VR.on?'相手は部屋を見つけましたが、2 台の間の通り道が開きませんでした。相手の画面に出た案内を見てもらってください。':'相手は見つかりましたが、2 台の間の通り道が開きませんでした（3/3 で停止）。'+(!on?P2P.mng?vpnNg():'1 台が自宅、もう 1 台が自宅への VPN のときは、2 台とも下の「VPN ごしに遊ぶ」を ON にして、もう一度つないでください。VPN なしの離れた回線どうしは、回線によってはつながりません。':
     !P2P.b.内4&&!P2P.b.内6?'相手のスマホの「VPN ごしに遊ぶ」が OFF か、マイクが許可されていません。ON にしてもらって、もう一度つないでください。':P2P.mng?'このスマホでマイクを使えませんでした。通話中なら、通話を切り、ページを開き直して、もう一度試してください。':'2 台とも「VPN ごしに遊ぶ」は ON です。VPN から家の中の機器につなげる設定か（ルーターの VPN の設定）を確かめてください。');}
 // 位置のように、すぐ次が来る合図を送る 2 本目の線。落ちた分は 0.15 秒であきらめ、あとから届いた古い物は捨てる。「必ず、順番どおりに届く線」だけだと、電波で 1 つ落ちるたびに、送り直しが済むまで後ろの全部が止まる（携帯の電波や VPN ごしで、相方と敵が固まってから飛ぶ）
-// 2 台ともこの線を用意できたときだけ使う（k.fu＝相手も用意できた）。送っても 1 つも届いていないと分かったら（2 秒ごとの合図に、届いた数 k.fr が入っている）、やめて 1 本目の線だけに戻す。出来事（倒した、こわれた など）は、届くまで送り直すしくみが別にあるので、落ちてもよい
-function p2pFast(k,got){const p=k.peerConnection;if(k.fq||!p)return;try{const q=k.fq=p.createDataChannel('f',{negotiated:true,id:64,ordered:false,maxPacketLifeTime:150}),N={};k.fn=0;
-  q.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}if(!m||typeof m!=='object')return;const t=m.k+(m.t||'')+(m.d&&m.d.c||'');k.fr=(k.fr|0)+1;if(!(m.n>(N[t]||0)))return;N[t]=m.n;got(m,k);};}catch(e){k.fq=null;}}
+// 2 台ともこの線を用意できたときだけ使う（k.fu＝相手も用意できた）。送っても届いていないと分かったら（2 秒ごとの合図に、届いた数 k.fr が入っている。4 秒の間 1 つも増えなければ）、やめて 1 本目の線だけに戻す。出来事（倒した、こわれた など）は、届くまで送り直すしくみが別にあるので、落ちてもよい
+// 位置の合図には通し番号 n を付け、あとから届いた古い物は捨てる（どちらの線で来ても）
+function p2pOld(k,m){const t=m.k+(m.t||'')+(m.d&&m.d.c||''),N=k.fN||(k.fN={});if(!(m.n>(N[t]||0)))return true;N[t]=m.n;return false;}
+function p2pFast(k,got){const p=k.peerConnection;if(k.fq||!p)return;try{const q=k.fq=p.createDataChannel('f',{negotiated:true,id:64,ordered:false,maxPacketLifeTime:150});k.fn=0;
+  q.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}if(!m||typeof m!=='object')return;k.fr=(k.fr|0)+1;if(!p2pOld(k,m))got(m,k);};}catch(e){k.fq=null;}}
 function p2pLib(){return P2P.lib||(P2P.lib=new Promise((ok,ng)=>{if(window.Peer)return ok();const s=document.createElement('script');s.src='peerjs.min.js';s.onload=()=>ok();s.onerror=()=>{P2P.lib=null;ng(new Error('lib'));};document.head.appendChild(s);}));}
 function p2pLobby(){return {p2p:true,peers:()=>[],onPeers(f){setTimeout(()=>f({peers:[],joined:[],left:[],updated:[]}),0);return()=>{};},presence(){return Promise.resolve();},join:p2pJoin};}
 // 番号を送るためにアプリを切りかえたときなど、相手の画面が閉じている間は部屋が見つからない。2 分までは、開くのを待ってつなぎ直す
-async function p2pFind(name,n){const t=performance.now();P2P.wait=false;for(;;){const o=await NET.R.join(name).catch(()=>null);if(o||n!==NET.jn||!P2P.miss||performance.now()-t>120000)return o;
+async function p2pFind(name,n){const t=performance.now();P2P.wait=false;for(;;){P2P.re=false;const o=await NET.R.join(name).catch(()=>null);if(!o&&P2P.re&&n===NET.jn)continue;if(o||n!==NET.jn||!P2P.miss||performance.now()-t>120000)return o;
     P2P.wait=true;coopMsg(`部屋 ${NET.code} がまだ見つかりません。番号が合っているか確かめてください。相手の画面が開くのを待っています…`);await new Promise(f=>setTimeout(f,1500));if(n!==NET.jn)return null;}}
 function p2pStop(t){P2P.miss=t==='peer-unavailable'||t==='time'&&P2P.step===2;P2P.rec=`記録 ${P2P.step}　${t}`;return t==='peer-unavailable'?'その番号の部屋が見つかりません（2/3 で停止）。番号と、相手が部屋の画面を開いたままかを確かめてください。':t==='browser-incompatible'?'このブラウザでは通信が使えません。':
   t!=='time'||P2P.step<2?'引き合わせのサーバー（PeerJS）に届きませんでした（1/3 で停止）。電波や VPN のつながりを確かめて、もう一度押してください。':P2P.step<3?'部屋はありますが、相手のスマホから返事がありません（2/3 で停止）。相手の画面が消えているか、別のアプリになっていないかを確かめてください。':p2pPath();}
 function p2pWhy(t){return t==='peer-unavailable'?'その番号の部屋が見つかりません。番号と、相手が部屋を開いたままかを確かめてください。':t==='browser-incompatible'?'このブラウザでは通信が使えません。':t==='time'?'相手につながりませんでした。2 台を同じ Wi‑Fi につなぐと、つながりやすくなります。':'つなぐための無料サーバー（PeerJS）に届きませんでした。少し待って、もう一度試してください。';}
 async function p2pJoin(name){const code=String(name).replace(/\D/g,''),host=NET.role==='host';P2P.err='';P2P.taken=P2P.miss=false;P2P.rec='';P2P.step=0;p2pStep(1);
-  if(P2P.vpn&&!VR.on)await p2pMic();
+  if(!host&&P2P.ask)P2P.vpn=true; // 相手から来たリンクで「VPN ごし」と分かっているときは、ここで ON にする（coHash）
+  if(P2P.vpn&&!VR.on){await p2pMic();P2P.vpn=P2P.mic;vpnKeep();}
   try{await p2pLib();}catch(e){P2P.err='通信の部品を読み込めませんでした（1/3 で停止）。電波を確かめて、もう一度押してください。';throw e;}
-  const me=P2P.me||(P2P.me=Math.random().toString(36).slice(2,10)),subs={},fns=[],others=new Map(),O=p2pOpt;let pres={},peer=null,c=null,shut=false,tries=0,tm=0,seen=0,job=0,jn=0,pk=null,sg=performance.now();
+  const me=P2P.me||(P2P.me=Math.random().toString(36).slice(2,10)),subs={},fns=[],others=new Map(),O=p2pOpt;let pres={},sn=0,pn=0,peer=null,c=null,shut=false,tries=0,tm=0,seen=0,job=0,jn=0,pk=null,sg=performance.now();
   const list=()=>[{peer:me,isMe:true,sameTab:true,presence:pres},...others.values()],fire=(j,l)=>{const ps=list();for(const f of fns)f({peers:ps,joined:j||[],left:l||[],updated:[]});};
   const send=(o,drop)=>{if(!c||!c.open)return;const q=c.dataChannel;if(drop&&q&&q.bufferedAmount>drop)return;try{c.send(o);}catch(e){}};
   const quick=(o,max)=>{const q=c&&c.open&&c.fu&&c.fq;if(!q||q.readyState!=='open')return false;if(q.bufferedAmount<=max){o.n=++c.fn;try{q.send(JSON.stringify(o));}catch(e){}}return true;};
@@ -14376,8 +14380,8 @@ async function p2pJoin(name){const code=String(name).replace(/\D/g,''),host=NET.
   const got=(m,k)=>{if(!m||typeof m!=='object'||k!==c||k.bye)return;seen=performance.now();if(job){stop();tries=0;}if(m.k==='e'){for(const f of subs[m.t]||[])f({topic:m.t,data:m.d,peer:m.p,sameTab:false});}
     else if(m.k==='p'){if(m.u&&!k.fx)k.fu=true;const was=others.has(m.p);if(!was)others.clear();const o={peer:String(m.p),isMe:false,sameTab:false,presence:m.v&&typeof m.v==='object'?m.v:{}};others.set(m.p,o);fire(was?[]:[o],[]);}
     else if(m.k==='full'){P2P.err='その部屋には、もう相方がいます。';shut=true;}
-    else if(m.k==='bye'){k.bye=1;NET.away=0;const w=others.size;gone();if(w&&NET.goneT)NET.goneT=m.q?-2e9:-1e9;setTimeout(()=>{try{k.close();}catch(e){}lost(k);},50);}else if(m.k==='i'&&m.r===0&&k.fu&&k.fn>40){k.fu=false;k.fx=true;}};
-  const attach=k=>new Promise((ok,ng)=>{k.on('open',()=>{const o=c;c=k;seen=performance.now();if(o&&o!==k)try{o.close();}catch(e){}p2pFast(k,got);send({k:'p',p:me,v:pres,u:k.fq?1:0});stop();tries=0;ok();});k.on('data',d=>got(d,k));k.on('close',()=>{lost(k);ng();});k.on('error',()=>{lost(k);ng();});});
+    else if(m.k==='bye'){k.bye=1;NET.away=0;const w=others.size;gone();if(w&&NET.goneT)NET.goneT=m.q?-2e9:-1e9;setTimeout(()=>{try{k.close();}catch(e){}lost(k);},50);}else if(m.k==='i'&&k.fu){const r=m.r|0;if(r!==k.f0||k.fn-k.f1<20)k.f2=0;else k.f2++;if(k.fn>40&&(!r||k.f2>1)){k.fu=false;k.fx=true;}k.f0=r;k.f1=k.fn;}};
+  const attach=k=>new Promise((ok,ng)=>{k.on('open',()=>{const o=c;c=k;seen=performance.now();setTimeout(p2pDrop,1500);if(o&&o!==k)try{o.close();}catch(e){}p2pFast(k,got);send({k:'p',p:me,v:pres,u:k.fq?1:0});stop();tries=0;ok();});k.on('data',d=>{if(!(d&&d.n&&p2pOld(k,d)))got(d,k);});k.on('close',()=>{lost(k);ng();});k.on('error',()=>{lost(k);ng();});});
   // つなぎ直し。電波や VPN が切れたあとは、引き合わせのサーバーへの線も固まっている（切れたと気づくまで何十秒もかかる）ので、線を作り直してから相手を呼ぶ（sig）
   // サーバーは、前の線がまだ残っている端末が戻ったときは「open」を返さない。線が開いて 1.2 秒たっていれば、もう使える（up）
   // 古い線がまだあるうちから試し、先に生きかえった方を使う。相手の返事が 3.5 秒で来なければ、次を試す。相手がいなくなっても 5 分は待つ
@@ -14401,12 +14405,14 @@ async function p2pJoin(name){const code=String(name).replace(/\D/g,''),host=NET.
   // 別のアプリから戻った、電波が戻った：サーバーへの線を作り直し、相手の合図が無ければ、すぐつなぎ直す
   const back=()=>{if(shut||!peer||peer.destroyed||first)return;if(host)sig();else if(!live()){tries=0;again(1);}};
   let hid=0;const vis=()=>{if(shut){document.removeEventListener('visibilitychange',vis);removeEventListener('online',back);return;}if(document.hidden){hid=Date.now();return;}if(!hid||Date.now()-hid<1500)return;hid=0;const s=seen;seen=performance.now()-2600;if(s||host)back();};document.addEventListener('visibilitychange',vis);addEventListener('online',back);
-  const room={name,emit(t,d){const o={k:'e',t,d,p:me};if((t==='snap'||t==='h')&&quick(o,t==='h'?2500:5000))return Promise.resolve();send(o,t==='snap'?150000:t==='h'?60000:0);return Promise.resolve();},on(t,f){(subs[t]=subs[t]||[]).push(f);return()=>{subs[t]=subs[t].filter(q=>q!==f);};},
-    presence(v){for(const q in v){if(v[q]===null)delete pres[q];else pres[q]=v[q];}const o={k:'p',p:me,v:pres};if(!(pres.g&&pres.g.p&&quick(o,2500)))send({...o,u:c&&c.fq?1:0});return Promise.resolve();},peers:list,grace(ms){lim=performance.now()+ms;},bye(){send({k:'bye'});c=null;shut=true;},
+  // 速い線は、大きい合図（敵の情報）だけが届かなくなることがあるかもしれない（まれに、参加した側で敵が見えなくなった）。敵の情報と、参加した側の情報は、1 秒に 1 回だけ、必ず届く線で送る
+  const num=o=>{if(c&&c.fu&&c.fq)o.n=++c.fn;return o;};
+  const room={name,emit(t,d){const o={k:'e',t,d,p:me};if(t==='snap'&&!d.c)sn=(sn+1)%10;if((t==='h'||t==='snap'&&sn)&&quick(o,t==='h'?2500:5000))return Promise.resolve();send(t==='snap'?num(o):o,t==='snap'?150000:t==='h'?60000:0);return Promise.resolve();},on(t,f){(subs[t]=subs[t]||[]).push(f);return()=>{subs[t]=subs[t].filter(q=>q!==f);};},
+    presence(v){for(const q in v){if(v[q]===null)delete pres[q];else pres[q]=v[q];}const o={k:'p',p:me,v:pres},f=!!(pres.g&&pres.g.p);if(f)pn=(pn+1)%20;if(!(f&&pn&&quick(o,2500))){o.u=c&&c.fq?1:0;send(f?num(o):o);}return Promise.resolve();},peers:list,grace(ms){lim=performance.now()+ms;},bye(){send({k:'bye'});c=null;shut=true;},
     onPeers(f){fns.push(f);setTimeout(()=>f({peers:list(),joined:[...others.values()],left:[],updated:[]}),0);return()=>{};},connected:()=>!!(c&&c.open),
     leave(){shut=true;vis();clearInterval(hb);clearTimeout(tm);send({k:'bye',q:1});const p=peer;setTimeout(()=>{try{p.destroy();}catch(e){}},250);return Promise.resolve();}};
   return new Promise((ok,ng)=>{const t=setTimeout(()=>{if(first){P2P.err=p2pStop('time');first=null;room.leave();ng(new Error('time'));}},host?15000:25000);first={ok,ng:e=>{clearTimeout(t);room.leave();ng(e);}};mk();const done=()=>{clearTimeout(t);first=null;ok(room);};
-    peer.on('open',()=>{if(!first)return;if(host){done();return;}p2pStep(2);const k=peer.connect(P2P.id+code,{reliable:true,serialization:'json',metadata:{me}});p2pWatch(k,()=>p2pStep(3));
+    peer.on('open',()=>{if(!first)return;if(host){done();return;}p2pStep(2);const k=peer.connect(P2P.id+code,{reliable:true,serialization:'json',metadata:{me}});p2pWatch(k,()=>p2pStep(3),()=>{if(!first||k.open)return;P2P.re=true;const f=first;first=null;f.ng(new Error('re'));});
       const stop=()=>{if(!first)return;P2P.err=p2pStop('time');const f=first;first=null;f.ng(new Error('path'));};setTimeout(()=>{if(P2P.step===2)stop();},11000); // 部屋を開いている相手なら、返事は 1〜2 秒で来る
       attach(k).then(()=>{if(first)done();},()=>{if(P2P.step>=3)stop();});});});}
 // ---- 二人プレイの進行：途中からの参加、抜ける、入り直す
@@ -14459,7 +14465,7 @@ async function coSend(){if(NET.role!=='host'||!NET.room)return;const c=NET.code,
   if(navigator.share)try{await navigator.share({title:'宇宙防衛軍',text,url});return;}catch(e){if(e&&e.name==='AbortError')return;}
   let ok=false;try{await navigator.clipboard.writeText(text+'\n'+url);ok=true;}catch(e){}if(NET.code===c&&!NET.matePeer)coopMsg(ok?`部屋番号は ${c} です。番号の入ったリンクをコピーしました。相手に送ってください。`:`部屋番号は ${c} です。この番号を相手に伝えてください。`);}
 function coHash(){const m=/^#r(\d{4})(v?)$/.exec(location.hash);if(!m){if(TREADY)coLast();return;}try{history.replaceState(null,'',location.pathname);}catch(e){}
-  const go=()=>{if(!TREADY){setTimeout(go,300);return;}if(NET.role||G.state!=='title'||VR.on)return;coOpen(1);$('coopCode').value=m[1];coopMsg(`部屋 ${m[1]} に入ります。`+(m[2]&&!P2P.vpn?'相手は「VPN ごしに遊ぶ」を ON にしています。このスマホでも ON にしてから、「番号で参加」を押してください。':'「番号で参加」を押してください。'));};go();}
+  const go=()=>{if(!TREADY){setTimeout(go,300);return;}if(NET.role||G.state!=='title'||VR.on)return;P2P.ask=!!m[2]&&!P2P.vpn;coOpen(1);$('coopCode').value=m[1];coopMsg(`部屋 ${m[1]} に入ります。`+(P2P.ask?'「番号で参加」を押すと、マイクの許可をたずねます。VPN ごしに 2 台をつなぐ許可のためだけで、音は録りません。「許可」を選んでください。':'「番号で参加」を押してください。'));};go();}
 addEventListener('hashchange',coHash);
 function tkPhone(){tkLoad().then(vkLoad);} // 参加する側も、戦車の形を先に読んでおく
 // ================= 同じ車両に二人で乗る／別々の車両に乗る =================
@@ -14517,7 +14523,7 @@ function onTk(m){if(!m||G.state!=='playing')return;const now=performance.now();
 function coBang(v){const T=VTanks.get(v);if(!T||!T.mz)return;if(v.kind==='apc'){vkCannon(v,T,false);return;}const m=new V3(),d=new V3();T.root.updateMatrixWorld(true);m.copy(T.mz).applyMatrix4(T.gun.matrixWorld);d.set(0,0,1).transformDirection(T.gun.matrixWorld);muzzleFlash(m,d,true);tkFired(v,m,d);}
 // 相方の機銃の 1 発：炎、弾の筋、音、薬きょう
 function coShot(){const v=coMaV(),T=v&&VTanks.get(v);if(!T)return false;if(!CO.mg.on)return true;const m=T.G[v.kind==='tank'?1-mgMe():0];if(!m)return true;const o=new V3(),d=new V3();T.root.updateMatrixWorld(true);mgAt(m,o,d);
-  const hit=rayWorld(o,d,.3,220);addTracer(o,o.clone().addScaledVector(d,hit.t),TRL.MG);mgKick(T,m);muzzleFlash(o,d,false);if(npcSfxT<=0){npcSfxT=.05;if(v===VEH.cur){playS('ar'+(RND$()*4|0),{rate:rand(.64,.70),gain:.85});playS('boom0',{rate:2.2,gain:.18,lp:3000});}else sfx.npcShot(clamp(1-v.pos.distanceTo(P.pos)/150,.12,1),v.pos.distanceTo(P.pos),v.pos);}return true;}
+  const hit=rayWorld(o,d,.3,220);addTracer(o,o.clone().addScaledVector(d,hit.t),TRL.MG);if(hit.kind==='enemy'){if(!hit.obj.dead)bleed(hit.obj,o.clone().addScaledVector(d,hit.t),d,20,false);}else duHit(hit,o.clone().addScaledVector(d,hit.t),d,1.2);mgKick(T,m);muzzleFlash(o,d,false);if(npcSfxT<=0){npcSfxT=.05;if(v===VEH.cur){playS('ar'+(RND$()*4|0),{rate:rand(.64,.70),gain:.85});playS('boom0',{rate:2.2,gain:.18,lp:3000});}else sfx.npcShot(clamp(1-v.pos.distanceTo(P.pos)/150,.12,1),v.pos.distanceTo(P.pos),v.pos);}return true;}
 // ---- 相手が動かしている車両：届いた動きを少し遅らせて、なめらかにつなぐ
 const _ct=[0,0,0,0,0,0,0,0,0,0];
 function coFollow(v,dt){const C=coN(v),B=C.buf;if(!B.length||C.off==null)return;
@@ -14685,7 +14691,8 @@ function armHurt(p,R,dmg,force){for(const e of enemies){if(e.dead||p.distanceTo(
   _am1.set(e.pos.x-p.x,0,e.pos.z-p.z);if(_am1.lengthSq()<1e-4)_am1.set(1,0,0);hurtEnemy(e,dmg*(.45+.55*(1-d/R)),_am1.normalize(),force);G.hitT=.07;}}
 function armBurn(e,dps,t){if(e.dead)return;e.burnT=Math.max(e.burnT||0,t);e.burnDps=Math.max(e.burnDps||0,dps);if(NET.guest&&e.remote){const q=NET.dmgQ.get(e.nid)||{d:0,dx:0,dz:0,f:0,b:false,burn:0};q.burn=Math.max(q.burn||0,Math.round(dps*10)/10);NET.dmgQ.set(e.nid,q);}}
 function miniBoom(p,R,dmg,own){const now=G.time||0;if(now-ARM.bt>.25||now<ARM.bt){ARM.bt=now;ARM.bn=0;}const n=++ARM.bn,k=R/2.4;
-  if(n<=9){addFX(GLOW,p.x,p.y+.3,p.z,0,0,0,R*.9,R*1.9,.10,'flash');for(let i=0;i<(HQN?4:3);i++)addFX(FIRE,p.x+rand(-.3,.3)*k,p.y+rand(.1,.6)*k,p.z+rand(-.3,.3)*k,rand(-4,4)*k,rand(2,7)*k,rand(-4,4)*k,R*.28,R*rand(.5,.75),rand(.22,.4),'hot');
+  if(n<=9){addFX(GLOW,p.x,p.y+.3,p.z,0,0,0,R*.9,R*1.9,.10,'flash');if(xfOn())xfAdd({k:0,x:p.x,y:p.y+R*.1,z:p.z,vx:0,vy:R*.4,vz:0,drag:2,s0:R*.95,s1:R*1.25,life:rand(.45,.6),al:.9,heat:.9,roll:rand(-.6,.6),r:.13,g:.12,b:.11,gy:groundY(p.x,p.z)-1});
+    else for(let i=0;i<(HQN?4:3);i++)addFX(FIRE,p.x+rand(-.3,.3)*k,p.y+rand(.1,.6)*k,p.z+rand(-.3,.3)*k,rand(-4,4)*k,rand(2,7)*k,rand(-4,4)*k,R*.28,R*rand(.5,.75),rand(.22,.4),'hot');
     for(let i=0;i<5;i++)sparks.emit(p.x,p.y+.2,p.z,rand(-9,9),rand(3,11),rand(-9,9),rand(.15,.35),1,.75,.35);for(let i=0;i<2;i++)smoke.emit(p.x,p.y+.3,p.z,rand(-2,2),rand(1.5,4),rand(-2,2),rand(.5,.9),.44,.41,.36);
     if(n<=3)playAt('boom1',p,{gain:.34,ref:24,rate:rand(1.5,1.95)});}
   if(own)armHurt(p,R,dmg,6);}
@@ -14702,13 +14709,13 @@ function armFire(w,m,d,hp,pi){
 function beamShot(w,o,m,d){const c0=VR.on?0:camOff.dist,hit=rayWorld(o,d,c0*.9,c0+w.range),hp=_am4.copy(o).addScaledVector(d,hit.t),L=ARM.beam;
   if(hit.kind==='enemy'){hurtEnemy(hit.obj,w.dmg,d,2);G.hitT=.05;if(RND$()<.35)bleed(hit.obj,hp,d,3,false);}
   else if(hit.kind==='corpse')corpseHit(hit.obj,hp,d,w.dmg,2);else if(hit.kind==='bk')bkShot(hit.obj,hp,d,w.dmg);else if(hit.kind==='prop')hitProp(hit.obj,hp,d,w.dmg,.5);else if(hit.kind==='bld')objShot(hit.obj,w.dmg);
-  if(hit.kind){for(let i=0;i<2;i++)sparks.emit(hp.x,hp.y,hp.z,rand(-6,6)-d.x*4,rand(0,8),rand(-6,6)-d.z*4,rand(.12,.3),.55,1,.85);if(RND$()<.3)puff.emit(hp.x,hp.y,hp.z,0,rand(.8,2),0,rand(.4,.7),.5,.5,.5);if(RND$()<.25)bulletHole(hit,hp,false);}
+  if(hit.kind){for(let i=0;i<2;i++)sparks.emit(hp.x,hp.y,hp.z,rand(-6,6)-d.x*4,rand(0,8),rand(-6,6)-d.z*4,rand(.12,.3),.55,1,.85);if(RND$()<.3)duHit(hit,hp,d,.5);if(RND$()<.25)bulletHole(hit,hp,false);}
   ARM.beam={t:.085,L:hit.t,hit:!!hit.kind,c:w.glow,own:true,a:L&&L.own?L.a:0};muzzleLight.position.copy(m);muzzleLight.color.setHex(w.glow);muzzleLight.intensity=2.4;G.shake=Math.max(G.shake,.02);}
 const _acol=new THREE.Color();
 function beamDraw(a,b,c,k,hit){_acol.setHex(c);const f=1+Math.sin(G.time*71)*.10+Math.sin(G.time*113)*.07,r=_acol.r,g=_acol.g,q=_acol.b;const v=VR.on?.3:1;adLine(a,b,.34*f*v,.42*f,r,g,q,1.3*k,1.1*k);adLine(a,b,.09*v,.11,.7+r*.3,.7+g*.3,.7+q*.3,5*k,4.2*k); // VR は銃口が目の近くにあるので、手元を細くする
   if(hit){const s=.9*f;adLine(_am1.copy(b).addScaledVector(_amY,-s),_am2.copy(b).addScaledVector(_amY,s),s*2,s*2,r,g,q,1.1*k,1.1*k);}}
 function frostShot(w,m,d,vis){
-  for(let i=0;i<(HQN?4:3);i++){const s=rand(19,30),c=rand(.82,1);smoke.emit(m.x+d.x*.5,m.y+d.y*.5,m.z+d.z*.5,d.x*s+rand(-2.2,2.2),d.y*s+rand(-1.4,1.8),d.z*s+rand(-2.2,2.2),rand(.45,.7),.74*c,.90*c,c);}
+  if(FL.ok)flJet(m,d,vis?1:0,1);else for(let i=0;i<(HQN?4:3);i++){const s=rand(19,30),c=rand(.82,1);smoke.emit(m.x+d.x*.5,m.y+d.y*.5,m.z+d.z*.5,d.x*s+rand(-2.2,2.2),d.y*s+rand(-1.4,1.8),d.z*s+rand(-2.2,2.2),rand(.45,.7),.74*c,.90*c,c);}
   for(let i=0;i<2;i++){const s=rand(20,34);sparks.emit(m.x+d.x*.6,m.y+d.y*.6,m.z+d.z*.6,d.x*s+rand(-3,3),d.y*s+rand(-1,4),d.z*s+rand(-3,3),rand(.3,.6),.45,.75,1);}
   if(vis)return;muzzleLight.position.copy(m);muzzleLight.color.setRGB(.55,.8,1);muzzleLight.intensity=1.8;const cosA=Math.cos(.26);
   for(const e of enemies){if(e.dead)continue;const c=_am1.set(e.pos.x,e.pos.y+1.2*e.s,e.pos.z).sub(m),L=c.length();if(L>w.range+e.r)continue;const q=c.dot(d)/(L||1);if(q<cosA&&L*Math.sqrt(Math.max(0,1-q*q))>e.r*.7+1)continue;
@@ -14736,8 +14743,8 @@ function armUp(r,dt){const t=r.ut=(r.ut||0)+dt;if(t<.55){r.vel.setLength(Math.mi
 function armNear(p,R,skip){let b=null,bd=R*R;for(const e of enemies){if(e.dead||e.hidden||e===skip)continue;const d=e.pos.distanceToSquared(p);if(d<bd){bd=d;b=e;}}return b;}
 // ---- 燃え続ける地面
 function zoneAdd(x,y,z,R,T,dps,own){if(ARM.zones.length>=6)ARM.zones.shift();ARM.zones.push({x,y,z,R,t:T,T,dps,own,a:0,f:0});splat(x,y,z,R*1.15,[.05,.045,.04],T+14);aPlayAt('nap',{x,y,z},{gain:.9,ref:32});}
-function zoneStep(Z,dt){Z.t-=dt;const k=Math.min(1,Z.t/1.2);if((Z.f+=dt*(HQN?26:17)*k*Math.min(1.4,Z.R/6))>1){const n=Z.f|0;Z.f-=n;for(let i=0;i<n;i++){const a=rand(0,6.283),r=Z.R*Math.sqrt(RND$())*.94,x=Z.x+Math.cos(a)*r,z=Z.z+Math.sin(a)*r,y=Math.min(floorAt(x,z),Z.y+2.5),e=1-r/Z.R*.45;addFX(FIRE,x,y+.15,z,rand(-.5,.5),rand(1.6,4.2)*e,rand(-.5,.5),rand(.6,1)*e,rand(1.7,2.9)*e,rand(.45,.8),'hot');if(RND$()<.16)addFX(SMOKE,x,y+1.8,z,rand(-.6,.6),rand(2,4),rand(-.6,.6),1.1,4,rand(1.6,2.6),'soot');}}
-  if(RND$()<dt*5)addFX(GLOW,Z.x+rand(-.5,.5)*Z.R,Z.y+1,Z.z+rand(-.5,.5)*Z.R,0,0,0,Z.R*.7,Z.R*1.1,.3,'glow');
+function zoneStep(Z,dt){Z.t-=dt;const k=Math.min(1,Z.t/1.2);if((Z.f+=dt*(HQN?26:17)*(FL.ok?.7:1)*k*Math.min(1.4,Z.R/6))>1){const n=Z.f|0;Z.f-=n;for(let i=0;i<n;i++){const a=rand(0,6.283),r=Z.R*Math.sqrt(RND$())*.94,x=Z.x+Math.cos(a)*r,z=Z.z+Math.sin(a)*r,y=Math.min(floorAt(x,z),Z.y+2.5),e=1-r/Z.R*.45;addFX(FIRE,x,y+.15,z,rand(-.5,.5),rand(1.6,4.2)*e,rand(-.5,.5),rand(.6,1)*e,rand(1.7,2.9)*e,rand(.45,.8),'hot');if(RND$()<.16)addFX(SMOKE,x,y+1.8,z,rand(-.6,.6),rand(2,4),rand(-.6,.6),1.1,4,rand(1.6,2.6),'soot');}}
+  if(RND$()<dt*5&&!FL.ok)addFX(GLOW,Z.x+rand(-.5,.5)*Z.R,Z.y+1,Z.z+rand(-.5,.5)*Z.R,0,0,0,Z.R*.7,Z.R*1.1,.3,'glow');
   if(Z.own&&(Z.a-=dt)<=0){Z.a=.25;for(const e of enemies){if(e.dead)continue;const dx=e.pos.x-Z.x,dz=e.pos.z-Z.z;if(dx*dx+dz*dz>(Z.R+e.r*.45)**2||e.pos.y>Z.y+4||e.pos.y<Z.y-4)continue;hurtEnemy(e,Z.dps*.25,_am1.set(dx,0,dz).normalize(),.5);armBurn(e,Z.dps*.35,1.3);}}
   return Z.t>0;}
 // ---- 投げて置く物（発煙筒、センサーマイン、セントリーガン）。壁や敵では跳ね返り、地面や屋根で止まる。地雷は、当たった面に付く
@@ -14775,7 +14782,7 @@ function turStep(T,dt){T.t-=dt;T.k=Math.min(1,T.k+dt*2.4);const w=T.w;if(T.t<=0)
   const dy=wrapPi(ty-T.hy),mx=dt*(T.tgt?8:1.2);T.hy=wrapPi(T.hy+clamp(dy,-mx,mx));T.hp+=clamp(tp-T.hp,-dt*5,dt*5);T.kk=Math.max(0,T.kk-dt*9);T.h.rotation.set(-T.hp,T.hy-T.yaw,0);T.h.position.z=-.01-.035*T.kk;
   if(T.k<1||!T.tgt||Math.abs(dy)>.16)return;if((T.cd-=dt)<=0){T.cd=Math.max(T.cd,-.05)+1/w.tr;T.fl^=1;T.kk=1;T.g.updateMatrixWorld(true);const m=T.h.localToWorld(_am3.set(T.fl?.04:-.04,-.01,.71)),e=T.tgt,q=_am2.set(e.pos.x+rand(-.5,.5)*e.s,e.pos.y+rand(.8,1.7)*e.s,e.pos.z+rand(-.5,.5)*e.s).sub(m).normalize(),h=rayWorld(m,q,.2,w.range+12),p=_am4.copy(m).addScaledVector(q,h.t);
     addTracer(m,p,TRL.TG);addFX(GLOW,m.x,m.y,m.z,0,0,0,.5,.9,.05,'ex');const n=ARM.turs.length;if(n<3||T.fl)playAt('ar'+(RND$()*4|0),m,{gain:n<3?.42:.34,ref:15,rate:rand(1.36,1.5)});
-    if(T.own&&h.kind==='enemy'){hurtEnemy(h.obj,w.dmg,q,3);if(RND$()<.3)bleed(h.obj,p,q,4,false);}}
+    if(h.kind&&h.kind!=='enemy')duHit(h,p,q,.6);if(T.own&&h.kind==='enemy'){hurtEnemy(h.obj,w.dmg,q,3);if(RND$()<.3)bleed(h.obj,p,q,4,false);}}
   if(T.t<4&&(T.t%.5)<.1)adLine(_am1.set(ox,oy+.35,oz),_am2.set(ox,oy+.6,oz),.25,.25,1,.1,.05,2,2);}
 // ---- 毎コマ
 function armFrame(dt){if(!AD.m)adInit();const w=W.st[W.cur],pl=G.state==='playing';
@@ -14896,7 +14903,7 @@ const supStep={
     else{const e=1+u/.24,a=q.L*Math.max(0,e-.16),b=q.L*Math.min(1,e);_am3.copy(q.m).addScaledVector(q.d,a);_am4.copy(q.m).addScaledVector(q.d,b);adLine(_am3,_am4,.16,.5,1.6,.62,.10,.35,1.5,.95);adLine(_am3,_am4,.05,.16,1,.86,.5,.4,3.4,1);}}}
   return S.T0+1;},
  ms(S,dt){const [fx,fz]=airF(S.yaw),p=S.pl[0],T=S.T0,b=T-.95;if(S.done)return T;const at=(t,o)=>{if(t<b){const s=-92-(b-t)*122;o.set(S.x+fx*s,S.h+aSm((t-b+.8)/.8)*9,S.z+fz*s);}else{const u=clamp((t-b)/.95,0,1),i=1-u,h=S.h+9,a=i*i,c=2*i*u,s=a*-92+c*-34;o.set(S.x+fx*s,a*h+c*(h+30)+u*u*S.y,S.z+fz*s);}return o;};
-  const q=at(S.t,_am3),d=at(S.t+.02,_am4).sub(q);if(S.t<T){const l=Math.hypot(d.x,d.z);planeAt(p.o,q.x,q.y,q.z,S.yaw,-Math.atan2(d.y,l||1e-3),0,dt);p.p={x:q.x,y:q.y,z:q.z};d.normalize();aLoop('ms'+S.seed,'jetL',1.5,.86,p.p,64);const n=VR.on?1:2;for(let i=0;i<n;i++){const k=3.9+i*1.1;addFX(SMOKE,q.x-d.x*k,q.y-d.y*k,q.z-d.z*k,rand(-.5,.5),rand(-.3,.5),rand(-.5,.5),1.1,4.2,rand(1.6,2.4),'trail');}
+  const q=at(S.t,_am3),d=at(S.t+.02,_am4).sub(q);if(S.t<T){const l=Math.hypot(d.x,d.z);planeAt(p.o,q.x,q.y,q.z,S.yaw,-Math.atan2(d.y,l||1e-3),0,dt);p.p={x:q.x,y:q.y,z:q.z};d.normalize();aLoop('ms'+S.seed,'jetL',1.5,.86,p.p,64);const f=S.rk||(S.rk={pos:new V3(),vel:new V3(),spd:122});f.pos.copy(q).addScaledVector(d,-2.7);f.vel.copy(d).multiplyScalar(122);RKT.x.push([f,3,2.6,.62]);
     addFX(GLOW,q.x-d.x*3.9,q.y-d.y*3.9,q.z-d.z*3.9,0,0,0,2.4,1.2,.06,'glow');adLine(_am1.copy(q).addScaledVector(d,-3.6),_am2.copy(q).addScaledVector(d,-8.5),.75,.1,1,.55,.2,4,0);if(!S.s1&&S.t>T-1.3){S.s1=1;aPlayAt('wis',{x:S.x,y:S.y+10,z:S.z},{gain:.9,ref:60,rate:.62});}}
   else{S.done=true;planeOff(p.o);S.pl.length=0;const c=new V3(S.x,S.y+.5,S.z);if(S.own)explode(c.clone(),S.w.radius,S.w.dmg);bigBoom(c,S.w.radius);}
   return T;},
@@ -14921,7 +14928,7 @@ function bombInit(a){if(!a||AIR.bm)return;const L=a.parts.get(0),m=AIR.bm=new TH
 function bombPut(p,d){const m=AIR.bm;if(!m||AIR.bn>=48)return;_amq.setFromUnitVectors(_amZ,d);_m.compose(p,_amq,_s.setScalar(1.25));m.setMatrixAt(AIR.bn++,_m);}
 // ---- とても大きな爆発（巡航ミサイル）
 function bigBoom(p,R){aPlayAt('big',p,{gain:1.5,ref:110});G.shake=Math.max(G.shake,clamp(1.15-p.distanceTo(P.pos)/170,0,1)*.95);flashLight.position.set(p.x,p.y+7,p.z);flashLight.intensity=16;const gy=floorAt(p.x,p.z);splat(p.x,gy,p.z,R*1.1,[.045,.04,.036],40);AIR.wave={x:p.x,y:gy,z:p.z,R:R*2.1,t:0};
-  if(VR.on&&XF.ok){for(let i=0;i<8;i++){const a=i/8*6.283,c=rand(.09,.15);xfAdd({k:1,f0:0,x:p.x+Math.cos(a)*R*.3,y:gy+R*.06,z:p.z+Math.sin(a)*R*.3,vx:Math.cos(a)*R*1.1,vy:rand(.5,2),vz:Math.sin(a)*R*1.1,drag:1.9,s0:R*.3,s1:R*rand(.8,1.1),life:rand(2,3),al:.6,roll:rand(-.6,.6),r:.30,g:.265,b:.21,gy});if(i<5)xfAdd({k:1,f0:.1,delay:.15+i*.12,x:p.x+rand(-.15,.15)*R,y:p.y+R*(.4+i*.22),z:p.z+rand(-.15,.15)*R,vx:0,vy:R*.34,vz:0,drag:.4,rise:.6,s0:R*.8,s1:R*1.5,life:rand(4,6),al:.85,roll:rand(-3,3),spin:rand(-.1,.1),r:c,g:c*.95,b:c*.9,gy:gy-9});}return;}
+  if(xfOn()){const l=VR.on?1:.7;for(let i=0;i<8;i++){const a=i/8*6.283,c=rand(.09,.15);xfAdd({k:1,f0:0,x:p.x+Math.cos(a)*R*.3,y:gy+R*.06,z:p.z+Math.sin(a)*R*.3,vx:Math.cos(a)*R*1.1,vy:rand(.5,2),vz:Math.sin(a)*R*1.1,drag:1.9,s0:R*.3,s1:R*rand(.8,1.1),life:rand(2,3)*l,al:.6,roll:rand(-.6,.6),r:.30,g:.265,b:.21,gy});if(i<5)xfAdd({k:1,f0:.1,delay:.15+i*.12,x:p.x+rand(-.15,.15)*R,y:p.y+R*(.4+i*.22),z:p.z+rand(-.15,.15)*R,vx:0,vy:R*.34,vz:0,drag:.4,rise:.6,s0:R*.8,s1:R*1.5,life:rand(4,6)*l,al:VR.on?.85:.7,roll:rand(-3,3),spin:rand(-.1,.1),r:c,g:c*.95,b:c*.9,gy:gy-9});}return;}
   const h=HQN?1:.6;for(let i=0;i<26*h;i++){const a=rand(0,6.283),s=rand(.2,1)*R*.8;addFX(FIRE,p.x+Math.cos(a)*s*.35,p.y+rand(0,.5)*R,p.z+Math.sin(a)*s*.35,Math.cos(a)*s*1.2,rand(6,26),Math.sin(a)*s*1.2,R*.34,R*rand(.6,.9),rand(.9,1.7),'hot');}
   for(let i=0;i<24*h;i++){const a=i/(24*h)*6.283;addFX(SMOKE,p.x+Math.cos(a)*R*.4,gy+1,p.z+Math.sin(a)*R*.4,Math.cos(a)*R*1.5,rand(1,4),Math.sin(a)*R*1.5,R*.16,R*rand(.42,.6),rand(1.8,3),'dust');}
   for(let i=0;i<18*h;i++)addFX(SMOKE,p.x+rand(-.2,.2)*R,p.y+rand(.2,.9)*R,p.z+rand(-.2,.2)*R,rand(-3,3),rand(10,24),rand(-3,3),R*.3,R*rand(.6,.95),rand(3.4,5.4),'soot');addFX(GLOW,p.x,p.y+R*.3,p.z,0,0,0,R*2.6,R*4,.3,'flash');}
@@ -14935,7 +14942,7 @@ function gsStep(g,dt){g.t+=dt;const w=g.w,m=Math.min(1,dt*.7);g.cx+=(g.x-g.cx)*m
     const e=(g.t-s.t)/.34;if(e>=1){g.sh.splice(k,1);if(g.own)explode(s.b.clone(),w.radius,w.dmg);supDust(s.b,w.radius);continue;}_am3.copy(s.a).addScaledVector(s.d,s.L*Math.max(0,e-.22));_am4.copy(s.a).addScaledVector(s.d,s.L*e);adLine(_am3,_am4,.2,.9,1.6,.55,.12,0,1.6,.95);adLine(_am3,_am4,.08,.3,1,.88,.6,0,5,1);}
   // 小さい砲
   if(g.t>3.4&&!g.go){if((g.ac-=dt)<=0){g.ac=.4;let c=null,bd=40*40;for(const e of enemies){if(e.dead||e.hidden)continue;const d=(e.pos.x-g.x)**2+(e.pos.z-g.z)**2;if(d<bd){bd=d;c=e;}}g.e=c;}
-   const e=g.e;if(e&&!e.dead&&(g.t%2.6)<1.5){aLoop('gg'+(g.own?1:0),'vcL',.5,.82,p,60);if((g.a-=dt)<=0){g.a=.1;const a=g.o.ok?planePt(g.o,g.o.h.mz2,_am3):_am3.set(x,y,z),d=_am2.set(e.pos.x+rand(-1.3,1.3),e.pos.y+1.1*e.s+rand(-.6,.6),e.pos.z+rand(-1.3,1.3)).sub(a).normalize(),h=rayWorld(a,d,3,220),b=_am4.copy(a).addScaledVector(d,h.t);AIR.tr.push({a:a.clone(),d:d.clone(),L:h.t,t:0});if(h.kind==='enemy'){if(g.own){hurtEnemy(h.obj,w.dmg*.05,d,3);if(RND$()<.4)bleed(h.obj,b,d,4,false);}}else if(h.kind){for(let j=0;j<3;j++)sparks.emit(b.x,b.y,b.z,rand(-5,5),rand(2,8),rand(-5,5),rand(.12,.3),1,.75,.4);if(RND$()<.5)puff.emit(b.x,b.y,b.z,rand(-1,1),rand(1,3),rand(-1,1),.5,.5,.46,.4);}}}}
+   const e=g.e;if(e&&!e.dead&&(g.t%2.6)<1.5){aLoop('gg'+(g.own?1:0),'vcL',.5,.82,p,60);if((g.a-=dt)<=0){g.a=.1;const a=g.o.ok?planePt(g.o,g.o.h.mz2,_am3):_am3.set(x,y,z),d=_am2.set(e.pos.x+rand(-1.3,1.3),e.pos.y+1.1*e.s+rand(-.6,.6),e.pos.z+rand(-1.3,1.3)).sub(a).normalize(),h=rayWorld(a,d,3,220),b=_am4.copy(a).addScaledVector(d,h.t);AIR.tr.push({a:a.clone(),d:d.clone(),L:h.t,t:0});if(h.kind==='enemy'){if(g.own){hurtEnemy(h.obj,w.dmg*.05,d,3);if(RND$()<.4)bleed(h.obj,b,d,4,false);}}else if(h.kind)duHit(h,b,d,.95);}}}
   return true;}
 AIR.tr=[];
 // ---- 毎コマ（part_arms.js の armFrame から）
@@ -15152,7 +15159,7 @@ function trAd(){if(!TRA.n)return undefined;const v=_v1.copy(TRA.v).normalize();r
 function trMate(k,o,d,t){const l=typeof k==='string'&&k.length<4&&TRL[k]||TRL.HR,e=o.clone().addScaledVector(d,t);addTracer(o,e,l);if(l.pn)for(let i=1;i<l.pn[0];i++){const s=l.pn[1];_v1.set(d.x+(trR()-.5)*2*s,d.y+(trR()-.5)*2*s,d.z+(trR()-.5)*2*s).normalize();addTracer(o,_v2.copy(o).addScaledVector(_v1,Math.min(t,45)),l);}}
 // 当たった所：銃の色の小さな光。浅い角度で硬い所に当たった光る弾は、ときどきはねて飛ぶ
 const _tn=new V3();
-function trHit(l,hit,p,d,own){if(!TRC.m||!hit.kind)return;if(l.ht!==0)trFx(0,p.x-d.x*.1,p.y-d.y*.1,p.z-d.z*.1,.07,(l.ht||.42)*(l.pn?.7:1),.1,l.c,1,l);
+function trHit(l,hit,p,d,own){if(!TRC.m||!hit.kind)return;if(l.ht!==0){const f=duFlash(hit,p);if(f>0)trFx(0,p.x-d.x*.1,p.y-d.y*.1,p.z-d.z*.1,.07,(l.ht||.42)*(l.pn?.7:1)*f,.1,l.c,1,l);}
   if(l.rc&&hit.kind!=='enemy'&&hit.kind!=='corpse'&&tracers.length<40&&trR()<l.rc){if(hit.kind==='ground'||hit.kind==='slab')_tn.set(0,1,0);else if(hit.kind!=='bld'||!hitNormal(hit,p,_tn))return;const c=d.dot(_tn);if(c>-.02||c<-.42)return;
     _v1.copy(d).addScaledVector(_tn,-2*c);_v1.x+=(trR()-.5)*.25;_v1.y+=trR()*.18;_v1.z+=(trR()-.5)*.25;_v1.normalize();const h=rayWorld(p,_v1,.4,16+trR()*22);addTracer(p,_v2.copy(p).addScaledVector(_v1,h.t),TRL.ric);tracers[tracers.length-1].c=l.c;}}
 function trClear(){SNIPES.length=TRC.end.length=0;for(const f of TRC.fx)f.t=f.T+1;if(TRC.m)TRC.m.visible=false;}
@@ -15251,52 +15258,7 @@ function sgVr(dt){const on=VEH.cur?sgState(dt):(SG.k='',SG.on=false),V=SG.v;if(!
 function sgOff(){SG.on=false;SG.k='';if(SG.ring)SG.ring.visible=SG.post.visible=false;if(SG.v)SG.v.g.visible=false;if(SG.cv)SG.cv.hidden=true;SG.key='';}
 function sgWarm(show,tiny){sgMake();const g=sgvMake().g;tiny(SG.ring);tiny(SG.post);tiny(g);for(const o of g.children)show(o);}
 const _sb={};function sgBox(b){_sb.minX=b.minX-.4;_sb.maxX=b.maxX+.4;_sb.minZ=b.minZ-.4;_sb.maxZ=b.maxZ+.4;_sb.top=b.top+2.4;_sb.y0=b.y0;return _sb;} // 視点が通る道を調べるときの、建物の大きさ
-// ================= 弾が当たったときのしぶきと、機銃の煙 =================
-// 前は、敵に 1 発当たるたびに 1.25m の橙の玉を 14 個と 4m の橙の煙を、撃った人のほうへ飛ばしていた。機銃ではそれが雲になって、敵も照準も隠していた
-// いまは 1 発に、0.2 秒で消えるしぶき 1 枚と、細い滴を数本。色は体液の暗い色で、明るさは日なたと夜に合わせる（煙の光の計算を使う）
-// 単位は m と秒。SPL＝しぶきと滴（まとめて 1 回で描く）
-const SPL={p:null,L:[],n:110};
-// 絵の升：0 と 1＝しぶき、2＝滴（動く向きに伸ばして使う）、3＝霧（煙の絵を写す）
-function splTex(){const [c,x]=cv(512,512),R=Math.random,gy=(v,a)=>`rgba(${v|0},${v|0},${v|0},${a})`;
-  const blob=(X,Y,r,v,a)=>{const g=x.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,gy(v,a));g.addColorStop(.55,gy(v,a*.6));g.addColorStop(1,gy(v,0));x.fillStyle=g;x.beginPath();x.arc(X,Y,r,0,7);x.fill();};
-  for(let t=0;t<2;t++){x.save();x.beginPath();x.rect(t*256,0,256,256);x.clip();x.translate(t*256+128,128);
-    for(let i=0;i<34;i++){const a=R()*6.283,r=R()*R()*70;blob(Math.cos(a)*r,Math.sin(a)*r,12+R()*22,150+R()*60,.20);} // まん中の細かい霧
-    const n=t?30:24,L=[];for(let i=0;i<n;i++)L.push(i/n*6.283+rand(-.2,.2));
-    for(const a of L){const l=30+Math.pow(R(),1.9)*84,w=3+R()*7,v=150+R()*95,b=rand(-7,7);x.save();x.rotate(a);x.fillStyle=gy(v,.55+R()*.4);x.beginPath();x.moveTo(4,-w*.6);x.quadraticCurveTo(l*.5,-w*.35+b,l,b*.4-.7);x.lineTo(l,b*.4+.7);x.quadraticCurveTo(l*.5,w*.35+b,4,w*.6);x.fill(); // 外へ細くなる筋
-      for(let k=0,d=l;k<4;k++){d+=4+R()*13;if(d>119)break;const s=(1.2+R()*3.4)*(1-k*.15);x.fillStyle=gy(v+rand(-20,10),.6+R()*.4);x.beginPath();x.ellipse(d,b*.4+rand(-4,4),s*rand(1,1.9),s,0,0,7);x.fill();}x.restore();} // 筋の先でちぎれた滴
-    for(let i=0;i<9;i++){const a=R()*6.283,r=R()*26,s=5+R()*9,v=165+R()*80;x.fillStyle=gy(v,.5);x.beginPath();x.ellipse(Math.cos(a)*r,Math.sin(a)*r,s,s*rand(.5,.9),a,0,7);x.fill();}
-    x.restore();}
-  {const g=x.createRadialGradient(128,384,0,128,384,126);g.addColorStop(0,gy(225,1));g.addColorStop(.5,gy(190,.95));g.addColorStop(.78,gy(150,.5));g.addColorStop(1,gy(140,0));x.fillStyle=g;x.fillRect(0,256,256,256);}
-  const S=SMOKE.m.material.uniforms.map.value.image;x.drawImage(S,0,0,S.width/2,S.height/2,256,256,256,256);
-  const t=new THREE.CanvasTexture(c);t.flipY=false;return t;}
-function splInit(){const P=SPL.p=fxPool(SPL.n,false,splTex());P.m.visible=false;P.m.renderOrder=3.5;return P;}
-splInit();
-function splAdd(v,x,y,z,vx,vy,vz,s0,s1,life,c,a,g){const L=SPL.L;if(L.length>=SPL.n)L.shift();const f={v,x,y,z,vx,vy,vz,s0,s1,life,c,a,g,t:0,r:rand(0,6.283),gy:v===2?groundY(x,z)+.03:-1e4};L.push(f);return f;}
-const splDrop=(x,y,z,vx,vy,vz,c,k)=>splAdd(2,x,y,z,vx,vy,vz,rand(.09,.19)*(k||1),0,rand(.35,.8),c,.95,19);
-const _sr=new V3(),_su=new V3(),_sf=new V3();
-function splFrame(dt){const L=SPL.L,P=SPL.p,m=P.m;if(!L.length){if(m.visible){m.visible=false;m.count=0;}return;}
-  const Q=camera.quaternion;_sr.set(1,0,0).applyQuaternion(Q);_su.set(0,1,0).applyQuaternion(Q);_sf.set(0,0,1).applyQuaternion(Q);let n=0,j=0;const M=m.instanceMatrix.array,C=m.instanceColor.array,A=P.a.array,V=P.va.array;
-  for(let i=0;i<L.length;i++){const f=L[i];if(f.s)f.t+=dt;f.s=1;if(f.t>=f.life||f.y<f.gy)continue;L[j++]=f;const t=f.t/f.life,q=Math.exp(-(f.v===2?.9:3.4)*dt);f.vx*=q;f.vz*=q;f.vy=f.vy*q-f.g*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;
-    let sx,sy,r=f.r,a;if(f.v===2){const X=f.vx*_sr.x+f.vy*_sr.y+f.vz*_sr.z,Y=f.vx*_su.x+f.vy*_su.y+f.vz*_su.z;r=Math.atan2(Y,X);sy=f.s0;sx=sy+Math.hypot(X,Y)*.02;a=f.a*Math.min(1,(1-t)*4);} // 滴は、動いている向きへ、速さの分だけ伸びる
-    else{const u=1-(1-t)*(1-t)*(1-t);sx=sy=f.s0+(f.s1-f.s0)*u;a=f.a*(f.v===3?Math.min(1,t*8)*(1-t):1-t*t);}
-    const c=Math.cos(r),s=Math.sin(r),k=n*16;M[k]=(_sr.x*c+_su.x*s)*sx;M[k+1]=(_sr.y*c+_su.y*s)*sx;M[k+2]=(_sr.z*c+_su.z*s)*sx;M[k+3]=0;M[k+4]=(_su.x*c-_sr.x*s)*sy;M[k+5]=(_su.y*c-_sr.y*s)*sy;M[k+6]=(_su.z*c-_sr.z*s)*sy;M[k+7]=0;M[k+8]=_sf.x;M[k+9]=_sf.y;M[k+10]=_sf.z;M[k+11]=0;M[k+12]=f.x;M[k+13]=f.y;M[k+14]=f.z;M[k+15]=1;
-    C[n*3]=f.c[0];C[n*3+1]=f.c[1];C[n*3+2]=f.c[2];A[n]=a;V[n]=f.v;n++;}
-  L.length=j;m.count=n;m.visible=n>0;for(const [b,z] of [[m.instanceMatrix,16],[m.instanceColor,3],[P.a,1],[P.va,1]]){b.updateRange.count=n*z;b.needsUpdate=true;}}
-function splClear(){SPL.L.length=0;SPL.p.m.count=0;SPL.p.m.visible=false;}
-// ---- 体液の色：前の色を暗く、少しくすませる。w は霧の色（明るめ）
-const SPC={};function spc(k){if(SPC[k])return SPC[k];const c=BLOODC[k]||BLOODC.ant,l=(c[0]+c[1]+c[2])/3,f=(m,s)=>c.map(v=>(l+(v-l)*s)*m);return SPC[k]={c:f(1.08,1),w:f(1.15,.6),s:f(.62,.85)};}
-// p＝当たった所、dir＝弾の向き、n＝もとの粒の数（14＝銃の 1 発、3〜5＝散弾や味方の弾）、big＝倒れたとき
-function bleed(e,p,dir,n,big){
-  if(e.def&&e.def.mech){for(let k=0;k<Math.min(10,n);k++)sparks.emit(p.x,p.y,p.z,rand(-6,6)+dir.x*3,rand(1,7),rand(-6,6)+dir.z*3,rand(.12,.3),1,.85,.4);return;}
-  const c=spc(e.type),k=clamp(e.s||1,.7,2),far=camera.position.distanceToSquared(p)>8100,x=p.x-dir.x*.12,y=p.y,z=p.z-dir.z*.12;
-  if(big){const q=e.type==='queen'?2:1;for(let i=0;i<6*q;i++){const a=rand(0,6.283),u=rand(1.5,5);splAdd(i&1,p.x+Math.cos(a)*k*.7*q,p.y+rand(-.3,.7)*k*q,p.z+Math.sin(a)*k*.7*q,Math.cos(a)*u+dir.x*2,rand(1,4.5),Math.sin(a)*u+dir.z*2,.8*k,rand(2.4,3.8)*k*q,rand(.28,.46),c.c,.9,9);}
-    for(let i=0;i<2*q;i++)splAdd(3,p.x+rand(-1,1)*q,p.y+rand(0,1),p.z+rand(-1,1)*q,rand(-1,1),rand(.3,1),rand(-1,1),1.2*k,3.6*k*q,rand(.5,.8),c.w,.24,0);
-    for(let i=0;i<(far?6:16)*q;i++){const a=rand(0,6.283),u=rand(2,8);splDrop(p.x,p.y+rand(0,.6),p.z,Math.cos(a)*u+dir.x*3,rand(3,9),Math.sin(a)*u+dir.z*3,c.c,1.7);}}
-  else{const g=n>=10;if(g||RND$()<.6)splAdd(RND$()<.5?0:1,x,y,z,-dir.x*1.2,rand(.2,1.4),-dir.z*1.2,.35,(g?rand(1.8,2.6):rand(1,1.5))*k,rand(.17,.27),c.c,.95,5);
-    if(!far)for(let i=0,m=g?4:1;i<m;i++){const u=rand(1,5);splDrop(x,y,z,-dir.x*u+rand(-3.5,3.5),rand(1,5.5),-dir.z*u+rand(-3.5,3.5),c.c,1);}
-    if(g&&RND$()<.3)splAdd(3,x,y,z,-dir.x*.6,rand(.1,.6),-dir.z*.6,.5,rand(1.5,2.2)*k,rand(.3,.5),c.w,.20,0);}
-  if(big||RND$()<.22)splat(p.x-dir.x*rand(0,2)+rand(-1.2,1.2),floorAt(p.x,p.z),p.z-dir.z*rand(0,2)+rand(-1.2,1.2),rand(.8,1.7)*(big?2.2:1)*Math.max(1,(e.s||1)*.6),c.s);
-}
+// ================= 機銃、機関砲、戦車砲の煙と、機関砲の弾の破裂 =================
 // ---- 銃口の煙：薄い 1 つ。al＝濃さ。Quest は流れの計算の絵、スマホと PC はいつもの煙の絵
 function gunPuff(x,y,z,vx,vy,vz,s0,s1,life,al,c){c=c||.42;if(VR.on&&XF.ok){xfAdd({k:1,f0:.1,x,y,z,vx,vy,vz,drag:3.2,rise:.5,s0,s1,life,al:al*.8,roll:rand(-3,3),spin:rand(-.5,.5),r:c,g:c*.99,b:c*.97,gy:-1e4,nf:.25});return;}
   addFX(SMOKE,x,y,z,vx*.6,vy,vz*.6,s0,s1,life,'gun');const f=SMOKE.list[SMOKE.list.length-1];f.al=al;f.c=[c*1.72,c*1.70,c*1.66];}
@@ -15307,18 +15269,496 @@ function mgSmoke(m){m.sn=(m.sn||0)+1;m.sq=0;m.hot=Math.min(1.5,(m.hot||0)+.055);
 // 長く撃ったあと、熱い銃身から細く立ちのぼる。照準の先をかくさないように、右ななめ上へ流す
 function mgWisp(m,dt){if(!m.hot)return;m.sq=(m.sq||0)+dt;if(m.sq<.16)return;m.hot-=dt*.75;if(m.hot<=.25){m.hot=0;return;}if((m.sw=(m.sw||0)-dt)>0)return;m.sw=.075;mgAt(m,_hm,_hd);const k=m.S.k,b=rand(.02,.5)*k,u=rand(.55,.95);
   gunPuff(_hm.x-_hd.x*b,_hm.y-_hd.y*b+.03,_hm.z-_hd.z*b,-_hd.z*u+rand(-.06,.06),rand(.32,.55),_hd.x*u+rand(-.06,.06),.06*k,rand(.26,.46)*k,rand(.8,1.3),.46*Math.min(1,m.hot),.47);}
+// ロケット砲を撃ったときの、うしろへの噴き出し（スマホと PC）。前は、カメラの前で重なって、茶色い丸いもやが自分をかくしていた。左右の低い所へ流す
+function backBlast(p,f,big){for(let i=0,n=big?6:3;i<n;i++){const s=i%2?1:-1,b=rand(5,11),w=rand(2.5,7)*s;xfAdd({k:1,f0:.08,x:p.x-f.x*1.5,y:p.y+1.5,z:p.z-f.z*1.5,vx:-f.x*b+f.z*w,vy:rand(-1.4,.3),vz:-f.z*b-f.x*w,drag:3.2,rise:.4,s0:.5,s1:rand(1.7,2.7),life:rand(.45,.8),al:.34,roll:rand(-3,3),spin:rand(-.4,.4),r:.30,g:.28,b:.25,gy:groundY(p.x,p.z)-.2,nf:1.2});}}
 // 機関砲の 1 発ごと：左右へ交互に、薄く
-function cannonSmoke(m,d){const s=SPL.cs=SPL.cs>0?-1:1,u=rand(3,6),w=rand(3.5,6)*s;gunPuff(m.x+d.x*.2,m.y+d.y*.2,m.z+d.z*.2,d.x*u+d.z*w,d.y*u+rand(0,.5),d.z*u-d.x*w,.28,rand(1.1,1.6),rand(.35,.55),.18);}
+function cannonSmoke(m,d){const s=_hm.cs=_hm.cs>0?-1:1,u=rand(3,6),w=rand(3.5,6)*s;gunPuff(m.x+d.x*.2,m.y+d.y*.2,m.z+d.z*.2,d.x*u+d.z*w,d.y*u+rand(0,.5),d.z*u-d.x*w,.28,rand(1.1,1.6),rand(.35,.55),.18);}
 // 戦車砲：砲口の左右へ強く噴き出し、照準の先は空ける。前は、砲口の前に白い煙の玉が 1 秒あまり残って、的をかくしていた
 function tankSmoke(m,d){const X=d.z,Z=-d.x,V=VR.on&&XF.ok;for(const s of [-1,1])for(let i=0;i<(V?2:3);i++){const w=rand(8,15)*s,u=rand(-1,3);gunPuff(m.x+X*s*.3,m.y,m.z+Z*s*.3,X*w+d.x*u,rand(-.2,1.1),Z*w+d.z*u,.6,V?rand(3.2,4.6):rand(2.2,3.4),rand(.8,1.2),V?.30:.36,.46);}
   for(let i=0;i<3;i++){const u=rand(14,28);gunPuff(m.x+d.x*.4,m.y+d.y*.4,m.z+d.z*.4,d.x*u+rand(-1,1),d.y*u+rand(-.2,.7),d.z*u+rand(-1,1),.45,rand(1.5,2.3),rand(.28,.45),.20,.46);}
-  const g=groundY(m.x,m.z)+.2;for(let i=0,n=V?6:14;i<n;i++){const a=(i+rand(-.3,.3))/n*6.283,s=rand(5,9),x=m.x+Math.cos(a)*1.6,z=m.z+Math.sin(a)*1.6,t=rand(.8,1.3); // 地面を走る砂ぼこり
-    if(V)xfAdd({k:1,f0:0,x,y:g,z,vx:Math.cos(a)*s,vy:rand(.1,.5),vz:Math.sin(a)*s,drag:2.2,s0:1,s1:rand(3.4,4.8),life:t*1.2,al:.24,roll:rand(-.6,.6),r:.30,g:.265,b:.21,gy:g-.3});else{addFX(SMOKE,x,g,z,Math.cos(a)*s*.7,rand(.1,.5),Math.sin(a)*s*.7,.6,rand(1.8,2.8),t,'dust');SMOKE.list[SMOKE.list.length-1].al=.40;}}}
+  const g=groundY(m.x,m.z)+.2,W=xfOn();for(let i=0,n=W?6:14;i<n;i++){const a=(i+rand(-.3,.3))/n*6.283,s=rand(5,9),x=m.x+Math.cos(a)*1.6,z=m.z+Math.sin(a)*1.6,t=rand(.8,1.3); // 地面を走る砂ぼこり
+    if(W)xfAdd({k:1,f0:0,x,y:g,z,vx:Math.cos(a)*s,vy:rand(.1,.5),vz:Math.sin(a)*s,drag:2.2,s0:1,s1:rand(3.4,4.8)*(V?1:.85),life:t*(V?1.2:1),al:.24,roll:rand(-.6,.6),r:.30,g:.265,b:.21,gy:g-.3});else{addFX(SMOKE,x,g,z,Math.cos(a)*s*.7,rand(.1,.5),Math.sin(a)*s*.7,.6,rand(1.8,2.8),t,'dust');SMOKE.list[SMOKE.list.length-1].al=.40;}}}
 // ---- 機関砲の弾が破裂した所。前は大きな爆発と同じ煙（1 発に 29 枚、4〜10 秒残る）が重なって、的の前に壁ができていた
 function popFX(p,R){const gy=groundY(p.x,p.z),low=p.y-gy<1.4;addFX(GLOW,p.x,p.y+.2,p.z,0,0,0,R*.6,R*1.4,.08,'flash');for(let i=0;i<9;i++){const a=rand(0,6.283),s=rand(5,16);addSpark(p.x,p.y+.2,p.z,Math.cos(a)*s,rand(2,12),Math.sin(a)*s,rand(.25,.6),rand(.6,1),rand(.8,1));}
-  if(VR.on&&XF.ok){xfAdd({k:0,x:p.x,y:p.y+R*.08,z:p.z,vx:0,vy:R*.3,vz:0,drag:2,s0:R*1.15,s1:R*1.4,life:.6,al:.9,heat:.9,roll:rand(-.5,.5),r:.12,g:.11,b:.10,gy:gy-1});xfAdd({k:1,f0:.12,delay:.12,x:p.x,y:p.y+R*.3,z:p.z,vx:rand(-.6,.6),vy:rand(.8,1.6),vz:rand(-.6,.6),drag:1.2,rise:.5,s0:R*.5,s1:R*rand(.9,1.2),life:rand(.7,1.1),al:.30,roll:rand(-3,3),r:.22,g:.21,b:.20,gy:gy-1});}
+  if(xfOn()){xfAdd({k:0,x:p.x,y:p.y+R*.08,z:p.z,vx:0,vy:R*.3,vz:0,drag:2,s0:R*1.15,s1:R*1.4,life:.6,al:.9,heat:.9,roll:rand(-.5,.5),r:.12,g:.11,b:.10,gy:gy-1});xfAdd({k:1,f0:.12,delay:.12,x:p.x,y:p.y+R*.3,z:p.z,vx:rand(-.6,.6),vy:rand(.8,1.6),vz:rand(-.6,.6),drag:1.2,rise:.5,s0:R*.5,s1:R*rand(.9,1.2),life:rand(.7,1.1),al:.30,roll:rand(-3,3),r:.22,g:.21,b:.20,gy:gy-1});}
   else{for(let i=0;i<4;i++)addFX(FIRE,p.x+rand(-.3,.3),p.y+rand(.1,.6),p.z+rand(-.3,.3),rand(-4,4),rand(2,6),rand(-4,4),R*.26,R*rand(.5,.75),rand(.22,.38),'hot');for(let i=0;i<2;i++){addFX(SMOKE,p.x+rand(-.4,.4),p.y+rand(.3,.9),p.z+rand(-.4,.4),rand(-1,1),rand(1.2,2.6),rand(-1,1),R*.3,R*rand(.8,1.15),rand(.7,1.1),'soot');SMOKE.list[SMOKE.list.length-1].al=.26;}}
   if(low){for(const s of [-1,1]){const a=rand(0,3.14)+(s>0?0:3.14),u=rand(3,6),x=p.x+Math.cos(a)*.4,z=p.z+Math.sin(a)*.4;gunPuff(x,gy+.3,z,Math.cos(a)*u,rand(.4,1.2),Math.sin(a)*u,.4,rand(1.4,2),rand(.5,.8),.26,.36);}if(RND$()<.35)splat(p.x,floorAt(p.x,p.z),p.z,R*rand(.5,.8),[.06,.05,.045],14);}}
+// ================= 敵に当たったときのしぶき =================
+// 虫：体液の筋が飛び出し、伸びてちぎれ、しずくになって落ちる。まわりに短い霧、殻のかけら。ロボットとドローン：細い火花、黒い煙、塗装のかけら。
+// 1 回の当たりを、板 76 枚の形 1 つで描く。粒ごとの動きは計算式（頂点）が決めるので、CPU は、場所・向き・色を 1 回渡すだけ。描画は全部で 1 回
+// 明るさは、まわりの景色と同じ太陽・空・ヘッドランプの光で決める（自分では光らない。火花だけは光る）。見た目だけで、当たりと威力は変えない
+const SBQ=[48,12,16],SBN=MOB?80:110,STN=MOB?56:110,SB={m:null,a:null,b:null,e:null,n:0,T:0,up:0,w:3,s:77,vt:-1,vx:0,vy:0,vz:0,vv:1};
+const sbR=()=>(SB.s=SB.s*16807%2147483647)/2147483647; // 見た目だけの乱数
+// f：体液の色、c：殻の色（光が当たる前の、もとの色）
+const SBC={ant:{f:[.225,.122,.018],c:[.105,.030,.018]},acid:{f:[.135,.135,.017],c:[.17,.16,.10]},spider:{f:[.030,.082,.105],c:[.22,.15,.09]},wasp:{f:[.165,.158,.022],c:[.24,.16,.03]},beetle:{f:[.112,.082,.019],c:[.035,.045,.05]},queen:{f:[.175,.046,.007],c:[.12,.04,.02]},mech:{f:[1,.55,.2],c:[.13,.14,.15]}};
+// 粒ごと（aR：乱数 4 つ、aK：種類 0 筋としずく・1 霧・2 かけら と、使う順番）
+// 当たりごと（iP：場所と大きさ m、iD：飛び出す向きと時刻、iC：体液の色と乱数、iE：地面の高さ・日なたか・粒の割合・消えるまでの秒、iS：殻の色と種類）
+// 種類：0 体液、1 機械（火花、黒い煙、塗装のかけら）、2 飛んでいく脚から落ちる糸（iD は速さ m/s）、3 かたい殻ではね返った（火花と殻のかけら）
+const SB_VS=`attribute vec4 aR,iP,iD,iC,iE,iS;attribute vec2 aK;uniform float uT,uM;uniform vec4 uLp,uLd;uniform vec3 uLc;varying vec4 vP,vQ;varying vec3 vC,vS,vU,vH;
+#include <fog_pars_vertex>
+${FAR_LIT}
+void main(){vec4 mvPosition=vec4(0.,0.,1.,1.);vP=vQ=vec4(0.);vC=vH=vec3(0.);vS=mat3(viewMatrix)*fSun;vU=viewMatrix[1].xyz;
+ float t=uT-iD.w,life=iE.w,fy=iE.x,kn=iS.w;bool leg=kn>1.5&&kn<2.5,spark=kn>.5&&!leg;
+ // 遠くでは、粒を減らして 1 つずつを太くする（細かい粒が重なって、ざらざらに見えないように）
+ float px=uM/projectionMatrix[1][1],fa=smoothstep(.018,.055,-px*(viewMatrix*vec4(iP.xyz,1.)).z/max(iP.w,.1));
+ if(t>0.&&t<life&&aK.y<iE.z*(1.-.55*fa)&&!(leg&&aK.x>.5)&&!(kn>2.5&&aK.x>.5&&aK.x<1.5)){
+  vec4 r=fract(aR+iC.w*vec4(.731,.419,.573,.287));vec2 q=position.xy;float S=iP.w,Z=min(S,.7+.3*S)*mix(.55,1.,smoothstep(2.,9.,-(viewMatrix*vec4(iP.xyz,1.)).z)),Y=min(S,.55+.45*S),al=1.,w,W;
+  // 飛び出す向き：円すいの中。ところどころに固まらせる
+  float ph=r.x*6.2832,th=aK.x<.5?mix(.05,1.25,pow(r.y,.75)):aK.x<1.5?r.y*.9:mix(.2,1.5,r.y);ph+=.55*sin(ph*2.+iC.w*19.)+.3*sin(ph*3.+iC.w*41.);
+  vec3 A=normalize(iD.xyz),X=normalize(abs(A.y)<.9?vec3(-A.z,0.,A.x):vec3(0.,A.z,-A.y)),d=A*cos(th)+(X*cos(ph)+cross(A,X)*sin(ph))*sin(th),p,b,G=vec3(0.,4.9,0.);
+  // ヘッドランプの光が、ここに届く量
+  vec3 hd=iP.xyz-uLp.xyz;float hl=length(hd);if(uLd.w>0.)vH=uLc*smoothstep(uLd.w-.10,uLd.w+.06,dot(hd/max(hl,.01),uLd.xyz))*clamp(1.-hl/uLp.w,0.,1.);
+  if(aK.x<.5){ // 筋：頭 p と、しっぽ b
+   float lf=life*(.45+.55*fract(r.x*7.7+r.y)),brk=smoothstep(.04+.02*S,.08+.03*S+.18*fract(r.y*3.1+.2),t);bool on=t<lf;
+   if(spark){float v=S*mix(6.,20.,r.z),s=max(0.,t-.022);p=d*(v*(1.-exp(-2.2*t))/2.2+S*.04)-G*1.2*t*t;b=d*(v*(1.-exp(-2.2*s))/2.2+S*.04)-G*1.2*s*s;w=S*mix(.003,.007,r.w);al=1.-t/lf;al*=.45+.75*r.x;}
+   else if(leg){float t0=aK.y*.62,a=t-t0,s=max(0.,a-.03);on=a>0.&&a<.45;vec3 v=iD.xyz*.62+(r.xyz-.5)*2.6,o=iD.xyz*t0-G*t0*t0;v.y-=9.8*t0*.62;p=o+v*a-G*a*a;b=o+v*s*.8-G*s*s;w=Z*mix(.02,.07,r.w*r.w)*(1.-smoothstep(.3,.45,a));brk=smoothstep(.03,.16,a);}
+   else{float k=mix(2.6,8.,r.w),e=Y*mix(3.2,12.5,r.z*r.z)*(1.-.4*r.y)*(1.-exp(-k*t))/k;p=d*(e+Y*.04)-G*t*t;b=d*(e*mix(.42,.86,fract(r.w*5.3))+Y*.03)-G*t*t;w=Z*mix(.018,.092,r.w*r.w*(1.-.55*r.z))*(1.-smoothstep(.72,1.,t/lf));}
+   if(on){p+=iP.xyz;b+=iP.xyz;if(p.y<fy+.01){p.y=fy+.01;al*=.35;}b.y=max(b.y,fy+.01);
+    vec3 h=(viewMatrix*vec4(p,1.)).xyz,o=(viewMatrix*vec4(b,1.)).xyz;
+    if(h.z<-.35&&o.z<-.35){W=max(w,-px*h.z*(spark?.72:1.+.7*fa));al*=mix(1.,w/W,.5)*smoothstep(.5,1.7,-h.z);vec2 f=h.xy-o.xy;float L=length(f);f=L>1e-4?f/L:vec2(0.,1.);
+     vec3 c=q.x>0.?h:o;c.xy+=f*(q.x*W)+vec2(-f.y,f.x)*(q.y*W);mvPosition.xyz=c;
+     vP=vec4(q.x>0.?L/W+1.:-1.,q.y,L/W,iE.y);vQ=vec4(spark?3.:-clamp(floor(L/W/3.2),1.,6.),brk,al,floor((r.x+r.w)*400.));vC=iC.rgb*(.8+.4*r.z);}}
+  }else if(aK.x<1.5&&spark&&aK.y<.09){ // 機械：当たった瞬間の小さな火
+   vec3 c=(viewMatrix*vec4(iP.xyz+A*.05*S,1.)).xyz;w=max(S*.13,-px*1.6*c.z)*(.55+t*14.);if(t<.055&&c.z<-.35){c.xy+=mat2(cos(ph),sin(ph),-sin(ph),cos(ph))*q*w;c.z+=.15*S;mvPosition.xyz=c;vP=vec4(q,0.,0.);vQ=vec4(4.,0.,1.-t/.07,0.);}
+  }else if(aK.x<1.5){ // 霧と、細かいしずくの集まり（機械では黒い煙）
+   float u=t/(life*(spark?1.:.42+.35*r.w)),sk=spark?0.:step(.55,fract(r.y*7.3));
+   if(u<1.){p=iP.xyz+d*Y*mix(2.,8.5,r.z)*(1.-exp(-9.*t))/9.;p.y+=(spark?1.5:-1.1)*t*t;w=S*mix(.10,.19,r.w)*(.25+(3.-.8*sk)*sqrt(u));vec3 c=(viewMatrix*vec4(p,1.)).xyz;
+    if(c.z<-.35){c.xy+=mat2(cos(ph),sin(ph),-sin(ph),cos(ph))*q*w;mvPosition.xyz=c;vP=vec4(q,sk,iE.y);vC=spark?vec3(.055):iC.rgb+.02;
+     vQ=vec4(1.,u,(sk>.5?.9:spark?.34:(.09+.07*fa)*smoothstep(.01,.07,t))*(1.-u)*(1.-u*(1.-sk))*smoothstep(.8,2.6,-c.z),r.x*9.);}}
+  }else{ // 殻や塗装のかけら：回りながら飛び、地面に落ちたら寝る
+   p=iP.xyz+d*Y*mix(2.5,8.5,r.z)*(1.-exp(-.9*t))/.9+vec3(0.,Y*1.6*t,0.)-G*t*t;float fl=step(p.y,fy+.03),z=-(viewMatrix*vec4(p,1.)).z;p.y=max(p.y,fy+.03);
+   vec3 a=normalize(r.xyz-.499);b=normalize(cross(a,vec3(.31,.9,.2)));float an=r.w*6.28+t*mix(6.,26.,r.x)*(1.-fl);X=b*cos(an)+cross(a,b)*sin(an);a=mix(a,vec3(a.x,.05,a.z),fl);
+   if(z>.35){w=Z*mix(.025,.080,r.y*r.w);W=max(w,px*.8*z);al=mix(1.,w/W,.8)*(1.-smoothstep(.8,1.,t/life))*smoothstep(.5,1.5,z);
+    mvPosition=viewMatrix*vec4(p+(X*q.x+a*q.y*.62)*W,1.);vec3 n=normalize(cross(X,a));vP=vec4(q,r.xy);vQ=vec4(2.,0.,al,0.);
+    vC=mix(iS.rgb,iC.rgb,spark?0.:step(.7,r.z)*.3)*(mix(F_GD,F_SK,n.y*.5+.5)+F_SC*iE.y*abs(dot(n,fSun))+vH*.7);}
+  }
+ }
+ gl_Position=mvPosition.z<0.?projectionMatrix*mvPosition:vec4(2.,2.,2.,1.);
+#include <fog_vertex>
+}`,SB_FS=`${FAR_LIT}varying vec4 vP,vQ;varying vec3 vC,vS,vU,vH;
+#include <fog_pars_fragment>
+vec3 sm(vec3 a,vec3 b){float h=clamp(.5+1.25*(b.x-a.x),0.,1.);return vec3(mix(b.x,a.x,h)-.4*h*(1.-h),mix(b.yz,a.yz,h));} // 2 つの形をなめらかにつなぐ（x：ふちからの距離、yz：その向き）
+void main(){float al=vQ.z,ad=1.;vec3 c;
+ if(vQ.x<.5){ // 頭のしずく、うしろへ細くなる糸、糸がちぎれてできる粒を、なめらかにつなぐ
+  float x=vP.x,y=vP.y,R=vP.z,b=vQ.y,n=floor(.5-vQ.x),w=floor(vQ.w+.5),g=max(R,.01)/n,i=clamp(floor(x/g),0.,n-1.),h=fract(sin((i+1.3)*12.9+w*.37)*43758.5),k=fract(h*57.3);
+  vec2 v=vec2(x-R,y),m=vec2((x-(i+.3+.4*k)*g)/(1.+.5*k),y),f=normalize(vec2(dFdx(x),dFdy(x))+1e-7);float l=length(v),j=length(m);
+  float o=w*2.4,u=.45+.4*fract(w*.13);vec2 v2=v-vec2(cos(o),sin(o))*(.95-u);float l2=length(v2);
+  vec3 D=sm(sm(vec3(l-u,v/max(l,1e-3)),vec3(l2-u*.72,v2/max(l2,1e-3))),sm(vec3(j-(.12+.62*h*h)*smoothstep(0.,.6,b),m/max(j,1e-3)),vec3(max(abs(y)-(.20+.30*clamp(x/max(R,.1),0.,1.))*(1.-1.6*b),max(-x,x-R)),0.,sign(y))));float d=D.x,a=max(length(vec2(dFdx(y),dFdy(y))),.02);
+  al*=clamp(.5-d/a,0.,1.);if(al<.01)discard;
+  // 丸みを、ふちからの距離で決める。小さくて画素に足りない粒は、平らに近づける。体液は半分すけているので、光の来る側の反対のふちが明るく、まん中は濃い
+  float e=clamp(-d/.75,0.,1.),z=sqrt(e*(2.-e)),sf=clamp(.9/a-.4,0.,1.);vec2 q=f*D.y+vec2(-f.y,f.x)*D.z;vec3 N=normalize(vec3(q*(1.-e)*sf,max(z,1.-sf))),su=F_SC*vP.w;
+  float th=mix(.55,z,sf),nl=dot(N,vS),tr=clamp(.5-.5*dot(N.xy,vS.xy)/max(length(vS.xy),.2),0.,1.);vec3 bd=vC*mix(vec3(1.25),vec3(.6)+vC,th);
+  c=bd*(mix(F_GD,F_SK,dot(N,vU)*.5+.5)+su*(clamp(nl*.6+.3,0.,1.)*.75+mix(.35,.95*tr*tr*tr,sf)*(1.-.4*th))+vH*(.16+.34*N.z));
+  c=mix(c,F_SK*.8,(.02+.26*pow(1.-N.z,4.))*sf)+(su*pow(max(dot(N,normalize(vS+vec3(0.,0.,1.))),0.),60.)*.45+vH*pow(N.z,30.)*.035)*sf;al*=mix(.97,.80,(1.-th)*sf);
+ }else if(vQ.x<1.5){float r=dot(vP.xy,vP.xy);if(r>1.)discard;
+  if(vP.z>.5){vec2 p=vP.xy*5.2+vQ.w*7.,f=floor(p);vec3 h=fract(sin(vec3(dot(f,vec2(12.98,78.23)),dot(f,vec2(39.35,11.13)),dot(f,vec2(73.16,52.24))))*43758.5);vec2 g=p-f-.25-.5*h.xy;float w=(.025+.15*h.z*h.z*h.z)*(1.-.5*vQ.y),d=length(g)-w,a=max(fwidth(p.x)+fwidth(p.y),.02)*.7;al*=clamp(.5-d/a,0.,1.)*step(r*1.1,h.y*.9+.1);}
+  else{float n=sin(vP.x*4.3+vQ.w)*sin(vP.y*5.1-vQ.w*1.7)+.55*sin(vP.x*9.1-vQ.w*2.3)*sin(vP.y*8.3+vQ.w);al*=(1.-r)*(1.-r)*clamp(.62+.55*n-vQ.y*.35,0.,1.);}
+  if(al<.004)discard;c=vC*(mix(F_GD,F_SK,.7)+F_SC*vP.w*.5+vH*.35);
+ }else if(vQ.x<2.5){vec2 p=vP.xy;float d=max(max(p.x*.8+p.y*(.35+vP.z*.5),-p.x*(.5+.5*vP.w)+p.y*.75),-p.y*.95-p.x*.25)-.62;al*=clamp(.5-d/max(fwidth(d),.02),0.,1.);if(al<.02)discard;c=vC;
+ }else if(vQ.x>3.5){vec2 q=abs(vP.xy);float r=dot(q,q);al*=max(0.,1.-r)*(.35*exp(-r*7.)+exp(-q.x*q.y*60.-r*2.6)*.75);if(al<.01)discard;c=vec3(1.,.66,.30)*2.3;ad=.35;
+ }else{float x=clamp(vP.x/max(vP.z,.01),0.,1.),u=al;al*=(1.-vP.y*vP.y)*mix(.06,1.,x*x);c=mix(vec3(1.,.17,.02),vec3(1.,.62,.26),clamp(u*1.1+x*.5-.55,0.,1.))*2.1;ad=.35;}
+ gl_FragColor=vec4(c,1.);
+#include <fog_fragment>
+ gl_FragColor=vec4(gl_FragColor.rgb*al,al*ad);
+}`;
+// ---- 地面と壁に残るしみ。絵は液の厚み（fp/x/stain.webp、asset/fx/stain.py）。厚いほど濃く、ぬれている間は空と太陽が少し映り、乾くとつやが消えて、うすい所からなくなる
+// iA：まん中と 1 辺 m、iB：絵の右の向きと時刻、iN：面の向きと絵の番号（0〜3 散ったしみ、4・5 水たまり、6・7 壁）、iC：色と日なたか、iL：消えるまでの秒・広がる秒・手前へ寄せる m（でこぼこの地面で、うまらないように）・しみこむ割合（土と草 1、岩 .5、道 0）
+const ST_VS=`attribute vec4 iA,iB,iN,iC,iL;uniform float uT;uniform vec4 uLp,uLd;uniform vec3 uLc;varying vec4 vK;varying vec3 vT;varying vec2 vL;varying vec3 vC,vW,vU,vN,vH;
+#include <fog_pars_vertex>
+${FAR_LIT}
+void main(){float t=uT-iB.w,a=t/iL.x;vec4 mvPosition=vec4(0.,0.,1.,1.);vK=vec4(0.);vT=vec3(0.);vL=vec2(0.);vC=iC.rgb;vU=iB.xyz;vN=iN.xyz;vW=vH=vec3(0.);
+ if(t>0.&&a<1.){vec2 q=position.xy;vW=iA.xyz+(vU*q.x+cross(vN,vU)*q.y)*iA.w*.5;mvPosition=viewMatrix*vec4(vW,1.);mvPosition.xyz*=1.-iL.z/max(length(mvPosition.xyz),1.);float g=clamp(t/iL.y,0.,1.),k=iN.w;vK=vec4(a,1.-(1.-g)*(1.-g),iC.w*(1.-smoothstep(70.,95.,-mvPosition.z)),k);
+  vL=q;vT=vec3(vec2(mod(k,4.)+q.x*.5+.5,floor(k/4.+.01)+.5-q.y*.5)*vec2(.25,.5),iL.w);
+  vec3 hd=iA.xyz-uLp.xyz;float hl=length(hd);if(uLd.w>0.)vH=uLc*smoothstep(uLd.w-.10,uLd.w+.06,dot(hd/max(hl,.01),uLd.xyz))*clamp(1.-hl/uLp.w,0.,1.);if(-mvPosition.z>95.)mvPosition.z=1.;}
+ gl_Position=mvPosition.z<0.?projectionMatrix*mvPosition:vec4(2.,2.,2.,1.);
+#include <fog_vertex>
+}`,ST_FS=`${FAR_LIT}uniform sampler2D uS;uniform vec4 uLp;varying vec4 vK;varying vec3 vT;varying vec2 vL;varying vec3 vC,vW,vU,vN,vH;
+float h2(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}float vn(vec2 p){vec2 i=floor(p),f=p-i;f*=f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);}
+#include <fog_pars_fragment>
+void main(){vec2 e=vec2(1.5/1024.,0.);float h=texture2D(uS,vT.xy).r,x=texture2D(uS,vT.xy+e.xy).r-h,y=texture2D(uS,vT.xy+e.yx).r-h,so=vT.z,w1=vK.w>5.5?.5:vn(vW.xz*6.),w2=vK.w>5.5?.5:vn(vW.xz*23.);
+ // 水たまりは、厚い所から広がる。壁の筋は、上から下へのびる。終わりは、うすい所から乾いて消える
+ float dry=smoothstep(.35,.85,vK.x),lo=smoothstep(.82,1.,vK.x)*.95;if(vK.w>5.5)h*=smoothstep(0.,.10,vL.y*.5+.5-(1.-vK.y)*.72);else if(vK.w>3.5)lo=max(lo,(1.-vK.y)*.9);
+ h=(h-lo)/(1.-lo);h*=1.+(w1*.6+w2*.4-.5)*mix(.5,1.6,so);float a=smoothstep(.03,mix(.12,.5,so),h)*(.38+.50*smoothstep(.1,.7,h))*(1.-.25*dry)*mix(1.,.35+.9*w2,so);if(a<.012)discard;
+ vec3 N=normalize(vN-(vU*x-cross(vN,vU)*y)*3.2*(1.-dry*.7)),V=normalize(cameraPosition-vW),R=reflect(-V,N),L=normalize(uLp.xyz-vW);float wet=(1.-.92*dry)*smoothstep(.05,.3,h)*(1.-.92*so),nv=clamp(dot(N,V),0.,1.);
+ vec3 c=vC*mix(1.05,.55,smoothstep(.1,.8,h))*mix(1.,.62,dry)*mix(1.,.62,so)*(mix(F_GD,F_SK,N.y*.5+.5)+F_SC*vK.z*max(dot(N,fSun),0.)+vH*max(dot(N,L),0.));
+ vec3 g=(mix(fHor*.9,F_SK,clamp(R.y*1.4,0.,1.))*mix(.45,1.,vK.z)*(.02+.26*pow(1.-nv,4.))+F_SC*vK.z*pow(max(dot(N,normalize(V+fSun)),0.),180.)*.6)*wet;
+ gl_FragColor=vec4(c+g/max(a,.2),1.);
+#include <fog_fragment>
+ gl_FragColor=vec4(gl_FragColor.rgb*a,a);
+}`;
+function sbInit(){const n=SBQ[0]+SBQ[1]+SBQ[2],P=[],K=[],R=[],I=[],g=new THREE.InstancedBufferGeometry(),F=(k,a,s)=>g.setAttribute(k,new THREE.Float32BufferAttribute(a,s));let j=0;
+  SBQ.forEach((m,k)=>{for(let i=0;i<m;i++,j++){const r=[sbR(),(i+sbR())/m,sbR(),sbR()],o=(i*7%m+.5)/m;for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){P.push(x,y,0);K.push(k,o);R.push(...r);}I.push(j*4,j*4+1,j*4+2,j*4,j*4+2,j*4+3);}});
+  F('position',P,3);F('aK',K,2);F('aR',R,4);g.setIndex(I);const b=SB.b=new THREE.InstancedInterleavedBuffer(SB.a=new Float32Array(SBN*20),20,1);b.setUsage(THREE.DynamicDrawUsage);
+  ['iP','iD','iC','iE','iS'].forEach((k,i)=>g.setAttribute(k,new THREE.InterleavedBufferAttribute(b,4,i*4)));g.instanceCount=0;g.userData.keep=true;SB.e=new Float32Array(SBN);
+  const m=SB.m=new THREE.Mesh(g,farMat(SB_VS,SB_FS,{u:{uT:{value:0},uM:{value:.0056},uLp:{value:new THREE.Vector4(0,0,0,1)},uLd:{value:new THREE.Vector4()},uLc:{value:new V3()}},p:{transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}}));
+  m.frustumCulled=false;m.visible=false;m.renderOrder=5;m.matrixAutoUpdate=false;m.name='splash';scene.add(m);
+  const q=new THREE.InstancedBufferGeometry(),c=SB.sb=new THREE.InstancedInterleavedBuffer(SB.sa=new Float32Array(STN*20),20,1),x=SB.tx=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat);c.setUsage(THREE.DynamicDrawUsage);q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);
+  ['iA','iB','iN','iC','iL'].forEach((k,i)=>q.setAttribute(k,new THREE.InterleavedBufferAttribute(c,4,i*4)));q.instanceCount=0;q.userData.keep=true;SB.se=new Float32Array(STN);x.needsUpdate=true;
+  const U=m.material.uniforms,w=SB.sm=new THREE.Mesh(q,farMat(ST_VS,ST_FS,{u:{uT:U.uT,uLp:U.uLp,uLd:U.uLd,uLc:U.uLc,uS:{value:x}},p:{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}}));
+  w.frustumCulled=false;w.visible=false;w.renderOrder=2;w.matrixAutoUpdate=false;w.name='stain';scene.add(w);
+  fetch('fp/x/stain.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{const t=new THREE.Texture(i);t.flipY=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true;w.material.uniforms.uS.value=t;x.dispose();}).catch(()=>{});}
+// しぶきを 1 つ出す。(ax,ay,az)：飛び出す向き、S：大きさ m、c：色（SBC の 1 つ）、am：粒の割合、life：秒、k：種類
+function sbAdd(x,y,z,ax,ay,az,S,c,am,life,k){if(!SB.m)return;const e=SB.e,T=SB.T,q=k===2;let i=0,w=1e9;for(let j=0;j<SBN;j++){if(e[j]<=T){i=j;break;}if(e[j]<w){w=e[j];i=j;}}
+  const l=q?1:Math.hypot(ax,ay,az)||1,a=SB.a,o=i*20;a[o]=x;a[o+1]=y;a[o+2]=z;a[o+3]=S;a[o+4]=ax/l;a[o+5]=ay/l;a[o+6]=az/l;a[o+7]=T;a[o+8]=c.f[0];a[o+9]=c.f[1];a[o+10]=c.f[2];a[o+11]=sbR();
+  a[o+12]=floorAt(x,z);a[o+13]=sbSun(x,y,z);a[o+14]=am;a[o+15]=life;a[o+16]=c.c[0];a[o+17]=c.c[1];a[o+18]=c.c[2];a[o+19]=k||0;e[i]=T+life;SB.up=1;}
+// しみを 1 つ付ける。(ux,uy,uz)：絵の右の向き、n：面の向き、z：1 辺 m、k：絵の番号、dl：付くまでの秒、gr：広がる秒、life：残る秒
+function stAdd(x,y,z,ux,uy,uz,n,w,k,c,dl,gr,life,pull){if(!SB.sm)return;const e=SB.se,T=SB.T;let i=0,q=1e9;for(let j=0;j<STN;j++){if(e[j]<=T){i=j;break;}if(e[j]<q){q=e[j];i=j;}}
+  const a=SB.sa,o=i*20;a[o]=x+n.x*.06;a[o+1]=y+n.y*.06;a[o+2]=z+n.z*.06;a[o+3]=w;a[o+4]=ux;a[o+5]=uy;a[o+6]=uz;a[o+7]=T+dl;a[o+8]=n.x;a[o+9]=n.y;a[o+10]=n.z;a[o+11]=k;const g=(c.f[0]+c.f[1]+c.f[2])*.03;a[o+12]=c.f[0]*.36+g;a[o+13]=c.f[1]*.34+g;a[o+14]=c.f[2]*.3+g;a[o+15]=sbSun(x+n.x,y+n.y*.5+.1,z+n.z);a[o+16]=life;a[o+17]=Math.max(gr,.01);a[o+18]=pull||0;a[o+19]=pull?CAVE?.5:1:0;e[i]=T+dl+life;SB.sup=1;}
+// 地面のしみ。坂では、面の向きを合わせる
+const _stn=new V3(),_stu=new V3();
+function stFloor(x,z,dx,dz,w,k,c,dl,gr,life){const y=floorAt(x,z),n=_stn.set(0,1,0);let pu=0;if((CAVE||TERR.on)&&y<=groundY(x,z)+.01){w=Math.min(w,5);pu=.45;const h=w*.3;n.set(groundY(x-h,z)-groundY(x+h,z),2*h,groundY(x,z-h)-groundY(x,z+h)).normalize();if(n.y<.6)return;}
+  const l=Math.hypot(dx,dz);if(l>.01)_stu.set(dx/l,0,dz/l);else{const a=sbR()*6.283;_stu.set(Math.cos(a),0,Math.sin(a));}_stu.addScaledVector(n,-_stu.dot(n)).normalize();stAdd(x,y,z,_stu.x,_stu.y,_stu.z,n,w,k,c,dl,gr,life,pu);}
+// 日なたか（建物のかげなら 0）。続けて同じ所に当たるので、近くの答えは使い回す
+const _sbo=new V3(),_sbd=new V3();
+function sbSun(x,y,z){if(CAVE){const L=SB.lm;return L?Math.pow(clamp(1-Math.hypot(x-L.position.x,y-L.position.y,z-L.position.z)/30.5,0,1),1.7):0;}if(SB.T-SB.vt<.4&&Math.abs(x-SB.vx)+Math.abs(y-SB.vy)+Math.abs(z-SB.vz)<2.5)return SB.vv;
+  _sbo.set(x,y,z);_sbd.copy(SUN_OFF).normalize();let v=1;for(const b of buildings)if(b.state===0&&rayBox(_sbo,_sbd,b)>0){v=0;break;}SB.vt=SB.T;SB.vx=x;SB.vy=y;SB.vz=z;return SB.vv=v;}
+// 地下では、空と太陽のかわりに、まわりの弱い光と、いちばん明るい作業灯の光を使う（part_far.js の光は、外でしか更新されない）
+function sbCave(){const U=FU,h=hemi.intensity,a=hemi.color,b=hemi.groundColor;let L=null;for(const f of UG.F)if(f.L.intensity>(L?L.intensity:.02))L=f.L;SB.lm=L;U.fSky.value.set(a.r*h,a.g*h,a.b*h).multiplyScalar(1.7);U.fGnd.value.set(b.r*h,b.g*h,b.b*h).multiplyScalar(1.7);U.fHor.value.copy(U.fSky.value);
+  if(L){U.fSunC.value.set(L.color.r,L.color.g,L.color.b).multiplyScalar(L.intensity);U.fSun.value.copy(L.position).sub(camera.position).normalize();}else U.fSunC.value.set(0,0,0);}
+function sbClear(){duClear();if(SB.e){SB.e.fill(0);SB.se.fill(0);SB.sm.visible=false;}SB.T=0;SB.vt=-1;SB.w=3;if(SB.m)SB.m.visible=false;}
+// 毎コマ：時計を進め、残っている分だけ描く
+function sbDraw(dt){if(!SB.m)sbInit();const m=SB.m,U=m.material.uniforms,T=SB.T+=dt;let n=0;for(let i=0;i<SBN;i++)if(SB.e[i]>T)n=i+1;
+  let q=0;for(let i=0;i<STN;i++)if(SB.se[i]>T)q=i+1;if(SB.w>0||VR.warm>0){if(SB.w>0)SB.w--;if(!n){n=1;SB.a.fill(0,0,20);SB.up=1;}if(!q){q=1;SB.sa.fill(0,0,20);SB.sup=1;}}SB.sm.visible=q>0;SB.sm.geometry.instanceCount=q;if(SB.sup){SB.sup=0;SB.sb.needsUpdate=true;} // はじめに 1 回、見えない形で描いて、計算式を先に作る
+  m.visible=n>0;const du=duDraw()+acDraw()+rkDraw();if(!n&&!q&&!du)return;if(CAVE)sbCave();m.geometry.instanceCount=n;U.uT.value=T;U.uM.value=VR.on?.0018:.0056;
+  if(headlamp.intensity>0){const l=headlamp,d=U.uLd.value;U.uLp.value.set(l.position.x,l.position.y,l.position.z,l.distance||60);_sbd.copy(l.target.position).sub(l.position).normalize();d.set(_sbd.x,_sbd.y,_sbd.z,Math.cos(l.angle));U.uLc.value.set(l.color.r,l.color.g,l.color.b).multiplyScalar(l.intensity);}else U.uLd.value.w=0;
+  if(SB.up){SB.up=0;SB.b.needsUpdate=true;}}
+// 近くに、もうしみがあるか（同じ所に重ねすぎない）
+function stFull(x,y,z,d,m){let k=0;const a=SB.sa,T=SB.T;for(let j=0;j<STN;j++)if(SB.se[j]>T){const o=j*20;if(Math.abs(a[o]-x)<d&&Math.abs(a[o+2]-z)<d&&Math.abs(a[o+1]-y)<d&&++k>=m)return true;}return false;}
+// 当たった所の下の地面に、落ちたしずく
+function stDrop(p,dx,dz,w,c,q){const l=.3+1.6*sbR(),x=p.x+dx*l,z=p.z+dz*l,y=floorAt(x,z);if(y>p.y+.5||stFull(x,y,z,w*.4,2))return;const s=sbR()<.45;stFloor(x,z,s?dx:0,s?dz:0,w,s?2+(sbR()*2|0):sbR()*2|0,c,Math.min(1.2,Math.sqrt(Math.max(0,p.y-y)/4.9)),.05,q+8*sbR());}
+// 弾が抜けた先の壁や地面に、飛び散ったしみ。壁では下へたれる
+const _stw=new V3(),_stp=new V3();
+function stWall(e,p,dir,w,c){if(!SB.sm)return;const d=_stw.copy(dir);d.y-=.35;d.normalize();const h=rayWorld(p,d,.2,9,new Set([e]));if(h.kind!=='bld'&&h.kind!=='ground')return;const q=_stp.copy(p).addScaledVector(d,h.t),dl=h.t/16;
+  if(h.kind==='ground'||!hitNormal(h,q,_dn)||_dn.y>.5){if(!stFull(q.x,q.y,q.z,w*.4,2))stFloor(q.x,q.z,d.x,d.z,w,2+(sbR()*2|0),c,dl,.05,28+8*sbR());return;}
+  const b=h.obj,X=Math.abs(_dn.x)>.5,a0=X?b.minZ:b.minX,a1=X?b.maxZ:b.maxX;if(_dn.y<-.5||stFull(q.x,q.y,q.z,w*.4,2))return;w=Math.min(w,a1-a0);if(w<.8)return;const k=X?'z':'x';q[k]=clamp(q[k],a0+w/2,a1-w/2);q.y=Math.min(q.y,b.top-.25*w)-.26*w;
+  stAdd(q.x,q.y,q.z,_dn.z,0,-_dn.x,_dn,w,6+(sbR()*2|0),c,dl,2.5+2*sbR(),30+8*sbR());}
+// たおれた虫の下に、ゆっくり広がる水たまり（止まってから 1 回だけ。updateEnemies から）
+function stRest(e){const v=e.body.velocity;if(e.dT0-e.deathT<4&&v.x*v.x+v.y*v.y+v.z*v.z>2)return;e.stn=1;if(e.def.mech||!SB.sm)return;const x=e.cp.x,z=e.cp.z;if(e.cp.y-floorAt(x,z)>3*e.s)return;stFloor(x+(sbR()-.5)*e.s,z+(sbR()-.5)*e.s,0,0,Math.min(12,(2.2+.8*sbR())*e.s),4+(sbR()*2|0),SBC[e.type]||SBC.ant,0,5+3*sbR(),38+10*sbR());}
+// 敵に当たったとき。n：量（散弾の 1 粒 5、小銃 14、車両の機銃 24、狙撃銃 30、脚がとれたとき 10、たおしたとき 40、女王 90）。近くでは画面をふさがないように小さく、遠くでは当たったのが分かるように少し大きくする
+const _sbn=new V3();
+function bleed(e,p,dir,n,big){const M=e.def&&e.def.mech,c=SBC[M?'mech':e.type]||SBC.ant,s=e.s||1.6,d=Math.hypot(p.x-P.pos.x,p.z-P.pos.z),S=Math.min(5,.38*Math.sqrt(n)*(big?1.1:1)*(.7+.3*s)*clamp(d/7,.45,1)*(1+clamp((d-18)/60,0,.6))),am=d>70?.5:1;
+  if(big&&!M){const X=Math.sin(e.yaw||0),Z=Math.cos(e.yaw||0);for(let k=0;k<5;k++){const f=k<2,u=f?(k?.7:-.7)*s:(k-3)*.95*s,a=sbR()*6.283,w=f?-1.2*s:0,l=f?.15:.6; // 2 つは撃たれた側、3 つは胴にそって
+      sbAdd(p.x+(f?-dir.z:X)*u+dir.x*w+Math.cos(a)*l*s,p.y+(f?.3+.5*sbR():.35+.6*sbR())*s,p.z+(f?dir.x:Z)*u+dir.z*w+Math.sin(a)*l*s,f?-dir.x+Math.cos(a)*.5:Math.cos(a)+dir.x*.5,.35+sbR()*.8,f?-dir.z+Math.sin(a)*.5:Math.sin(a)+dir.z*.5,S*(.75+.25*sbR()),c,am,.55+.25*sbR(),0);}
+    if(d<90)for(let i=0;i<3;i++){const a=i?sbR()*6.283:Math.atan2(dir.x,dir.z);stDrop(p,Math.sin(a)*s*(.6+sbR()),Math.cos(a)*s*(.6+sbR()),Math.min(7,(1.5+1.1*sbR())*s),c,30);}return;}
+  _sbn.set(p.x-e.pos.x,p.y-e.pos.y-1.1*s,p.z-e.pos.z).normalize();sbAdd(p.x,p.y,p.z,-dir.x*.55+_sbn.x*.6,-dir.y*.55+_sbn.y*.6+.35,-dir.z*.55+_sbn.z*.6,S,c,M?am*.6:am,M?.32:.42+.12*sbR(),M?1:0);
+  if(!M&&d<80){if(sbR()<(n>=10?.2:.06))stDrop(p,_sbn.x-dir.x*.5,_sbn.z-dir.z*.5,Math.min(4,(1.1+.8*sbR())*(.6+.3*s)),c,22);if(n>4&&sbR()<(n>=10?.3:.12))stWall(e,p,dir,Math.min(4.5,(1.6+1.2*sbR())*(.6+.3*s)*(n>20?1.4:1)),c);}}
+// 貫いて、うしろ側へ抜けたしぶき
+function sbExit(e,p,dir,n){if(e.def.mech)return;const s=e.s,c=_sbn.set(e.pos.x-p.x,e.pos.y+1.1*s-p.y,e.pos.z-p.z),b=c.dot(dir),R=1.05*s,h=R*R-(c.lengthSq()-b*b);if(h<=0)return;const t=b+Math.sqrt(h);if(t<.5)return;
+  sbAdd(p.x+dir.x*t,p.y+dir.y*t,p.z+dir.z*t,dir.x,dir.y+.2,dir.z,Math.min(5,.38*Math.sqrt(n)*(.7+.3*s)),SBC[e.type]||SBC.ant,1,.5,0);}
+// かたい殻ではね返ったとき
+function sbRic(e,p,dir,S){_sbn.set(p.x-e.pos.x,p.y-e.pos.y-1.1*e.s,p.z-e.pos.z).normalize();sbAdd(p.x,p.y,p.z,-dir.x*.4+_sbn.x*.7,-dir.y*.4+_sbn.y*.7+.2,-dir.z*.4+_sbn.z*.7,S,SBC[e.type]||SBC.beetle,.4,.34,3);}
+// 爆発で傷ついたとき（たおれなかった敵）：爆発にいちばん近い所から。1 コマに 5 体まで
+const _sbp=new V3(),_sbq=new V3();
+function sbBlast(e,p,f){if(SB.bt!==SB.T){SB.bt=SB.T;SB.bn=0;}if(++SB.bn>5)return;const n=enemySpheres(e,sphBuf);let w=1e9,k=-1;for(let i=0;i<n;i++){const d=p.distanceTo(sphBuf[i].c)-sphBuf[i].r;if(d<w){w=d;k=i;}}if(k<0)return;
+  const c=sphBuf[k];_sbq.copy(c.c).sub(p);if(_sbq.lengthSq()<1e-3)_sbq.set(0,-1,0);_sbq.normalize();bleed(e,_sbp.copy(c.c).addScaledVector(_sbq,-c.r),_sbq,12+14*f,false);}
+// ================= 弾が、壁・道・土・鉄・木・水に当たった所 =================
+// 前は、どこに当たっても橙色のぼけた光だった。当たった物に合わせて、粉じんと破片、土のかたまり、火花、木くず、水しぶきを出す
+// 1 回の当たりを、粉の板 1 枚（流れの計算の絵 fp/x/jet.webp。作り方は asset/fx/jet.c と pack_j.py）と、粒の板 13 枚で描く。動きは頂点の計算式。描画は全部で 1 回
+// 時計、日なたの判定、地下の光は、敵のしぶき（part_spl.js）と同じ物を使う。見た目だけで、当たりと威力は変えない
+const DUP=13,DUN=MOB?48:80,DU={m:null,a:null,b:null,e:null,w:3,up:0,sf:null};
+// k：0 石（壁、道、岩）、1 土、2 鉄、3 木、4 水。d：粉の色、c：かけらの色（光が当たる前の色）、a：粉の濃さ、z：大きさ、t：消えるまでの秒
+const DUC={road:{k:0,d:[.36,.345,.33],c:[.09,.09,.095],a:.75,z:.9,t:.8},pave:{k:0,d:[.46,.44,.41],c:[.30,.29,.27],a:.85,z:1,t:.9},rock:{k:0,d:[.34,.30,.26],c:[.20,.18,.16],a:.8,z:1,t:.9},cave:{k:0,d:[.80,.62,.45],c:[.32,.24,.17],a:.72,z:1,t:.9},wall:{k:0,d:[.5,.47,.43],c:[.4,.38,.35],a:.95,z:1,t:.95},
+  yard:{k:1,d:[.20,.140,.090],c:[.085,.058,.036],a:.95,z:1.2,t:.9},soil:{k:1,d:[.135,.092,.058],c:[.055,.036,.022],a:.95,z:1.3,t:.95},turf:{k:1,d:[.125,.095,.055],c:[.045,.050,.018],a:.95,z:1.25,t:.9},sand:{k:1,d:[.40,.32,.23],c:[.15,.112,.074],a:.95,z:1.25,t:.95},
+  iron:{k:2,d:[.22,.22,.22],c:[.16,.17,.17],a:.38,z:.75,t:.5},wood:{k:3,d:[.38,.28,.17],c:[.46,.31,.16],a:.6,z:.9,t:.75},leaf:{k:3,d:[.12,.17,.05],c:[.085,.17,.030],a:.18,z:.9,t:.8},cloth:{k:0,d:[.34,.33,.29],c:[.20,.20,.16],a:.35,z:.6,t:.5},wtr:{k:4,d:[.62,.68,.72],c:[.45,.52,.56],a:.9,z:1.35,t:.85},wet:{k:4,d:[.70,.74,.77],c:[.62,.68,.72],a:.95,z:1.05,t:.62},mud:{k:1,d:[.085,.062,.042],c:[.045,.031,.020],a:.75,z:1.05,t:.7}}; // wet・mud：雨の日の、ぬれた道と土
+const DU_VS=`attribute vec4 aR,iP,iD,iC,iE,iS;attribute float aK;uniform float uT,uM;uniform vec4 uLp,uLd;uniform vec3 uLc;varying vec4 vP,vQ;varying vec3 vC,vX,vY,vS,vU,vH;
+#include <fog_pars_vertex>
+${FAR_LIT}
+void main(){vec4 mvPosition=vec4(0.,0.,1.,1.);vP=vQ=vec4(0.);vC=vH=vec3(0.);vX=vec3(1.,0.,0.);vY=vec3(0.,1.,0.);vS=mat3(viewMatrix)*fSun;vU=viewMatrix[1].xyz;float t=uT-iD.w,life=iE.w,k=iE.z,S=iP.w;
+ if(t>0.&&t<life){vec2 q=position.xy;vec3 A=normalize(iD.xyz),hd=iP.xyz-uLp.xyz,p;float hl=length(hd),u=t/life,px=uM/projectionMatrix[1][1];if(uLd.w>0.)vH=uLc*smoothstep(uLd.w-.10,uLd.w+.06,dot(hd/max(hl,.01),uLd.xyz))*clamp(1.-hl/uLp.w,0.,1.);
+  vec4 r=fract(aR+iC.w*vec4(.731,.419,.573,.287));
+  if(aK<.5){ // 粉：横から見た絵は壁や地面から立て、正面から見た絵はこちらへ向ける
+   vec3 V=cameraPosition-iP.xyz;float L=length(V),f;V/=max(L,.01);f=dot(A,V);bool up=k>.5&&k<1.5||k>3.5,top=f>.74&&!up;float b=step(.5,fract(iC.w*7.7)),fl=fract(iC.w*13.1)<.5?-1.:1.,Q=S*1.55*(1.+.30*u);vec3 X,Y;
+   if(top){float a=iC.w*6.2832;vec3 x=normalize(cross(abs(V.y)<.95?vec3(0.,1.,0.):vec3(1.,0.,0.),V)),y=cross(V,x);X=x*cos(a)+y*sin(a);Y=y*cos(a)-x*sin(a);p=iP.xyz+A*S*(.12+.25*u)+(X*q.x*fl+Y*q.y)*Q*.5;}
+   else{Y=normalize(A-V*f+1e-5);X=cross(Y,V);p=iP.xyz-A*.03*S+(X*q.x*fl*.5+Y*(q.y*.5+.5)*mix(1.,.72,f*f))*Q;}
+   p+=vec3(.42,k>3.5?-1.6:up?-.35:.12,.20)*u*u*S;
+   vec4 c=viewMatrix*vec4(p,1.);if(c.z<-.3){c.xyz*=1.-min(.6,(top?.5:.10)*S/L);mvPosition=c;}
+   vP=vec4(q.x*.5+.5,q.y*.5+.5,7.*pow(u,.42),up?4.+b:b*2.+(top?1.:0.));vQ=vec4(0.,iE.y,iS.w*(1.-u)*(1.-u*u)*smoothstep(.5,1.8,L)*(1.+1.5*smoothstep(10.,42.,L)),k);vX=mat3(viewMatrix)*X*fl;vY=mat3(viewMatrix)*Y;vC=iC.rgb;
+  }else{ // 粒：0 かけら、1 土のかたまり、2 火花、3 木くず、4 しずく
+   float n=aK,ph=r.x*6.2832,g=k>1.5&&k<2.5?(n<8.5?2.:0.):k>2.5&&k<3.5?3.:k>3.5?4.:k>.5?1.:0.,th=g==1.?mix(.05,.75,r.y):g==4.?mix(.04,.6,r.y):mix(.15,1.35,pow(r.y,.8)),v=S*(g==2.?mix(5.,22.,r.z):g==1.?mix(2.2,7.4,r.z):g==4.?mix(2.6,8.,r.z):mix(1.8,8.5,r.z*r.z)),dr=g==2.?3.5:1.3,e=(1.-exp(-dr*t))/dr,lf=g==2.?life*(.25+.5*r.w):life;
+   vec3 X=normalize(abs(A.y)<.9?vec3(-A.z,0.,A.x):vec3(0.,A.z,-A.y)),d=A*cos(th)+(X*cos(ph)+cross(A,X)*sin(ph))*sin(th);p=iP.xyz+d*v*e-vec3(0.,4.9*t*t*(g==2.?.6:1.),0.);
+   if(t<lf){float fy=iE.x,al=1.-smoothstep(.75,1.,t/lf),z,w,W;
+    if(g==2.){float s=max(0.,t-.020);vec3 o=iP.xyz+d*v*(1.-exp(-dr*s))/dr-vec3(0.,2.94*s*s,0.);p.y=max(p.y,fy+.02);vec3 h=(viewMatrix*vec4(p,1.)).xyz,y=(viewMatrix*vec4(o,1.)).xyz;
+     if(h.z<-.3&&y.z<-.3){w=S*mix(.005,.011,r.w);W=max(w,-px*.8*h.z);al*=mix(1.,w/W,.35);vec2 f=h.xy-y.xy;float L=length(f);f=L>1e-4?f/L:vec2(0.,1.);vec3 c=q.x>0.?h:y;c.xy+=f*(q.x*W)+vec2(-f.y,f.x)*(q.y*W);mvPosition.xyz=c;vP=vec4(q.x*.5+.5,q.y,1.-t/lf,0.);vQ=vec4(3.,0.,al*(.45+.75*r.x),k);}
+    }else{float gd=step(p.y,fy+.02);p.y=max(p.y,fy+.02);z=-(viewMatrix*vec4(p,1.)).z;vec3 a=normalize(r.xyz-.499),b=normalize(cross(a,vec3(.31,.9,.2)));float an=r.w*6.28+t*mix(8.,34.,r.x)*(1.-gd);X=b*cos(an)+cross(a,b)*sin(an);vec3 c=mix(a,vec3(a.x,.05,a.z),gd);
+     w=S*(g==1.?mix(.018,.085,r.w*r.w):g==4.?mix(.010,.036,r.w*r.w):g==3.?mix(.008,.022,r.w):mix(.012,.055,r.w*r.w));W=max(w,px*.8*z);al*=mix(1.,w/W,.75)*smoothstep(.4,1.4,z)*(g==4.?1.-gd:1.);
+     if(z>.3){float ln=g==3.?mix(2.5,6.5,r.z):1.;if(g==4.){mvPosition=viewMatrix*vec4(p,1.);mvPosition.xy+=q*W;}else mvPosition=viewMatrix*vec4(p+(X*q.x*ln+c*q.y*.66)*W,1.);
+      vec3 N=normalize(cross(X,c));vP=vec4(q,r.xy);vQ=vec4(g==4.?2.:g==3.?4.:g==1.?5.:1.,iE.y,al,k);vC=mix(iS.rgb,iC.rgb,g==4.?0.:step(.72,r.z)*.6)*(g==4.?vec3(1.):(mix(F_GD,F_SK,N.y*.5+.5)+F_SC*iE.y*abs(dot(N,fSun))+vH*.35));}}}
+  }
+ }
+ gl_Position=mvPosition.z<0.?projectionMatrix*mvPosition:vec4(2.,2.,2.,1.);
+#include <fog_vertex>
+}`,DU_FS=`${FAR_LIT}uniform sampler2D uJ;varying vec4 vP,vQ;varying vec3 vC,vX,vY,vS,vU,vH;
+#include <fog_pars_fragment>
+void main(){float al=vQ.z,ad=1.;vec3 c;
+ if(vQ.x<.5){float f=min(floor(vP.z),7.),b=vP.z-f,h=min(f+1.,7.);vec2 u=vec2(clamp(vP.x,.02,.98),vP.w+clamp(1.-vP.y,.02,.98)),K=vec2(.125,1./6.);vec3 a=mix(texture2D(uJ,(u+vec2(f,0.))*K).rgb,texture2D(uJ,(u+vec2(h,0.))*K).rgb,b);al=min(al*smoothstep(.02,vP.w>3.5?.62:.9,a.r),.96);if(al<.008)discard;
+  vec2 n=(a.gb-.5)*2.6;float z=sqrt(max(.08,1.-dot(n,n)));vec3 N=normalize(vX*n.x+vY*n.y+vec3(0.,0.,z));float nl=dot(N,vS),up=dot(N,vU)*.5+.5;
+  c=vC*(mix(F_GD,F_SK,up)*(1.02+.45*up)+F_SC*vQ.y*(vQ.w>3.5?.55+.45*nl:max(0.,nl*.62+.38)*(1.-.18*a.r))+vH*(.07+.17*z));if(vQ.w>3.5)c=mix(c,F_SK*.7+F_SC*vQ.y*.35,.25);
+ }else if(vQ.x<1.5){vec2 p=vP.xy;float d=max(max(p.x*.8+p.y*(.35+vP.z*.5),-p.x*(.5+.5*vP.w)+p.y*.75),-p.y*.95-p.x*.25)-.62;al*=clamp(.5-d/max(fwidth(d),.02),0.,1.);c=vC;
+ }else if(vQ.x<2.5){float r=dot(vP.xy,vP.xy),z=sqrt(max(0.,1.-r));if(r>1.)discard;vec3 N=vec3(vP.xy,z);al*=clamp((1.-r)/max(fwidth(r),.02),0.,1.)*(.35+.5*r);c=mix(F_GD,F_SK,dot(N,vU)*.5+.5)*.8+F_SC*vQ.y*(.25+pow(max(dot(N,normalize(vS+vec3(0.,0.,1.))),0.),24.)*.9)+vH*(.1+.5*pow(z,12.));
+ }else if(vQ.x<3.5){float x=vP.x;al*=(1.-vP.y*vP.y)*mix(.05,1.,x*x);c=mix(vec3(1.,.20,.03),vec3(1.,.70,.34),clamp(vP.z*1.2+x*.4-.5,0.,1.))*2.0;ad=.35;
+ }else if(vQ.x<4.5){vec2 p=abs(vP.xy);float d=max(p.y-(1.-p.x*p.x*.75)*.85,p.x-1.);al*=clamp(.5-d/max(fwidth(d),.02),0.,1.);c=vC;
+ }else{float d=length(vP.xy*vec2(.95,1.15))+.22*sin(vP.x*4.+vP.z*9.)*sin(vP.y*5.+vP.w*7.)-.78;al*=clamp(.5-d/max(fwidth(d),.03),0.,1.);c=vC*(.75+.5*clamp(vP.y*.5+.5,0.,1.));}
+ if(al<.008)discard;gl_FragColor=vec4(c,1.);
+#include <fog_fragment>
+ gl_FragColor=vec4(gl_FragColor.rgb*al,al*ad);
+}`;
+function duInit(){const P=[],K=[],R=[],I=[],g=new THREE.InstancedBufferGeometry(),F=(k,a,s)=>g.setAttribute(k,new THREE.Float32BufferAttribute(a,s));for(let i=0;i<=DUP;i++){const r=[sbR(),(i+sbR())/DUP%1,sbR(),sbR()];for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){P.push(x,y,0);K.push(i);R.push(...r);}I.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3);}
+  F('position',P,3);F('aK',K,1);F('aR',R,4);g.setIndex(I);const b=DU.b=new THREE.InstancedInterleavedBuffer(DU.a=new Float32Array(DUN*20),20,1);b.setUsage(THREE.DynamicDrawUsage);['iP','iD','iC','iE','iS'].forEach((k,i)=>g.setAttribute(k,new THREE.InterleavedBufferAttribute(b,4,i*4)));g.instanceCount=0;g.userData.keep=true;DU.e=new Float32Array(DUN);
+  const U=SB.m.material.uniforms,x=new THREE.DataTexture(new Uint8Array([0,128,128,255]),1,1,THREE.RGBAFormat);x.needsUpdate=true;
+  const m=DU.m=new THREE.Mesh(g,farMat(DU_VS,DU_FS,{u:{uT:U.uT,uM:U.uM,uLp:U.uLp,uLd:U.uLd,uLc:U.uLc,uJ:{value:x}},p:{transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}}));m.frustumCulled=false;m.visible=false;m.renderOrder=4;m.matrixAutoUpdate=false;m.name='dust';scene.add(m);
+  fetch('fp/x/jet.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{const t=new THREE.Texture(i);t.flipY=false;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.needsUpdate=true;m.material.uniforms.uJ.value=t;x.dispose();}).catch(()=>{});}
+function duClear(){rkClear();if(DU.e)DU.e.fill(0);DU.w=ACM.w=WBM.w=sparks.wm=3;if(DU.m)DU.m.visible=false;}
+// 毎コマ（part_spl.js の sbDraw の終わりから）
+function duDraw(){if(!DU.m){duInit();skInit();}const T=SB.T,m=DU.m;let n=0;for(let i=0;i<DUN;i++)if(DU.e[i]>T)n=i+1;if(DU.w>0||VR.warm>0){if(DU.w>0)DU.w--;if(!n){n=1;DU.a.fill(0,0,20);DU.up=1;}}m.visible=n>0;m.geometry.instanceCount=n;if(DU.up){DU.up=0;DU.b.needsUpdate=true;}return n;} // はじめに 1 回、見えない形で描いて、計算式を先に作る
+function duAdd(x,y,z,nx,ny,nz,S,c,am){if(!DU.m)return;const e=DU.e,T=SB.T;let i=0,w=1e9;for(let j=0;j<DUN;j++){if(e[j]<=T){i=j;break;}if(e[j]<w){w=e[j];i=j;}}const a=DU.a,o=i*20,l=Math.hypot(nx,ny,nz)||1,v=.86+.28*sbR(),q=c.t*(.85+.3*sbR());
+  a[o]=x;a[o+1]=y;a[o+2]=z;a[o+3]=S*c.z;a[o+4]=nx/l;a[o+5]=ny/l;a[o+6]=nz/l;a[o+7]=T;a[o+8]=c.d[0]*v;a[o+9]=c.d[1]*v;a[o+10]=c.d[2]*v;a[o+11]=sbR();a[o+12]=c.k===4?y:Math.min(y,groundY(x+nx*.6,z+nz*.6));a[o+13]=sbSun(x+nx*.3,y+ny*.3+.05,z+nz*.3);a[o+14]=c.k;a[o+15]=q;a[o+16]=c.c[0];a[o+17]=c.c[1];a[o+18]=c.c[2];a[o+19]=c.a*(am||1);e[i]=T+q;DU.up=1;}
+// 地面の材質：街は道・歩道・公園・庭、森と渓谷は地面の絵を作ったときの割合（草、土の道）から
+function duGround(x,z){if(CAVE)return DUC.cave;
+  if(TERR.on){if(MAPTYPE==='gorge'&&Math.abs(x-riverX(z))<8.3*(1+.18*Math.sin(z/23)))return DUC.wtr;const D=NXG.D;if(!D)return DUC.soil;const N=NXG.N,k=N/(2*(MAP+60)),o=(clamp((z+MAP+60)*k|0,0,N-1)*N+clamp((x+MAP+60)*k|0,0,N-1))*4;return D[o]>128?DUC.sand:D[o+1]>120?DUC.turf:DUC.soil;}
+  for(const p of parks)if(x>p[0]&&x<p[0]+32&&z>p[1]&&z<p[1]+32)return DUC.turf;const m=v=>((v-ORG)%PITCH+PITCH)%PITCH,u=m(x),w=m(z);return u<RW-.2||w<RW-.2?DUC.road:MAPTYPE==='suburb'&&u>BS+.3&&w>BS+.3&&u<PITCH-2.3&&w<PITCH-2.3?DUC.yard:DUC.pave;}
+const DUW={k:0,d:[0,0,0],c:[0,0,0],a:.95,z:1,t:.95},DU_BK={bwall:'pave',cwall:'pave',pole:'pave',planter:'pave',sbag:'sand',stump:'wood',flog:'wood',lpile:'wood',nboard:'wood',bench:'wood',sup:'wood',mtent:'cloth',tent:'cloth'};
+function duSurf(hit,p){const b=hit.obj;switch(hit.kind){
+  case 'ground':return duGround(p.x,p.z);case 'wall':return DUC.cave;case 'slab':return DUC.pave;
+  case 'bld':{if(!b)return DUC.wall;if(b.insts)return b.obj?DUC.iron:DUC.wall;if(b.ty==='shed')return DUC.iron;const q=b.col,D=DUW.d,C=DUW.c;if(!q)return DUC.wall;D[0]=.24+q.r*.55;D[1]=.225+q.g*.55;D[2]=.205+q.b*.55;C[0]=q.r*.8;C[1]=q.g*.8;C[2]=q.b*.8;return DUW;} // 壁の色の粉
+  case 'prop':return b&&b.kind==='scrap'?DUC.pave:DUC.iron;
+  case 'bk':{const n=b&&b.d&&b.d.name;if(BK_WOOD[n])return n==='wfence'?DUC.wood:n==='hedgeW'||p.y-groundY(p.x,p.z)>2.3?DUC.leaf:DUC.wood;return DUC[DU_BK[n]||'iron'];}}
+  return null;}
+// 弾が当たったとき。S：大きさ m（小銃 .85）。近くでは小さく、遠くでは当たったのが分かるように少し大きくする
+const _dun=new V3(),_dup=new V3();
+function duHit(hit,p,d,S){if(!DU.m||!hit.kind||hit.kind==='enemy'||hit.kind==='corpse')return;const c=duSurf(hit,p);if(!c)return;const L=Math.hypot(p.x-camera.position.x,p.y-camera.position.y,p.z-camera.position.z);if(L>220)return;let n=_dun;const q=_dup.copy(p);
+  if(hit.kind==='slab'){const s=hit.obj;n.set(0,Math.abs(p.y-s.top)<Math.abs(p.y-s.y0)?1:-1,0);}else if(hit.kind==='bk'||hit.kind==='prop'||hit.kind==='wall'||!hitNormal(hit,p,n))n.set(-d.x,Math.max(-.2,-d.y*.6+.15),-d.z);
+  if(hit.kind==='ground'){if(c.k===4){const t=(p.y-.07)/(d.y||-1);q.addScaledVector(d,-Math.max(0,Math.min(30,t)));q.y=.08;}else if(TERR.on||CAVE){const h=.8;n.set(groundY(p.x-h,p.z)-groundY(p.x+h,p.z),2*h,groundY(p.x,p.z-h)-groundY(p.x,p.z+h)).normalize();}}
+  const w=WETU.value>0,k=2*(d.x*n.x+d.y*n.y+d.z*n.z),r=.22;S*=clamp(L/8,.5,1)*(1+clamp((L-10)/40,0,1.4));duAdd(q.x+n.x*.02,q.y+n.y*.02,q.z+n.z*.02,n.x+(d.x-k*n.x)*r,n.y+(d.y-k*n.y)*r,n.z+(d.z-k*n.z)*r,S,w&&c.k<2&&n.y>.5?c.k?DUC.mud:DUC.wet:c,(L>90?.8:1)*(w&&n.y<=.5?.6:1));}
+// 当たった瞬間の小さな光（part_trc.js の trHit）は、鉄だけに残す
+const duFlash=(hit,p)=>{const c=hit.kind==='enemy'||hit.kind==='corpse'?null:duSurf(hit,p);return !c?1:c.k===2?.8:c.k===0?.35:0;};
+// 銃ごとの大きさ
+const duS=(w,pel)=>pel>1?.5:w.model==='sr'?1.35:w.model==='hmg'?1.2:w.ex==='xr'?.6:.85;
+// ---- 火花：前からある点の集まり（PSys の sparks。こわれた機械、車両が受けた傷、新しい武器など）を、ぼけた丸から、飛ぶ向きへのびた細い光の筋にする。数と動きはそのまま
+const SK_VS=`attribute vec3 iP,iV,iC;uniform float uM;varying vec3 vC;varying vec2 vQ;
+#include <fog_pars_vertex>
+void main(){vec4 mvPosition=vec4(0.,0.,1.,1.);vQ=position.xy;vC=iC;
+ if(iP.y>-999.){vec3 h=(viewMatrix*vec4(iP,1.)).xyz,o=(viewMatrix*vec4(iP-iV*.026,1.)).xyz;if(h.z<-.3&&o.z<-.3){vec2 f=h.xy-o.xy;float L=length(f),W=max(.012,-uM/projectionMatrix[1][1]*h.z*.8);f=L>1e-4?f/L:vec2(0.,1.);vec3 c=position.x>0.?h:o;c.xy+=(f*position.x+vec2(-f.y,f.x)*position.y)*W;mvPosition.xyz=c;vC*=smoothstep(.4,1.2,-h.z);}}
+ gl_Position=mvPosition.z<0.?projectionMatrix*mvPosition:vec4(2.,2.,2.,1.);
+#include <fog_vertex>
+}`,SK_FS=`varying vec3 vC;varying vec2 vQ;
+#include <fog_pars_fragment>
+void main(){float I=max(vC.r,max(vC.g,vC.b)),x=vQ.x*.5+.5,a=(1.-vQ.y*vQ.y)*mix(.05,1.,x*x)*min(1.,I*1.6);if(a<.01)discard;vec3 c=vC/max(I,.01);c*=mix(vec3(1.),mix(vec3(1.,.42,.18),vec3(1.),min(1.,I*1.2)),step(c.b,c.r)); // 冷めると赤くなる（青い火花は、そのまま）
+ gl_FragColor=vec4(mix(c,vec3(1.),.30*x*x*I)*2.,1.);
+#include <fog_fragment>
+ gl_FragColor=vec4(gl_FragColor.rgb*a,a*.35);
+}`;
+function skInit(){const s=sparks,g=new THREE.InstancedBufferGeometry(),A=(k,a)=>{const b=new THREE.InstancedBufferAttribute(a,3);b.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,b);return b;};s.wm=3;g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);g.instanceCount=1;g.userData.keep=true;
+  scene.remove(s.pts);s.pts.geometry.dispose();s.pts.material.dispose();s.pa=A('iP',s.pos);s.ca=A('iC',s.col);const v=A('iV',s.vel),B=[s.pa,s.ca,v];
+  const m=s.pts=new THREE.Mesh(g,farMat(SK_VS,SK_FS,{u:{uM:SB.m.material.uniforms.uM},p:{transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}}));m.frustumCulled=false;m.renderOrder=5;m.matrixAutoUpdate=false;m.name='spark';scene.add(m);
+  s.update=function(dt){PSys.prototype.update.call(this,dt);let n=0;if(this.active){const L=this.life;for(let i=this.max;i--;)if(L[i]>0){n=i+1;break;}v.needsUpdate=true;}else this.i=0;if(this.wm>0||VR.warm>0){if(this.wm>0)this.wm--;n=Math.max(n,1);}g.instanceCount=n;m.visible=n>0;for(const b of B)b.updateRange.count=n*3;};}
+// ================= 敵が飛ばす物：酸、ハチの針、ドローンの光線、ロボットの砲弾 =================
+// 前は、どれも平らな色の丸い玉だった。酸は、ゆれながら糸を引いて飛ぶ液のかたまりにする。落ちた所では、しぶきが上がって、しみが残る
+// 1 つを板 1 枚で描き、形（頭、糸、ちぎれたしずく）は画素の計算で作る。描画は全部で 1 回。当たりの大きさ、速さ、威力は変えない
+const ACM={m:null,a:null,b:null,w:3,t:-1,x:0,z:0};
+// f：酸の色（飛び散るしぶき）、s：しみの色、d：はねた霧（part_dust.js の「水」と同じ形）
+const ACC={f:[.36,.47,.035],c:[.36,.47,.035]},ACS={f:[.52,.70,.03],c:[0,0,0]},ACD={k:4,d:[.40,.50,.07],c:[.42,.55,.05],a:.6,z:1,t:.6};
+// iP：場所と半径 m、iV：進む向きと種類（0 酸、1 針、2 光線、3 砲弾）、iC：乱数・日なたか・飛んだ秒・長さ m
+const AC_VS=`attribute vec4 iP,iV,iC;uniform float uM;uniform vec4 uLp,uLd;uniform vec3 uLc;varying vec4 vP,vQ;varying vec3 vS,vU,vH;varying vec2 vF;
+#include <fog_pars_vertex>
+${FAR_LIT}
+void main(){vec4 mvPosition=vec4(0.,0.,1.,1.);vP=vQ=vec4(0.);vH=vec3(0.);vF=vec2(1.,0.);vS=mat3(viewMatrix)*fSun;vU=viewMatrix[1].xyz;vec3 h=(viewMatrix*vec4(iP.xyz,1.)).xyz,o=(viewMatrix*vec4(iP.xyz-iV.xyz*iC.w,1.)).xyz;
+ if(iP.w>0.&&h.z<-.3){if(o.z>-.3)o=mix(h,o,(h.z+.3)/(h.z-o.z));vec2 q=position.xy,f=h.xy-o.xy;float L=length(f),k=iV.w,m=k<.5?2.1:k<1.5?1.6:k<2.5?3.2:2.6,W=max(iP.w,-uM/projectionMatrix[1][1]*h.z*(k<.5?1.:.9));f=L>1e-3?f/L:vec2(1.,0.);
+  vec3 c=q.x>0.?h:o;c.xy+=(f*q.x+vec2(-f.y,f.x)*q.y)*W*m;mvPosition.xyz=c;vP=vec4(q.x>0.?m:-L/W-m,q.y*m,L/W,k);vQ=vec4(iC.xyz,smoothstep(.4,1.6,-h.z)*mix(1.,iP.w/W,.5));vF=f;
+  vec3 hd=iP.xyz-uLp.xyz;float hl=length(hd);if(uLd.w>0.)vH=uLc*smoothstep(uLd.w-.10,uLd.w+.06,dot(hd/max(hl,.01),uLd.xyz))*clamp(1.-hl/uLp.w,0.,1.);}
+ gl_Position=mvPosition.z<0.?projectionMatrix*mvPosition:vec4(2.,2.,2.,1.);
+#include <fog_vertex>
+}`,AC_FS=`${FAR_LIT}varying vec4 vP,vQ;varying vec3 vS,vU,vH;varying vec2 vF;
+#include <fog_pars_fragment>
+vec3 sm(vec3 a,vec3 b,float k){float h=clamp(.5+.5*(b.x-a.x)/k,0.,1.);return vec3(mix(b.x,a.x,h)-k*h*(1.-h),mix(b.yz,a.yz,h));}
+vec3 ci(vec2 p,float r){float l=length(p);return vec3(l-r,p/max(l,1e-3));}
+void main(){vec2 p=vP.xy;float L=max(vP.z,.01),sd=floor(vQ.x*1000.+.5),s=sd*.0062832,t=vQ.z,al=vQ.w,ad=1.,x=clamp(-p.x/L,0.,1.);vec3 c;
+ if(vP.w<.5){ // 酸：ゆれる頭、うしろのふくらみ、細くなる糸、ちぎれたしずくを、なめらかにつなぐ
+  float a=atan(p.y,p.x+1e-4),n=min(1.,.25+t*1.6);vec3 D=ci(p,.80*(1.+.12*sin(2.*a+s+t*13.)+.075*sin(3.*a-s*3.-t*19.)));
+  D=sm(D,ci(p-vec2(-min(L,1.7)*.5,.26*sin(t*9.+s*5.)),.50),.42);
+  float w=.40*pow(1.-x,1.3)*(.62+.38*sin(x*(7.+L)+t*21.+s*2.)),y=p.y-.16*sin(x*5.+t*8.+s)*x;vec2 tv=vec2(max(p.x+.55,0.)+min(p.x+L,0.),y);float tl=length(tv);D=sm(D,vec3(tl-w,tv/max(tl,1e-3)),.36);
+  for(int i=0;i<4;i++){float k=float(i);vec3 h=fract(sin((k+1.)*vec3(12.98,39.35,73.16)+sd*.317)*43758.5);float g=h.x*6.2832+t*2.;vec2 o=vec2(-L*(.2+.95*h.y),0.)+vec2(cos(g),sin(g))*(.55+.75*h.z)*n;D=sm(D,ci(p-o,.09+.17*h.y*h.y),.22);}
+  float d=D.x,e0=max(length(vec2(dFdx(p.y),dFdy(p.y))),.02);al*=clamp(.5-d/e0,0.,1.);if(al<.01)discard;
+  float e=clamp(-d/.62,0.,1.),z=sqrt(e*(2.-e)),sf=clamp(.9/e0-.4,0.,1.);vec2 q=vF*D.y+vec2(-vF.y,vF.x)*D.z;q+=.22*vec2(sin(p.x*4.3+t*12.+s),cos(p.y*5.1-t*10.+s*2.))*z;vec3 N=normalize(vec3(q*(1.-e*.85)*sf,max(z,1.-sf))),su=F_SC*vQ.y;
+  float th=mix(.55,z,sf),nl=dot(N,vS),tr=clamp(.5-.5*dot(N.xy,vS.xy)/max(length(vS.xy),.2),0.,1.);vec3 b=mix(vec3(.58,.68,.07),vec3(.20,.31,.010),th);
+  c=b*(mix(F_GD,F_SK,dot(N,vU)*.5+.5)+su*(clamp(nl*.6+.3,0.,1.)*.7+mix(.4,1.1*tr*tr,sf)*(1.-.35*th))+vH*(.05+.11*N.z)+.34*clamp(F_SK.g*1.2+.3,.42,1.));
+  c=mix(c,F_SK*.9,(.02+.30*pow(1.-N.z,4.))*sf)+(su*pow(max(dot(N,normalize(vS+vec3(0.,0.,1.))),0.),70.)*.7+vH*pow(N.z,30.)*.03+F_SK*pow(max(dot(N,normalize(vU+vec3(0.,0.,.9))),0.),24.)*.45)*sf;al*=mix(.97,.84,(1.-th)*sf);
+ }else if(vP.w<1.5){ // 針：先がとがった、こはく色の針
+  float u=clamp((p.x+L)/(L+.6),0.,1.),w=.80*pow(1.-u,.8)*smoothstep(0.,.10,u)+.10,d=max(abs(p.y)-w,max(p.x-.6,-p.x-L)),e=max(length(vec2(dFdx(p.y),dFdy(p.y))),.02);al*=clamp(.5-d/e,0.,1.);if(al<.01)discard;float n=clamp(p.y/w,-1.,1.);vec3 N=normalize(vec3(vec2(-vF.y,vF.x)*n,sqrt(max(.05,1.-n*n))));
+  c=mix(vec3(.10,.045,.014),vec3(.80,.55,.20),smoothstep(.1,.95,u))*(mix(F_GD,F_SK,dot(N,vU)*.5+.5)+F_SC*vQ.y*clamp(dot(N,vS)*.6+.4,0.,1.)+vH*.12+.45*clamp(F_SK.g*1.2+.3,.45,1.))+(F_SK*.5+F_SC*vQ.y+vH*.05)*pow(max(dot(N,normalize(vS+vec3(0.,0.,1.))),0.),40.)*.7;
+ }else if(vP.w<2.5){ // 光線：白く熱い芯と、うすい赤
+  float d=length(vec2(max(max(p.x,-p.x-L),0.),p.y)),k=exp(-d*d*3.2),g=exp(-d*1.5)*.30*smoothstep(3.2,1.2,d);al*=min(1.,k+g);if(al<.01)discard;c=mix(vec3(1.,.035,.015),vec3(1.,.36,.22),k*k*k)*(1.1+.9*k);ad=.85;
+ }else{ // 砲弾：黒い弾体と、うしろの炎
+  float ax=clamp((p.x+.85)/1.75,0.,1.),bw=.33*sqrt(max(0.,1.-pow(ax,3.2)))*smoothstep(-.12,.22,ax),fn=.40*step(p.x,-.55)*step(-1.02,p.x),e=max(length(vec2(dFdx(p.y),dFdy(p.y))),.02),d=max(abs(p.y)-max(bw,fn*clamp((-.45-p.x)*2.6,.3,1.)),max(p.x-.9,-p.x-1.02)),b=clamp(.5-d/e,0.,1.),n=clamp(p.y/max(bw,.06),-1.,1.);vec3 N=normalize(vec3(vec2(-vF.y,vF.x)*n,sqrt(max(.05,1.-n*n))));
+  float u=clamp((-p.x-.85)/max(L-.4,.3),0.,1.),w=.62*(1.-u)*(.8+.2*sin(u*14.-t*60.+s))+.05,f=p.x<-.7?exp(-p.y*p.y/(w*w)*1.6)*(1.-u*u)*smoothstep(-.7,-1.1,p.x):0.;
+  c=mix(mix(vec3(1.,.22,.04),vec3(1.,.66,.28),f*f)*(1.1+1.2*f),mix(vec3(.10,.105,.11),vec3(.42,.27,.05),step(.60,ax)*step(ax,.70))*(mix(F_GD,F_SK,dot(N,vU)*.5+.5)+F_SC*vQ.y*clamp(dot(N,vS),0.,1.)+vH*.12)+F_SC*vQ.y*pow(max(dot(N,normalize(vS+vec3(0.,0.,1.))),0.),30.)*.25+vec3(.9,.30,.06)*smoothstep(-.4,-1.,p.x)*.7,b);ad=mix(.8,1.,b);al*=max(b,f);if(al<.01)discard;}
+ gl_FragColor=vec4(c,1.);
+#include <fog_fragment>
+ gl_FragColor=vec4(gl_FragColor.rgb*al,al*ad);
+}`;
+function acInit(){const g=new THREE.InstancedBufferGeometry(),b=ACM.b=new THREE.InstancedInterleavedBuffer(ACM.a=new Float32Array(MAXG*12),12,1),U=SB.m.material.uniforms;b.setUsage(THREE.DynamicDrawUsage);g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);['iP','iV','iC'].forEach((k,i)=>g.setAttribute(k,new THREE.InterleavedBufferAttribute(b,4,i*4)));g.instanceCount=0;g.userData.keep=true;
+  const m=ACM.m=new THREE.Mesh(g,farMat(AC_VS,AC_FS,{u:{uM:U.uM,uLp:U.uLp,uLd:U.uLd,uLc:U.uLc},p:{transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}}));m.frustumCulled=false;m.visible=false;m.renderOrder=4;m.matrixAutoUpdate=false;m.name='acid';scene.add(m);}
+// 毎コマ（part_spl.js の sbDraw の終わりから）。はじめに 1 回、見えない形で描いて、計算式を先に作る
+function acDraw(){if(!ACM.m)acInit();const a=ACM.a,m=ACM.m;let n=0;for(const g of globs){if(n>=MAXG)break;if(g.sd===undefined){g.sd=sbR();g.t0=SB.T;g.sn=0;}if(--g.sn<0){g.sn=7;g.su=sbSun(g.pos.x,g.pos.y,g.pos.z);}
+    const o=n++*12,v=g.vel,l=Math.hypot(v.x,v.y,v.z)||1,k=g.laser?2:g.needle?1:g.shell?3:0,t=SB.T-g.t0;a[o]=g.pos.x;a[o+1]=g.pos.y;a[o+2]=g.pos.z;a[o+3]=k===0?(g.big?.72:.36)*(.85+.3*g.sd):k===1?.075:k===2?.10:.42;a[o+4]=v.x/l;a[o+5]=v.y/l;a[o+6]=v.z/l;a[o+7]=k;a[o+8]=g.sd;a[o+9]=g.su;a[o+10]=t;a[o+11]=k===0?Math.min(l*t,(g.big?2.1:1.35)*(.7+.6*g.sd)):k===1?1.25:k===2?3.2:Math.min(l*t,1.7);}
+  const q=n;if(!n&&(ACM.w>0||VR.warm>0)){if(ACM.w>0)ACM.w--;n=1;a.fill(0,0,12);}m.visible=n>0;m.geometry.instanceCount=n;if(n){ACM.b.updateRange.count=n*12;ACM.b.needsUpdate=true;}return q;}
+// 吐いた瞬間に、口もとから散るしずく（続けて何発も吐いても 1 回）
+function acSpit(p,v,big){if(!SB.m||SB.T-ACM.t<.05&&Math.abs(p.x-ACM.x)+Math.abs(p.z-ACM.z)<1)return;ACM.t=SB.T;ACM.x=p.x;ACM.z=p.z;sbAdd(p.x,p.y,p.z,v.x,v.y,v.z,big?1.7:.85,ACC,.45,.42,0);}
+// 落ちた所：しぶきと、しみ。建物に当たったら、壁を伝ってたれる
+const _acp=new V3(),_acd=new V3(),ACN=new Set();
+function acHit(g){if(!SB.m)return;const p=g.pos,v=g.vel,L=Math.hypot(p.x-camera.position.x,p.z-camera.position.z);if(L>140)return;
+  if(g.needle){const y=groundY(p.x,p.z);if(p.y<=y+.4)duAdd(p.x,y+.03,p.z,-v.x*.006,1,-v.z*.006,g.laser?.6:.5,g.laser?DUC.iron:duGround(p.x,p.z),1);else sbAdd(p.x,p.y,p.z,-v.x,-v.y+9,-v.z,g.laser?.7:.45,SBC.mech,.35,.25,1);return;}
+  const b=g.big?1.9:1,y=floorAt(p.x,p.z),l=Math.hypot(v.x,v.y,v.z)||1;
+  if(p.y<=y+.9){sbAdd(p.x,y+.05,p.z,v.x/l*.35,1,v.z/l*.35,b*1.15,ACC,.6,.5,0);duAdd(p.x,y+.03,p.z,v.x/l*.25,1,v.z/l*.25,b*.75,ACD,1);if(L<80&&!stFull(p.x,y,p.z,.6*b,2))stFloor(p.x,p.z,v.x,v.z,(1.5+.9*sbR())*b,sbR()<.5?sbR()*2|0:2+(sbR()*2|0),ACS,0,.08,9+5*sbR());return;}
+  sbAdd(p.x,p.y,p.z,-v.x/l,-v.y/l+.35,-v.z/l,b*1.15,ACC,.7,.5,0);if(L<80)stWall(ACN,_acp.copy(p).addScaledVector(v,-.07),_acd.copy(v).multiplyScalar(1/l),1.7*b,ACS);}
+// 地面から虫が出てくるときの土けむり
+function acDig(x,z){const c=duGround(x,z);for(let i=0;i<5;i++){const a=(i+sbR())*1.2566,r=.6+1.5*sbR(),u=x+Math.cos(a)*r,w=z+Math.sin(a)*r;duAdd(u,groundY(u,w)+.03,w,Math.cos(a)*.45,1,Math.sin(a)*.45,2.2+1.4*sbR(),c,1);}}
+// ---- クモの糸：平らな白い棒から、より合わさった細い糸にする。飛ぶ間は波うって先が広がり、からむと、たるんで震える。描画は全部で 1 回
+// iA：根もとと乱数、iB：先とからんだ割合、iC：日なたか。aS：何本目の糸か
+const WBS=3,WBK=MOB?9:14,WBM={m:null,a:null,b:null,w:3};
+const WB_VS=`attribute vec4 iA,iB;attribute float iC,aS;uniform float uM,uT;uniform vec4 uLp,uLd;uniform vec3 uLc;varying vec4 vP;varying vec3 vT,vS,vH;
+#include <fog_pars_vertex>
+${FAR_LIT}
+vec3 pt(float u,float L,vec3 X,vec3 Y){float e=sin(3.1416*u),k=iB.w,s=iA.w*6.2832+aS*2.0944,q=s+u*L*mix(.7,1.5,k),r=mix(.03+.34*u*u,.035+.06*e,k);vec3 p=mix(iA.xyz,iB.xyz,u)+(X*cos(q)+Y*sin(q))*r;
+ p+=(X*sin(u*L*.6-uT*21.+iA.w*9.)+Y*cos(u*L*.45-uT*17.+iA.w*7.))*.13*e*(1.-k);p+=(X*sin(uT*43.+s+u*11.)+Y*sin(uT*37.+s*2.-u*8.))*.022*e*k;p.y-=k*e*min(L*.05,.55)*(.7+.3*sin(s));return p;}
+void main(){vec4 mvPosition=vec4(0.,0.,1.,1.);vP=vec4(0.);vT=vec3(1.,0.,0.);vH=vec3(0.);vS=mat3(viewMatrix)*fSun;vec3 d=iB.xyz-iA.xyz;float L=length(d);
+ if(L>.1){vec3 D=d/L,X=normalize(abs(D.y)<.9?cross(D,vec3(0.,1.,0.)):vec3(1.,0.,0.)),Y=cross(X,D);float u=position.x,h=.5/${WBK}.;vec3 w=pt(u,L,X,Y),a=(viewMatrix*vec4(w,1.)).xyz,b=(viewMatrix*vec4(pt(u+h,L,X,Y),1.)).xyz;
+  if(a.z<-.25){vT=normalize(b-a);vec3 n=cross(vT,normalize(a));n/=max(length(n),.05);float w0=.019,W=max(w0,-uM/projectionMatrix[1][1]*a.z*.78);mvPosition=vec4(a+n*position.y*W,1.);vP=vec4(position.y,u*L,w0/W,smoothstep(.3,1.3,-a.z)*mix(1.,w0/W,.4));
+   vec3 g=w-uLp.xyz;float l=length(g);if(uLd.w>0.)vH=uLc*smoothstep(uLd.w-.10,uLd.w+.06,dot(g/max(l,.01),uLd.xyz))*clamp(1.-l/uLp.w,0.,1.);vS*=iC;}}
+ gl_Position=mvPosition.z<0.?projectionMatrix*mvPosition:vec4(2.,2.,2.,1.);
+#include <fog_vertex>
+}`,WB_FS=`${FAR_LIT}varying vec4 vP;varying vec3 vT,vS,vH;
+#include <fog_pars_fragment>
+void main(){float y=abs(vP.x),b=smoothstep(.55,1.,sin(vP.y*8.3)*.6+sin(vP.y*21.7+1.)*.4),w=mix(1.,mix(.42,1.,b),vP.z),al=vP.w*clamp((w-y)/max(fwidth(vP.x),.05)+.35,0.,1.);if(al<.02)discard; // ところどころに、ねばりの玉
+ float su=length(vS);vec3 T=normalize(vT),S=vS/max(su,.01),H=normalize(S+vec3(0.,0.,1.));float t=dot(T,S),q=dot(T,H);
+ vec3 c=vec3(.70,.69,.64)*(mix(F_GD,F_SK,.7)*1.15+F_SC*su*(.22+.50*sqrt(max(0.,1.-t*t)))+vH*.12+.05)+(F_SC*su*.55+vH*.05)*pow(sqrt(max(0.,1.-q*q)),70.)*(.4+.6*b);
+ gl_FragColor=vec4(c,1.);
+#include <fog_fragment>
+ gl_FragColor=vec4(gl_FragColor.rgb*al,al*.96);
+}`;
+function wbInit(){const P=[],S=[],I=[],g=new THREE.InstancedBufferGeometry(),b=WBM.b=new THREE.InstancedInterleavedBuffer(WBM.a=new Float32Array(WEBN*9),9,1),U=SB.m.material.uniforms;b.setUsage(THREE.DynamicDrawUsage);
+  for(let s=0;s<WBS;s++)for(let i=0;i<=WBK;i++){const o=P.length/3;P.push(i/WBK,-1,0,i/WBK,1,0);S.push(s,s);if(i<WBK)I.push(o,o+1,o+2,o+1,o+3,o+2);}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aS',new THREE.Float32BufferAttribute(S,1));g.setIndex(I);g.setAttribute('iA',new THREE.InterleavedBufferAttribute(b,4,0));g.setAttribute('iB',new THREE.InterleavedBufferAttribute(b,4,4));g.setAttribute('iC',new THREE.InterleavedBufferAttribute(b,1,8));g.instanceCount=0;g.userData.keep=true;
+  const m=WBM.m=new THREE.Mesh(g,farMat(WB_VS,WB_FS,{u:{uM:U.uM,uT:U.uT,uLp:U.uLp,uLd:U.uLd,uLc:U.uLc},p:{transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}}));m.frustumCulled=false;m.visible=false;m.renderOrder=3;m.matrixAutoUpdate=false;m.name='web';scene.add(m);}
+// sp：クモ、a・b：根もとと先、sd：乱数、k：からんだ割合
+function wbAdd(n,sp,a,b,sd,k){if(!WBM.m)return n;if((sp.wsn=(sp.wsn|0)-1)<0){sp.wsn=9;sp.wsu=sbSun((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);}const A=WBM.a,o=n*9;A[o]=a.x;A[o+1]=a.y;A[o+2]=a.z;A[o+3]=sd;A[o+4]=b.x;A[o+5]=b.y;A[o+6]=b.z;A[o+7]=k;A[o+8]=sp.wsu;return n+1;}
+function wbDraw(n){if(!WBM.m){if(!SB.m)return;wbInit();n=0;}if(!n&&(WBM.w>0||VR.warm>0)){if(WBM.w>0)WBM.w--;n=1;WBM.a.fill(0,0,9);}WBM.m.visible=n>0;WBM.m.geometry.instanceCount=n;if(n){WBM.b.updateRange.count=n*9;WBM.b.needsUpdate=true;}}
+// ================= ロケットとミサイルの煙と炎 =================
+// 前は、1 コマごとに丸い煙を 1 つずつ置いていた。飛ぶ途中では数珠のように並び、撃った人の前では重なって、的をかくしていた
+// 飛んだ道すじを 2〜5m ずつに区切り、1 区切りを板 1 枚の「煙の筒」で描く。となりの筒とは、端をなめらかに重ねる。筒は、時間とともに太く、薄くなり、ゆれながら風で流れる
+// 筒を端からのぞく向き（撃った人から見た向き）では薄くして（RK_E）、的をかくさない。噴き出す炎と、砲弾の光の尾も同じ板の集まりで描く。描画は全部で 1 回
+const RKN=MOB?190:320,RKT={m:null,a:null,b:null,e:null,i:0,w:3,on:[],x:[]};
+// iA：始まりの場所と時刻、iB：終わりの場所と時刻、iC：太さ m（はじめ、広がる分）・消えるまでの秒・濃さ、iD：乱数・日なたか・炎（0 なし、1 噴射、2 砲弾の光の尾）・大きさ
+const RK_VS=`attribute vec4 iA,iB,iC,iD;attribute float aK;uniform float uT,uM;uniform vec4 uLp,uLd;uniform vec3 uLc;varying vec4 vP,vR,vQ;varying vec3 vS,vU,vH;varying vec2 vF;
+#include <fog_pars_vertex>
+${FAR_LIT}
+#ifdef VRLIT
+#define RK_E .85
+#define RK_N smoothstep(.6,2.2,n)
+#else
+#define RK_E .30
+#define RK_N smoothstep(1.4,5.,n)
+#endif
+float rr(float t){return iC.x+iC.y*(1.-exp(-t*1.7));}
+vec3 dr(vec3 p,float t){float s=iC.y*.75*(1.-exp(-t*1.3));return p+vec3(sin(p.z*.83+p.y*1.31),sin(p.x*.71+p.z*.77)*.6,sin(p.x*.89-p.y*1.13))*s+vec3(.45,.22,.20)*t;}
+void main(){vec4 mvPosition=vec4(0.,0.,1.,1.),cp=vec4(2.,2.,2.,1.);vP=vR=vQ=vec4(0.);vH=vec3(0.);vF=vec2(1.,0.);vS=mat3(viewMatrix)*fSun;vU=viewMatrix[1].xyz;vec2 q=position.xy;float ta=uT-iA.w,tb=max(uT-iB.w,0.),px=uM/projectionMatrix[1][1];
+ if(iC.z>0.&&tb<iC.z&&(aK<.5?iC.w>0.:iD.z>.5)){vec3 a,b,d=normalize(iB.xyz-iA.xyz+vec3(1e-5));float ra,rb,k=iD.w;
+  if(aK<.5){a=dr(iA.xyz,ta);b=dr(iB.xyz,tb);ra=rr(ta);rb=rr(tb);}else{bool s=iD.z>1.5;b=iB.xyz-d*(s?0.:.42*k);a=b-d*(s?2.6:1.5+.35*fract(uT*31.7+iD.x))*k;ra=rb=(s?.085:.17)*k;}
+  a=(viewMatrix*vec4(a,1.)).xyz;b=(viewMatrix*vec4(b,1.)).xyz;const float N=-.35;
+  if(a.z<N||b.z<N){if(a.z>N)a=mix(b,a,(N-b.z)/(a.z-b.z));if(b.z>N)b=mix(a,b,(N-a.z)/(b.z-a.z));
+   vec2 A=a.xy/-a.z,B=b.xy/-b.z,e=B-A;float L=length(e),Ra=ra/-a.z,Rb=rb/-b.z,Wa=clamp(Ra,px*.7,.45),Wb=clamp(Rb,px*.7,.45),x=q.x>0.?L+Wb:-Wa,D=q.x>0.?-b.z:-a.z,W=q.x>0.?Wb:Wa;e=L>1e-5?e/L:vec2(1.,0.);
+   vec2 p=A+e*x+vec2(-e.y,e.x)*(q.y*W*1.05);mvPosition=vec4(p*D,-D,1.);cp=projectionMatrix*mvPosition;cp=vec4(cp.xyz/cp.w,1.);vF=e;
+   float n=min(-a.z,-b.z),al=(q.x>0.?min(1.,Rb/Wb):min(1.,Ra/Wa));
+   if(aK<.5){float u=(q.x>0.?tb:ta)/iC.z;al*=iC.w*mix(RK_E,1.,smoothstep(0.,1.3,L/min(Wa,Wb)))*RK_N*(1.-smoothstep(.25,1.,u));float g=q.x>0.?tb:ta;vQ=vec4(al*mix(.4,1.,smoothstep(0.,.03,g)),iD.y,exp(-g*13.),clamp(u,0.,1.));}
+   else vQ=vec4(al*smoothstep(.5,1.6,n),iD.y,0.,iD.z);
+   vP=vec4(x,q.y*W*1.05,L,aK);vR=vec4(Wa,Wb,iD.x,uT);
+   vec3 h=(aK<.5?iA.xyz:iB.xyz)-uLp.xyz;float hl=length(h);if(uLd.w>0.)vH=uLc*smoothstep(uLd.w-.10,uLd.w+.06,dot(h/max(hl,.01),uLd.xyz))*clamp(1.-hl/uLp.w,0.,1.);}}
+ gl_Position=cp;
+#include <fog_vertex>
+}`,RK_FS=`${FAR_LIT}uniform sampler2D uN;varying vec4 vP,vR,vQ;varying vec3 vS,vU,vH;varying vec2 vF;
+#include <fog_pars_fragment>
+void main(){float x=vP.x,l=vP.z,t=clamp(x/max(l,1e-5),0.,1.),R=mix(vR.x,vR.y,t),y=vP.y/R,al=vQ.x,ad=1.;vec3 c;
+ if(vP.w<.5){float ea=vR.x*.9,eb=vR.y*.9;al*=smoothstep(-ea,ea,x)*(1.-smoothstep(l-eb,l+eb,x));
+  vec2 g=vec2(x/R,y)*.19+vR.z*vec2(7.31,3.17);vec4 a=texture2D(uN,g+vec2(0.,vQ.w*.16)),b=texture2D(uN,g*2.6+(a.yz-.5)*.35-vec2(vQ.w*.5,0.));float n=a.x*.62+b.x*.38,er=mix(.02,.42,vQ.w),d=smoothstep(er,er+.62,(1.-y*y)*.86+(n-.5)*1.5);al=min(al*d,.96);if(al<.008)discard;
+  vec2 s=-(a.yz-.5)*1.5-(b.yz-.5)*1.1+vec2(0.,y*.75);vec3 N=normalize(vec3(vF*s.x+vec2(-vF.y,vF.x)*s.y,.75));float nl=dot(N,vS),up=dot(N,vU)*.5+.5;
+  c=vec3(.62,.61,.60)*(mix(F_GD,F_SK,up)*(1.02+.45*up)+F_SC*vQ.y*max(0.,nl*.62+.38)*(1.-.22*d)+vH*(.07+.17*N.z))+vec3(1.,.36,.08)*vQ.z*(.35+.5*d);
+ }else{float u=1.-t,w=vQ.w>1.5?pow(t,.6):(.30+.85*smoothstep(0.,.22,u))*pow(max(0.,1.-u),.65),v=y/max(w,.04);al*=exp(-v*v*2.6)*(vQ.w>1.5?t*t:(1.-u*u)*(.86+.14*sin(u*26.-vR.w*90.+vR.z*40.)))*smoothstep(-vR.x,0.,x)*(1.-smoothstep(l,l+vR.y,x));if(al<.01)discard;
+  c=vQ.w>1.5?mix(vec3(1.,.24,.05),vec3(1.,.72,.42),al*al)*1.5:mix(vec3(1.,.27,.045),vec3(1.,.80,.50),al*al*al)*(1.+.9*al);ad=.4;}
+ gl_FragColor=vec4(c,1.);
+#include <fog_fragment>
+ gl_FragColor=vec4(gl_FragColor.rgb*al,al*ad);
+}`;
+// くり返しつなげられる雲のもよう（r：濃さ、g・b：かたむき）
+function rkNoise(){const N=128,H=new Float32Array(N*N),d=new Uint8Array(N*N*4);let am=1,su=0;for(let f=4;f<=64;f*=2){const G=new Float32Array(f*f);for(let i=0;i<G.length;i++)G[i]=sbR();for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=x*f/N,v=y*f/N,i=u|0,j=v|0,a=u-i,b=v-j,p=a*a*(3-2*a),q=b*b*(3-2*b),I=(i+1)%f,J=(j+1)%f;H[y*N+x]+=am*((G[j*f+i]*(1-p)+G[j*f+I]*p)*(1-q)+(G[J*f+i]*(1-p)+G[J*f+I]*p)*q);}su+=am;am*=.55;}
+  for(let i=0;i<N*N;i++)H[i]=clamp((H[i]/su-.5)*1.7+.5,0,1);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const o=(y*N+x)*4,h=(a,b)=>H[((b+N)%N)*N+(a+N)%N];d[o]=h(x,y)*255;d[o+1]=clamp(.5+(h(x+1,y)-h(x-1,y))*3,0,1)*255;d[o+2]=clamp(.5+(h(x,y+1)-h(x,y-1))*3,0,1)*255;d[o+3]=255;}
+  const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;}
+function rkInit(){const g=new THREE.InstancedBufferGeometry(),b=RKT.b=new THREE.InstancedInterleavedBuffer(RKT.a=new Float32Array(RKN*16),16,1),U=SB.m.material.uniforms;b.setUsage(THREE.DynamicDrawUsage);RKT.e=new Float32Array(RKN);RKT.o=new Array(RKN).fill(null);
+  g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0,-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setAttribute('aK',new THREE.Float32BufferAttribute([0,0,0,0,1,1,1,1],1));g.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);['iA','iB','iC','iD'].forEach((k,i)=>g.setAttribute(k,new THREE.InterleavedBufferAttribute(b,4,i*4)));g.instanceCount=0;g.userData.keep=true;
+  const m=RKT.m=new THREE.Mesh(g,farMat(RK_VS,RK_FS,{u:{uT:U.uT,uM:U.uM,uLp:U.uLp,uLd:U.uLd,uLc:U.uLc,uN:{value:rkNoise()}},p:{transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}}));m.frustumCulled=false;m.visible=false;m.renderOrder=4;m.matrixAutoUpdate=false;m.name='rocket';scene.add(m);}
+function rkClear(){if(RKT.e)RKT.e.fill(0);RKT.w=3;RKT.on.length=RKT.x.length=0;}
+// 飛んでいる物 r（pos と vel を持つ）の、このコマの分をのばす。k：大きさ、T1：煙が消えるまでの秒、al：煙の濃さ（0 で煙なし）、fl：炎の種類
+function rkPut(r,k,T1,al,fl,n){const R=RKT,A=R.a,T=SB.T,p=r.pos,v=r.vel;let s=r.sg,o;
+  if(VR.on){T1*=.8;al*=1.3;} // VR は、煙のすぐ後ろに目があるので、細く、濃く、短くする
+  if(s===undefined||R.o[s]!==r||r.sf){const q=s!==undefined&&r.sf;s=r.sg=R.i;R.i=(R.i+1)%RKN;R.o[s]=r;o=s*16;if(q){A[o]=r.sx;A[o+1]=r.sy;A[o+2]=r.sz;A[o+3]=r.st;}else{A[o]=p.x-v.x*.016;A[o+1]=p.y-v.y*.016;A[o+2]=p.z-v.z*.016;A[o+3]=T-.016;}
+    const V=VR.on;A[o+8]=(V?.07:.10)*k;A[o+9]=(V?.25:.50)*k;A[o+10]=T1;A[o+11]=al;A[o+12]=sbR();A[o+13]=sbSun(p.x,p.y,p.z);A[o+15]=k;r.sf=0;}
+  o=s*16;A[o+4]=p.x;A[o+5]=p.y;A[o+6]=p.z;A[o+7]=T;A[o+14]=fl;R.on.push(s);R.e[s]=T+T1;const L=Math.hypot(p.x-A[o],p.y-A[o+1],p.z-A[o+2]);if(L>=Math.max(2.3,r.spd*.03)*Math.max(1,n/4)){r.sf=1;r.sx=p.x;r.sy=p.y;r.sz=p.z;r.st=T;}}
+// 毎コマ（part_spl.js の sbDraw の終わりから）。はじめに 1 回、見えない形で描いて、計算式を先に作る
+function rkDraw(){if(!RKT.m)rkInit();const R=RKT,A=R.a,m=R.m,T=SB.T;let up=0;
+  if(T!==R.t){R.t=T;up=R.on.length;for(const s of R.on)A[s*16+14]=0;R.on.length=0;let c=0;for(const r of rockets)if(!r.throw)c++;for(const r of rockets){if(r.throw)continue;const k=r.mesh.scale.x*(r.path?1.15:r.R&&r.R<4&&r.smoke!==false?.8:1);rkPut(r,k,1.75*clamp(80/(r.spd||80),.5,1.25)*(c>3?.7:1),r.smoke===false?0:c>3?.5:.62,r.smoke===false?2:1,c);up=1;}
+    for(const q of R.x){rkPut(q[0],q[1],q[2],q[3],1,1);up=1;}R.x.length=0;}
+  let n=0;for(let i=0;i<RKN;i++)if(R.e[i]>T)n=i+1;const q=n;if(!n&&(R.w>0||VR.warm>0)){if(R.w>0)R.w--;n=1;A.fill(0,0,16);up=1;}m.visible=n>0;m.geometry.instanceCount=n;if(up)R.b.needsUpdate=true;return q;}
+// ================= 炎（火炎放射、燃えている敵、燃える床、火の散弾） =================
+// 流れの計算で作った炎の絵（自作。asset/fx/flame.c → uchuu/fp/x/flame.webp）を板に貼り、まとめて 1 回で描く。
+// 前は、橙色の丸い点（FIRE）が重なって、大きな玉に見えていた。絵を読めないときだけ、前の点を使う。
+// 種類 k：0＝幅の広い炎、1＝細い炎（どちらも根もとが下で、燃えつづける）、2＝飛んでいく火のかたまり（燃えて、ちぎれて、消える）、3＝火炎放射器の口からの筋。cd を付けると、同じ動きの白い冷気（ブリザード）
+const FL={t:0,ok:false,max:140,list:[],m:null,A:null,B:null,w:0,jet:[null,null]};
+function flLoad(){if(FL.t)return;FL.t=1;(async()=>{const q=await fetch('fp/x/flame.webp');if(!q.ok)throw 0;const t=new THREE.Texture(await createImageBitmap(await q.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}));t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
+  const g=new THREE.InstancedBufferGeometry(),n=FL.max;g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3));g.setIndex([0,1,2,0,2,3]);for(const k of ['A','B']){const a=FL[k]=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('i'+k,a);}g.instanceCount=0;g.userData.keep=true;
+  const m=new THREE.ShaderMaterial({uniforms:Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog,REALFOGU]),{xa:{value:t},xG:{value:2},xH:{value:new V3()},fxA:{value:REALU.fxA},fxS:{value:REALU.fxS}}),transparent:true,depthWrite:false,fog:true,
+    // iA＝場所と高さ（負なら左右を裏返す）　iB＝傾き（種類 3 は、向きを 1 つの数に詰めた物）、コマ、燃えつきた割合、種類（冷気は 4 を足す）
+    vertexShader:`attribute vec4 iA,iB;uniform vec3 xH;varying vec2 vU,vB;varying vec3 vK;varying float vD;
+#include <fog_pars_vertex>
+void main(){vec3 F=xH-iA.xyz;F/=max(length(F),.001);vec3 X=normalize(vec3(F.z+.00001,0.,-F.x)),Y=cross(F,X);vD=step(3.5,iB.w);float k=iB.w-4.*vD,S=abs(iA.w),j=step(2.5,k),p=step(1.5,k)-j,c=cos(iB.x),s=sin(iB.x);vK=vec3(1.-step(.5,k)+j,step(.5,k)-p-j,p);Y=normalize(mix(mix(Y,vec3(0.,1.,0.),.8),Y,p));
+ float l=sign(iA.w),x=mix(position.x*.86-.03*l,position.x,p),y=mix(position.y*.74+.02,position.y*.85+.08,p); // 絵のない所は、はじめから描かない
+ vec3 P=iA.xyz+((X*c+Y*s)*x*.6667+(Y*c-X*s)*(y-mix(.06,.42,p)))*S;vU=vec2(x*l+.5,1.-y);vB=iB.yz;
+ if(j>.5){float a=floor(iB.x)*.00153398,b=(fract(iB.x)-.5)*3.1415927;vec3 D=vec3(sin(a)*cos(b),sin(b),cos(a)*cos(b));P=iA.xyz+D*(position.y*S)+normalize(cross(D,F)+vec3(0.,.0001,0.))*position.x*min(S*.3,2.4)*mix(.10,1.,position.y);vU=vec2(position.x+.5,mix(.36,1.,position.y));}
+ vec4 mvPosition=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,
+    fragmentShader:`uniform sampler2D xa;uniform vec3 fxA,fxS;uniform float xG;varying vec2 vU,vB;varying vec3 vK;varying float vD;
+#include <fog_pars_fragment>
+void main(){float f=floor(vB.x),e=dot(texture2D(xa,(vec2(mod(f,8.),floor(f*.125+.001))+clamp(vU,.008,.992))*vec2(.125,.25)).rgb,vK);
+ e=clamp((e-vB.y)/(1.-vB.y*.7),0.,1.);float a=min(e*1.55,.94);if(a<.012)discard;
+ vec3 c=mix(mix(vec3(1.,.17,.012),vec3(1.,.50,.12),e),vec3(1.,.70,.30),smoothstep(.72,1.,e));c*=pow(e,1.35)*xG/a;if(vD>.5){a=min(e*.62,.42)*(1.+.6*vK.x);c=mix(vec3(.46,.64,.88),vec3(.90,.96,1.),e)*(fxA*(.75+.35*e)+fxS*(.16+.40*e*e));}gl_FragColor=vec4(c,a);
+#include <fog_fragment>
+}`}),o=FL.m=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;o.name='flame';scene.add(o);FL.w=3;FL.ok=true;})().catch(()=>{FL.t=2;});}
+const flR=(a,b)=>a+Math.random()*(b-a);
+function flAdd(o){const L=FL.list;if(L.length>=FL.max-1)L.shift();o.age=0;o.fl=Math.random()<.5?-1:1;o.f0=Math.random()*32;o.roll=o.roll||0;o.drag=o.drag||0;o.rise=o.rise||0;if(o.e){o.ex=o.e.pos.x;o.ey=o.e.pos.y;o.ez=o.e.pos.z;}L.push(o);return o;}
+// 前の点の火（addFX の FIRE）を置き換える。速く飛ぶ物は火のかたまり、ほかは立ちのぼる炎
+function flFrom(x,y,z,vx,vy,vz,s0,s1,life){if(vx*vx+vy*vy+vz*vz>90)flAdd({k:2,x,y,z,vx,vy,vz,drag:3.2,rise:4,s0:s0*1.8,s1:s1*1.8,life:life*1.1,roll:flR(-3,3)});
+  else flAdd({k:Math.random()<.5?0:1,x,y:y-s0*.3,z,vx:vx*.5,vy:vy*.12,vz:vz*.5,drag:2,s0:s0*1.5,s1:s1*1.55,life:life*1.7,roll:flR(-.14,.14)});}
+// 火炎放射の 1 発ごと。火のかたまりを、壁か地面まで飛ばす
+const _flh=new V3();
+function flJet(m,d,k,cd){const h=rayWorld(_flh.copy(m),d,.2,30),L=h.kind==='enemy'?30:h.t;{const j=FL.jet[k]=FL.jet[k]||{};j.x=m.x;j.y=m.y;j.z=m.z;j.t=.09;j.cd=cd;j.L=Math.min(L,cd?7:8.5);let a=Math.atan2(d.x,d.z);if(a<0)a+=6.2831853;j.d=Math.floor(a*651.8986)%4096+clamp(Math.asin(clamp(d.y,-1,1))/Math.PI+.5,.001,.998);}
+  if(cd){const s=flR(27,36);flAdd({k:2,cd,x:m.x+d.x*.5,y:m.y+d.y*.5,z:m.z+d.z*.5,vx:d.x*s+flR(-1.6,1.6),vy:d.y*s+flR(-1,.9),vz:d.z*s+flR(-1.6,1.6),drag:1.25,rise:-1.6,s0:.35,s1:flR(3.6,5.6),life:flR(.6,.95),roll:flR(-3,3),L:Math.max(1,L-.7)});}
+  else{const s=flR(32,43);
+  flAdd({k:2,x:m.x+d.x*.5,y:m.y+d.y*.5,z:m.z+d.z*.5,vx:d.x*s+flR(-1.1,1.1),vy:d.y*s+flR(-.8,1.3),vz:d.z*s+flR(-1.1,1.1),drag:1.15,rise:3,s0:.34,s1:flR(4,5.8),life:flR(.58,.86),roll:flR(-3,3),L:Math.max(1,L-.9)});}}
+// 燃えている敵。胴体のあちこちから炎が立ち、敵といっしょに動く（脚の球は使わない。体から離れて見えるため）
+function flBurn(e,dt){if((e.flT=(e.flT||0)-dt)>0)return;const n=FL.list.length;e.flT=flR(.10,.18)*(n>80?3:n>45?1.8:1);enemySpheres(e,sphBuf);const q=sphBuf[Math.random()*enSph(e).length|0],r=q.r,a=flR(0,6.283),u=r*flR(0,.42);
+  flAdd({k:Math.random()<.5?0:1,x:q.c.x+Math.cos(a)*u,y:q.c.y+r*flR(-.05,.4),z:q.c.z+Math.sin(a)*u,vx:0,vy:0,vz:0,s0:r*flR(.8,1.2),s1:Math.min(5,r*flR(2.1,3.3)),life:flR(.75,1.25),roll:flR(-.2,.2),e});}
+// こわれて燃える車と車両：車体から立つ炎と、上へのびて広がる黒い煙。前は、丸い点の火花を炎に見せていた。R：大きさ m、k：火の強さ（0 で煙だけ）
+function flWreck(o,x,y,z,dt,R,k){const d=Math.hypot(x-camera.position.x,z-camera.position.z),far=d>90?2:1;if(d>220)return;
+  if(k>.05&&(o.wfT=(o.wfT||0)-dt)<=0){const n=FL.list.length;o.wfT=flR(.11,.19)*far*(n>80?3:n>45?1.8:1);const a=flR(0,6.283),u=R*flR(0,.55);flAdd({k:Math.random()<.6?0:1,x:x+Math.cos(a)*u,y:y-R*.2,z:z+Math.sin(a)*u,vx:0,vy:.2,vz:0,s0:R*.8*k,s1:R*flR(1.3,2.3)*(.45+.55*k),life:flR(.8,1.3),roll:flR(-.16,.16)});}
+  if((o.wsT=(o.wsT||0)-dt)<=0){const n=XF.list.length;o.wsT=flR(.19,.27)*far*(n>70?2.2:n>40?1.4:1);const c=flR(.028,.05)*(k>.05?1:1.8);xfAdd({k:1,f0:.04,x:x+flR(-.35,.35)*R,y:y+R*(.32*k-.05),z:z+flR(-.35,.35)*R,vx:flR(-.3,.3),vy:flR(2.2,3.2),vz:flR(-.3,.3),drag:.3,rise:.3,s0:R*flR(.8,1.1),s1:R*flR(2.6,3.6),life:flR(3,4.4),al:VR.on?.7:.6,roll:flR(-3,3),spin:flR(-.25,.25),r:c,g:c*.96,b:c*.93,gy:-1e4});}}
+function flUpdate(dt){if(!FL.t)flLoad();if(!FL.ok)return;const L=FL.list,m=FL.m,U=m.material.uniforms,H=U.xH.value,A=FL.A.array,B=FL.B.array;if(!L.length&&!FL.jet[0]&&!FL.jet[1]&&!(FL.w>0||VR.warm>0)){m.visible=false;return;}H.copy(camera.position);
+  U.xG.value=(VR.on?2.4:2.3)/Math.max(.6,Math.pow((VR.on?VLU.vrEx.y/.9:REALX.grade.ex/.6),.7));let n=0;
+  for(let i=L.length-1;i>=0;i--){const f=L[i];f.age+=dt;const t=f.age/f.life;if(t>=1){L.splice(i,1);continue;}
+    if(f.e){const p=f.e.pos;f.x+=p.x-f.ex;f.y+=p.y-f.ey;f.z+=p.z-f.ez;f.ex=p.x;f.ey=p.y;f.ez=p.z;}else{const q=Math.exp(-f.drag*dt);f.vx*=q;f.vz*=q;f.vy=f.vy*q+f.rise*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;if(f.L!==undefined&&(f.L-=Math.hypot(f.vx,f.vy,f.vz)*dt)<0){f.L=1e9;f.vx*=-.04;f.vy=flR(1,3);f.vz*=-.04;if(f.cd){f.vx+=flR(-4,4);f.vy*=.3;f.vz+=flR(-4,4);f.life=Math.min(f.life,f.age+flR(.25,.45));}}}
+    const s=f.s0+(f.s1-f.s0)*(f.k===2?1-(1-t)*(1-t):Math.min(1,t*2.4)),d=Math.hypot(f.x-H.x,f.y-H.y,f.z-H.z),near=clamp((d-s*.18)/(s*.4),0,1);if(near<=0)continue;const o=n*4;
+    A[o]=f.x;A[o+1]=f.y;A[o+2]=f.z;A[o+3]=s*f.fl;B[o]=f.roll;B[o+1]=f.k===2?1+23*Math.pow(t,.85):(f.f0+f.age*25)%32;B[o+2]=Math.max(1-near,f.k===2?clamp((t-.8)/.2,0,1)*.6:Math.max((1-t/.16)*.7,clamp((t-.5)/.5,0,1)*.96));B[o+3]=f.k+(f.cd?4:0);n++;}
+  for(let k=0;k<2;k++){const j=FL.jet[k];if(!j)continue;if((j.t-=dt)<=0){FL.jet[k]=null;continue;}const o=n*4;FL.jf=((FL.jf||0)+dt*36)%32;A[o]=j.x;A[o+1]=j.y;A[o+2]=j.z;A[o+3]=j.L*(Math.random()<.5?-1:1);B[o]=j.d;B[o+1]=31.9-FL.jf;B[o+2]=flR(.02,.16);B[o+3]=j.cd?7:3;n++;}
+  if(!n&&(FL.w>0||VR.warm>0)){if(FL.w>0)FL.w--;A.set([0,-999,0,1]);B.set([0,0,1,0]);n=1;} // はじめに 1 回、見えない形で描いて、計算式を先に作る
+  m.geometry.instanceCount=n;m.visible=n>0;if(n)for(const k of ['A','B']){FL[k].updateRange.count=n*4;FL[k].needsUpdate=true;}}
+function flClear(){FL.list.length=0;FL.w=3;FL.jet[0]=FL.jet[1]=null;if(FL.m){FL.m.visible=false;FL.m.geometry.instanceCount=0;}}
 
 // ================= 作戦の途中のセーブ =================
 // 街は「種」（SV.seed）から同じ物をもう一度作れるので、保存するのは変わった所だけ（敵、味方、弾数、壊れた建物、動いた車、置いた地雷など）。
@@ -15467,6 +15907,19 @@ $('saveBtn').addEventListener('click',()=>svPause(svManual()));
 $('loadBtn').addEventListener('click',()=>{const h=(svList()[stageIdx]||{}).m;if(h)svGo({i:stageIdx,k:'m',h});});
 addEventListener('pagehide',()=>{if(G.state==='playing')svAuto();});
 svUI();svDetail(selMission);
+
+// ---- 画面の中身が消えたとき ----
+// iPhone で別のアプリから戻ったあとなどに、まれに、描くための中身（WebGL）が全部消える。形の元は送ったあとに捨てているので、その場では描き直せない。ここまでを保存して、ページを開き直す
+// 開き直したら、続きの始め方を知らせる。二人プレイの途中だったときは、二人プレイの画面を開く（番号は入ったまま。coLast）。すぐにまた消えたときは、自動では開き直さない（くり返さないように）
+let GLLOST=0;
+function glCard(t,b,fn){const d=document.createElement('div'),p=document.createElement('p');d.id='glCard';d.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:200;width:min(420px,calc(100vw - 48px));padding:20px 22px;border-radius:14px;border:2px solid rgba(58,214,255,.8);background:rgba(4,14,27,.95);color:#fff;font:700 16px/1.7 var(--f-jp);text-align:center';
+  p.textContent=t;p.style.margin='0 0 14px';d.appendChild(p);const q=document.createElement('button');q.type='button';q.className='go';q.textContent=b;q.addEventListener('click',e=>{e.stopPropagation();fn(d);});d.appendChild(q);document.body.appendChild(d);return d;}
+renderer.domElement.addEventListener('webglcontextlost',()=>{if(VR.on||GLLOST)return;GLLOST=1;const play=G.state==='playing'||G.state==='paused',sv=play&&!!svPut('a'),n=Date.now();let old=0;
+  try{old=(JSON.parse(sessionStorage.getItem('hf.gl')||'{}').t)||0;sessionStorage.setItem('hf.gl',JSON.stringify({t:n,sv:sv?1:0,co:NET.role||''}));}catch(e){}
+  const go=()=>location.reload(),auto=n-old>120000;glCard('画面の中身が消えました。'+(sv?'ここまでを保存したので、':'')+'ページを開き直します。','開き直す',go);if(!auto)return;
+  const t=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',t);setTimeout(go,1200);};document.addEventListener('visibilitychange',t);t();});
+function glBack(){let q=null;try{q=JSON.parse(sessionStorage.getItem('hf.gl')||'null');}catch(e){}if(!q||q.done||Date.now()-q.t>180000)return;q.done=1;try{sessionStorage.setItem('hf.gl',JSON.stringify(q));}catch(e){}
+  if(q.co&&!NET.role)coOpen(1);if(q.co==='guest')return;if(q.sv)glCard('画面の中身が消えたので、ページを開き直しました。'+(q.co?'「部屋を作る」で同じ番号の部屋を作り直してから、「続きから」を押すと、二人で続きができます。':'「続きから」を押すと、さっきの所から始まります。'),'OK',d=>d.remove());}
 // ================= ほかの端末への引き継ぎ =================
 // 2 台で「データ引き継ぎ」を開くと、それぞれに 4 桁の番号が出る。片方の番号をもう片方に入れると 2 台がつながり、番号を出していた側で「合わせる」を押すと、両方の記録が同じになる。
 // つなぎ方は二人プレイと同じ（PeerJS の無料の共有サーバーは、2 台を引き合わせるだけ。記録は 2 台の間を、暗号化されて通る）。
@@ -16066,9 +16519,9 @@ function evMe(dt){const V=VEH.cur,p=P.pos;
 const EVU={robot:[10,5.2,1.2,3.4,1],queen:[6,3.8,1.0,2.8,.95],beetle:[3,2.4,.5,1.5,.85]},EVFT={},_evf=[new V3(),new V3(),new V3()];
 function evFeet(e,n){const t=e.type,k=t==='queen'?6:3,F=EVFT[t]||(EVFT[t]=t==='robot'?[[[.9,2.05]],[[-.9,2.05]]]:[0,1].map(o=>EN.h[k].piv.filter(q=>q&&q.m===1&&q.f&&(Math.round(q.ph/Math.PI)&1)===o).map(q=>[q.f[0],q.f[2]])));
   const s=e.s,S=Math.sin(e.yaw),C=Math.cos(e.yaw),st=t==='robot'?0:ENS[k].st*(e.ea>0?e.ea:.8),L=F[n&1];let c=0;for(const [a,b0] of L){const b=b0+st,x=e.pos.x+s*(a*C+b*S),z=e.pos.z+s*(b*C-a*S);_evf[c++].set(x,groundY(x,z),z);}return c;}
-function evDust(x,y,z,u,wet){const [N,v,s0,s1,al]=u,h=evSoft(x,z),V=VR.on&&XF.ok,n=V?Math.ceil(N*.6):N,a0=rand(0,6.283),A=(wet?.45:h?.8:1)*al;
+function evDust(x,y,z,u,wet){const [N,v,s0,s1,al]=u,h=evSoft(x,z),V=xfOn(),n=V?Math.ceil(N*.6):N,a0=rand(0,6.283),A=(wet?.45:h?.8:1)*al;
   for(let i=0;i<n;i++){const a=a0+(i+rand(-.3,.3))/n*6.283,q=v*rand(.75,1.25),X=x+Math.cos(a)*s0*.6,Z=z+Math.sin(a)*s0*.6,t=rand(.85,1.35);
-    if(V)xfAdd({k:1,f0:0,x:X,y,z:Z,vx:Math.cos(a)*q*1.3,vy:rand(.1,.4),vz:Math.sin(a)*q*1.3,drag:2.2,s0:s0*1.5,s1:s1*1.6,life:t*1.2,al:A*.5,roll:rand(-.6,.6),r:h?.26:.32,g:h?.22:.30,b:h?.16:.27,gy:y-.3});
+    if(V)xfAdd({k:1,f0:0,x:X,y,z:Z,vx:Math.cos(a)*q*1.3,vy:rand(.1,.4),vz:Math.sin(a)*q*1.3,drag:2.2,s0:s0*1.5,s1:s1*1.6,life:t*(VR.on?1.2:1),al:A*.5,roll:rand(-.6,.6),r:wet?.36:h?.26:.32,g:wet?.38:h?.22:.30,b:wet?.40:h?.16:.27,gy:y-.3});
     else{addFX(SMOKE,X,y+s0*.25,Z,Math.cos(a)*q,rand(.2,.6),Math.sin(a)*q,s0,s1*rand(.85,1.15),t,'dust');const f=SMOKE.list[SMOKE.list.length-1];f.al=A;f.c=EVD[wet?2:h?1:0];}}}
 const EVD=[[.80,.76,.69],[.70,.62,.48],[.76,.79,.82]]; // 固い地面、草や土、ぬれた道
 // 戻り値は、いちばん近くに着いた足の場所（足音をそこから鳴らす）
@@ -16181,9 +16634,9 @@ function frame(now,xf){
   updatePhysics(dt);updateBuildings(dt);updateWater(dt);updateFireballs(dt);updateFX(dt);updateSparks(dt);updateBolts(dt);updateWeather(dt,time);
   if(G.state==='title')updateSun(TTL.fx,TTL.fz);else updateSun(P.pos.x,P.pos.z);
   updateHeadlamp();
-  ptFit();sparks.update(dt);smoke.update(dt);puff.update(dt);goo.update(dt);splFrame(dt);updateSplats(dt);
+  ptFit();sparks.update(dt);smoke.update(dt);updateSplats(dt);
   for(const tr of tracers)tr.t+=dt;
-  syncEnemyMeshes(time);trDraw(dt);
+  syncEnemyMeshes(time);trDraw(dt);sbDraw(dt);
   G.shake=Math.max(0,G.shake-dt*1.4);
   flashLight.intensity=Math.max(0,flashLight.intensity-dt*18);
   if(!rockets.length)rocketLight.intensity=0;
@@ -16191,7 +16644,7 @@ function frame(now,xf){
   if(flashT>0){flashT-=dt;if(flashT<=0)flashMesh.visible=false;}
   netTick(dt);
   if(VX)vrDraw();else if(!(G.state==='title'&&TVIEW==='brief'&&(TTL.sk=!TTL.sk)))REALX.render();
-  if(!TREADY){TREADY=true;document.body.classList.add('ready');coHash();}
+  if(!TREADY){TREADY=true;document.body.classList.add('ready');coHash();glBack();}
 }
 renderer.setAnimationLoop((t,xf)=>{const t0=performance.now();try{frame(t,xf);if(VR.on)VR.js+=(performance.now()-t0-VR.js)*.05;}catch(e){if(!frame.err){frame.err=e;console.error(e);}}}); // VR ではヘッドセットの描画に合わせて呼ばれる
 netInit();cloudInit();
