@@ -10,15 +10,15 @@ function flLoad(){if(FL.t)return;FL.t=1;(async()=>{const q=await fetch('fp/x/fla
     vertexShader:`attribute vec4 iA,iB;uniform vec3 xH;varying vec2 vU,vB;varying vec3 vK;
 #include <fog_pars_vertex>
 void main(){vec3 F=xH-iA.xyz;F/=max(length(F),.001);vec3 X=normalize(vec3(F.z+.00001,0.,-F.x)),Y=cross(F,X);float S=abs(iA.w),j=step(2.5,iB.w),p=step(1.5,iB.w)-j,c=cos(iB.x),s=sin(iB.x);vK=vec3(1.-step(.5,iB.w)+j,step(.5,iB.w)-p-j,p);Y=normalize(mix(mix(Y,vec3(0.,1.,0.),.8),Y,p));
- vec3 P=iA.xyz+((X*c+Y*s)*position.x*.6667+(Y*c-X*s)*(position.y-mix(.06,.42,p)))*S;vU=vec2(position.x*sign(iA.w)+.5,1.-position.y);vB=iB.yz;
- if(j>.5){float a=floor(iB.x)*.00153398,b=(fract(iB.x)-.5)*3.1415927;vec3 D=vec3(sin(a)*cos(b),sin(b),cos(a)*cos(b));P=iA.xyz+D*(position.y*S)+normalize(cross(D,F)+vec3(0.,.0001,0.))*position.x*min(S*.3,2.4)*mix(.10,1.,position.y);vU.y=mix(.36,1.,position.y);}
+ float l=sign(iA.w),x=mix(position.x*.86-.03*l,position.x,p),y=mix(position.y*.74+.02,position.y*.85+.08,p); // 絵のない所は、はじめから描かない
+ vec3 P=iA.xyz+((X*c+Y*s)*x*.6667+(Y*c-X*s)*(y-mix(.06,.42,p)))*S;vU=vec2(x*l+.5,1.-y);vB=iB.yz;
+ if(j>.5){float a=floor(iB.x)*.00153398,b=(fract(iB.x)-.5)*3.1415927;vec3 D=vec3(sin(a)*cos(b),sin(b),cos(a)*cos(b));P=iA.xyz+D*(position.y*S)+normalize(cross(D,F)+vec3(0.,.0001,0.))*position.x*min(S*.3,2.4)*mix(.10,1.,position.y);vU=vec2(position.x+.5,mix(.36,1.,position.y));}
  vec4 mvPosition=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`,
     fragmentShader:`uniform sampler2D xa;uniform float xG;varying vec2 vU,vB;varying vec3 vK;
 #include <fog_pars_fragment>
-void main(){float f=floor(vB.x),h=vK.b>.5?min(f+1.,31.):mod(f+1.,32.);vec2 u=clamp(vU,.008,.992),K=vec2(.125,.25);
- float e=dot(mix(texture2D(xa,(vec2(mod(f,8.),floor(f*.125+.001))+u)*K).rgb,texture2D(xa,(vec2(mod(h,8.),floor(h*.125+.001))+u)*K).rgb,vB.x-f),vK);
+void main(){float f=floor(vB.x),e=dot(texture2D(xa,(vec2(mod(f,8.),floor(f*.125+.001))+clamp(vU,.008,.992))*vec2(.125,.25)).rgb,vK);
  e=clamp((e-vB.y)/(1.-vB.y*.7),0.,1.);float a=min(e*1.55,.94);if(a<.012)discard;
  vec3 c=mix(mix(vec3(1.,.17,.012),vec3(1.,.50,.12),e),vec3(1.,.70,.30),smoothstep(.72,1.,e));gl_FragColor=vec4(c*(pow(e,1.35)*xG/a),a);
 #include <fog_fragment>
@@ -31,10 +31,10 @@ function flFrom(x,y,z,vx,vy,vz,s0,s1,life){if(vx*vx+vy*vy+vz*vz>90)flAdd({k:2,x,
 // 火炎放射の 1 発ごと。火のかたまりを、壁か地面まで飛ばす
 const _flh=new V3();
 function flJet(m,d,k){const h=rayWorld(_flh.copy(m),d,.2,30),L=h.kind==='enemy'?30:h.t;{const j=FL.jet[k]=FL.jet[k]||{};j.x=m.x;j.y=m.y;j.z=m.z;j.t=.09;j.L=Math.min(L,8.5);let a=Math.atan2(d.x,d.z);if(a<0)a+=6.2831853;j.d=Math.floor(a*651.8986)%4096+clamp(Math.asin(clamp(d.y,-1,1))/Math.PI+.5,.001,.998);}
-  for(let i=0,n=Math.random()<.45?2:1;i<n;i++){const s=flR(32,43);
-  flAdd({k:2,x:m.x+d.x*.5,y:m.y+d.y*.5,z:m.z+d.z*.5,vx:d.x*s+flR(-1.1,1.1),vy:d.y*s+flR(-.8,1.3),vz:d.z*s+flR(-1.1,1.1),drag:1.15,rise:3,s0:.34,s1:flR(4.2,6),life:flR(.58,.86),roll:flR(-3,3),L:Math.max(1,L-.9)});}}
+  {const s=flR(32,43);
+  flAdd({k:2,x:m.x+d.x*.5,y:m.y+d.y*.5,z:m.z+d.z*.5,vx:d.x*s+flR(-1.1,1.1),vy:d.y*s+flR(-.8,1.3),vz:d.z*s+flR(-1.1,1.1),drag:1.15,rise:3,s0:.34,s1:flR(4,5.8),life:flR(.58,.86),roll:flR(-3,3),L:Math.max(1,L-.9)});}}
 // 燃えている敵。胴体のあちこちから炎が立ち、敵といっしょに動く（脚の球は使わない。体から離れて見えるため）
-function flBurn(e,dt){if((e.flT=(e.flT||0)-dt)>0)return;const n=FL.list.length;e.flT=flR(.09,.17)*(n>100?3:n>60?1.7:1);enemySpheres(e,sphBuf);const q=sphBuf[Math.random()*enSph(e).length|0],r=q.r,a=flR(0,6.283),u=r*flR(0,.42);
+function flBurn(e,dt){if((e.flT=(e.flT||0)-dt)>0)return;const n=FL.list.length;e.flT=flR(.10,.18)*(n>80?3:n>45?1.8:1);enemySpheres(e,sphBuf);const q=sphBuf[Math.random()*enSph(e).length|0],r=q.r,a=flR(0,6.283),u=r*flR(0,.42);
   flAdd({k:Math.random()<.5?0:1,x:q.c.x+Math.cos(a)*u,y:q.c.y+r*flR(-.05,.4),z:q.c.z+Math.sin(a)*u,vx:0,vy:0,vz:0,s0:r*flR(.8,1.2),s1:Math.min(5,r*flR(2.1,3.3)),life:flR(.75,1.25),roll:flR(-.2,.2),e});}
 function flUpdate(dt){if(!FL.t)flLoad();if(!FL.ok)return;const L=FL.list,m=FL.m,U=m.material.uniforms,H=U.xH.value,A=FL.A.array,B=FL.B.array;if(!L.length&&!FL.jet[0]&&!FL.jet[1]&&!(FL.w>0||VR.warm>0)){m.visible=false;return;}H.copy(camera.position);
   U.xG.value=(VR.on?2.4:2.3)/Math.max(.6,Math.pow((VR.on?VLU.vrEx.y/.9:REALX.grade.ex/.6),.7));let n=0;
