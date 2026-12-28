@@ -29,6 +29,7 @@ r("body.ready #title #enterBtn{display:block}","body.ready #title #enterBtn{disp
   "@media (max-width:560px){#sync #syPair{grid-template-columns:1fr;gap:8px}#sync .sybox{display:grid;grid-template-columns:6.6em 1fr;align-items:center;gap:0 8px;padding:7px 12px}#sync .syin{margin:0}#sync #syNum{font-size:34px}}")
 r("[['coop','coopBtn'],['howto','howBtn'],['credits','creditBtn']]){if(id!==keep)$(id).hidden=true;$(btn).setAttribute('aria-expanded',String(id===keep&&!$(id).hidden));}}","[['coop','coopBtn'],['howto','howBtn'],['credits','creditBtn'],['sync','syBtn']]){if(id!==keep)$(id).hidden=true;$(btn).setAttribute('aria-expanded',String(id===keep&&!$(id).hidden));}if(!VR.on)syClose();}")
 r("if(!$('coop').hidden||!$('howto').hidden||!$('credits').hidden)closePanels(null);","if(!$('coop').hidden||!$('howto').hidden||!$('credits').hidden||!$('sync').hidden)closePanels(null);")
+r("二人プレイの通信：PeerJS","二人プレイとデータ引き継ぎの通信：PeerJS")
 # VR の作戦室：5 つめの見出し
 r("lobby(x){[['m','作戦'],['w','装備'],['c','二人'],['s','設定']].forEach(([k,s],i)=>uB(x,40+i*158,34,150,62,s,{on:UI.tab===k,sz:32,wt:900,id:'tab_'+k},uSet(()=>{UI.tab=k;",
   "lobby(x){[['m','作戦'],['w','装備'],['c','二人'],['t','引き継ぎ'],['s','設定']].forEach(([k,s],i)=>uB(x,40+i*128,34,120,62,s,{on:UI.tab===k,sz:s.length>2?26:32,wt:900,id:'tab_'+k},uSet(()=>{UI.tab=k;if(k==='t')syOpen();else syClose();")

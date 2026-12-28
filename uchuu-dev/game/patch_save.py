@@ -34,6 +34,7 @@ r("const ok=vwCut(b,L);","const ok=SV.quiet||vwCut(b,L);")
 # スマホの省く計算は、街を作ってから 2.5 秒後に始める。続きからのときは、作戦の時刻が途中から始まる
 r("G.state!=='title'&&G.time>2.5;","G.state!=='title'&&G.time-SV.t0>2.5;")
 # 画面
+r("        <dt>車両</dt><dd>戦車、偵察車、","        <dt>セーブ</dt><dd>作戦の途中は、敵の群れが来るたびと、一時停止したときに自動で残る。一時停止の「セーブ」で残しておくと、やられてもそこからやり直せる。「データ引き継ぎ」を使うと、ほかの端末で続きを遊べる</dd>\n        <dt>車両</dt><dd>戦車、偵察車、")
 r('<button class="go" id="enterBtn" type="button">','<button class="go" id="contBtn" type="button" hidden>続きから</button> <button class="go" id="enterBtn" type="button">')
 r('<div class="gobar"><button class="go" id="goBtn" type="button">出撃</button></div>','<div class="gobar"><button class="go" id="resBtn" type="button" hidden>続きから</button><button class="go" id="goBtn" type="button">出撃</button></div>')
 r('      <button class="go" id="resumeBtn">再開</button>\n','      <button class="go" id="resumeBtn">再開</button>\n      <button class="ghost" id="saveBtn">セーブ</button>\n')
