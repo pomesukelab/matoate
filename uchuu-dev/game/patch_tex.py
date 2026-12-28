@@ -7,6 +7,10 @@ r("const mm=ART_M.clone();mm.map=ART_M.map.clone();mm.map.repeat.set(1,1);mm.map
 # 地面の絵：港の写しは 1 回だけ作る。いまの地図で使わない地面の絵は、GPU から下ろす（使うときに、また送られる）
 r("t=t.clone();t.needsUpdate=true;t.repeat.set(sx/PITCH,GN+26);","if(!GT.port){GT.port=t.clone();GT.port.needsUpdate=true;}t=GT.port;t.repeat.set(sx/PITCH,GN+26);")
 r("farBuild(type);ptlBuild();ruWarm();","farBuild(type);ptlBuild();ruWarm();twOrder();for(const k in GT)if(GT[k]&&GT[k].isTexture&&GT[k]!==groundMesh.material.map)GT[k].dispose();")
+# 駐車場の「P」の看板：駐車場ごと、出撃のたびに同じ絵を作っていたのを、1 枚だけにする
+r("let PARKMAT_=null;","let PARKMAT_=null,PARKSG_=null;")
+r("const sg=(()=>{const [c2,y]=cv(256,384);","const sg=PARKSG_||(PARKSG_=(()=>{const [c2,y]=cv(256,384);")
+r("y.fillText('20分 200円',128,354);return tex(c2);})();","y.fillText('20分 200円',128,354);return tex(c2);})());")
 # 描く順番：空は、ほかの物を全部描いたあと（part_town.js の twOrder と、VR の空と同じ順番）
 r("skyMat);skyMesh.renderOrder=-1;","skyMat);skyMesh.renderOrder=4;")
 # 足もとの丸い影：かたいふちの黒い円に、かすみの色が混ざって、暗い所では白っぽい丸に見えていた。ふちをぼかし、かすみは混ぜずに遠くで薄くする

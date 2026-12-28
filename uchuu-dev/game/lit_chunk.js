@@ -8,7 +8,7 @@ vec3 vrOut(vec3 c){
  if(vrEx.w>0.)return sqrt(clamp(c*vrEx.w,0.,1.));
  c=max(c,vec3(0.))*vrEx.rgb;
  c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;
- c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);
+ c=(c*(c+vrGr.z)-.000090537)/(c*(.983729*c+.4329510)+.238081);
  c=clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);
  vec3 a=sqrt(c),b=sqrt(a),d=sqrt(b);c=.662002687*a+.684122060*b-.323583601*d-.0225411470*c;
  c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,vrGr.x);return clamp((c-.5)*vrGr.y+.5,0.,1.);
@@ -32,7 +32,7 @@ W('fog_fragment',`
 #endif
  gl_FragColor.rgb=vrOut(gl_FragColor.rgb);`);
 W('bsdfs','');W('lights_physical_pars_fragment','');W('lights_fragment_maps','');W('lights_fragment_end','');W('aomap_fragment','');W('shadowmap_pars_fragment','');
-W('lights_pars_begin',`uniform vec3 vrSunC,vrSkyC,vrGndC;uniform mat4 vrShM,vrDhM;uniform vec4 vrShK,vrAOk;uniform vec4 vrPL[4];uniform vec3 vrPC[4];uniform int vrPN;uniform vec4 vrSpP,vrSpD;uniform vec3 vrSpC;uniform vec4 vrLp;uniform float envMapIntensity;float vrLm=0.;
+W('lights_pars_begin',`uniform vec3 vrSunC,vrSkyC,vrGndC,vrBn;uniform mat4 vrShM,vrDhM;uniform vec4 vrShK,vrAOk;uniform vec4 vrPL[4];uniform vec3 vrPC[4];uniform int vrPN;uniform vec4 vrSpP,vrSpD;uniform vec3 vrSpC;uniform vec4 vrLp;uniform float envMapIntensity;float vrLm=0.;
 uniform highp sampler2DShadow vrTS,vrTD;uniform sampler2D vrTA;uniform samplerCube vrTE;
 float vrTent(highp sampler2DShadow t,vec3 c,float n){vec2 u=c.xy*n,b=floor(u+.5),s=u+.5-b;b=(b-.5)/n;float e=1./n;
  vec2 w0=3.-2.*s,w1=1.+2.*s,o0=(2.-s)/w0-1.,o1=s/w1+1.;
@@ -61,7 +61,7 @@ W('lights_fragment_begin',`
  vec3 vrN=normalize((vec4(normal,0.)*viewMatrix).xyz),vrV=cameraPosition-vVR;float vrD=length(vrV);vrV/=vrD;
  float vrR=clamp(roughnessFactor,.07,1.),vrNV=clamp(dot(vrN,vrV),0.,1.),vrNL=dot(vrN,vrSun),vrO=vrAO(vVR,VRSN);
  vec3 vrAl=diffuseColor.rgb*(1.-metalnessFactor),vrF=mix(vec3(.04),diffuseColor.rgb,metalnessFactor);
- vec3 vrC=vrAl*mix(vrGndC,vrSkyC,vrN.y*.5+.5)*vrO,vrS=vec3(0.);float vrSh=0.;
+ vec3 vrC=vrAl*(mix(vrGndC,vrSkyC,vrN.y*.5+.5)*vrO+vrBn*(1.-vrO)),vrS=vec3(0.);float vrSh=0.;
  if(vrNL>0.&&vrSunC.g>.001){vrSh=vrShadow(vVR,VRSH,vrD);
   if(vrSh>0.){vec3 E=vrSunC*(vrNL*vrSh*VRSX),H=normalize(vrV+vrSun);float nh=clamp(dot(vrN,H),0.,1.),lh=clamp(dot(vrSun,H),0.,1.),a=vrR*vrR,a2=a*a,d=nh*nh*(a2-1.)+1.;vrC+=vrAl*E;vrS+=vrF*E*min(a2/(max(.1,lh*lh)*(vrR*4.+2.)*d*d),30.);}}
 #ifdef VRLF
@@ -72,7 +72,7 @@ W('lights_fragment_begin',`
 #ifdef VRWTR
  // 海と川：町の中で撮った映りの絵ではなく、空の色を映す（地平線はかすみの色、上は空の色）
  vec3 vrWr=reflect(-vrV,vrN);vrS+=mix(vrFogB.rgb*.9,vrSkyC*.42,sqrt(clamp(vrWr.y,0.,1.)))*(vrF*ab.x+ab.y)*envMapIntensity;
-#else
+#elif !defined( VRWET ) // ぬれた道は、part_wet.js があとで映りを足す
  vrS+=vrEnv(reflect(-vrV,vrN),vrR)*(vrF*ab.x+ab.y)*(envMapIntensity*mix(vrO,1.,.25));
 #endif
  }
@@ -82,7 +82,7 @@ W('lights_fragment_begin',`
 #endif
  vec3 l=vrPL[i].xyz-vVR;float d=length(l),k=max(0.,1.-d/vrPL[i].w);k*=k*max(0.,dot(vrN,l)/max(d,.05)*.85+.15);vrC+=vrAl*vrPC[i]*k;}
  if(vrLp.w>0.)vrC+=vrAl*vrLp.rgb*(vrLm*clamp(vrN.y*.5+.55,0.,1.)*clamp((vrLp.w-vVR.y)*.45,0.,1.));
- if(vrSpD.w>0.){vec3 l=vrSpP.xyz-vVR;float d=length(l);l/=d;float k=max(0.,1.-d/vrSpP.w);k*=k*smoothstep(vrSpD.w,mix(vrSpD.w,1.,.45),dot(-l,vrSpD.xyz));if(k>0.){vec3 E=vrSpC*(k*max(0.,dot(vrN,l)));float nh=clamp(dot(vrN,normalize(l+vrV)),0.,1.),a=vrR*vrR,a2=a*a,q=nh*nh*(a2-1.)+1.;vrC+=vrAl*E;vrS+=vrF*E*min(a2/((vrR*4.+2.)*q*q*.25),12.);}}
+ if(vrSpD.w>0.){vec3 l=vrSpP.xyz-vVR;float d=length(l);l/=d;float k=max(0.,1.-d/vrSpP.w);k*=k*(1.-vrGr.w*max(0.,1.-d*.0235))*smoothstep(vrSpD.w,mix(vrSpD.w,1.,.45),dot(-l,vrSpD.xyz));if(k>0.){vec3 E=vrSpC*(k*max(0.,dot(vrN,l)));float nh=clamp(dot(vrN,normalize(l+vrV)),0.,1.),a=vrR*vrR,a2=a*a,q=nh*nh*(a2-1.)+1.;vrC+=vrAl*E;vrS+=vrF*E*min(a2/((vrR*4.+2.)*q*q*.25),12.);}}
 #ifdef CLEARCOAT
  if(clearcoat>0.){float F=(.04+.96*pow(1.-vrNV,5.))*clearcoat,cr=clamp(clearcoatRoughness,.07,1.),a=cr*cr,a2=a*a;vec3 H=normalize(vrV+vrSun);float nh=clamp(dot(vrN,H),0.,1.),d=nh*nh*(a2-1.)+1.;vrC*=1.-F;vrS=vrS*(1.-F)+vrEnv(reflect(-vrV,vrN),cr)*F*vrO+vrSunC*(clearcoat*.04*max(vrNL,0.)*vrSh*min(a2/((cr*4.+2.)*d*d*.35),40.));}
 #endif

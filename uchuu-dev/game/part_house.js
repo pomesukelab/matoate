@@ -34,8 +34,8 @@ function hsNew(seed){
   H.side=side;H.pt=pt;H.fb=fb;H.fq=fq;
   const glass=(f,a0,a1,y0,y1,o,ax)=>fan(1,[pt(f,a0,y0,o),pt(f,a1,y0,o),pt(f,a1,y1,o),pt(f,a0,y1,o)],f.n,[[0,0],[1,0],[1,1],[0,1]],[[1,1,1],[1,1,1],[1,1,1],[1,1,1]],ax||[R(),R(),0,0]);
   // 窓：ガラス、窓枠、下の水切り。s シャッターの箱、g 格子、x 玄関のドア、c 枠の色、v 出窓
-  const win=(f,w)=>{const a0=w.a-w.w/2,a1=w.a+w.w/2,y0=w.y,y1=w.y+w.h,c=w.c||H.fr,e=.035,r=.06;
-    fq(f,a0-r,a0,y0-(w.x?0:r),y1+r,e,c);fq(f,a1,a1+r,y0-(w.x?0:r),y1+r,e,c);fq(f,a0,a1,y1,y1+r,e,c);if(!w.x)fq(f,a0,a1,y0-r,y0,e,c);
+  const win=(f,w)=>{const a0=w.a-w.w/2,a1=w.a+w.w/2,y0=w.y,y1=w.y+w.h,c=w.c||H.fr,e=.035,r=.06,k=.028; // k：枠を内側へ重ねる幅。無いと、斜めから見たときに枠とガラスのあいだから壁が点線に見える
+    fq(f,a0-r,a0+k,y0-(w.x?0:r),y1+r,e,c);fq(f,a1-k,a1+r,y0-(w.x?0:r),y1+r,e,c);fq(f,a0+k,a1-k,y1-k,y1+r,e,c);if(!w.x)fq(f,a0+k,a1-k,y0-r,y0+k,e,c);
     if(w.x){const g=w.g?.3:0,d=w.x,b=a1-g;H.face((u,v)=>pt(f,u,v,.0),f.n,[[a0,y0],[b,y0],[b,y1],[a0,y1]],'P',d,{sh:v=>.80+.2*(v-y0)/w.h});for(const y of [.55,1.05,1.55])fq(f,a0+.06,b-.06,y0+y,y0+y+.02,.006,hsX(d,.55));glass(f,a0+.14,a0+.24,y0+.35,y1-.25,.012,[R(),R(),0,.92]);if(g){fq(f,b,b+.05,y0,y1,.02,c);glass(f,b+.05,a1,y0+.1,y1,.004,[R(),R(),0,.92]);fq(f,b+.05,a1,y0,y0+.1,.004,c);}fb(f,b-.16,b-.12,y0+.85,y0+1.25,.02,.07,hsC('#b9bcc0'),55);return;}
     glass(f,a0,a1,y0,y1,0);
     if(y0>.6&&w.w>.9)fb(f,a0-.09,a1+.09,y0-.12,y0-.06,0,.09,hsX(c,1.1),4|(f.n[2]>.5?16:f.n[2]<-.5?32:f.n[0]>.5?1:2));

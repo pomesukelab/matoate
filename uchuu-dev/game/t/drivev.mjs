@@ -9,5 +9,5 @@ for(const k of (E.K||'tank').split(',')){
   const look=(pit,yaw)=>p.evaluate(([a,b])=>{const v=__vr,Qc=v.VR.hq.constructor,Eu=v.VR.rig.rotation.constructor,q=new Qc().setFromEuler(new Eu(a,b,0,'YXZ'));dev.quaternion.set(q.x,q.y,q.z,q.w);},[pit,yaw]);
   for(let i=0;i<+(E.N||5);i++)await vstep(30);const y=await J('Math.PI+LV.yaw-VR.yaw');
   await look(-.28,y+Math.PI);await vstep(3);await vshot(`${O}_${k}_back`);await look(-.30,y+2.3);await vstep(3);await vshot(`${O}_${k}_bs`);await look(-.12,y);await vstep(3);await vshot(`${O}_${k}_fwd`);
-  console.log(k,await J(`JSON.stringify({速さ:+LV.spd.toFixed(1),枚数:typeof WTR==='undefined'?0:WTR.used,親:typeof WTR==='undefined'?0:WTR.m&&WTR.m.parent===scene,xf:XF.list.length,描画:renderer.info.render.calls,err:frame.err?String(frame.err.stack).slice(0,300):0})`));}
+  console.log(k,await J(`JSON.stringify({速さ:+LV.spd.toFixed(1),枚数:typeof VTK==='undefined'?0:VTK.used,親:typeof VTK==='undefined'?0:VTK.m&&VTK.m.parent===scene,xf:XF.list.length,描画:renderer.info.render.calls,err:frame.err?String(frame.err.stack).slice(0,300):0})`));}
 console.log([...new Set(errs)].filter(e=>!e.includes('ERR_FAILED')).slice(0,3).join('\n'));
