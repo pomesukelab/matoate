@@ -14,8 +14,13 @@ function nfxPrint(x,z,yaw,R,rz){const D=NXG.D,T=NXG.s.value;if(!NXG.on||!D||!T||
     if(d>1.7)continue;const e=d+(gsHash(i,j)-.5)*(rz?.16:.10),n=1-nuS(.80,1.05,e),r=nuS(.86,1.06,e)*(1-nuS(1.14,1.55,e)),l=Math.hypot(a,b)||1,m=nuC((a*-.9+b*.436)/l,0,1); // n 中、r 盛り上がった土、m 月の側（ふちの影が中へ落ちる）
     D[p]=Math.max(D[p],255*Math.min(1,n+r*.80));D[p+1]*=1-Math.max(n,r*.85);D[p+2]=nuC(Math.max(D[p+2]*(1-Math.max(n,r)),255*n*nuC((rz?.34:.58)+.5*m*nuS(.38,.92,e),0,1)),0,255);}
   for(let j=0;j<h;j++){const f=((z0+j)*N+x0)*4;o.set(D.subarray(f,f+w*4),j*w*4);}
-  try{const t=new THREE.DataTexture(o,w,h,THREE.RGBAFormat);renderer.copyTextureToTexture({x:x0,y:z0},t,T);t.dispose();}catch(e){T.needsUpdate=true;}}
-function nfxWipe(){if(NFX.D1&&NXG.D===NFX.D1){NFX.D1.set(NFX.D0);const T=NXG.s.value;if(T&&T.image&&T.image.data===NFX.D1)T.needsUpdate=true;}NFX.D0=NFX.D1=null;}
+  try{const t=new THREE.DataTexture(o,w,h,THREE.RGBAFormat);renderer.copyTextureToTexture({x:x0,y:z0},t,T);t.dispose();}catch(e){T.needsUpdate=true;}nfxTuft(x,z,q/k);nfxFlat(x,z,s,c,R,rz||R);}
+// 足あとの中の草を消す：下草（part_under.js）の、その升目を作り直させる（地面の絵が土になった所には、草は生えない）
+function nfxTuft(x,z,q){const T=UND.T;if(q)for(let i=Math.floor((x-q)/T);i<=(x+q)/T;i++)for(let j=Math.floor((z-q)/T);j<=(z+q)/T;j++)UND.Q.delete(i*4096+j);else UND.Q.clear();UND.x=GSS.x=1e9;}
+// 動かない低い茂み・しだ・草の株も、足の下になった分は地面に押しつぶす（街は出撃のたびに作り直すので、もどさなくてよい）
+function nfxFlat(x,z,s,c,R,rz){if(NFX.fw!==worldGroup.children[0]){NFX.fw=worldGroup.children[0];NFX.fl=worldGroup.children.filter(o=>{const g=o.geometry;if(!o.isInstancedMesh||o.count<200||(g.index||g.attributes.position).count>330)return false;if(!g.boundingBox)g.computeBoundingBox();return g.boundingBox.max.y<1.8;});}
+  const q=Math.max(R,rz);for(const o of NFX.fl){const M=o.instanceMatrix.array;let n=0;for(let i=0;i<o.count*16;i+=16){const a=M[i+12]-x,b=M[i+14]-z;if(a*a+b*b>q*q||Math.hypot((a*c-b*s)/R,(a*s+b*c)/rz)>.95)continue;M[i+4]*=.1;M[i+5]*=.1;M[i+6]*=.1;n++;}if(n)o.instanceMatrix.needsUpdate=true;}}
+function nfxWipe(){if(NFX.D1&&NXG.D===NFX.D1){NFX.D1.set(NFX.D0);nfxTuft();const T=NXG.s.value;if(T&&T.image&&T.image.data===NFX.D1)T.needsUpdate=true;}NFX.D0=NFX.D1=null;}
 // ---- 体の表面の点：骨で動かしたあとの、世界での場所と向き
 const _nfp=new THREE.Vector3(),_nfn=new THREE.Vector3(),_nfq=new THREE.Vector3();
 function nfxSkin(o,x,y,z,q,w,k,out,dir){const B=o.R.nB.value;let a=0,b=0,c=0;const t=dir?0:1;for(let j=0;j<4;j++){const W=w[k+j]/255;if(!W)continue;const m=q[k+j]*12;a+=W*(B[m]*x+B[m+1]*y+B[m+2]*z+B[m+3]*t);b+=W*(B[m+4]*x+B[m+5]*y+B[m+6]*z+B[m+7]*t);c+=W*(B[m+8]*x+B[m+9]*y+B[m+10]*z+B[m+11]*t);}

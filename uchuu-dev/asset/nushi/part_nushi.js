@@ -57,7 +57,7 @@ function nuMoss(h,U,tex){const L=h.moss,n=L.length,q=n*6,P=new Float32Array(q*3)
 // ---- 目：玉と、上下のまぶた。開き具合 nE[番号] は 0..1。ひとみは、見ている相手の方へ寄る
 function nuEyes(h,U){const P=[],N=[],X=[],K=[],LC=[],BI=[],BW=[],I=[],V=(a,b,s)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s];
   h.eyes.forEach((e,i)=>{const c=e.slice(0,3),n=e.slice(3,6),t=e.slice(6,9),r=e[9],b=[n[1]*t[2]-n[2]*t[1],n[2]*t[0]-n[0]*t[2],n[0]*t[1]-n[1]*t[0]],bi=e.slice(11,15),bw=e.slice(15,19);
-    const add=(R,nu,nv,f,k)=>{const o=P.length/3;for(let y=0;y<=nv;y++)for(let x=0;x<=nu;x++){const d=f(x/nu,y/nv),w=[0,1,2].map(j=>t[j]*d[0]+b[j]*d[1]+n[j]*d[2]);P.push(...c);N.push(...w);X.push(R*r,k,i,e[10]);K.push(...t);LC.push(...e.slice(19,22));BI.push(...bi);BW.push(...bw);}for(let y=0;y<nv;y++)for(let x=0;x<nu;x++){const a=o+y*(nu+1)+x,q=a+1,g=a+nu+1;I.push(a,q,g,q,g+1,g);}};
+    const add=(R,nu,nv,f,k)=>{const o=P.length/3;for(let y=0;y<=nv;y++)for(let x=0;x<=nu;x++){const d=f(x/nu,y/nv),w=[0,1,2].map(j=>t[j]*d[0]+b[j]*d[1]+n[j]*d[2]);P.push(...c);N.push(...w);X.push(R*r,k,i,e[10]);K.push(...t);LC.push(...e.slice(19,22));BI.push(...bi);BW.push(...bw);}for(let y=0;y<nv;y++)for(let x=0;x<nu;x++){const a=o+y*(nu+1)+x,q=a+1,g=a+nu+1;k===2?I.push(a,g,q,q,g,g+1):I.push(a,q,g,q,g+1,g);}};
     const big=e[10],nu=big?16:8,nv=big?7:3;
     add(1,nu,nv,(u,v)=>{const a=u*6.28319,z=Math.cos(v*1.62),s=Math.sin(v*1.62);return [Math.cos(a)*s,Math.sin(a)*s,z];},0); // 玉（前の半分）
     for(const s of [1,2])add(s===1?1.085:1.07,big?14:6,big?5:2,(u,v)=>{const a=(u-.5)*3.1416,l=v*1.75,q=Math.cos(a);return [Math.sin(a),(s===1?Math.sin(l):-Math.sin(l))*q,Math.cos(l)*q];},s);}); // まぶた：閉じた所（ふちが真正面）の形で持つ
@@ -73,7 +73,9 @@ function nuEyes(h,U){const P=[],N=[],X=[],K=[],LC=[],BI=[],BW=[],I=[],V=(a,b,s)=
   float st=.5+.5*sin(a*23.+sin(a*7.)*2.),pu=1.-smoothstep(.0,.05,max(abs(p.y)-.125*(1.-smoothstep(.2,.62,abs(p.x))),abs(p.x)-.60)),rim=smoothstep(.74,.92,r)+step(f,0.);
   vec3 ir=mix(vec3(1.,.74,.34),vec3(1.,.36,.06),smoothstep(.12,.72,r));ir*=.72+.42*st*smoothstep(.12,.5,r);ir=mix(ir,vec3(.012,.005,.003),clamp(pu*.97,0.,1.));ir=mix(ir,vec3(.10,.035,.012),clamp(rim,0.,1.)*.92);
   diffuseColor.rgb=ir*.35;nuE=ir;}
- else{vec2 lu=vec2(dot(o,ax),dot(o,cross(ax,normalize(vNz0))))+vX.w;float d=texture2D(nD,lu*.31).b,e=texture2D(nD,lu*.97+.37).b,w=.5+.5*sin((o.y*1.+d*.55)*34.);diffuseColor.rgb=vLc*(.30+1.05*d*d+.75*e*e)*(.80+.20*w)*(.62+.38*smoothstep(-.2,.7,o.y))*(vX.z>.5?.60:1.);}}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=nuL<.5?.16:.92;')
+ else{vec2 lu=vec2(dot(o,ax),dot(o,cross(ax,normalize(vNz0))))+vX.w;float d=texture2D(nD,lu*.31).b,e=texture2D(nD,lu*.97+.37).b,w=.5+.5*sin((o.y*1.+d*.55)*34.),q=dot(o,normalize(vNz0)),hd=step(.5,vX.z);diffuseColor.rgb=vLc*(.30+1.05*d*d+.75*e*e)*(.80+.20*w)*(.62+.38*smoothstep(-.2,.7,o.y));
+  // 頭の目：まぶたは、くぼみの岩と同じ暗さに。ふちと、ひさしの下は影になる（白い玉に見えないように）
+  diffuseColor.rgb*=mix(1.,.21*mix(.22,1.,smoothstep(.20,.92,q))*(1.-.50*smoothstep(.05,.70,o.y))*(.55+.9*smoothstep(.25,.62,d)),hd);}}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=nuL<.5?.16:.92;')
       .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=nuE*nEy*smoothstep(.02,.35,vX.y)*(vX.z>.5?mix(.15,1.,smoothstep(70.,300.,length(vViewPosition))):1.);').replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.indirectSpecular*=nuL<.5?NU_ES:.1;');
     sh.vertexShader=sh.vertexShader.replace('varying vec4 vX;','varying vec4 vX;attribute vec3 aF,aLc;varying vec3 vNz0,vLc;').replace('vX=vec4(aX.y,op,aX.w,aX.x);','vX=vec4(aX.y,op,aX.w,aX.x);vNz0=vec3(dot(nA.xyz,aF),dot(nBb.xyz,aF),dot(nCc.xyz,aF));vLc=aLc*aLc;');sh.fragmentShader='varying vec3 vNz0,vLc;\n'+sh.fragmentShader;};
   const F=[];h.eyes.forEach((e)=>{const big=e[10],c=big?17*8+2*15*6:9*4+2*7*3;for(let k=0;k<c;k++)F.push(e[3],e[4],e[5]);});B('aF',new Float32Array(F),3);
@@ -155,8 +157,8 @@ function nuStep(o,dt,time){nuTrack(o,dt);const R=o.R,ix=R.ix,K=1-Math.exp(-dt*1.
   const s=Math.sin(o.yaw),c=Math.cos(o.yaw);for(const f of o.F){const x=f.w.x-o.pos.x,z=f.w.z-o.pos.z,L=f.L||(f.L={d:nuVec(0,0,0),q:new THREE.Quaternion(),pole:nuVec(0,0,0)});L.d.set(x*c-z*s,f.cy+f.gy+f.lift+f.hmY,x*s+z*c);nuQ(L.q,0,f.y-o.yaw);L.h=f.h;L.t=f.t;const q=nuC(o.cr[f.f?0:1],0,1);
     if(f.f)L.pole.set(f.x*nuL(.34,.42,q),nuL(-.12,.30,q),-1);else L.pole.set(f.x*nuL(.42,.62,q),nuL(-.05,.34,q),1);nuLeg(R,f.s,f.f,L);}
   nuPack(R);if(o.tor)nuToriiStep(o);o.g.position.copy(o.pos);o.g.rotation.y=o.yaw;o.g.updateMatrix();o.g.updateMatrixWorld(true);
-  // まばたき：それぞれ勝手な時に。o.bk>0 の間は、全部いっしょに（返事）
-  for(let i=0;i<o.blink.length;i++){const b=o.blink[i];b.t-=dt;if(b.t<0&&b.k<=0){b.k=1;b.t=4+nuH(i*3.3+time)*11;}if(b.k>0)b.k-=dt*(b.sp||2.6);const x=b.k>0?Math.abs(b.k*2-1):1,all=o.bk!=null?o.bk:1;b.g+=((b.on?1:0)-b.g)*(1-Math.exp(-dt*(b.on?2.2:3)));o.eo[i]=Math.min(nuS(0,1,x),all)*b.g*o.open;}
+  // まばたき：体の目は、それぞれ勝手な時に。頭の目は、いつもそろって（0 番に合わせる。片方だけ閉じると、ウインクに見える）。o.nb の間は、頭は勝手にまばたきしない。o.bk<1 で、全部いっしょに閉じる（返事）
+  let hx=1;for(let i=0;i<o.blink.length;i++){const b=o.blink[i],hd=o.h.eyes[i][10]&&i;if(!hd){b.t-=dt;if(!i&&o.nb)b.t=Math.max(b.t,1.5);if(b.t<0&&b.k<=0){b.k=1;b.t=4+nuH(i*3.3+time)*11;}if(b.k>0)b.k-=dt*(b.sp||2.6);}const x=hd?hx:b.k>0?Math.abs(b.k*2-1):1;if(!i)hx=x;const all=o.bk!=null?o.bk:1;b.g+=((b.on?1:0)-b.g)*(1-Math.exp(-dt*(b.on?2.2:3)));o.eo[i]=Math.min(nuS(0,1,x),all)*b.g*o.open;}
   o.eo[95]=1.5*Math.max(0,o.roar)+.6*Math.max(0,o.jaw); // のどの奥の灯り
   const U=NU.K;U.time.value=time;U.sway.value.set(Math.cos(o.yaw)*.7+.3,-Math.sin(o.yaw)*.7+.2,.10+.55*Math.min(1,Math.abs(o.hv[0])*.10+Math.abs(o.hv[1])*.08)+o.shake*2.4,o.shake>.1?9.:3.1);
 }
@@ -166,7 +168,7 @@ function nuTrack(o,dt){for(const n in o.tr||{}){const q=o.tr[n],k=q.k;q.t+=dt;le
   if(o.evq){for(const e of o.evq)e.t-=dt;const d=o.evq.filter(e=>e.t<=0);o.evq=o.evq.filter(e=>e.t>0);for(const e of d)e.f(o);}}
 const nuPaw=(i,rt,rh)=>o=>{const f=o.F[i];f.a.copy(f.w);f.rise=0;f.rt=rt;f.rh=rh;};
 function nuEyesOn(o,on,head){o.h.eyes.forEach((e,i)=>{if(head==null||!!e[10]===head)o.blink[i].on=on;});}
-function nuBlink(o,n,t){const k=[[0,1]];for(let i=0;i<n;i++){const a=(t||0)+i*1.5;k.push([a,1],[a+.34,0],[a+.52,0],[a+1.05,1]);}nuPlay(o,{bk:k});} // 全部の目で、いっしょに n 回
+function nuBlink(o,n,t,s=1){const k=[[0,1]];for(let i=0;i<n;i++){const a=(t||0)+i*1.5*s;k.push([a,1],[a+.34*s,0],[a+.52*s,0],[a+1.05*s,1]);}nuPlay(o,{bk:k});} // 全部の目で、いっしょに n 回。s を大きくすると、ゆっくり
 function nuSleep(o,x,z,yaw,side){nuPlace(o,x,z,yaw,1);o.goal=[1,1];o.side_=side||1;o.wk=0;o.roar=o.jaw=o.shake=o.ly=o.lp=o.tw=0;o.bk=1;o.look=null;o.tr={};o.evq=null;o.st='sleep';nuEyesOn(o,1,false);nuEyesOn(o,0,true);for(let i=0;i<o.blink.length;i++)o.blink[i].g=o.blink[i].on;}
 // 起き上がる（約 17 秒）：そろってまばたき 2 回 → 顔の目が開き、首をもたげる → 手をつく → 前、後ろの順に立つ → 体をゆする → ほえる
 function nuWake(o){o.st='wake';nuBlink(o,2,.2);nuPlay(o,{wk:[[3.6,0],[7,1]],shake:[[0,0],[3.4,0],[4.4,.10],[9,.14],[11,.05],[13.4,.02],[14.0,.9],[14.9,.8],[15.8,0]],ev:[[3.4,o=>nuEyesOn(o,1,true)],[5.2,nuPaw(1,2.0,13)],[7.0,nuPaw(3,2.0,13)],[7.2,o=>{o.goal=[0,o.goal[1]];}],[9.2,nuPaw(0,1.8,8)],[10.6,nuPaw(2,1.8,8)],[10.2,o=>{o.goal=[0,0];}],[16.4,nuRoar],[22,o=>{o.st='stand';}]]});}

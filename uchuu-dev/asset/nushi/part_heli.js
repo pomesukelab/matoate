@@ -17,6 +17,7 @@ function heliNew(){if(HLI.g){const o=HLI.g.userData.o;o.l=-1;for(const [m] of o.
 function heliTiny(on){const g=heliNew(),o=g.userData.o;if(on){scene.add(g);g.position.copy(camera.position).add(camera.getWorldDirection(_hs).multiplyScalar(2));g.scale.setScalar(1e-5);if(o.B)o.B.visible=true;for(const [m] of o.L)m.visible=true;g.traverse(x=>{x.frustumCulled=false;});g.updateMatrixWorld(true);}else{scene.remove(g);g.scale.setScalar(1);g.traverse(x=>{x.frustumCulled=true;});}return o.ok;}
 function heliStep(H,dt){const o=H.g.userData.o;if(!o||!o.ok)return;const c=camera.position,d=Math.hypot(H.x-c.x,H.y-c.y,H.z-c.z),l=d<26?0:d<90?1:2;if(o.l!==l){o.l=l;for(const [m,L] of o.M)m.geometry=L[Math.min(l,L.length-1)];}
   o.R.rotation.y=(o.R.rotation.y+dt*(dt>.03?7:25))%6.2832;o.T.rotation.x=(o.T.rotation.x+dt*41)%6.2832;const t=G.time;for(const [m,f] of o.L)m.visible=!f||(f===1?t%1.3<.07||t%1.3>.17&&t%1.3<.24:t%1<.5);
+  for(const [m] of o.M)if(m.parent===o.R)m.visible=!M26.ride; // 機内から見上げる羽根は、速くて目に止まらない（うすい円だけにする。山の顔の前を黒い板が横切らないように）
   o.B.visible=H.st!==2&&!M26.ride;o.B.rotation.set(.62+.12*Math.sin(t*.9),.22*Math.sin(t*.63),0);}
 // 乗っている隊員を、立つ所に置く
 const _hs=new V3();

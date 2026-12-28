@@ -12,7 +12,7 @@ _w={"name":"山の灯り","dif":4,"waves":[{"msg":m,"groups":[{"t":0,"type":k,"n
 r('{"msg": "最後の歩行兵器", "groups": [{"t": 0, "type": "robot", "n": 3}, {"t": 6, "type": "drone", "n": 14}, {"t": 14, "type": "beetle", "n": 4}], "say": [["H", "これが最後だ。全てを叩き込め！"]]}]}];','{"msg": "最後の歩行兵器", "groups": [{"t": 0, "type": "robot", "n": 3}, {"t": 6, "type": "drone", "n": 14}, {"t": 14, "type": "beetle", "n": 4}], "say": [["H", "これが最後だ。全てを叩き込め！"]]}]},'+_j.dumps(_w,ensure_ascii=False)+'];')
 r('"dusk", "night", "overcast", "night", "dusk"];','"dusk", "night", "overcast", "night", "dusk", "night"];')
 # 「最後の作戦」で決めていた所を、作戦の番号にする（後ろに足しても、25 番までの遊びが変わらないように）
-r("stageIdx===MISSIONS.length-1?EPILOGUE2","stageIdx===24?EPILOGUE2")
+r("stageIdx===MISSIONS.length-1?EPILOGUE2+'　':''","stageIdx===24?EPILOGUE2+'　':stageIdx===25?'山は、足もとの人間には目もくれず、逃げた虫を追って歩き出した。その先には、灯りの戻ったばかりの街がある――。　':''")
 r("final=stageIdx===MISSIONS.length-1;","final=stageIdx===24;")
 r("t=stageIdx/Math.max(1,MISSIONS.length-1);","t=Math.min(1,stageIdx/24);")
 # ---- 作戦を選ぶ画面：26 番には「時間で次の波」「全滅後に来る群れ」を付けない。一覧の小さな絵は 5 列 x 7 行（thumbs2.jpg、33 番まで。作り方は asset/nushi/art26.py）
