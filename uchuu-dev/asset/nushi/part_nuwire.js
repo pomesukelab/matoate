@@ -50,7 +50,7 @@ function nwCut(c,quiet){const q=NW.C[c],b=NWN-6,p=NW.p,S=p.slice(c*NWN*6,(c+1)*N
   if(quiet)return;q.zap=rand(.7,1.5);const j=(b-1)*3,x=q.p[j],y=q.p[j+1],z=q.p[j+2];nwZap(x,y,z,1);nwZap(q.p[b*3],q.p[b*3+1],q.p[b*3+2],.6);if(NW.n%3===1)m26Snd('wire',x,y,z,nuC(.95-NW.n*.03,.4,.95),130,rand(.86,1.16));NW.wv[q.k]-=.55;NW.av+=(q.k?-1:1)*rand(.10,.22);}
 // 火花：青白い光は一瞬だけ、赤い粒が長く落ちる
 {const f=fireCol;fireCol=function(t,k){return k==='arc'?_fc.setRGB(.62,.80,1.25):f(t,k);};}
-function nwZap(x,y,z,k){addFX(GLOW,x,y,z,0,0,0,15*k,5*k,.17,'arc');const f=GLOW.list[GLOW.list.length-1];f.vy=-.5;const n=Math.round((nfxLow()?14:32)*k);for(let i=0;i<n;i++){const a=rand(0,6.283),u=rand(-1,1),s=Math.sqrt(1-u*u),v=24*Math.pow(RND$(),.8)*Math.sqrt(k)+2;addSpark(x,y,z,Math.cos(a)*s*v,u*v+2,Math.sin(a)*s*v,rand(1,2.9),rand(1.5,2.8),1);const L=STREAK.list;L[L.length-1].cool=rand(1.8,3);}}
+function nwZap(x,y,z,k){addFX(GLOW,x,y,z,0,0,0,15*k,5*k,.17,'arc');const f=GLOW.list[GLOW.list.length-1];f.vy=-.5;const n=Math.round((nfxLow()?14:32)*k);for(let i=0;i<n;i++){const a=rand(0,6.283),u=rand(-1,1),s=Math.sqrt(1-u*u),v=24*Math.pow(RND$(),.8)*Math.sqrt(k)+2;addSpark(x,y,z,Math.cos(a)*s*v,u*v+2,Math.sin(a)*s*v,rand(1,2.7),1,1);const L=STREAK.list,e=L[L.length-1];e.cool=rand(1.8,3);e.mw=.0012;e.ml=.11;}}
 const _nwb=[['chest',0,-2,0,49],['sp2',0,-2,0,46],['sp1',0,-2,0,42],['nk1',0,-2,0,37]];
 function nwRope(o,c,dt){const q=NW.C[c],p=q.p,v=q.q,b=q.brk,n=NWN,w=NW.wB;q.t+=dt;const f=q.t>9?1:0,i0=f?b:1;if(f&&!q.slp){q.slp=1;} // 9 秒たったら、ふもと側は止める
   const g=9.8*dt*dt,D=.992;for(let i=i0;i<n-1;i++){const j=i*3;for(let a=0;a<3;a++){const x=p[j+a],u=(x-v[j+a])*D;v[j+a]=x;p[j+a]=x+u-(a===1?g:0);}}

@@ -33,6 +33,9 @@ import base64 as _b
 _a='"op_8_1":"';assert s.count(_a)==1;_i=s.index(_a)+len(_a);s=s[:_i]+_b.b64encode(open('op_8_1.mp3','rb').read()).decode()+s[s.index('"',_i):]
 # 最後の群れを倒したあとの「MISSION CLEAR」と勝利の曲が、2 回に 1 回出ていなかった（同じ残り時間 G.bannerT を画面の字の側でも減らしていて、そちらが先に 0 にすると、ここへ来なかった）。勝ちの待ち時間 G.breakT（6 秒）で決める
 r("if(G.bannerT>0&&G.clearing&&!G.cleared&&G.wave+1>=WAVES.length){G.bannerT-=dt;if(G.bannerT<=0){missionCleared();}}","if(G.clearing&&!G.cleared&&G.wave+1>=WAVES.length&&G.breakT<=4.3)missionCleared();")
+# 火花の線は、遠くでも見えるように、離れるほど太く描いている。100m 先の電線の火花だと、短くて太いので四角に見える。電線の火花だけ、細く長くする（mw、ml）
+r("const w=Math.max(.06*s.w,dist*.0034)*(.6+.4*h);","const w=Math.max(.06*s.w,dist*(s.mw||.0034))*(.6+.4*h);")
+r("const L=Math.max(.12,Math.min(sp*.05,3.2));","const L=Math.max(.12,Math.min(sp*(s.ml||.05),3.2));")
 # ---- 部品をつなぐ
 import os as _o
 _p=''.join(open(f,encoding='utf-8').read()+'\n' for f in ('part_nushi.js','part_heli.js','part_nufx.js','part_nuwire.js','part_m26.js','part_story.js') if _o.path.exists(f))
