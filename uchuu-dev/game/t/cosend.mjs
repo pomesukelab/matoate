@@ -1,0 +1,12 @@
+// 「番号を送る」：送る中身（番号と、このページのリンクだけか）と、相手がリンクを開いたら番号が入った画面になり、そのまま参加できるか。HOST=ph DRAW=none node coop.mjs ./cosend.mjs（SHOT=1 で絵）
+const {A,B,S,st,shot}=C;let ng=0;const ok=(k,v,d='')=>{if(!v)ng++;console.log(v?'○':'×',k,d);},wait=async(f,ms=20000)=>{const t=Date.now();while(Date.now()-t<ms){if(await f())return true;await S(200);}return false;};
+const vis=(p,q)=>p.evaluate(q=>{const e=document.querySelector(q);return !!e&&!e.hidden&&e.getBoundingClientRect().width>0;},q),msg=p=>p.evaluate(()=>document.querySelector('#coopSt').textContent);
+await A.tap('#coBtn');ok('部屋を作る前は、出ない',!await vis(A,'#coopSend'));await A.tap('#coopHost');await wait(()=>A.evaluate(()=>!!__vr.NET.room));await S(400);const code=await A.evaluate(()=>__vr.NET.code);
+await A.evaluate(()=>{navigator.share=undefined;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:t=>{window.CLP=t;return Promise.resolve();}}});});await A.tap('#coopSend');await S(300);console.log('  共有が無いとき',await A.evaluate(()=>window.CLP),'／',await msg(A));
+await A.evaluate(()=>{navigator.share=d=>{window.SHD=d;return Promise.resolve();};});await A.tap('#coopSend');await S(300);const d=await A.evaluate(()=>window.SHD);console.log('  送る中身',JSON.stringify(d));ok('番号とリンクだけ',!!d&&d.text.includes(code)&&d.url==='https://game.test/?openExternalBrowser=1#r'+code&&Object.keys(d).length===3);
+await A.evaluate(()=>{navigator.share=()=>Promise.reject(Object.assign(new Error('x'),{name:'AbortError'}));});await A.tap('#coopSend');await S(300);ok('送るのをやめても、部屋はそのまま',await A.evaluate(()=>!!__vr.NET.room)&&await vis(A,'.coNum'));if(process.env.SHOT)await shot(A,'co_送る');
+await B.goto('about:blank');await B.goto(d.url,{timeout:120000});await wait(()=>B.evaluate(()=>!!window.__vr&&document.body.classList.contains('ready')),90000);await S(1500);
+ok('リンクを開くと、番号が入っている',await vis(B,'#coop')&&await B.evaluate(()=>document.querySelector('#coopCode').value)===code,await msg(B));ok('番号の印は、住所から消える',!(await B.evaluate(()=>location.href)).includes('#r'));if(process.env.SHOT)await shot(B,'co_開いた');
+await B.tap('#coopJoin');ok('そのまま参加できる',await wait(async()=>(await st(B)).mate&&(await st(A)).mate));await S(400);ok('相方が来たら、ボタンは消える',!await vis(A,'#coopSend'));
+await B.tap('#coopLeave');await S(500);await B.evaluate(c=>{location.hash='#r'+c+'v';},code);await S(800);ok('相手が VPN ごしのときは、ON にするよう案内する',(await msg(B)).includes('ON にしてから'),await msg(B));
+console.log(ng?`× ${ng} 件`:'全部 ○');

@@ -1,0 +1,9 @@
+// 部屋を作って、番号で参加する。ON=ab（VPN ごしに遊ぶ を ON にする側。a＝部屋を作る側、b＝参加する側）、SW=1 で VPN の 1 台が部屋を作る
+const {A,B,S,st}=C,ON=process.env.ON||'';
+for(const [p,k] of [[A,'a'],[B,'b']]){await p.tap('#coBtn');if(!ON.includes(k))continue;await p.context().grantPermissions(['microphone'],{origin:'https://game.test'});await p.tap('#coopVpn');await S(1500);console.log(k,await p.evaluate(()=>document.querySelector('#coopVpn').textContent+' / '+document.querySelector('#coopSt').textContent));}
+await A.tap('#coopHost');for(let i=0;i<60&&!await A.evaluate(()=>!!__vr.NET.room);i++)await S(250);const code=await A.evaluate(()=>__vr.NET.code);
+await B.evaluate(c=>{document.querySelector('#coopCode').value=c;},code);await B.tap('#coopJoin');const t=Date.now();let ok=false,last=['',''];
+while(Date.now()-t<34000){const m=[await A.evaluate(()=>__vr.NET.msg),await B.evaluate(()=>__vr.NET.msg)];m.forEach((x,i)=>{if(x!==last[i]){last[i]=x;console.log(((Date.now()-t)/1000).toFixed(1)+'秒',i?'参加':'部屋',x);}});const a=await st(A),b=await st(B);if(a.mate&&b.mate){ok=true;break;}if(!b.role&&Date.now()-t>1500&&!last[1].includes('つないで'))break;await S(200);}
+const sel=p=>p.evaluate(async()=>{for(const c of (window.PCS||[]).slice().reverse()){if(c.iceConnectionState!=='connected'&&c.iceConnectionState!=='completed')continue;const s=await c.getStats();let o='';s.forEach(q=>{if(q.type==='candidate-pair'&&q.nominated&&q.state==='succeeded'){const l=s.get(q.localCandidateId),r=s.get(q.remoteCandidateId);o=`${l.candidateType} ${l.address} → ${r.candidateType} ${r.address}`;}});if(o)return o;}return '-';});
+if(ok){await S(800);console.log('道',await sel(A),'／',await sel(B));}else for(const p of [A,B])console.log('画面',await p.evaluate(()=>document.querySelector('#coopList').textContent));
+console.log(ok?'つながった':'つながらない',((Date.now()-t)/1000).toFixed(1)+'秒');

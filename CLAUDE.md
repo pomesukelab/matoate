@@ -9,7 +9,7 @@
 | `index.html` | 部屋で的当て（1 ファイル。そのまま直す） | https://pomesukelab.github.io/matoate/ |
 | `sogeki/` | 狙撃訓練場（そのまま直す。説明と試験は `sogeki-dev/README.md`） | https://pomesukelab.github.io/matoate/sogeki/ |
 
-宇宙防衛軍は、地球防衛軍風の 3D シューティング。Quest 3 のブラウザ（WebXR）では VR、iPhone や PC では普通の画面で遊ぶ。二人プレイは Quest が部屋を作り、もう一人はスマホで参加する。
+宇宙防衛軍は、地球防衛軍風の 3D シューティング。Quest 3 のブラウザ（WebXR）では VR、iPhone や PC では普通の画面で遊ぶ。二人プレイは、Quest・スマホ・PC のどれかで部屋を作り、もう一人はスマホか PC で参加する。
 
 ## はじめに読む
 
@@ -62,7 +62,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_hit.js`、`patch_hit.py` | 弾が敵に当たったときのしぶき（`bleed`、`SPL`）と、機銃・機関砲・戦車砲の煙（`mgSmoke`、`mgWisp`、`cannonSmoke`、`tankSmoke`）。**煙は砲口の左右へ流し、照準の先に残さない** |
 | `patch_view.py` | スマホと PC の画面の縦横の比、カメラの近さと広さ、計算のこわれた点を光らせない直し |
 | `part_ally.js`、`patch_ally.py` | 隊員は、こちらに気づいていない敵を撃たず、離れて銃を向けて待つ（撃ち始めるのは自分か相方）。敵の群れと、無線の入れ違い（作戦 10・12・13・15 の `MISSIONS` の `src`）も、ここで直す |
-| `part_net.js`、`patch_link.py` | 二人プレイの通信（PeerJS。中継は無い）。「VPN ごしに遊ぶ」、どこで止まったかの文 |
+| `part_net.js`、`patch_link.py` | 二人プレイの通信（PeerJS。中継は無い）。「VPN ごしに遊ぶ」、どこで止まったかの文、位置の合図だけを送る 2 本目の線（`p2pFast`。落ちても待たない）、切れたあとのつなぎ直し（`again`）、別のアプリに切りかえている間の待ち方、「番号を送る」。**合図の中身を変えるときは、前の版の相手とも遊べるようにする**（足すだけにし、無くても動くように）|
 | `part_save.js`、`patch_save.py` | 作戦の途中のセーブ（自動と手動）と「続きから」。街は種から作り直し、変わった所だけをブラウザに保存する |
 | `part_sync.js`、`patch_sync.py` | 記録とセーブをほかの端末へ引き継ぐ（4 桁の番号で 2 台をつなぎ、記録を合わせる。通信は二人プレイと同じ PeerJS） |
 | `part_phys.js`、`part_enemy.js`、`part_tumble.js`、`part_warm.js`、`part_phone.js` | 物理計算、敵の前の描画（`part_en.js` の模型を読めないときに使う）、飛ばされた敵の動き、出撃前の用意、スマホを軽くする |
@@ -88,6 +88,10 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 建物が崩れるときに止まらないか（ビル、家、倉庫、コンテナ） | スマホ `ML=1 NODRAW=1 node soloph_run.mjs ./x20.mjs`、VR `ML=1 W=480 H=320 node test2.mjs ./x20.mjs`（`ML=0` 住宅地、`7` 港。「計算式の合計」が 0 なら通過。スマホの住宅地は、敵の模型の分で 2 まで出る）|
 | VR で車両 3 台 | `node test2.mjs ./x3.mjs`（`K=scout,apc,mlrs`。絵は `w_*.png`）|
 | 二人プレイの通し | `node coop.mjs ./c3.mjs`、地図ごとは `./c6.mjs` |
+| スマホ同士の二人プレイ（部屋を作る側もスマホ） | 二人プレイの試験の前に `HOST=ph` を付ける（`HOST=ph node coop.mjs ./c3.mjs` など、どれでも）。通信や二人プレイの進行を変えたら、付けたものと付けないものの両方で動かす |
+| 二人プレイで、抜ける、読み直す、別のアプリへ切りかえる、一時停止中に入る、番号を送る | `HOST=ph EXB=1 node coop.mjs ./cobye.mjs`、`HOST=ph` で `./phbg.mjs`、`./phpau.mjs`、`./cosend.mjs`（「全部 OK」「全部 ○」なら通過）。前の版の相手との組み合わせは `PAGE=index.html PAGE2=前の版.html node coop.mjs ./c12.mjs`（`PAGE2` が参加する側。入れかえてもう 1 回） |
+| 離れた回線の二人プレイ（自宅と、外から VPN） | root で `ON=ab vpn/run.sh full vpn`（つながるか）、`ON=ab vpn/run.sh full cut`（作戦の途中で 5・15・25 秒切れて、もどるか）、`ON=ab LAT="60 25 1" vpn/run.sh full far`（悪い電波でなめらかか）。`SW=1` で外のスマホが部屋を作る |
+| 二人プレイの画面の絵、部屋を作る側のスマホの重さと通信の量 | `HOST=ph node coop.mjs ./coui.mjs`（`BW=390 BH=844` で縦）、VR の作戦室は `node coop.mjs ./uivr.mjs`、重さは `HOST=ph node coop.mjs ./cowt.mjs` |
 | 同じ車両に二人、別々の車両 | `node coop.mjs ./c7.mjs`（戦車）、`./c15.mjs`（ほかの 3 台）、`./c17.mjs`（弾が相方に見えるか）、`./c18.mjs`（弾が相方の画面でも同じ所まで飛ぶか。ほかの試験と同時に動かさない）、自動操縦は `./c10.mjs` |
 | 足した武器と支援要請を、スマホで 1 つずつ使って撮る | `LAZY=1 W=KB0,EL0 node soloph_run.mjs ./a2.mjs`（支援）、`./a3.mjs`（銃など。`FPV=1` で一人称）。絵は `/tmp/sh/` |
 | 弾の見え方を、1 コマずつ続けて撮る（銃を足したとき、光を変えたとき） | スマホ `LAZY=1 W=HR0,LS0 T0=.0 N=6 node soloph_run.mjs ./trc.mjs`（`FPV=1` で一人称、`ZOOM=1` で狙う、`ML=23` で夜。バルカンは `T0=1`。`VAR=` で、同じ街のまま光の強さを変えて撮り比べる）、VR `GN=HR0,LS0 N=5 T0=.02 node test2.mjs ./trcv.mjs`、銃の種類の見本を並べる `KS=HR,HN,LS V=back,side node soloph_run.mjs ./trl.mjs`。絵は `/tmp/sh/` |
