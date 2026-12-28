@@ -197,11 +197,35 @@ def sol_mag(i): # 弾倉を抜く、差す、引き金の上の部品を引い�
     elif i==1: put(o,sl(.07,1300,5200),.0,.22); put(o,tac(820),.075,1.); put(o,tac(1900),.098,.5); put(o,np.sin(2*pi*170*T(.08))*np.exp(-T(.08)/.018),.075,.5)
     else: put(o,sl(.075,2100,8000),.0,.30); put(o,tac(1750),.075,.7); put(o,sl(.05,2100,8000),.13,.26); put(o,tac(1250),.18,1.); put(o,res(.12,[(3150,.03,.25),(4700,.022,.2)]),.18,.8)
     return air(fade(o,.0005),.4,.10)
+# ================= 弾が当たる音 =================
+def wet(d,q,lo=250,hi=1700): return bp(nz(d),lo,hi)*np.exp(-T(d)/q)*(.6+.6*np.clip(lfo(d,22,70),-1,1.6)) # ぬれた物がつぶれる
+def blip(f,q): t=T(.06); return np.sin(2*pi*np.cumsum(f*(1+.9*t/.06))/SR)*np.exp(-t/q)*np.minimum(1,t/.001) # 泡が 1 つはじける
+def hit_c(i): # 虫の殻：かわいた「パキッ」のあとに、ぬれた音
+    d=.19; o=np.zeros(N(d)); f=(1.,.86,1.14,.94)[i]; put(o,res(.05,[(1180*f,.0055,1.),(2750*f,.0035,.9),(5100*f,.002,.6)])+bp(nz(.05),1200,9000)*np.exp(-T(.05)/.0028)*1.1,0,1.); put(o,np.sin(2*pi*np.cumsum(95+120*np.exp(-T(.08)/.012))/SR)*np.exp(-T(.08)/.02),0,.55)
+    put(o,wet(.16,.038,300,2600),.006,1.15); [put(o,blip(R.uniform(380,900),.007),.02+R.uniform(0,.08),.11) for _ in range(3)]; return fade(o,.0004,.03)
+def hit_a(i): # 甲虫の甲：弾がはねる「カンッ、ヒュン」
+    d=(.42,.36,.46)[i]; f=(1480,1720,1310)[i]; o=res(d,[(f,.045,1.),(f*1.83,.032,.8),(f*2.77,.02,.6),(f*4.1,.011,.4)]); put(o,bp(nz(.04),2000,12000)*np.exp(-T(.04)/.0025),0,1.1); g=cv(d,(0,(4200,3600,4700)[i]),(.5,(2700,2500,3000)[i]),(1,(1500,1700,1400)[i]))
+    put(o,(np.sin(2*pi*np.cumsum(g*(1+.02*lfo(d,20,60)))/SR)*.5+bp(nz(d),2500,8000)*.12)*cv(d,(0,0),(.10,1),(.4,.5),(1,0)),.015,.34); return air(fade(o,.0004,.05),d+.08,.14)
+def hit_m(i): # 機械：金属に当たる
+    d=.30; f=(980,1240,820)[i]; o=res(d,[(f,.050,.9),(f*1.47,.042,.8),(f*2.09,.034,.7),(f*2.76,.026,.6),(f*3.61,.018,.5),(f*5.2,.011,.4)])*.7; put(o,bp(nz(.03),1500,9000)*np.exp(-T(.03)/.003),0,.9); put(o,zap(.16)*np.exp(-T(.16)/.04),.006,.35); put(o,thump(.1,180,90,.016,.2),0,.4); return fade(o,.0004,.06)
+def burst(i): # 倒れるとき：殻が割れて、体液が飛び散る
+    d=(.62,.7,.56)[i]; o=np.zeros(N(d)); put(o,thump(.3,(150,132,168)[i],58,.05,.6),0,.8); put(o,wet(.5,.10,220,2100),0,1.); put(o,bp(nz(.4),1800,7000)*np.exp(-T(.4)/.07)*np.clip(lfo(.4,16,50),0,2),.02,.35); put(o,rasp(.25,cv(.25,(0,60),(1,14)),(1100,2500,4700),.003),0,.35)
+    [put(o,blip(R.uniform(260,800),R.uniform(.008,.016)),.03+R.exponential(.10),R.uniform(.12,.34)) for _ in range(9)]; return air(fade(o,.0005,.06),d+.1,.14)
+# ================= 自分と隊員の体 =================
+def sol_hit(i): # 傷を受けた：体に当たる重い音と、装具の鳴る音
+    o=np.zeros(N(.36)); put(o,thump(.22,(300,270,330)[i],118,.034,.9),0,1.); put(o,bp(nz(.2),380,3200)*np.exp(-T(.2)/.026),0,1.); put(o,res(.1,[((430,390,470)[i],.018,.6),(760,.012,.4)]),0,.7); [put(o,tac(R.uniform(1000,1700),R.uniform(.3,.6)),.03+k*R.uniform(.02,.045),.6) for k in range(3)]; return air(fade(o,.0005,.05),.45,.10)
+def foot_h(i): # 軍靴で、かたい地面：かかと、つま先の順に付く
+    o=np.zeros(N(.17)); f=(1.,.9,1.1,.96)[i]; put(o,np.sin(2*pi*np.cumsum(88+95*np.exp(-T(.07)/.008))/SR)*np.exp(-T(.07)/.014),0,.9); put(o,bp(nz(.06),700*f,4200*f)*np.exp(-T(.06)/.0055),0,.9); put(o,res(.05,[(540*f,.008,.8),(1250*f,.006,.7)]),0,.9)
+    put(o,bp(nz(.05),900*f,5200)*np.exp(-T(.05)/.005),R.uniform(.045,.06),.42); put(o,bp(nz(.09),2200,7500)*np.sin(pi*T(.09)/.09)**1.3,.03,.10); return fade(o,.0005,.03)
+def foot_g(i): # やわらかい地面：草、土、落ち葉
+    d=.22; o=bp(nz(d),500,6500)*np.clip(lfo(d,60,260),0,2.5)*cv(d,(0,0),(.08,1),(.35,.45),(1,0))*(.7,.6,.8,.65)[i]; put(o,np.sin(2*pi*np.cumsum(62+60*np.exp(-T(.09)/.012))/SR)*np.exp(-T(.09)/.022),0,.7); put(o,bp(nz(.12),220,1400)*np.exp(-T(.12)/.025),0,.6); return fade(o,.002,.04)
+def gear(i): # 装具と布のすれる音（転がる、着地する）
+    d=.42; o=bp(nz(d),700,5200)*cv(d,(0,0),(.25,1),(.55,.5),(1,0))*(.6+.4*np.clip(lfo(d,7,22),-1,1.5))*.35; [put(o,tac(R.uniform(1200,2400),R.uniform(.25,.6)),R.uniform(.02,.30),.5) for _ in range(4)]; return fade(o,.01,.05)
 def skitL(): # 群れの足音：かたい足先が、たくさん地面をたたく
     d=2.5; o=np.zeros(N(d)); [lay(o,tap(R.uniform(.8,1.5),R.uniform(.12,.62)**1.3),R.uniform(0,d)) for _ in range(430)]; return o*.5+cn(d,lambda f:pk(f,2600,.7)*.7+pk(f,700,.7)*.5)*.05+cn(d,lambda f:pk(f,95,.5))*.05
 def spidL(): d=2.5; o=np.zeros(N(d)); [lay(o,tick(0,R.uniform(.7,1.2))*R.uniform(.2,.8),R.uniform(0,d)) for _ in range(620)]; return o*.6+cn(d,lambda f:pk(f,5200,.6)*.8+pk(f,1500,.6)*.4)*.05
 L_=lambda f,n:[(f.__name__+str(i),(lambda i=i:f(i))) for i in range(n)]
-ALL=[*L_(ant_idle,3),*L_(ant_hurt,3),*L_(ant_die,2),*L_(queen_hurt,2),*L_(spider_idle,2),*L_(spider_hurt,2),*L_(spider_die,2),*L_(wasp_hurt,2),*L_(beetle_idle,2),*L_(beetle_hurt,2),*L_(drone_hurt,2),*L_(robot_step,2),*L_(robot_servo,2),*L_(robot_hurt,2),*L_(step_s,4),*L_(step_m,3),*L_(step_l,2),*L_(body,3),*L_(twitch,2)]+[(f.__name__,f) for f in (ant_alert,ant_wind,ant_snap,ant_shake,acid_wind,acid_spit,queen_roar,queen_idle,queen_die,queen_spew,spider_rise,spider_throw,spider_crouch,spider_leap,spider_land,wasp_wind,wasp_sting,wasp_die,waspL,beetle_scrape,beetle_snort,beetle_roar,beetleL,beetle_horn,beetle_die,droneL,drone_aim,drone_die,robot_lift,robot_charge,robot_horn,robot_die,skitL,spidL)]+[*L_(sol_fall,3),*L_(sol_mag,3)]
+ALL=[*L_(ant_idle,3),*L_(ant_hurt,3),*L_(ant_die,2),*L_(queen_hurt,2),*L_(spider_idle,2),*L_(spider_hurt,2),*L_(spider_die,2),*L_(wasp_hurt,2),*L_(beetle_idle,2),*L_(beetle_hurt,2),*L_(drone_hurt,2),*L_(robot_step,2),*L_(robot_servo,2),*L_(robot_hurt,2),*L_(step_s,4),*L_(step_m,3),*L_(step_l,2),*L_(body,3),*L_(twitch,2)]+[(f.__name__,f) for f in (ant_alert,ant_wind,ant_snap,ant_shake,acid_wind,acid_spit,queen_roar,queen_idle,queen_die,queen_spew,spider_rise,spider_throw,spider_crouch,spider_leap,spider_land,wasp_wind,wasp_sting,wasp_die,waspL,beetle_scrape,beetle_snort,beetle_roar,beetleL,beetle_horn,beetle_die,droneL,drone_aim,drone_die,robot_lift,robot_charge,robot_horn,robot_die,skitL,spidL)]+[*L_(sol_fall,3),*L_(sol_mag,3)]+[*L_(hit_c,4),*L_(hit_a,3),*L_(hit_m,3),*L_(burst,3),*L_(sol_hit,3),*L_(foot_h,4),*L_(foot_g,4),*L_(gear,2)]
 # 大きさ：耳の感じ方に近い重み（低い音を割り引く）で測った、いちばん大きい 60ms の強さをそろえる
 def loud(x): f=np.fft.rfftfreq(len(x),1/SR); w=1/(1+(170/np.maximum(f,1))**2.2)*(1+.6*pk(np.maximum(f,1),3000,.8)); y=np.fft.irfft(np.fft.rfft(x)*w,len(x)); n=N(.06); e=np.convolve(y*y,np.ones(n)/n,'same') if len(y)>n else np.array([np.mean(y*y)]); return np.sqrt(e.max())
 def make(nm,f):

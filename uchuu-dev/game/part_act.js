@@ -56,7 +56,7 @@ const ACTG=[
   if(c===2){if(t<.30){g[0]=.19;g[6]=.44;g[5]=.95;g[4]=-.22;g[8]=.30;g[9]=1;g[10]=.92;g[11]=-.15;g[12]=1.4;return .065;}g[10]=.30;return .22;}return .28;}];
 const ACTS=[.15,.14,.16,.16,.17,.24,.28]; // 何もしていないときの、なじむ秒数
 // 弾が当たった側から押される。dir=弾の進む向き、連射は小さな揺れが重なる
-function actHit(e,dir,force,dmg,blast,ric){if(!EN.ok||e.dead)return;e.fln=1;const A=e.A||actNew(e),K=ACT.k[A.k],fx=Math.sin(e.yaw),fz=Math.cos(e.yaw),f=dir.x*fx+dir.z*fz,s=dir.x*fz-dir.z*fx,k=Math.min(1.7,.16+(force||0)*.085+Math.min(.5,dmg/e.maxhp)*2.2)*K.m*(ric?.5:1)*(K.w/13),W=A.W,r=()=>RND$()*2-1;
+function actHit(e,dir,force,dmg,blast,ric){if(!EN.ok||e.dead)return;e.fln=1;evHit(e,force||0,blast,ric);const A=e.A||actNew(e),K=ACT.k[A.k],fx=Math.sin(e.yaw),fz=Math.cos(e.yaw),f=dir.x*fx+dir.z*fz,s=dir.x*fz-dir.z*fx,k=Math.min(1.7,.16+(force||0)*.085+Math.min(.5,dmg/e.maxhp)*2.2)*K.m*(ric?.5:1)*(K.w/13),W=A.W,r=()=>RND$()*2-1;
   W[0]+=f*k*3.6;W[1]-=s*k*4.6;W[2]+=(s*1.5+r()*1.2)*k;W[3]+=s*k*5.4;W[4]-=k*2.4;W[5]+=f*k*5.0;W[6]+=(-f*2.4+r()*1.4)*k;W[7]+=(s*2.4+r()*2.4)*k;for(let i=0;i<8;i++)W[i]=clamp(W[i],-8,8);A.ht=1.6;A.hj=Math.min(1,(A.hj||0)+k*.55);}
 const actKick=(A,i,v)=>{A.W[i]+=v;A.ht=1.6;};
 // 技のとちゅうの出来事：反動、土ぼこり

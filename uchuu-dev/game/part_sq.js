@@ -104,15 +104,17 @@ const step=(a,b,x)=>ez(sat((x-a)/(b-a)));
 const spr=(q,a,b,w,dt)=>{const e=Math.exp(-w*dt),j=(q[b]+w*q[a])*dt;q[b]=(q[b]-w*j)*e;q[a]=(q[a]+j)*e;};
 // 足を置く所（体の座標で、つま先の付け根の x、z、足の向き、かかとの上がり）：構え、ふだん、ひざ立ち
 const FT=[[[.14,.27,.06,0],[-.17,-.11,-.62,.10]],[[.125,.13,.14,0],[-.135,.02,-.36,0]],[[.15,.37,.05,0],[-.165,-.37,-.22,1.05]]],DF_=[[0,0,0,0],[0,0,0,0]];
+// 足が地面に付いた：近い人だけ鳴らす
+function ftS(q,x,y,z,g){if(q.air>0||q.gu>=0||q.hw>0)return;const c=camera.position,d=(x-c.x)**2+(z-c.z)**2;if(q.I.me||d<330)evFoot(x,y,z,g,q.I.me?1:0);}
 function feet(q,O,ps,dt,on,kt){const S=O.scale.x,c=Math.cos(ps),s=Math.sin(ps),x0=O.position.x,z0=O.position.z,F=q.F;
   if(!on||!q.fi){ // 歩いている間は、クリップの足の場所をおぼえるだけ
-    for(let k=0;k<2;k++){const f=k?FR:FL,b=k?BR:BL,X=P3[b*3],Z=P3[b*3+2],G_=F[k];G_.x=x0+S*(X*c+Z*s);G_.z=z0+S*(Z*c-X*s);G_.h=Math.max(0,P3[b*3+1]-AB[3]);G_.y=ps+Math.atan2(X-P3[f*3],Z-P3[f*3+2]);G_.p=0;G_.s=0;}q.fi=true;if(!on)return;}
+    for(let k=0;k<2;k++){const f=k?FR:FL,b=k?BR:BL,X=P3[b*3],Z=P3[b*3+2],G_=F[k];G_.x=x0+S*(X*c+Z*s);G_.z=z0+S*(Z*c-X*s);const h=P3[b*3+1]-AB[3];if(h>.10)G_.up=1;else if(G_.up&&h<.066&&h>G_.lh-dt*.5){G_.up=0;ftS(q,G_.x,O.position.y,G_.z,.55+.45*Math.min(1,q.sp/7));}G_.lh=h;G_.h=Math.max(0,h);G_.y=ps+Math.atan2(X-P3[f*3],Z-P3[f*3+2]);G_.p=0;G_.s=0;}q.fi=true;if(!on)return;}
   const A=FT[kt?2:q.ai>.35?0:1];let e=[0,0];
   for(let k=0;k<2;k++){const d=A[k],G_=F[k],X=d[0]+q.px*.8,Z=d[1]+q.pz*.8,D=DF_[k];D[0]=x0+S*(X*c+Z*s);D[1]=z0+S*(Z*c-X*s);D[2]=ps+d[2];D[3]=d[3];const l=Math.hypot(D[0]-G_.x,D[1]-G_.z);
     if(l>1.3){G_.x=D[0];G_.z=D[1];G_.y=D[2];G_.p=D[3];G_.h=0;G_.s=0;}else e[k]=l/.14+Math.abs(wr(D[2]-G_.y))/.5+(G_.h>.02?3:0)+Math.abs(G_.p-D[3])/.4;}
   for(let k=0;k<2;k++){const G_=F[k],D=DF_[k],o=F[1-k];
     if(G_.s<=0&&e[k]>1&&(o.s<=0?e[k]>=e[1-k]||e[1-k]<1:o.s>.55&&e[k]>1.8)){G_.s=1e-4;G_.fx=G_.x;G_.fz=G_.z;G_.fh=G_.h;G_.fy=G_.y;G_.fp=G_.p;G_.T=.19+.13*Math.min(1,Math.hypot(D[0]-G_.x,D[1]-G_.z));}
-    if(G_.s>0){G_.s+=dt/G_.T;const u=Math.min(1,G_.s),t=ez(u),b=Math.sin(Math.PI*u),l=Math.min(1,Math.hypot(D[0]-G_.fx,D[1]-G_.fz)*2);G_.x=mix(G_.fx,D[0],t);G_.z=mix(G_.fz,D[1],t);G_.h=mix(G_.fh,0,t)+b*(.045+.06*l);G_.y=G_.fy+wr(D[2]-G_.fy)*t;G_.p=mix(G_.fp,D[3],t)+Math.sin(Math.PI*2*u)*.22;if(u>=1){G_.s=0;G_.h=0;G_.p=D[3];}}}}
+    if(G_.s>0){G_.s+=dt/G_.T;const u=Math.min(1,G_.s),t=ez(u),b=Math.sin(Math.PI*u),l=Math.min(1,Math.hypot(D[0]-G_.fx,D[1]-G_.fz)*2);G_.x=mix(G_.fx,D[0],t);G_.z=mix(G_.fz,D[1],t);G_.h=mix(G_.fh,0,t)+b*(.045+.06*l);G_.y=G_.fy+wr(D[2]-G_.fy)*t;G_.p=mix(G_.fp,D[3],t)+Math.sin(Math.PI*2*u)*.22;if(u>=1){G_.s=0;G_.h=0;G_.p=D[3];G_.up=0;ftS(q,G_.x,O.position.y,G_.z,.5);}}}}
 const pole=(x,y,z,ro)=>{if(ro>0){rot(A5,x,y,z);x=mix(x,V[0],ro);y=mix(y,V[1],ro);z=mix(z,V[2],ro);}V[0]=x;V[1]=y;V[2]=z;}; // ひじの向き。転がる間は、胸といっしょに回す
 // くわえられているとき：腰をアリのあごの場所に合わせる。体と脚は、振られる勢いで遅れてゆれる
 const HB={f:-1,l:[]},_hb=new V3();
@@ -122,7 +124,7 @@ function held(q,O,ps,dt,on){if(on){const x=_hb.x,y=_hb.y,z=_hb.z,S=O.scale.x;if(
     const dx=(x-O.position.x)/S,dz=(z-O.position.z)/S;q.hx=dx*c-dz*s;q.hy=(y-O.position.y)/S;q.hz=dx*s+dz*c;}else{const k=Math.exp(-dt*10);q.hvx*=k;q.hvz*=k;}
   q.hw+=((on?1:0)-q.hw)*(1-Math.exp(-dt*(on?12:9)));}
 function pose(sk,q,dt,st){
-  const O=sk.root.parent,I=q.I,hs=st.hs||0,S=O.scale.x,ps=O.rotation.y+q.yo;q.T+=dt;
+  const O=sk.root.parent,I=q.I,hs=q.sp=st.hs||0,S=O.scale.x,ps=O.rotation.y+q.yo;q.T+=dt;
   // 土台のクリップ
   const jw=!st.roll&&q.gu<0&&!st.far&&!!jaws(O);if(jw||q.hw>.01)held(q,O,ps,dt,jw);else q.hw=0;const hw=q.hw,hl=hw*cl(-q.hvx*.055,-.62,.62)||0,hf=hw*cl(-q.hvz*.05,-.45,.45)||0;
   q.air=st.air?q.air+dt:0;const air=q.air>.12||jw,roll=!!st.roll,c=q.c1,nc=roll?'Roll':air?'Jump_Loop':hs<(c==='Idle_Loop'?.7:.45)?'Idle_Loop':hs<(c==='Walk_Loop'?2.8:2.3)?'Walk_Loop':hs<(c==='Jog_Fwd_Loop'?6.8:6.1)?'Jog_Fwd_Loop':'Sprint_Loop',C=CP[nc];
@@ -193,7 +195,7 @@ function hit(q,p,ps,f,dx,dz){if(dx===undefined){let b=900;dx=dz=0;for(const e of
 function boom(p,R){const r=Math.max(10,R*3.4),f=(q,o,ps)=>{if(!q||!q.on||q.rd||q.gu>=0)return;const x=o.x-p.x,y=o.y-p.y,z=o.z-p.z,d=Math.sqrt(x*x+y*y+z*z);if(d>r||d<.01)return;const k=(1-d/r)*.9;hit(q,o,ps,k*.6,x/d,z/d);q.dv=Math.min(q.dv+k*4.2,6);const l=Math.hypot(q.vx,q.vz);if(l>9){q.vx*=9/l;q.vz*=9/l;}};
   for(const n of npcs)if(n.alive&&n.m.T.sk)f(n.m.T.sk.sq,n.pos,n.yaw);if(TP.sk&&!FP.on&&!VR.on)f(TP.sk.sq,P.pos,P.yaw);if(RP&&RP.m.T.sk)f(RP.m.T.sk.sq,RP.pos,RP.yaw);}
 // 入れかえる弾倉：左手に持つ小さな箱（近くの隊員だけ）
-const MG={g:null,m:null},RSA=[[.22,'sol_mag0',1],[.68,'sol_mag1',1],[.83,'sol_mag2',1]],RSN={sg:[[.32,'sol_mag1',1.3],[.60,'sol_mag1',1.36],[.87,'sol_mag1',1.26],[.97,'sol_mag2',.85]],rl:[[.70,'sol_mag1',.62]]}; // 弾を入れかえる音（手の動きに合わせる）
+const MG={g:null,m:null},RSA=[[.22,'sol_mag0',1],[.68,'sol_mag1',1],[.83,'sol_mag2',1]],RSN={hand:[[.4,'gear',1.15]],sg:[[.32,'sol_mag1',1.3],[.60,'sol_mag1',1.36],[.87,'sol_mag1',1.26],[.97,'sol_mag2',.85]],rl:[[.70,'sol_mag1',.62]]}; // 弾を入れかえる音（手の動きに合わせる）
 function mag(sk,q,rl){if(!q.I.me){const a=q.rs;if(rl>=0&&a>=0&&a<rl)for(const [t,n,r] of RSN[q.I.wp]||RSA)if(a<t&&rl>=t){const o=sk.root.parent.position,c=camera.position;if((o.x-c.x)**2+(o.z-c.z)**2<500)evS(n,_thP.set(o.x,o.y+1.2,o.z),.55,5,r,0,1);}q.rs=rl;}
   const w=rl>.20&&rl<.70&&q.I.wp!=='sg'&&GK[q.I.wp]===GK.ar||rl>.20&&rl<.70&&q.I.wp==='sr',r=rl>.42&&rl<.75&&GK[q.I.wp]&&GK[q.I.wp].t&&q.I.wp==='rl';let m=q.mag;if(!w&&!r){if(m)m.visible=false;return;}
   if(!m){if(!MG.g){MG.g=new THREE.BoxGeometry(.03,.17,.07);MG.m=troopMat('squad').gun;MG.r=new THREE.CylinderGeometry(.05,.05,.34,10);}m=q.mag=new THREE.Mesh(MG.g,MG.m);m.castShadow=false;q.b[HL].add(m);for(let o=q.b[HL];o&&o.isBone;o=o.parent)o.vrND=false;}
@@ -326,5 +328,5 @@ function meDie(dt){if(VR.on||VEH.cur||!TP.sk)return;const v=P.vel;v.y-=28*dt;P.p
 const WL=['ar','rl','sg','sr'],bits=n=>(n.aT>.4?1:0)|(n.kn?2:0)|(n.rlT>0?4:0)|Math.max(0,WL.indexOf(n.wpn||wpn(n)))<<3,wpn=n=>n.extra?['ar','ar','rl','sg'][(n.name.length+(n.grp||0))%4]:'ar';
 function net(n,b){if(b===undefined)return;n.aimd=b&1;n.kn=b&2?1:0;const w=WL[b>>3&3];n.wpn=w;if(b&4){if(!n.rlF){n.rlF=1;n.rlT=n.rlD=RLT[w]||2.4;}}else n.rlF=0;}
 function netDead(n,dt){if(!n.dsk){n.dsk=1;n.deadT=DEADT;}n.deadT-=dt;return sink(n);}
-return {update,tick,can,fired,dead,bits,net,netDead,wpn,DEADT,GK,muz,fit,meDie,boom,get ok(){return ok;},dbg:{Q,P3,CP,feet}};
+return {RS:m=>RSN[m]||RSA,update,tick,can,fired,dead,bits,net,netDead,wpn,DEADT,GK,muz,fit,meDie,boom,get ok(){return ok;},dbg:{Q,P3,CP,feet}};
 })();
