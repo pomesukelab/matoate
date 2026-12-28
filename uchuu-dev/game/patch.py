@@ -107,11 +107,11 @@ r("  for(const e of enemies){if(e.dead)continue;plot(e.pos.x,e.pos.z,","  if(VR.
 r("_fc=new THREE.Color(),_zAxis=","_fc=new THREE.Color(),_fcB=new THREE.Color(),_zAxis=")
 r("lerp(_v2.set(1.5,.85,.3),t/.12)","lerp(_fcB.setRGB(1.5,.85,.3),t/.12)")
 r("lerp(_v2.set(.7,.68,.64),Math.min(1,t*1.2))","lerp(_fcB.setRGB(.7,.68,.64),Math.min(1,t*1.2))")
-# 爆発と煙（VR）
-r("function boomFX(p,R){\n","function boomFX(p,R){\n  if(VR.on&&XF.ok){xfBoom(p,R);return;}\n")
+# 爆発と煙（VR も、スマホと PC も part_fx.js。絵を読めないときは、前の点の煙と火）
+r("function boomFX(p,R){\n","function boomFX(p,R){\n  if(xfOn()){xfBoom(p,R);return;}\n")
 r("    if(RND$()<.9){\n      for(let k=0;k<3;k++){\n        const ex=RND$()<.5, side","    if(VR.on&&XF.ok)xfFall(b,dt);else if(RND$()<.9){\n      for(let k=0;k<3;k++){\n        const ex=RND$()<.5, side")
-r("function updateFX(dt){\n","function updateFX(dt){\n  if(VR.on)xfUpdate(dt);\n")
-r("function clearFX(){clearSparks();","function clearFX(){if(VR.on)xfClear();clearSparks();")
+r("function updateFX(dt){\n","function updateFX(dt){\n  xfUpdate(dt);\n")
+r("function clearFX(){clearSparks();","function clearFX(){xfClear();clearSparks();")
 r("r.m.material.opacity=(1-r.t)*.75;","r.m.material.opacity=(1-r.t)*(VR.on?.25:.75);")
 # 路面の絵を細かく（ヘッドセットでは足元を間近に見るため）。同じ雑音は使い回す
 r("function fbmTile(S,octs,seed){const out=new Float32Array(S*S);","const FBMC=new Map();function fbmTile(S,octs,seed){if(!QUEST||seed==null)return fbmTile0(S,octs,seed);const k=S+'|'+octs+'|'+seed;let o=FBMC.get(k);if(!o){if(FBMC.size>3)FBMC.delete(FBMC.keys().next().value);FBMC.set(k,o=fbmTile0(S,octs,seed));}return o;}\nfunction fbmTile0(S,octs,seed){const out=new Float32Array(S*S);")
