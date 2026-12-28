@@ -34,11 +34,15 @@ static inline float dens(float x,float y,float z,float cm,float h,int det){if(h<
 static inline float hg(float c,float g){float k=1+g*g-2*g*c;return (1-g*g)/(k*sqrtf(k));}
 int main(int c,char**v){int W=atoi(v[1]),H=atoi(v[2]);kind=atoi(v[3]);cov=atof(v[4]);H0=atof(v[5]);H1=atof(v[6]);SIG=atof(v[7]);WS=atof(v[8]);BS=atof(v[9]);ERO=atof(v[10]);CIR=atof(v[11]);sun.x=atof(v[12]);sun.y=atof(v[13]);sun.z=atof(v[14]);seed0=atoi(v[15]);const char*out=v[16];int SSN=c>17?atoi(v[17]):1;float REF=c>18?atof(v[18]):30;
  B_=malloc(4*NB*NB*NB);D_=malloc(4*ND*ND*ND);
+ // もとの模様は、いつも同じなので、1 回目だけ計算して noise.bin に残す
+ FILE*nf=fopen("noise.bin","rb");int have=nf&&fread(B_,4,NB*NB*NB,nf)==NB*NB*NB&&fread(D_,4,ND*ND*ND,nf)==ND*ND*ND;if(nf)fclose(nf);
+ if(!have){
  #pragma omp parallel for schedule(dynamic)
  for(int k=0;k<NB;k++)for(int j=0;j<NB;j++)for(int i=0;i<NB;i++){float x=(i+.5f)/NB,y=(j+.5f)/NB,z=(k+.5f)/NB,p=pf(x,y,z,4,5,1)*.5f+.5f,w=worley(x*4,y*4,z*4,4,11)*.625f+worley(x*8,y*8,z*8,8,21)*.25f+worley(x*16,y*16,z*16,16,31)*.125f,w2=worley(x*8,y*8,z*8,8,51)*.625f+worley(x*16,y*16,z*16,16,61)*.25f+worley(x*32,y*32,z*32,32,71)*.125f;
   float pw=rm(cl(p*1.25f-.12f,0,1),0,1,w,1);float b=rm(pw,-(1-w2)*1.f,1,0,1);b=rm(pw,(1-w2)*.42f-.42f+.10f,1,0,1);B_[(k*NB+j)*NB+i]=cl(b,0,1);}
  #pragma omp parallel for schedule(dynamic)
  for(int k=0;k<ND;k++)for(int j=0;j<ND;j++)for(int i=0;i<ND;i++){float x=(i+.5f)/ND,y=(j+.5f)/ND,z=(k+.5f)/ND;D_[(k*ND+j)*ND+i]=worley(x*3,y*3,z*3,3,81)*.625f+worley(x*6,y*6,z*6,6,91)*.25f+worley(x*12,y*12,z*12,12,101)*.125f;}
+ nf=fopen("noise.bin","wb");if(nf){fwrite(B_,4,NB*NB*NB,nf);fwrite(D_,4,ND*ND*ND,nf);fclose(nf);}}
  {float m=0,mx=0;for(int i=0;i<NB*NB*NB;i++){m+=B_[i];if(B_[i]>mx)mx=B_[i];}fprintf(stderr,"base mean %.3f max %.3f\n",m/(NB*NB*NB),mx);}
  float*IM=calloc(W*H*3,4);const float R=6371;double ta=0;
  #pragma omp parallel for schedule(dynamic,4) reduction(+:ta)

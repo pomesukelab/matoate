@@ -1,6 +1,6 @@
 // ---- VR の光：共通の値、影の絵、奥まりの絵、映り込み
 const GLX=renderer.getContext(),VL={ok:!!(renderer.capabilities.isWebGL2&&renderer.vrObjects),on:false,dirty:null,stK:0,dynR:26,cast:[],dyn:[]};
-const VLU={vrSun:new V3(0,1,0),vrSunC:new V3(),vrSkyC:new V3(),vrGndC:new V3(),vrFogA:new THREE.Vector4(),vrFogB:new THREE.Vector4(),vrFogC:new THREE.Vector4(),vrFogN:new THREE.Vector4(),vrEx:new THREE.Vector4(1,1,1,0),vrGr:new THREE.Vector4(1,1,0,0),
+const VLU={vrSun:new V3(0,1,0),vrSunC:new V3(),vrSkyC:new V3(),vrGndC:new V3(),vrFogA:new THREE.Vector4(),vrFogB:new THREE.Vector4(),vrFogC:new THREE.Vector4(),vrFogN:new THREE.Vector4(),vrEx:new THREE.Vector4(1,1,1,0),vrGr:new THREE.Vector4(1,1,.0245786,0),vrBn:new V3(),
   vrShM:new M4(),vrDhM:new M4(),vrShK:new THREE.Vector4(4096,.12,1024,0),vrAOk:new THREE.Vector4(1/512,64,0,5),vrPL:new Float32Array(16),vrPC:new Float32Array(12),vrPN:0,vrSpP:new THREE.Vector4(),vrSpD:new THREE.Vector4(0,0,1,0),vrSpC:new V3(),vrLp:new THREE.Vector4()};
 const VLT={vrTS:12,vrTD:13,vrTA:14,vrTE:15,vrTT:11,vrTN:10};
 renderer.vrGlobals=(prog,map,gl)=>{if(!prog.vrInit){prog.vrInit=true;for(const k in VLT)if(map[k])gl.uniform1i(map[k].addr,VLT[k]);}for(const k in VLU){const u=map[k];if(u!==undefined)u.setValue(gl,VLU[k]);}};
@@ -60,7 +60,7 @@ const VLPT=[];
 function vlFrame(){const U=VLU,g=GLX,st=renderer.state,G8=REALX.grade;
   U.vrSun.copy(SUN_OFF).normalize();const si=sun.intensity,hi=hemi.intensity;U.vrSunC.set(sun.color.r*si,sun.color.g*si,sun.color.b*si);U.vrSkyC.set(hemi.color.r*hi,hemi.color.g*hi,hemi.color.b*hi);U.vrGndC.set(hemi.groundColor.r*hi,hemi.groundColor.g*hi,hemi.groundColor.b*hi);
   const A=REALU.fogA,B=REALU.fogB,C=REALU.fogC;U.vrFogA.set(A.x,Math.max(A.y,1e-4),Math.exp(-clamp((camera.position.y-A.z)*Math.max(A.y,1e-4),-30,30)),A.w);U.vrFogB.set(B.x,B.y,B.z,B.w);U.vrFogC.set(C.x,C.y,C.z,0);U.vrFogN.set(scene.fog.near,scene.fog.far,0,0);
-  const e=G8.ex*(VL.expo||1)/.6;U.vrEx.set(e*G8.wb[0],e*G8.wb[1],e*G8.wb[2],0);U.vrGr.set(G8.sat,1+(G8.con-1)*.6,0,0);
+  const e=G8.ex*(VL.expo||1)/.6;U.vrEx.set(e*G8.wb[0],e*G8.wb[1],e*G8.wb[2],0);U.vrGr.set(G8.sat,1+(G8.con-1)*.6,G8.toe,headlamp.decay<1.05?.85:0);U.vrBn.set(G8.bn[0],G8.bn[1],G8.bn[2]);
   // 夜・夕方：空のほの明るさ、街灯、窓明かり
   const N=REALU.night.x,nt=N>.9;if(nt){U.vrSunC.multiplyScalar(.62);U.vrSkyC.x+=.030;U.vrSkyC.y+=.046;U.vrSkyC.z+=.088;U.vrGndC.x+=.022;U.vrGndC.y+=.022;U.vrGndC.z+=.028;}
   const lp=VL.lamps&&N>.25?(nt?.8:N>.4?1.3:1):0;U.vrLp.set(lp,lp*.74,lp*.44,lp?8.6:0);U.vrEm=N>.9?.34:N>.4?.62:N>.25?.4:0;if(VL.halo){VL.halo.visible=lp>0&&!VR.lobby;if(lp>0&&Math.hypot(camera.position.x-VL.hx,camera.position.z-VL.hz)>9)vlHalo();const k=nt?1:N>.4?.55:.6;VL.halo.material.uniforms.hc.value.setRGB(k,k*.82,k*.56);}
