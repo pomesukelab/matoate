@@ -170,7 +170,7 @@ function nuTrack(o,dt){for(const n in o.tr||{}){const q=o.tr[n],k=q.k;q.t+=dt;le
 const nuPaw=(i,rt,rh)=>o=>{const f=o.F[i];f.a.copy(f.w);f.rise=0;f.rt=rt;f.rh=rh;};
 function nuEyesOn(o,on,head){o.h.eyes.forEach((e,i)=>{if(head==null||!!e[10]===head)o.blink[i].on=on;});}
 function nuBlink(o,n,t,s=1){const k=[[0,1]];for(let i=0;i<n;i++){const a=(t||0)+i*1.5*s;k.push([a,1],[a+.34*s,0],[a+.52*s,0],[a+1.05*s,1]);}nuPlay(o,{bk:k});} // 全部の目で、いっしょに n 回。s を大きくすると、ゆっくり
-function nuSleep(o,x,z,yaw,side){nuPlace(o,x,z,yaw,1);o.goal=[1,1];o.side_=side||1;o.wk=0;o.roar=o.jaw=o.shake=o.ly=o.lp=o.tw=0;o.bk=1;o.look=null;o.tr={};o.evq=null;o.st='sleep';nuEyesOn(o,1,false);nuEyesOn(o,0,true);for(let i=0;i<o.blink.length;i++)o.blink[i].g=o.blink[i].on;}
+function nuSleep(o,x,z,yaw,side){nuPlace(o,x,z,yaw,1);o.ph=0;o.goal=[1,1];o.side_=side||1;o.wk=0;o.roar=o.jaw=o.shake=o.ly=o.lp=o.tw=0;o.bk=1;o.look=null;o.tr={};o.evq=null;o.st='sleep';nuEyesOn(o,1,false);nuEyesOn(o,0,true);for(let i=0;i<o.blink.length;i++)o.blink[i].g=o.blink[i].on;}
 // 起き上がる（約 17 秒）：そろってまばたき 2 回 → 顔の目が開き、首をもたげる → 手をつく → 前、後ろの順に立つ → 体をゆする → ほえる
 function nuWake(o){o.st='wake';nuBlink(o,2,.2);nuPlay(o,{wk:[[3.6,0],[7,1]],shake:[[0,0],[3.4,0],[4.4,.10],[9,.14],[11,.05],[13.4,.02],[14.0,.9],[14.9,.8],[15.8,0]],ev:[[3.4,o=>nuEyesOn(o,1,true)],[5.2,nuPaw(1,2.0,13)],[7.0,nuPaw(3,2.0,13)],[7.2,o=>{o.goal=[0,o.goal[1]];}],[9.2,nuPaw(0,1.8,8)],[10.6,nuPaw(2,1.8,8)],[10.2,o=>{o.goal=[0,0];}],[16.4,nuRoar],[22,o=>{o.st='stand';}]]});}
 function nuRoar(o){nuPlay(o,{roar:[[0,0],[.9,-.35],[2.0,1],[4.6,.92],[6.2,0]],jaw:[[0,0],[1.1,.05],[1.9,1],[4.4,.9],[5.6,0]],shake:[[1.8,0],[2.2,.16],[4.4,.13],[5.2,0]]});o.on&&o.on('roar');}

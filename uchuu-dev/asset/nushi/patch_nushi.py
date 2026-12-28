@@ -21,6 +21,15 @@ r("url(art/thumbs.jpg) 0 0/500% 500% no-repeat;background-position:calc(var(--c)
 # ---- 逃げる虫：目あての所まで走りぬける（part_m26.js の m26Flee）
 r("    if(!e.aggro){ // idle: wander around the spot it appeared","    if(e.flee&&!e.aggro){const w=m26Flee(e,dt);want=w[0];face=w[1];mvx=w[2];mvz=w[3];}else if(!e.aggro){ // idle: wander around the spot it appeared")
 r("else if(k==='wv'){G.wave=e[2]|0;","else if(k==='nu')m26Ev(e);\n  else if(k==='wv'){G.wave=e[2]|0;")
+# ---- 森の大きな岩と丸太は、街の種しだいでどこにでも置かれる。26 番では、回収地点、ヘリの下りる所、ふもとの見晴らしに置かない（木は m26Trees がどける）
+r("while(Math.hypot(x,z)<28);const s=rand(2.5,6);addRock(","while(Math.hypot(x,z)<28||m26Keep(x,z));const s=rand(2.5,6);addRock(")
+r("if(freeSpot(x,z,3))addProp('log',","if(!m26Keep(x,z)&&freeSpot(x,z,3))addProp('log',")
+# ---- 二人プレイ：前の版のページを開いたままの相方は、26 番を知らない（番号をまるめて 25 番を始めてしまう）。相方の作戦の数を受け取り、足りないときは出撃しないで、読み直してもらう（part_m26.js の m26Old）
+r("NET.room.presence({g:{nick:nickOf()}});coWake(true);","NET.room.presence({g:{nick:nickOf(),mn:MISSIONS.length}});coWake(true);")
+r("presence({g:{nick:nickOf(),out:NET.ep|0||1}})","presence({g:{nick:nickOf(),mn:MISSIONS.length,out:NET.ep|0||1}})")
+r("presence({g:{nick:nickOf(),want:1}})","presence({g:{nick:nickOf(),mn:MISSIONS.length,want:1}})")
+r("if(g&&!NET.matePeer){NET.matePeer=g.peer;","if(g&&!NET.matePeer){const q=g.presence.g;NET.mateMn=q.mn|0||q.p&&NET.mateMn||25;NET.matePeer=g.peer;") # 作戦中の合図（p がある）には入っていないので、前に聞いた数のまま
+r("q=svBest(i);if(q){uB(x,700,660,340,124,","q=svBest(i);if(m26Old(i))uB(x,700,660,540,124,'相方のページが前の版です',{dis:true,sz:40,wt:900});else if(q){uB(x,700,660,340,124,") # VR の作戦室
 # ---- 話のつながり（1〜25 番の、26 番につながる所だけ。地震は part_story.js）
 # 21 番で崩れた塔は、そのあとの作戦（22〜25 番）の地平線にはもう無い
 r("spireGroup.visible=e.spires;","spireGroup.visible=e.spires&&stageIdx<21;")
@@ -31,13 +40,12 @@ r("降下部隊は全滅し、月の構造物は再び沈黙した。だが、�
 r("航空部隊は全滅した。空の敵は、君たちで落とすしかない。","確認に出た偵察機は、戻らなかった。空の敵は、君たちで落とすしかない。")
 import base64 as _b
 _a='"op_8_1":"';assert s.count(_a)==1;_i=s.index(_a)+len(_a);s=s[:_i]+_b.b64encode(open('op_8_1.mp3','rb').read()).decode()+s[s.index('"',_i):]
-# 最後の群れを倒したあとの「MISSION CLEAR」と勝利の曲が、2 回に 1 回出ていなかった（同じ残り時間 G.bannerT を画面の字の側でも減らしていて、そちらが先に 0 にすると、ここへ来なかった）。勝ちの待ち時間 G.breakT（6 秒）で決める
-r("if(G.bannerT>0&&G.clearing&&!G.cleared&&G.wave+1>=WAVES.length){G.bannerT-=dt;if(G.bannerT<=0){missionCleared();}}","if(G.clearing&&!G.cleared&&G.wave+1>=WAVES.length&&G.breakT<=4.3)missionCleared();")
 # 前からあった誤り：物の角を暗くする計算（スマホと PC）が、画素の境目の所で奥行きを読むので、どちらの画素を読むかが行ごとに変わり、斜めの平らな面に横じまの暗がりが出ていた。読む所と計算する所を、画素の真ん中にそろえる
 r("vec3 vp(vec2 uv){float d=texture2D(tD,uv).x;vec4 c=vec4(uv*2.-1.,d*2.-1.,1.);vec4 v=pInv*c;return v.xyz/v.w;}","vec3 vp(vec2 uv){uv=(floor(uv*res+.25)+.5)/res;float d=texture2D(tD,uv).x;return vec3((uv.x*2.-1.)*pInv[0][0]+pInv[3][0],(uv.y*2.-1.)*pInv[1][1]+pInv[3][1],-1.)/((d*2.-1.)*pInv[2][3]+pInv[3][3]);}") # 行列のうち 0 でない所だけを使う（答えは同じで、重さは前と変わらない）
 r("vec3 N=normalize(cross(dx,dy));\n float ssr","vec3 N=cross(dx,dy);N/=max(length(N),1e-9);\n float ssr")
-# 火花の線は、遠くでも見えるように、離れるほど太く描いている。100m 先の電線の火花だと、短くて太いので四角に見える。電線の火花だけ、細く長くする（mw、ml）
-r("const w=Math.max(.06*s.w,dist*.0034)*(.6+.4*h);","const w=Math.max(.06*s.w,dist*(s.mw||.0034))*(.6+.4*h);")
+# 前からあった誤り：VR で、敵が落とす箱（回復など）が初めて見えたコマで計算式が作られ、一瞬止まっていた。出撃の読み込みの終わりに、いっしょに用意する
+r("d.frustumCulled=false;g.add(m,l,d);}","d.frustumCulled=false;g.add(m,l,d);for(const k in pickMats){const b=new THREE.Mesh(pickGeo,pickMats[k]);b.frustumCulled=false;g.add(b);}}")
+# 火花の線は、遠くでも見えるように、離れるほど太く描いている。100m 先の電線の火花だと、短くて太いので四角に見える。電線の火花だけ、長くする（ml。太さは part_nuwire.js の nwZap で細くしている）
 r("const L=Math.max(.12,Math.min(sp*.05,3.2));","const L=Math.max(.12,Math.min(sp*(s.ml||.05),3.2));")
 # ---- 部品をつなぐ
 import os as _o

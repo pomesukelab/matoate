@@ -3,7 +3,8 @@
 const NFX={b:null,r:null,d:null,B:[],R:[],S:[],c:null,bt:0,ph:-1,a:0,sa:0,k:0,sn:0,ov:0,back:0,tn:0,D0:null,D1:null,m:0};
 const nfxLow=()=>MOB&&!VR.on;
 // 土けむり。夜は月の光が弱く、ふつうの土の色だと黒く沈むので、明るい色にする
-function nfxDust(x,y,z,vx,vy,vz,s0,s1,life,k){addFX(SMOKE,x,y,z,vx,vy,vz,s0,s1,life,'dust');const f=SMOKE.list[SMOKE.list.length-1];if(WX==='night'){const q=(k||1)*(VR.on?.8:1.05);f.c=[q,q*.92,q*.80];}return f;}
+function nfxDust(x,y,z,vx,vy,vz,s0,s1,life,k){const n=WX==='night';if(xfOn()){const q=(k||1)*(n?1.5:1)*rand(.85,1.15);return xfAdd({k:1,f0:.02,x,y,z,vx,vy,vz,drag:1.5,rise:.2,s0:s0*1.15,s1:s1*1.1,life:life*1.15,al:VR.on?.71:.62,roll:rand(-3,3),spin:rand(-.3,.3),r:.22*q,g:.195*q,b:.155*q,gy:-1e4});}
+  addFX(SMOKE,x,y,z,vx,vy,vz,s0,s1,life,'dust');const f=SMOKE.list[SMOKE.list.length-1];if(n){const q=(k||1)*(VR.on?.8:1.05);f.c=[q,q*.92,q*.80];}return f;} // 煙の絵がまだ読めていないときは、前からの板の煙
 // ---- 足あと：地面の絵を決める地図（NXG.D。1 ます 1.4m）に、踏み固めた土を描きこむ。スマホでも VR でも、描く物は増えない
 // rz を付けると、足ではなく、だ円のくぼみ（眠っていた跡）
 function nfxPrint(x,z,yaw,R,rz){const D=NXG.D,T=NXG.s.value;if(!NXG.on||!D||!T||!T.image||T.image.data!==D)return;if(NFX.D1!==D){NFX.D1=D;NFX.D0=D.slice();}
@@ -44,7 +45,9 @@ function nfxRocks(dt){const L=NFX.R,m=NFX.r;if(!m)return;let d=0;for(let i=0;i<L
 // ---- 土けむり：体の外側から、すじになって落ちる
 function nfxSoil(o,k){if(!NFX.c)return;const c=camera.position;for(let t=0;t<7;t++){nfxPt(o,NFX.c[rand(0,NFX.c.length)|0]);const h=_nfp.y-groundY(_nfp.x,_nfp.z),vx=c.x-_nfp.x,vz=c.z-_nfp.z;if(h<9||_nfn.y>.55||_nfn.x*vx+_nfn.z*vz<0)continue;const q=rand(.8,1.25),n=nfxLow()?1:2;
     for(let j=0;j<n;j++){const f=nfxDust(_nfp.x+_nfn.x*3,_nfp.y-j*rand(3,6),_nfp.z+_nfn.z*3,_nfn.x*k*rand(.7,1.2),-rand(8,17),_nfn.z*k*rand(.7,1.2),rand(6,9),rand(17,25),rand(2,3.2),q*1.1);f.al=.26;}
-    for(let j=0;j<(nfxLow()?5:9);j++){const L=NFX.S,m=nfxLow()?70:140;let i=L.findIndex(r=>!r.on);if(i<0){if(L.length>=m)break;i=L.length;L.push({});}const r=L[i];r.on=1;r.x=_nfp.x+_nfn.x+rand(-2.5,2.5);r.y=_nfp.y+rand(-3,2);r.z=_nfp.z+_nfn.z+rand(-2.5,2.5);r.vx=_nfn.x*k*rand(.5,1.4);r.vy=-rand(0,5);r.vz=_nfn.z*k*rand(.5,1.4);r.s=rand(.22,.75);r.a=rand(0,6);r.w=rand(-6,6);}return;}}
+    for(let j=0;j<(nfxLow()?5:9);j++)nfxClod(_nfp.x+_nfn.x+rand(-2.5,2.5),_nfp.y+rand(-3,2),_nfp.z+_nfn.z+rand(-2.5,2.5),_nfn.x*k*rand(.5,1.4),-rand(0,5),_nfn.z*k*rand(.5,1.4),rand(.22,.75));return;}}
+// 土くれを 1 つ飛ばす（体から落ちる土と、足もとではねる土）
+function nfxClod(x,y,z,vx,vy,vz,s){const L=NFX.S;let i=L.findIndex(r=>!r.on);if(i<0){if(L.length>=(nfxLow()?70:140))return;i=L.length;L.push({});}Object.assign(L[i],{on:1,x,y,z,vx,vy,vz,s,a:rand(0,6),w:rand(-6,6)});}
 function nfxClods(dt){const L=NFX.S,m=NFX.d;if(!m)return;let any=0;for(let i=0;i<L.length;i++){const r=L[i];if(r.on){any=1;r.vy-=9.8*dt;r.x+=r.vx*dt;r.y+=r.vy*dt;r.z+=r.vz*dt;r.a+=r.w*dt;if(r.y<groundY(r.x,r.z)-r.s)r.on=0;}const s=r.on?r.s:0;_nfm.compose(_nfq.set(r.x,r.y,r.z),_nfr.setFromEuler(_nfe.set(r.a,r.a*.7,0)),_nfs.set(s,s*.8,s*1.1));m.setMatrixAt(i,_nfm);}
   if(any||m.count){m.count=any?L.length:0;m.instanceMatrix.needsUpdate=true;}m.visible=any>0||NFX.tn>0;if(!any)L.length=0;}
 // 体の下と、足を下ろした所から、地面をはって広がる大きな土けむり
