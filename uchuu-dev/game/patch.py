@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','hole','fx','env','enemy','en','act','tank','veh','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','trc','sight','hit','save','sync','ally','sq','evo','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','tank','veh','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','hit','save','sync','ally','sq','evo','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -258,6 +258,15 @@ exec(open('patch_trc.py',encoding='utf-8').read()) # 弾の見え方
 exec(open('patch_view.py',encoding='utf-8').read()) # 画面の形とカメラの寄り
 exec(open('patch_sight.py',encoding='utf-8').read()) # 車両の照準
 exec(open('patch_hit.py',encoding='utf-8').read()) # しぶきと機銃の煙
+exec(open('patch_sky.py',encoding='utf-8').read()) # スマホと PC の空の雲
+exec(open('patch_grass.py',encoding='utf-8').read()) # スマホと PC の足もとの草
+exec(open('patch_fkg.py',encoding='utf-8').read()) # 遠くまで届く影
+exec(open('patch_tone.py',encoding='utf-8').read()) # 日かげの明るさ
+exec(open('patch_env.py',encoding='utf-8').read()) # 空の映りの計算を軽くする
+exec(open('patch_hwy.py',encoding='utf-8').read()) # 高架道路の柱と裏側
+exec(open('patch_road.py',encoding='utf-8').read()) # 道の上の印とふた
+exec(open('patch_wet.py',encoding='utf-8').read()) # 雨の日の、ぬれた道
+exec(open('patch_room.py',encoding='utf-8').read()) # スマホと PC の窓の奥の部屋
 exec(open('patch_ally.py',encoding='utf-8').read()) # 隊員は、気づいていない敵を撃たない
 exec(open('patch_sq.py',encoding='utf-8').read()) # 隊員の撃つ・倒れる・起き上がる動き
 exec(open('patch_evo.py',encoding='utf-8').read()) # 敵の声と足音
