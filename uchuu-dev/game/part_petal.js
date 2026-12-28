@@ -93,5 +93,7 @@ const trArt=(x,z,r)=>{const f=v=>{const k=Math.floor((v-ORG)/PITCH);return art(k
 // 歩道のきわの植えこみの帯（地面の絵に描く）。v0〜v1 は帯の始まりと終わり（m）
 function ptlBed(x,k,v0,v1){const R=mulberry32(8123),C=['#3a5427','#48662f','#587a38','#2f4320','#6a8a45','#7c9a55'],w=1.4,L=v1-v0;
   for(let h=0;h<2;h++)for(const u of [3.2,15.4]){const rc=(a,b,c,d,s)=>{x.fillStyle=s;if(h)x.fillRect(b*k,a*k,d*k,c*k);else x.fillRect(a*k,b*k,c*k,d*k);};rc(u,v0,w,L,'#31301f');
-    for(let i=0;i<L*w*34;i++){const a=u+.1+R()*(w-.2),b=v0+.1+R()*(L-.2),r=(.05+.11*R())*k,g=R();x.fillStyle=g<.07?'#4d3f2d':C[R()*6|0];x.globalAlpha=.55+.4*R();x.beginPath();x.ellipse((h?b:a)*k,(h?a:b)*k,r,r*(.5+.5*R()),R()*3.14,0,6.2832);x.fill();}x.globalAlpha=1;
+    // 大きなむらは薄く、その上に細かな葉。大きな丸を濃く塗ると、迷彩もように見える
+    const dot=(r,e,s,o)=>{const a=u+.1+R()*(w-.2),b=v0+.1+R()*(L-.2);x.fillStyle=s;x.globalAlpha=o;x.beginPath();x.ellipse((h?b:a)*k,(h?a:b)*k,r*k,r*e*k,R()*3.14,0,6.2832);x.fill();};
+    for(let i=0;i<L*w*6;i++)dot(.12+.22*R(),.6+.4*R(),R()<.4?'#3b3222':C[R()*4|0],.14);for(let i=0;i<L*w*90;i++)dot(.022+.028*R(),.45+.35*R(),R()<.13?'#54452f':C[R()*6|0],.40+.45*R());x.globalAlpha=1;
     for(const e of [0,w-.12]){rc(u+e,v0,.12,L,'#aaa59a');rc(u+(e?e-.05:.12),v0,.05,L,'rgba(18,18,12,.55)');}for(const e of [0,L-.12])rc(u,v0+e,w,.12,'#aaa59a');}}
