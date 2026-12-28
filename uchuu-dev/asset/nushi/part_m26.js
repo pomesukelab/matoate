@@ -22,8 +22,8 @@ const M26L=[
 ];
 const m26N=(g)=>Math.max(1,Math.round(g*COUNTMUL*(VR.on?VRC.count:1)*DF.cnt*(NET.on?1.2:1)*(MOB&&!VR.on?.8:1)));
 const m26Is=()=>MISSIONS[stageIdx]&&MISSIONS[stageIdx].nu===26;
-function m26Say(i,now){if(now)radioQ=radioQ.filter(m=>m.story);const up=s=>{const n=npcs.find(n=>n.name===M26N[s]);return !n||!n.alive?false:true;};
-  M26L[i].forEach(([s,t,alt],k)=>{let w=s;if('SMAR'.includes(s)&&!up(s)){if(!alt)return;w='SMAR'.includes(alt)&&!up(alt)?'O':alt;}const key=w===s?`cm_25_${i+1}_${k}`:'none',sp=M26N[w];radioQ.push({sp,t,key,hq:!'SMAR'.includes(w),story:true});hostEv('say',sp,t,`cm_25_${i+1}_${k}`);});}
+function m26Say(i,now,a,b){if(now)radioQ=radioQ.filter(m=>m.story);const up=s=>{const n=npcs.find(n=>n.name===M26N[s]);return !n||!n.alive?false:true;};
+  M26L[i].forEach(([s,t,alt],k)=>{if(k<(a||0)||k>=(b||99))return;let w=s;if('SMAR'.includes(s)&&!up(s)){if(!alt)return;w='SMAR'.includes(alt)&&!up(alt)?'O':alt;}const key=w===s?`cm_25_${i+1}_${k}`:'none',sp=M26N[w];radioQ.push({sp,t,key,hq:!'SMAR'.includes(w),story:true});hostEv('say',sp,t,`cm_25_${i+1}_${k}`);});}
 // ---- 用意と片づけ
 function m26Pre(){if(M26.ld)return;M26.ld=1;const ph=MOB&&!VR.on;nuLoad('fp/nu/',{phone:ph}).then(o=>{M26.o=o;M26.ld=2;m26Bind(o);if(M26.on)m26Show();}).catch(e=>{M26.ld=0;console.warn('山の主',e);});}
 function m26Bind(o){o.gy=groundY;o.on=(k,f)=>{if(k==='step')m26Step(f);else if(k==='roar')m26Roar();};
@@ -87,7 +87,7 @@ function m26Waves(dt){const M=M26,C=M26C;M.t+=dt;G.waveT+=dt;const al=enemies.so
   else if(M.ph===4){if(!M.q||M.q<10){M.q=10;m26Say(6);}while(M.k<M26Z.length&&M.t>=M26Z[M.k][0]){const q=M26Z[M.k++];m26Block(q[1],m26N(q[2]),q[3],q[4]);}
     if(M.t>16&&!M.heli){m26Heli(0);hostEv('nu','h',0);}const H=M.heli;if(H&&H.st===2){if(M.q<11){M.q=11;m26Say(7,1);}if(M26.goal&&M26.goal.k!=='ヘリに乗る')m26Goal(H.x+Math.cos(H.yaw)*2.4,H.z-Math.sin(H.yaw)*2.4,'ヘリに乗る');
       const near=t=>Math.hypot(t.pos.x-H.x,t.pos.z-H.z)<4.6;if(!P.downed&&near(P)&&(!NET.on||!RP||RP.down||Math.hypot(RP.pos.x-H.x,RP.pos.z-H.z)<17||(M.wt=(M.wt||0)+dt)>25))m26Go(5);else if(NET.on&&RP&&!RP.down&&near(RP)&&!P.downed&&Math.hypot(P.pos.x-H.x,P.pos.z-H.z)<17)m26Go(5);}}
-  else if(M.ph===5){if(!M.k){M.k=1;m26Say(8);}if(M.k===1&&M.t>21){M.k=2;m26Say(9);const c=MISSIONS[stageIdx].close;c.forEach(([s,t],k)=>{radioQ.push({sp:SAY_NAME[s],t,key:`cl_${stageIdx}_${k}`,hq:true,story:true});hostEv('say',SAY_NAME[s],t,`cl_${stageIdx}_${k}`);});G.cleared=true;G.extDone=true;}
+  else if(M.ph===5){if(!M.k){M.k=1;m26Say(8,0,0,1);}if(M.k===1&&M.t>8.6){M.k=1.5;m26Say(8,0,1);}if(M.k===1.5&&M.t>21){M.k=2;m26Say(9);const c=MISSIONS[stageIdx].close;c.forEach(([s,t],k)=>{radioQ.push({sp:SAY_NAME[s],t,key:`cl_${stageIdx}_${k}`,hq:true,story:true});hostEv('say',SAY_NAME[s],t,`cl_${stageIdx}_${k}`);});G.cleared=true;G.extDone=true;}
     if(M.k===2&&(M.t>42||(!radioQ.length&&subT<.4&&M.t>24)))endGame(true);}
   // 足のそばをよけたときの一言（1 回だけ）
   if(M.near&&!M.spk&&M.ph===3){M.spk=1;m26Say(10);}}
@@ -144,7 +144,8 @@ function m26Frame(dt){const M=M26,o=M.o;if(!M.on)return;m26Men();m26SndLoad();if
   // 細かさ：カメラから体までの遠さで 4 段。スマホは、いちばん細かい段を使わない
   const c=camera.position,dx=c.x-o.pos.x,dz=c.z-o.pos.z,d=Math.max(0,Math.hypot(dx,dz)-60)*(G.zoom?.4:1),P0=MOB&&!VR.on,l=P0?(d<150?1:d<300?2:3):(d<85?0:d<210?1:d<400?2:3);if(o.lv!==l){o.lv=l;o.body.forEach((b,i)=>b.visible=i===l);}
   o.sh.visible=d<130;
-  // 地鳴り：歩いている間と、立ち上がる間
+  m26Breath();
+  // 地鳴り：立ち上がる間
   const r=M.ph===2?nuS(3.2,5,M.t)*(1-nuS(17,20,M.t)):0;if(r>.01){if(!M.ride)G.shake=Math.max(G.shake,(VR.on?.03:.055)*r+(o.shake>.3?.14:0));aLoop('nur','nu_rumL',r*.9,1,m26Pt(o.pos.x,20,o.pos.z),260);
     if((M.fa=(M.fa||0)-dt)<=0){M.fa=MOB?.12:.07;const a=rand(0,6.283),q=rand(30,64),x=o.pos.x+Math.sin(a)*q*1.3,z=o.pos.z+Math.cos(a)*q;addFX(SMOKE,x,groundY(x,z)+rand(1,8),z,rand(-2,2),rand(1,5),rand(-2,2),rand(4,7),rand(13,20),rand(2.6,4),'dust');}}}
 // ---- 回収ヘリ（part_heli.js があれば、その模型で描く）
@@ -164,6 +165,8 @@ function m26RideOn(){if(VEH.cur)try{exitVehicle(true);}catch(e){}P.downT=0;P.rol
 function m26Ride(dt){const H=M26.heli;const sens=inputMode==='touch'?(G.zoom?.0012:.0024):(G.zoom?.0011:.0023);if(!VR.on){P.yaw-=look.dx*sens;P.pitch=clamp(P.pitch-look.dy*sens,-.85,1.15);}look.dx=look.dy=0;P.vel.set(0,0,0);P.onGround=true;P.rollT=0;P.downT=0;P.invuln=1;if(H&&H.g){heliSeat(H,NET.guest?1:0,_mg);P.pos.lerp(_mg,H.t<1?Math.min(1,dt*6):1);P.floorY=P.pos.y;}}
 // ---- 二人プレイ：相方の画面でも同じ流れ
 function m26Ev(e){const k=e[2],M=M26,o=M.o;if(!M.on)return;if(k==='g')m26Go(e[3]|0,true);else if(k==='h')m26Heli(+e[3]||0);else if(k==='p'&&o){const a=e.slice(3).map(Number);if(a.some(x=>!isFinite(x)))return;const f=Math.hypot(a[0]-o.pos.x,a[1]-o.pos.z);if(f>40)m26Pose({o:a});else{o.sx=a[0]-o.pos.x;o.sz=a[1]-o.pos.z;o.syw=Math.atan2(Math.sin(a[2]-o.yaw),Math.cos(a[2]-o.yaw));o.ph+=Math.atan2(Math.sin((a[3]-o.ph)*6.28319),Math.cos((a[3]-o.ph)*6.28319))/6.28319*.5;}M.wp=a[4]|0;M.go=a[5]|0;}}
+// 見つめ合う間の、ゆっくりした息。相方の画面でも鳴る
+function m26Breath(){const M=M26,o=M.o,n=M.ph===5?(M.t>10?1:0)+(M.t>15.4?1:0):0;if(n>(M.br||0)){M.br=n;const s=Math.sin(o.yaw),c=Math.cos(o.yaw);m26Snd('breath',o.pos.x+s*104,70,o.pos.z+c*104,n===1?.95:.8,150,n===1?1:.93);}else if(!n)M.br=0;}
 function m26Net(dt){const M=M26,o=M.o;if(!o)return;if(NET.guest&&o.sx!=null){const k=Math.min(1,dt*1.1);o.pos.x+=o.sx*k;o.pos.z+=o.sz*k;o.yaw+=o.syw*k;o.sx*=1-k;o.sz*=1-k;o.syw*=1-k;}
   if(NET.host&&M.ph>=3&&(M.sy-=dt)<=0){M.sy=1.2;hostEv('nu','p',+o.pos.x.toFixed(1),+o.pos.z.toFixed(1),+o.yaw.toFixed(3),+(o.ph%1).toFixed(3),M.wp,M.go?1:0);}}
 // ---- セーブ
@@ -192,5 +195,5 @@ function m26Pose(R){const M=M26,o=M.o,C=M26C;if(!o)return;if(M.ph<2){nuSleep(o,C
  aggroOn=w(aggroOn,f=>function(e){if(!M26.on)return f(e);const L=[];for(const o of enemies)if(!o.dead&&o.flee&&o!==e&&o.alertT<=0){o.alertT=1e9;L.push(o);}f(e);for(const o of L)o.alertT=0;if(e.flee){e.flee=null;let k=0;for(const o of L)if(k<2&&Math.hypot(o.pos.x-e.pos.x,o.pos.z-e.pos.z)<16&&RND$()<.3){o.alertT=rand(.3,.9);k++;}}});
  svSnap=w(svSnap,f=>function(){const o=f();if(M26.on)o.nu=m26Save();return o;});
  svState=w(svState,f=>function(R){f(R);if(M26.on)m26Load(R.nu);});
- bgmChoose=w(bgmChoose,f=>function(){if(M26.on&&(G.state==='playing'||G.state==='paused')&&!G.cleared){if(M26.ph===2||M26.ph===1&&M26.say)return 'silence';if(M26.ph>=3)return 'boss';}return f();});
+ bgmChoose=w(bgmChoose,f=>function(){if(M26.on&&(G.state==='playing'||G.state==='paused')&&!G.cleared){if(M26.ph===2||M26.ph===1&&M26.say)return 'silence';if(M26.ph===5)return 'silence';if(M26.ph>=3)return 'boss';}return f();});
 }
