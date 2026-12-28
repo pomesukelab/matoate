@@ -29,7 +29,7 @@ const ACTG=[
    if(c===2){const q=t<.34?1:0;g[4]=1.02*q;g[0]=-.50*q;g[11]=2.36*q;g[6]=.44*q;g[8]=.50*q;g[10]=.35;g[12]=Math.max(0,Math.cos(t*36))*Math.exp(-t*4.5)*1.6;return q?.05:.115;}}
   else if(c===1){const a=aSS(0,.52,u),h=aSS(.45,1,u);g[0]=-.38*a-.07*h+Math.sin(T*37+p)*.012*h;g[5]=-.55*a-.35*h;g[4]=.10*a;g[6]=-.26*a;g[7]=Math.sin(T*6.3+p)*.10*h;g[1]=Math.sin(T*4.1+p)*.03*a;g[10]=.14+.66*a;g[8]=.95*a;g[11]=-.30*a;return .09;}
   else if(c===2){if(t<.20){g[0]=.20;g[5]=1.15;g[4]=-.30;g[6]=.34;g[10]=0;g[8]=.95;g[9]=1;g[11]=-.10;return .032;}g[0]=.06;g[5]=.25;g[4]=-.12;g[10]=.10;g[8]=.35;g[9]=1;return .12;}
-  else if(c===3){const w=T*9+p,env=.40+.60*Math.max(0,Math.sin(T*2.1+p*3)),s=Math.sin(w*1.55)*env;g[0]=.10+.05*Math.sin(w*.9);g[5]=.35-.55*Math.max(0,Math.sin(T*3.1+p));g[4]=-.34;g[6]=.16+.10*Math.sin(w*1.3);g[7]=.40*s;g[2]=-.13*s;g[1]=.08*s;g[3]=.16*s;g[8]=1;g[9]=1;g[10]=.17+.05*Math.sin(T*13);return .045;}
+  else if(c===3){const w=T*9+p,env=.45+.55*Math.max(0,Math.sin(T*2.1+p*3)),s=Math.sin(w*1.13)*env,l=aSS(.04,.34,t);g[0]=.10-.06*l+.05*Math.sin(w*.9);g[5]=.35-.45*Math.max(0,Math.sin(T*3.1+p));g[4]=-.34+.08*l;g[6]=.16-.15*l+.09*Math.sin(w*.8);g[7]=.36*s;g[2]=-.13*s;g[1]=.08*s;g[3]=.16*s;g[8]=1;g[9]=1;g[10]=.17+.05*Math.sin(T*13);return .045;}
   if(c===5){const k=Math.max(0,1-t/.3);g[4]=-.55*k;g[0]=.06*k;return .04;}return .15;},
  function(e,A,g,c,t,u,T){const p=e.phase||0; // クモ
   if(c===1){const a=aSS(0,.36,u),h=aSS(.62,1,u),s=Math.sin(T*6.6+p)*a*(1-h);g[0]=-.40*a-.10*h;g[4]=.30*a-.10*h;g[5]=-.25*a-.35*h;g[3]=.30*s;g[1]=-.10*s;g[8]=a;g[11]=(.10+.25*Math.sin(T*19))*a*(1-h)+1.15*h;g[10]=.6*a;return .065;}
