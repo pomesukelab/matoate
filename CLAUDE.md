@@ -85,12 +85,12 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 足した武器と支援を使っている間の、スマホの重さ | `NODRAW=1 LAZY=1 W=MX0,BK0,KB0 node soloph_run.mjs ./a5.mjs`（前からある武器と並べて比べる）|
 | 足した武器と支援要請を VR で使って、止まらないか（計算式が作られない） | `W=480 H=320 WP=BK0+VC0,GS0+RG0 node test2.mjs ./x21.mjs`（出撃ごとに持つ 2 つ。「計算式の合計」が 0 なら通過。`SHOT=1 SH=/tmp/sh/` で絵）|
 | 足した武器と支援要請が、二人プレイの相方にも見えるか、傷が入るか | `node coop.mjs ./c19.mjs`（`W=KB0,BK0 SIDE=AB` で選ぶ。「全部 OK」なら通過）|
-| セーブと「続きから」（保存 → 開き直し → 再開で、敵も街も元どおりか） | スマホ `ML=1 node sv_rt.mjs`（`RIDE=scout` で車両に乗る）、VR `node sv_vr.mjs`、二人 `node sv_co.mjs`、困る場面 `node sv_edge.mjs`、街を全部こわした `ML=1 node sv_all.mjs`。最後が「全部 ○」なら通過 |
+| セーブと「続きから」（保存 → 開き直し → 再開で、敵も街も元どおりか） | スマホ `ML=1 node sv_rt.mjs`（`RIDE=scout` で車両に乗る）、VR `node sv_vr.mjs`、二人 `DRAW=none node coop.mjs ./sv_co.mjs`、VR で再開してから構える・投げる `node sv_hold.mjs`、困る場面 `node sv_edge.mjs`、街を全部こわした `ML=1 node sv_all.mjs`。最後が「全部 ○」なら通過 |
 | ほかの端末への引き継ぎ | 2 台の記録がそろうか、切れたとき、おかしなデータ `node sv_sync.mjs`。Quest の途中からスマホで続け、また戻す `ML=1 node sv_move.mjs`（`FROM=ph` でスマホから）。画面の絵は `V=phl node sv_syui.mjs` |
 | 同じ種から、どの端末でも同じ街ができるか（街の作り方を変えたとき） | `node sv_seed.mjs`、`MAPS=city,port node sv_dev.mjs`（引き継ぎの「違い」が「なし」なら通過） |
 | 公開する一式で起動するか（`pub.sh` のあと） | `node pubtest.mjs`（`FLAT=1` でスマホ表示）|
 | スマホの描画の量を前の版と比べる | `SEED=7 node wt.mjs 前の版.html index.html`（`SEED` で同じ街になる。`M=0` で作戦）|
-| スマホの計算時間の内わけ | `node wp.mjs 前の版.html index.html` |
+| スマホの計算時間の内わけ | `SEED=7 node wp.mjs 前の版.html index.html`（あとに書いた版が重く出やすいので、順番を入れかえてもう 1 回）|
 | スマホの重さの小さな差（2 つの版を交互に測る） | `M=作戦 N=5 node wab.mjs 前の版.html index.html`（計算だけ）。`DRAW=1` を付けると、描く側の時間（三角形と画素の重さの目安。比の誤差は ±3〜4%）|
 | スマホの重さの小さな差を、いくつかの街で平均する（1 つの街だけだと、同じ重さでも 1 割ずれることがある） | `python3 wabs.py 前の版.html index.html 作戦番号`（街 4 通り。「差」が「±」の 2 倍より小さければ同じ重さ） |
 | 敵が 80 体いるときのスマホの重さ | `NE=80 node wt.mjs 前の版.html index.html`。小さな差は `NE=80 M=1 N=9 node wab.mjs 前の版.html index.html`（`DRAW=1` で描く側、`PROF=1` で関数ごと） |
