@@ -32,6 +32,11 @@ function vrThreat(dt){
 // ---- 狙撃銃の照準器：のぞいたときだけ、拡大した景色をレンズに描く
 // 小さく描いた景色の絵を貼る材質。絵にはもう画面用の色が入っているので、ふつうの材質で貼ると、もう一度変換されて白っぽくなる
 const vrPic=t=>{const m=new THREE.ShaderMaterial({uniforms:{t:{value:t},k:{value:new THREE.Color(1,1,1)}},toneMapped:false,fog:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D t;uniform vec3 k;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb*k,1.);}'});t.encoding=THREE.sRGBEncoding;m.color=m.uniforms.k.value;return m;};
+// 小さな絵を描く間だけ、絵に入らない物を隠す。並んでいる物（InstancedMesh）は、数が 0 でも、全部が絵の外でも、描く用意に時間がかかる。隠した物は VHD に入るので、描いたあとで visible を戻す
+const VHD=[],_vhf=new V3();
+function vrHide(C){const L=VHD,p=C.position,f=C.getWorldDirection(_vhf),t=Math.tan(C.fov*Math.PI/360)*Math.hypot(1,C.aspect),c=Math.hypot(1,t);L.length=0;for(const o of scene.children)if(o.visible&&o.isInstancedMesh&&!o.count){o.visible=false;L.push(o);}
+  if(CULL.grp&&CULL.grp.visible)for(const o of CULL.grp.children){if(!o.visible||!o.isInstancedMesh)continue;const A=o.instanceMatrix.array,b=o.geometry.boundingSphere;if(!b)continue;const R=b.radius+b.center.length()+.3;let s=false;
+    for(let i=0,n=o.count*16;i<n&&!s;i+=16){const x=A[i+12]-p.x,y=A[i+13]-p.y,z=A[i+14]-p.z,a=x*f.x+y*f.y+z*f.z,r=R*Math.hypot(A[i],A[i+1],A[i+2]);if(a<-r)continue;const q=a*t+r*c;s=q>0&&x*x+y*y+z*z-a*a<q*q;}if(!s){o.visible=false;L.push(o);}}}
 const VSC={rt:new THREE.WebGLRenderTarget(512,512),cam:new THREE.PerspectiveCamera(5,1,.4,500),g:new THREE.Group(),on:false,lens:null};
 {const bm=o=>new THREE.MeshBasicMaterial(Object.assign({fog:false},o));VSC.lens=new THREE.Mesh(new THREE.CircleGeometry(.038,40),vrPic(VSC.rt.texture));VSC.lens.position.z=.046;
   const [c,x]=cv(256,256);x.strokeStyle='rgba(10,12,10,.95)';x.lineWidth=2.5;x.beginPath();x.moveTo(0,128);x.lineTo(112,128);x.moveTo(144,128);x.lineTo(256,128);x.moveTo(128,144);x.lineTo(128,256);x.moveTo(128,0);x.lineTo(128,112);x.stroke();x.fillStyle='#ff3a2a';x.beginPath();x.arc(128,128,3,0,7);x.fill();const v=x.createRadialGradient(128,128,96,128,128,128);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.92)');x.fillStyle=v;x.fillRect(0,0,256,256);
@@ -40,7 +45,7 @@ function vrScope(){ // メインの描画の前に呼ぶ。描いたら true
   const w=W.st[W.cur],sr=w&&w.model==='sr'&&!VEH.cur&&P.downT<=0&&(VR.lobby||G.state==='playing');VSC.g.visible=!!sr;VSC.on=false;if(!sr)return false;
   VSC.lens.getWorldPosition(_vo);_vd.copy(camera.position).sub(_vo);const d=_vd.length(),a=-_vd.dot(VR.aim)/d;VSC.on=d<.5&&a>.88&&!VR.lobby;VSC.lens.material.color.setHex(VSC.on?0xffffff:0x2c3230);if(!VSC.on)return false;
   const f=clamp((w.zoomFov||13)*.4,3.5,8);if(VSC.cam.fov!==f){VSC.cam.fov=f;VSC.cam.updateProjectionMatrix();}muzzle(VSC.cam.position);VR.R.getWorldQuaternion(VSC.cam.quaternion);
-  renderer.xr.enabled=false;renderer.setRenderTarget(VSC.rt);VL.env=true;vlDraw(VSC.cam);VL.env=false;renderer.setRenderTarget(null);renderer.xr.enabled=true;return true;}
+  vrHide(VSC.cam);renderer.xr.enabled=false;renderer.setRenderTarget(VSC.rt);VL.env=true;try{vlDraw(VSC.cam);}finally{VL.env=false;renderer.setRenderTarget(null);renderer.xr.enabled=true;for(const o of VHD)o.visible=true;}return true;}
 if(window.MOPT)MOPT.MeshoptSimplifier.ready.then(()=>{VW.mok=true;});
 function vrDraw(){VR.fn=(VR.fn||0)+1;REALX.up();const wm=VR.warm>0;if(wm)vwmOn();fpShadow();const w=worldGroup.children;worldGroup.children=VR.lobby?[]:CULL.live;if(CULL.grp)CULL.grp.visible=!VR.lobby;try{const s=vrScope();if(s)scene.autoUpdate=false;vlDraw(VR.cam);}finally{scene.autoUpdate=true;worldGroup.children=w;if(wm)vwmOff();}} // 描く間だけ、隠した元の街を外しておく
 
