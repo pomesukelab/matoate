@@ -1,5 +1,5 @@
 // 敵の動きの連続写真：攻撃・ひるみ・倒れ方を、ゲームの時間を少しずつ進めながら撮る。
-// T=ant A=atk node mv.mjs 出力名（PAGE=ページ、KS=1,2,3 で倒れ方の乱数を変えて何回も撮る、A=atk|hold|jump|stomp|hit|die|blast、N=枚数、DT=間隔（秒）、D=相手までの距離、CAM=角度,高さの角度,距離,見る高さ,画角、FW=1 で敵を追う、DIR=front|back|left|right|rand、VR はなし）
+// T=ant A=atk node mv.mjs 出力名（PAGE=ページ、KS=1,2,3 で倒れ方の乱数を変えて何回も撮る、A=atk|hold|jump|stomp|walk|hit|die|blast、N=枚数、DT=間隔（秒）、D=相手までの距離、CAM=角度,高さの角度,距離,見る高さ,画角、FW=1 で敵を追う、DIR=front|back|left|right|rand、VR はなし）
 import {createRequire} from 'module';import fs from 'fs';
 const {chromium}=createRequire('/opt/npm-tools/node_modules/')('playwright');const R='/home/claude/uvr2/t/',rd=f=>fs.readFileSync(R+f),E=process.env,OUT=process.argv[2]||'mv';
 const three=fs.existsSync(R+(E.PAGE||'x').replace('.html','.three.js'))?rd((E.PAGE||'x').replace('.html','.three.js')):fs.readFileSync('/home/claude/uvr2/tv/three-vr.min.js'),cannon=rd('node_modules/cannon/build/cannon.min.js');
@@ -7,7 +7,7 @@ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader',
 const c=await b.newContext({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',viewport:{width:+(E.BW||640),height:+(E.BH||400)},deviceScaleFactor:1,isMobile:true,hasTouch:true});
 const X1='window.__vr={EG_:{THREE,TYPES,camera,scene,groundY,EN:typeof EN=="undefined"?null:EN,REALX,sun,DF,bugPoint,bl:()=>buildings,pr:()=>props,wg:worldGroup,BX:typeof GRID_END=="undefined"?150:GRID_END},phys_:()=>PHYS,clr_:(x,z,r)=>{const q=PHYS;PHYS=null;bkNear(x,z,r,it=>breakBk(it,0,0,0));PHYS=q;for(const p of props)if(p.body&&Math.hypot(p.body.position.x-x,p.body.position.z-z)<r){p.body.position.y=-60;p.body.type=CANNON.Body.STATIC;p.mesh.visible=false;}},hurtEnemy,killEnemy,frame_:t=>frame(t),lastT_:()=>lastT,boom_:(x,y,z,R,d)=>explode(new V3(x,y,z),R,d,"me"),startGame,spawnEnemy,';
 await c.route('**/*',r=>{const u=r.request().url();const F=(o,t)=>r.fulfill({contentType:t,body:o,headers:{'access-control-allow-origin':'*'}});
- if(u==='https://game.test/')return F(rd(E.PAGE||'index.html').toString().replace('window.__vr={',X1).replace('updateCamera(dt);phLod(dt);}','updateCamera(dt);phLod(dt);window.ECAM&&ECAM(camera);}'),'text/html; charset=utf-8');
+ if(u==='https://game.test/')return F(rd(E.PAGE||'index.html').toString().replace('window.__vr={',X1).replace('updateCamera(dt);phLod(dt);','updateCamera(dt);phLod(dt);window.ECAM&&ECAM(camera);'),'text/html; charset=utf-8');
  if(u.includes('/fp/')){try{return F(fs.readFileSync(R+'fp/'+u.split('/fp/')[1].split('?')[0]),u.endsWith('.jpg')?'image/jpeg':u.endsWith('.webp')?'image/webp':'application/octet-stream');}catch(e){return r.fulfill({status:404,body:''});}}
  if(u.includes('meshopt'))return F(rd('meshopt.js'),'text/javascript');if(u.includes('three'))return F(three,'text/javascript');if(u.includes('cannon'))return F(cannon,'text/javascript');if(u.includes('soldier_glb'))return F(rd('soldier_glb.wasm'),'application/wasm');return r.abort();});
 if(E.SEED)await c.addInitScript(`let s_=${+E.SEED};window.RSEED=n=>{s_=n||${+E.SEED};};Math.random=()=>{s_=(s_+0x6D2B79F5)|0;let t=Math.imul(s_^(s_>>>15),1|s_);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};`);
@@ -37,7 +37,7 @@ const KS=(E.KS||'0').split(',').map(Number);for(const t of list)for(const a of A
  const N=+(E.N||12),dt=+(E.DT||.15);const pre=+((E.PRE||'0').split(',')[list.indexOf(t)]||(E.PRE||'0').split(',')[0]);
  await ev(([t,a])=>{const v=__vr,e=EL,DF=v.EG_.DF;
   if(a==='atk'||a==='hold'){if(t==='ant')e.bwind=1;else if(t==='acid')e.wind=1.05;else if(t==='queen')e.qwind=1.3;else if(t==='spider')e.wwind=1.05;else if(t==='wasp'){e.burst=DF.needle;e.burstT=.62;}else if(t==='beetle')e.cwind=1.25;else if(t==='drone')e.dwind=.9;else if(t==='robot')e.rwind=1.4;}
-  else if(a==='jump'){e.jwind=.85;e.jang=0;}else if(a==='stomp')e.swind=1.2;},[t,a]);
+  else if(a==='jump'){e.jwind=.85;e.jang=0;}else if(a==='stomp')e.swind=1.2;else if(a==='walk')e.beh='chase';},[t,a]);
  if(pre)await ev(s=>STEP(s),pre);
  const row=[];
  for(let i=0;i<N;i++){

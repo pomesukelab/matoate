@@ -34,7 +34,7 @@ function vtTick(v){if(!VTK.m)vtMake();const D=VTKD[v.kind];if(!D||v.dead)return;
     vtPut(q.e&&q.dx*dx+q.dz*dz>.5?q.e:E(q.x,q.z),B,D,q.v,q.k++);q.v=(q.v+VTK.step/VTK.len)%1;q.x=x;q.z=z;q.dx=dx;q.dz=dz;q.e=B;}}
 // ---- 走ったときの砂ぼこり（雨の日と川の中は水しぶき）と排気。スマホと PC は、日の光が当たる煙の絵を、小さく薄く、地面に乗せる（f.fi は、濃くなるまでの割合。出た直後の小さいうちは薄くして、玉に見せない）。前は、光の当たらない直径 4m の平らな玉で、道にできた茶色のしみに見えた
 function vtPuff(x,g,z,vx,vz,s0,s1,life,al,c){if(VR.on&&XF.ok){const L=v=>Math.pow(v,2.1)*.8;if(RND$()<.42)xfAdd({k:1,f0:.25,x,y:g+s0*.4,z,vx,vy:(s1-s0)*.3,vz,drag:1.5,rise:.1,s0:s0*1.3,s1:s1*1.35,life:life*1.3,al:Math.min(.5,al*1.2),roll:rand(-3,3),spin:rand(-.3,.3),r:L(c[0])*.8,g:L(c[1])*.8,b:L(c[2])*.8,gy:g-.2});return;}
-  addFX(SMOKE,x,g+.08+s0*.32,z,vx,(s1-s0)*.52/(1-Math.exp(-1.5*life)),vz,s0,s1,life,'dust');const f=SMOKE.list[SMOKE.list.length-1];f.al=al;f.fi=.3;f.c=c;}
+  addFX(SMOKE,x,g+.08+s0*.32,z,vx,(s1-s0)*.52/(1-Math.exp(-1.5*life)),vz,s0,s1,life,'veh');const f=SMOKE.list[SMOKE.list.length-1];f.kind='dust';f.al=al;f.fi=.3;f.c=c;} // 足すときの種類を 'dust' にすると、addFX が流れの計算の煙（part_fx.js の XFP）に置きかえる。車両のほこりには濃すぎて、跡がかくれる
 function vtDust(x,y,z,vx,vz,k){const g=groundY(x,z);if(y-g>.5)return;const w=rainMesh.visible||vtRiv(x,z),s=vtSoil(x,z);vx+=rand(-.7,.7);vz+=rand(-.7,.7);
   if(w)vtPuff(x,g,z,vx,vz,.6*k,rand(1.2,1.8)*k,rand(.35,.6),.40,[.74,.77,.80]);else if(s)vtPuff(x,g,z,vx,vz,1.1*k,rand(2.8,4)*k,rand(1.3,2.2),.80,[.68,.58,.45]);else vtPuff(x,g,z,vx,vz,1.3*k,rand(2.6,3.6)*k,rand(.8,1.3),.12,[.70,.68,.64]);}
 function vtExh(x,y,z,vx,vy,vz,r){if(VR.on&&XF.ok){if(RND$()<.45)xfAdd({k:1,f0:.42,x,y,z,vx,vy,vz,drag:1.6,rise:.6,s0:.5,s1:rand(1.5,2.2),life:rand(.7,1.1),al:.10+.10*r,roll:rand(-3,3),spin:rand(-.3,.3),r:.13,g:.125,b:.12,gy:-1e4});return;} // Quest も、前は直径 4m の黒い玉だった
