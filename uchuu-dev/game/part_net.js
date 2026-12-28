@@ -30,9 +30,11 @@ function p2pPath(){const l=o=>Object.keys(o).sort().join('・')||'なし',on=P2P
   return VR.on?'相手は部屋を見つけましたが、2 台の間の通り道が開きませんでした。相手の画面に出た案内を見てもらってください。':'相手は見つかりましたが、2 台の間の通り道が開きませんでした（3/3 で停止）。'+(!on?P2P.mng?vpnNg():'1 台が自宅、もう 1 台が自宅への VPN のときは、2 台とも下の「VPN ごしに遊ぶ」を ON にして、もう一度つないでください。VPN なしの離れた回線どうしは、回線によってはつながりません。':
     !P2P.b.内4&&!P2P.b.内6?'相手のスマホの「VPN ごしに遊ぶ」が OFF か、マイクが許可されていません。ON にしてもらって、もう一度つないでください。':P2P.mng?'このスマホでマイクを使えませんでした。通話中なら、通話を切り、ページを開き直して、もう一度試してください。':'2 台とも「VPN ごしに遊ぶ」は ON です。VPN から家の中の機器につなげる設定か（ルーターの VPN の設定）を確かめてください。');}
 // 位置のように、すぐ次が来る合図を送る 2 本目の線。落ちた分は 0.15 秒であきらめ、あとから届いた古い物は捨てる。「必ず、順番どおりに届く線」だけだと、電波で 1 つ落ちるたびに、送り直しが済むまで後ろの全部が止まる（携帯の電波や VPN ごしで、相方と敵が固まってから飛ぶ）
-// 2 台ともこの線を用意できたときだけ使う（k.fu＝相手も用意できた）。送っても 1 つも届いていないと分かったら（2 秒ごとの合図に、届いた数 k.fr が入っている）、やめて 1 本目の線だけに戻す。出来事（倒した、こわれた など）は、届くまで送り直すしくみが別にあるので、落ちてもよい
-function p2pFast(k,got){const p=k.peerConnection;if(k.fq||!p)return;try{const q=k.fq=p.createDataChannel('f',{negotiated:true,id:64,ordered:false,maxPacketLifeTime:150}),N={};k.fn=0;
-  q.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}if(!m||typeof m!=='object')return;const t=m.k+(m.t||'')+(m.d&&m.d.c||'');k.fr=(k.fr|0)+1;if(!(m.n>(N[t]||0)))return;N[t]=m.n;got(m,k);};}catch(e){k.fq=null;}}
+// 2 台ともこの線を用意できたときだけ使う（k.fu＝相手も用意できた）。送っても届いていないと分かったら（2 秒ごとの合図に、届いた数 k.fr が入っている。4 秒の間 1 つも増えなければ）、やめて 1 本目の線だけに戻す。出来事（倒した、こわれた など）は、届くまで送り直すしくみが別にあるので、落ちてもよい
+// 位置の合図には通し番号 n を付け、あとから届いた古い物は捨てる（どちらの線で来ても）
+function p2pOld(k,m){const t=m.k+(m.t||'')+(m.d&&m.d.c||''),N=k.fN||(k.fN={});if(!(m.n>(N[t]||0)))return true;N[t]=m.n;return false;}
+function p2pFast(k,got){const p=k.peerConnection;if(k.fq||!p)return;try{const q=k.fq=p.createDataChannel('f',{negotiated:true,id:64,ordered:false,maxPacketLifeTime:150});k.fn=0;
+  q.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}if(!m||typeof m!=='object')return;k.fr=(k.fr|0)+1;if(!p2pOld(k,m))got(m,k);};}catch(e){k.fq=null;}}
 function p2pLib(){return P2P.lib||(P2P.lib=new Promise((ok,ng)=>{if(window.Peer)return ok();const s=document.createElement('script');s.src='peerjs.min.js';s.onload=()=>ok();s.onerror=()=>{P2P.lib=null;ng(new Error('lib'));};document.head.appendChild(s);}));}
 function p2pLobby(){return {p2p:true,peers:()=>[],onPeers(f){setTimeout(()=>f({peers:[],joined:[],left:[],updated:[]}),0);return()=>{};},presence(){return Promise.resolve();},join:p2pJoin};}
 // 番号を送るためにアプリを切りかえたときなど、相手の画面が閉じている間は部屋が見つからない。2 分までは、開くのを待ってつなぎ直す
@@ -45,7 +47,7 @@ async function p2pJoin(name){const code=String(name).replace(/\D/g,''),host=NET.
   if(!host&&P2P.ask)P2P.vpn=true; // 相手から来たリンクで「VPN ごし」と分かっているときは、ここで ON にする（coHash）
   if(P2P.vpn&&!VR.on){await p2pMic();P2P.vpn=P2P.mic;vpnKeep();}
   try{await p2pLib();}catch(e){P2P.err='通信の部品を読み込めませんでした（1/3 で停止）。電波を確かめて、もう一度押してください。';throw e;}
-  const me=P2P.me||(P2P.me=Math.random().toString(36).slice(2,10)),subs={},fns=[],others=new Map(),O=p2pOpt;let pres={},peer=null,c=null,shut=false,tries=0,tm=0,seen=0,job=0,jn=0,pk=null,sg=performance.now();
+  const me=P2P.me||(P2P.me=Math.random().toString(36).slice(2,10)),subs={},fns=[],others=new Map(),O=p2pOpt;let pres={},sn=0,pn=0,peer=null,c=null,shut=false,tries=0,tm=0,seen=0,job=0,jn=0,pk=null,sg=performance.now();
   const list=()=>[{peer:me,isMe:true,sameTab:true,presence:pres},...others.values()],fire=(j,l)=>{const ps=list();for(const f of fns)f({peers:ps,joined:j||[],left:l||[],updated:[]});};
   const send=(o,drop)=>{if(!c||!c.open)return;const q=c.dataChannel;if(drop&&q&&q.bufferedAmount>drop)return;try{c.send(o);}catch(e){}};
   const quick=(o,max)=>{const q=c&&c.open&&c.fu&&c.fq;if(!q||q.readyState!=='open')return false;if(q.bufferedAmount<=max){o.n=++c.fn;try{q.send(JSON.stringify(o));}catch(e){}}return true;};
@@ -54,8 +56,8 @@ async function p2pJoin(name){const code=String(name).replace(/\D/g,''),host=NET.
   const got=(m,k)=>{if(!m||typeof m!=='object'||k!==c||k.bye)return;seen=performance.now();if(job){stop();tries=0;}if(m.k==='e'){for(const f of subs[m.t]||[])f({topic:m.t,data:m.d,peer:m.p,sameTab:false});}
     else if(m.k==='p'){if(m.u&&!k.fx)k.fu=true;const was=others.has(m.p);if(!was)others.clear();const o={peer:String(m.p),isMe:false,sameTab:false,presence:m.v&&typeof m.v==='object'?m.v:{}};others.set(m.p,o);fire(was?[]:[o],[]);}
     else if(m.k==='full'){P2P.err='その部屋には、もう相方がいます。';shut=true;}
-    else if(m.k==='bye'){k.bye=1;NET.away=0;const w=others.size;gone();if(w&&NET.goneT)NET.goneT=m.q?-2e9:-1e9;setTimeout(()=>{try{k.close();}catch(e){}lost(k);},50);}else if(m.k==='i'&&m.r===0&&k.fu&&k.fn>40){k.fu=false;k.fx=true;}};
-  const attach=k=>new Promise((ok,ng)=>{k.on('open',()=>{const o=c;c=k;seen=performance.now();setTimeout(p2pDrop,1500);if(o&&o!==k)try{o.close();}catch(e){}p2pFast(k,got);send({k:'p',p:me,v:pres,u:k.fq?1:0});stop();tries=0;ok();});k.on('data',d=>got(d,k));k.on('close',()=>{lost(k);ng();});k.on('error',()=>{lost(k);ng();});});
+    else if(m.k==='bye'){k.bye=1;NET.away=0;const w=others.size;gone();if(w&&NET.goneT)NET.goneT=m.q?-2e9:-1e9;setTimeout(()=>{try{k.close();}catch(e){}lost(k);},50);}else if(m.k==='i'&&k.fu){const r=m.r|0;if(r!==k.f0||k.fn-k.f1<20)k.f2=0;else k.f2++;if(k.fn>40&&(!r||k.f2>1)){k.fu=false;k.fx=true;}k.f0=r;k.f1=k.fn;}};
+  const attach=k=>new Promise((ok,ng)=>{k.on('open',()=>{const o=c;c=k;seen=performance.now();setTimeout(p2pDrop,1500);if(o&&o!==k)try{o.close();}catch(e){}p2pFast(k,got);send({k:'p',p:me,v:pres,u:k.fq?1:0});stop();tries=0;ok();});k.on('data',d=>{if(!(d&&d.n&&p2pOld(k,d)))got(d,k);});k.on('close',()=>{lost(k);ng();});k.on('error',()=>{lost(k);ng();});});
   // つなぎ直し。電波や VPN が切れたあとは、引き合わせのサーバーへの線も固まっている（切れたと気づくまで何十秒もかかる）ので、線を作り直してから相手を呼ぶ（sig）
   // サーバーは、前の線がまだ残っている端末が戻ったときは「open」を返さない。線が開いて 1.2 秒たっていれば、もう使える（up）
   // 古い線がまだあるうちから試し、先に生きかえった方を使う。相手の返事が 3.5 秒で来なければ、次を試す。相手がいなくなっても 5 分は待つ
@@ -79,8 +81,10 @@ async function p2pJoin(name){const code=String(name).replace(/\D/g,''),host=NET.
   // 別のアプリから戻った、電波が戻った：サーバーへの線を作り直し、相手の合図が無ければ、すぐつなぎ直す
   const back=()=>{if(shut||!peer||peer.destroyed||first)return;if(host)sig();else if(!live()){tries=0;again(1);}};
   let hid=0;const vis=()=>{if(shut){document.removeEventListener('visibilitychange',vis);removeEventListener('online',back);return;}if(document.hidden){hid=Date.now();return;}if(!hid||Date.now()-hid<1500)return;hid=0;const s=seen;seen=performance.now()-2600;if(s||host)back();};document.addEventListener('visibilitychange',vis);addEventListener('online',back);
-  const room={name,emit(t,d){const o={k:'e',t,d,p:me};if((t==='snap'||t==='h')&&quick(o,t==='h'?2500:5000))return Promise.resolve();send(o,t==='snap'?150000:t==='h'?60000:0);return Promise.resolve();},on(t,f){(subs[t]=subs[t]||[]).push(f);return()=>{subs[t]=subs[t].filter(q=>q!==f);};},
-    presence(v){for(const q in v){if(v[q]===null)delete pres[q];else pres[q]=v[q];}const o={k:'p',p:me,v:pres};if(!(pres.g&&pres.g.p&&quick(o,2500)))send({...o,u:c&&c.fq?1:0});return Promise.resolve();},peers:list,grace(ms){lim=performance.now()+ms;},bye(){send({k:'bye'});c=null;shut=true;},
+  // 速い線は、大きい合図（敵の情報）だけが届かなくなることがあるかもしれない（まれに、参加した側で敵が見えなくなった）。敵の情報と、参加した側の情報は、1 秒に 1 回だけ、必ず届く線で送る
+  const num=o=>{if(c&&c.fu&&c.fq)o.n=++c.fn;return o;};
+  const room={name,emit(t,d){const o={k:'e',t,d,p:me};if(t==='snap'&&!d.c)sn=(sn+1)%10;if((t==='h'||t==='snap'&&sn)&&quick(o,t==='h'?2500:5000))return Promise.resolve();send(t==='snap'?num(o):o,t==='snap'?150000:t==='h'?60000:0);return Promise.resolve();},on(t,f){(subs[t]=subs[t]||[]).push(f);return()=>{subs[t]=subs[t].filter(q=>q!==f);};},
+    presence(v){for(const q in v){if(v[q]===null)delete pres[q];else pres[q]=v[q];}const o={k:'p',p:me,v:pres},f=!!(pres.g&&pres.g.p);if(f)pn=(pn+1)%20;if(!(f&&pn&&quick(o,2500))){o.u=c&&c.fq?1:0;send(f?num(o):o);}return Promise.resolve();},peers:list,grace(ms){lim=performance.now()+ms;},bye(){send({k:'bye'});c=null;shut=true;},
     onPeers(f){fns.push(f);setTimeout(()=>f({peers:list(),joined:[...others.values()],left:[],updated:[]}),0);return()=>{};},connected:()=>!!(c&&c.open),
     leave(){shut=true;vis();clearInterval(hb);clearTimeout(tm);send({k:'bye',q:1});const p=peer;setTimeout(()=>{try{p.destroy();}catch(e){}},250);return Promise.resolve();}};
   return new Promise((ok,ng)=>{const t=setTimeout(()=>{if(first){P2P.err=p2pStop('time');first=null;room.leave();ng(new Error('time'));}},host?15000:25000);first={ok,ng:e=>{clearTimeout(t);room.leave();ng(e);}};mk();const done=()=>{clearTimeout(t);first=null;ok(room);};

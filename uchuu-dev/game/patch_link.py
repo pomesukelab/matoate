@@ -77,3 +77,5 @@ r("el.style.setProperty('--a',(Math.atan2(dy,dx)*180/Math.PI+90).toFixed(0)+'deg
 r("n.fireCd<.3?n.tgt.nid||0:0,n.downT>0?1:0]),","n.fireCd<.3?n.tgt.nid||0:0,n.downT>0?1:0,n.wait?1:0]),")
 r("n.downT=a[7]?1:0;});","n.downT=a[7]?1:0;n.wait=!!a[8];});")
 r("<li><kbd>追従/待機</kbd>隊員への指示</li>","") # 遊び方の説明：もう無い操作（隊員への指示）の行を消す
+# 部屋を作った側で生きている敵が、参加した側だけで倒れていることになっていたら（2.5 秒たっても合図が来るとき）、出し直す。倒した知らせのあと、少し前の合図が追いこして届くことはあるので、すぐには出さない
+r("let e=NET.emap&&NET.emap.get(id);\n      if(!e){","let e=NET.emap&&NET.emap.get(id);if(e&&e.dead&&e.dT0-e.deathT>2.5)e=null;\n      if(!e){")

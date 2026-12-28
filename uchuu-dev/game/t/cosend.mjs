@@ -14,4 +14,6 @@ await B.evaluate(()=>{const M=navigator.mediaDevices;window.GUM=0;window.G0=M.ge
 await B.tap('#coopJoin');await wait(async()=>(await st(B)).mate);await S(300);ok('許可しなくても、つながる回線なら参加できる',(await st(B)).mate&&await B.evaluate(()=>GUM)===1&&/OFF/.test(await von()),await von());
 await lk();await B.context().grantPermissions(['microphone'],{origin:'https://game.test'});await B.evaluate(()=>{navigator.mediaDevices.getUserMedia=c=>{GUM++;return G0(c);};});await B.tap('#coopJoin');await wait(async()=>(await st(B)).mate);await S(300);ok('1 回押すだけで、VPN ごしが ON になって参加する',(await st(B)).mate&&await B.evaluate(()=>GUM)===2&&/ON/.test(await von()),await von());
 await lk();ok('次からは、許可の知らせは出ない',!(await msg(B)).includes('マイク'),await msg(B));
+await B.evaluate(()=>{__vr.ev_('P2P.mic=false;P2P.vpn=false');navigator.mediaDevices.getUserMedia=()=>Promise.reject(Object.assign(new Error('x'),{name:'NotAllowedError'}));Object.defineProperty(navigator,'userAgent',{configurable:true,value:navigator.userAgent+' Line/14.9.0'});});
+await B.tap('#coopVpn');await S(400);ok('アプリの中の画面で許可がもらえないときは、Safari か Chrome で開くように案内する',/Safari か Chrome/.test(await msg(B)),await msg(B));
 console.log(ng?`× ${ng} 件`:'全部 ○');
