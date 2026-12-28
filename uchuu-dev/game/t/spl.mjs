@@ -1,0 +1,20 @@
+// 敵に当たったときのしぶきと、地面・壁のしみを撮る（部品は part_spl.js）
+// FO=ant,spider（敵。, で続けて撮る）　FD=14（距離）　W=HR0（武器）　M=kill（たおして、しみが広がる所）か hit（撃ち続ける）か wall（ビルの前の敵を撃つ）か bl（弾を使わず、敵のまん中に HT コマおきに当てる。HN＝量、RIC=1 ではね返り）　TS=.05,.15,.4,1.5,5（撮る時刻）
+// CAM=前後,高さ,左右,見る高さ で、敵のまわりから撮る（高さは敵の足もとから）　FPV=1 で一人称　ML=23 で夜　O=名前　PT=上下の向き　YAW=左右の向き　SIDE=1.6 で横を向いた敵　AIM=1 で敵のまん中をねらう（ドローンなど、飛ぶ敵）
+import {J,init,step as step0,gun,look,foes,st} from './alib.mjs';import fs from 'fs';let step=step0;
+const {p}=X,E=process.env,O=E.O||'k',SH=E.SH||'/tmp/sh/',FD=+(E.FD||14),M=E.M||'kill',TS=(E.TS||'.05,.15,.4,1.5,5').split(',').map(Number);
+fs.mkdirSync(SH,{recursive:true});await init();await p.addStyleTag({content:'.hud,#hud,#touchUI,#vignette,#armor,#weapon{display:none!important}'});
+await J('(()=>{for(const n of npcs){n.fireCd=1e9;n.pos.set(n.pos.x-90,0,n.pos.z-90);}dropFrom=()=>{};return 1;})()');
+if(M==='wall')console.log(await J(`(()=>{let q=null,w=1e9;for(const b of buildings){if(b.state||b.top<9)continue;const W=b.maxX-b.minX;if(W<12)continue;for(const s of [-1,1]){const z=s<0?b.minZ:b.maxZ,x=clamp(P.pos.x,b.minX+4,b.maxX-4);let ok=1;for(let k=2;k<${FD}+6;k++){const r=rayWorld(new V3(x,1.5,z+s*k),new V3(0,0,s),.1,1.2);if(r.kind)ok=0;}const d=Math.hypot(P.pos.x-x,P.pos.z-z);if(ok&&d<w){w=d;q=[x,z,s];}}}if(!q)return 'なし';P.pos.set(q[0],0,q[1]+q[2]*(${FD}+4));P.yaw=q[2]<0?0:Math.PI;return JSON.stringify(q);})()`));
+if(E.POS)await J(`(()=>{P.pos.set(${E.POS});return 1;})()`);
+if(E.FPV)await J('(()=>{fpvToggle();return 1;})()');if(E.PRE)console.log(await J(E.PRE));
+const yaw=M==='wall'?await J('P.yaw'):+(E.YAW||0),pt=+(E.PT||-.03);await look(yaw,pt);await gun(E.W||'HR0');await step(4);await X.S(700);await step(20);
+if(E.CAM)await J(`(()=>{const c=[${E.CAM}],u=updateCamera;updateCamera=function(...a){u(...a);const o=window.__co;if(!o)return;camera.position.set(o[0]+o[3]*c[0]+o[4]*c[2],o[1]+c[1],o[2]+o[4]*c[0]-o[3]*c[2]);camera.lookAt(o[0],o[1]+(c[3]||0),o[2]);camera.updateMatrixWorld();};return 1;})()`);
+for(const FO of (E.FO||'ant').split(',')){
+ await J('(()=>{window.__co=null;for(const e of enemies){if(e.body){PHYS.remove(e.body);e.body=null;}}enemies.length=0;sbClear();W.ammo[0]=W.st[0].mag;W.reloadT[0]=0;return 1;})()');
+ await foes(FO,1,FD,6);await step(+(E.WT||12));await look(yaw,pt);if(E.AIM){const q=await J('(()=>{const e=enemies[0],x=e.pos.x-P.pos.x,z=e.pos.z-P.pos.z;return [Math.atan2(x,z),Math.atan2(e.pos.y+1.1*e.s-P.pos.y-1.8,Math.hypot(x,z))];})()');await look(q[0],q[1]);await step(2);}if(E.SIDE)await J(`(()=>{for(const e of enemies)e.yaw=P.yaw+${E.SIDE};return 1;})()`);
+ await J('(()=>{const e=enemies[0];for(const e of enemies)e.hp=e.maxhp=1e6;window.__co=[e.pos.x,e.pos.y,e.pos.z,Math.sin(P.yaw),Math.cos(P.yaw)];G.zoom='+(E.ZOOM?'true':'false')+';return 1;})()');
+ if(M==='kill')await J(`(()=>{const e=enemies[0],d=new V3(e.pos.x-P.pos.x,0,e.pos.z-P.pos.z).normalize();hurtEnemy(e,1e7,d,${E.FR||6});return 1;})()`);else if(M!=='bl')await J('(()=>{input.fire=true;return 1;})()');
+ const HT=+(E.HT||6),HN=+(E.HN||14);let fr=0;if(M==='bl')step=(o=>async n=>{for(;n>0;n--){if(fr++%HT===0)await J(`(()=>{const e=enemies[0],q=enemySpheres(e,sphBuf),g=sphBuf[Math.floor(sbR()*q)].c,o=new V3(P.pos.x,P.pos.y+1.6,P.pos.z),d=new V3(g.x+(sbR()-.5)*.6*e.s,g.y+(sbR()-.5)*.5*e.s,g.z+(sbR()-.5)*.6*e.s).sub(o).normalize(),h=rayWorld(o,d,.3,200),p=o.clone().addScaledVector(d,h.t);if(h.kind!=='enemy')return 0;if(${+(E.RIC||0)})sbRic(e,p,d,${+(E.RIC||0)});else bleed(e,p,d,${HN},false);return 1;})()`);await o(1);}})(step0);
+ let t=0;for(let i=0;i<TS.length;i++){let k=Math.max(0,Math.round((TS[i]-t)*60)-1);t=TS[i];while(k>0){await step(Math.min(5,k));k-=5;}await J('(()=>{window.__draw=true;frame(lastT+16.667);return 1;})()');await p.screenshot({path:`${SH}${O}_${FO}_${i}.jpg`,type:'jpeg',quality:92,timeout:120000});}
+ await J('(()=>{input.fire=false;return 1;})()');console.log(FO,await J('JSON.stringify([SB.m.geometry.instanceCount,SB.sm.geometry.instanceCount,[...SB.se].filter(v=>v>SB.T).length,frame.err?String(frame.err.stack).slice(0,300):null])'));}
