@@ -8,4 +8,4 @@ r("clamp(Math.max(64,minV),64,96);if(Math.abs(camera.fov-fov)>.1)","clamp(Math.m
 r("W.st[W.cur].zoomFov)||40):clamp(Math.max(70,minV),70,96);","W.st[W.cur].zoomFov)||40):clamp(Math.max(62,minV),62,96);")
 # ---- 計算のこわれた点（数にならない値）が 1 つでもあると、にじむ光の計算で広がって、白い大きな玉が 1 コマだけ光る（止まっている車両の機銃が遠くにあるとき、数百コマに 1 回くらい）。にじむ光には入れず、その点はまわりの色で埋める
 r("vec3 S(vec2 o){return min(texture2D(t,vUv+o*px).rgb,vec3(3e3));}float kw","vec3 S(vec2 o){vec3 c=texture2D(t,vUv+o*px).rgb;return c.r+c.g+c.b<2e5?min(c,vec3(3e3)):vec3(0.);}float kw")
-r("texture2D(tC,uv+o).b);\n if(texture2D(tD,uv).x<.99999)","texture2D(tC,uv+o).b);\n if(!(col.r+col.g+col.b<2e5))col=texture2D(tB,uv).rgb;\n if(texture2D(tD,uv).x<.99999)")
+r("texture2D(tC,uv+o).b);\n if(texture2D(tD,uv).x<.99999)","texture2D(tC,uv+o).b);\n col=col.r+col.g+col.b<2e5?col:texture2D(tB,uv).rgb/${TQ.bl.toFixed(1)};\n if(texture2D(tD,uv).x<.99999)")
