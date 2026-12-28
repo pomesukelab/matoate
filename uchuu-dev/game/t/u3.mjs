@@ -10,5 +10,5 @@ for(const [m,i] of Object.entries(maps)){
  for(const n of [0,1]){const b=await ev(()=>[__vr.W.cur,__vr.W.slots[__vr.W.cur],__vr.W.ammo[__vr.W.cur]]);await btn('right','trigger',900);const a=await ev(()=>__vr.W.ammo[__vr.W.cur]);console.log('  fire',b[1],b[2],'->',a);await btn('right','b-button',250);}
  console.log('  parts',await ev(()=>[__vr.CULL.parts.length,__vr.CULL.mg.length,__vr.CULL.src.length,__vr.VR.fps|0].join()),errs.length>1?errs.slice(1):'');
  await btn('left','y-button',250);await S(900);if(m==='suburb'){await shot('f_pause');await clk('設定');await S(500);await shot('f_pset');await clk('← 戻る');}
- await clk('作戦を中止して作戦室へ');await S(1500);
+ await clk('lobby');await S(1500);
 }

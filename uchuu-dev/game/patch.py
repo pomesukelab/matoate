@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','hole','fx','env','enemy','en','act','tank','veh','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','hole','fx','env','enemy','en','act','tank','veh','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','save','sync','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -243,6 +243,8 @@ exec(open('patch_port.py',encoding='utf-8').read())
 exec(open('patch_bld.py',encoding='utf-8').read())
 exec(open('patch_rub.py',encoding='utf-8').read())
 exec(open('patch_air.py',encoding='utf-8').read())
+exec(open('patch_save.py',encoding='utf-8').read()) # 作戦の途中のセーブ
+exec(open('patch_sync.py',encoding='utf-8').read()) # 記録をほかの端末へ引き継ぐ
 exec(open('patch_aim.py',encoding='utf-8').read())
 exec(open('patch_toss.py',encoding='utf-8').read())
 open('t/index.html','w',encoding='utf-8').write(s)

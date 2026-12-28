@@ -466,6 +466,22 @@ body:not(.ready) #title .hero{cursor:progress}
 #title .hact{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;margin-top:clamp(6px,1.7vh,18px)}
 #title #enterBtn{display:none;font-size:clamp(19px,1.9vw,34px);padding:.74em 2.1em .78em 2.5em}
 body.ready #title #enterBtn{display:block}
+#title .hstat button{font:inherit;color:#fff;cursor:pointer;margin:0;padding:4px 18px 4px 11px;border:0;border-left:3px solid var(--hazard);letter-spacing:.06em;background:linear-gradient(90deg,rgba(24,78,122,.95),rgba(10,40,70,.7));clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%);pointer-events:auto}
+#title .hstat button:focus-visible{outline:2px solid #fff;outline-offset:-3px}@media (hover:hover){#title .hstat button:hover{background:linear-gradient(90deg,rgba(44,128,190,.95),rgba(20,70,110,.8))}}
+#sync #syLead{font-family:var(--f-jp);font-weight:700;font-size:15px;line-height:1.6;color:#fff;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}#sync[data-st="done"] #syLead{color:#7dffb2}
+#sync #syPair{display:grid;grid-template-columns:1fr 1fr;gap:10px}#sync #syPair[hidden],#sync #syTbl[hidden]{display:none}
+#sync .sybox{background:rgba(3,12,24,.8);border:1px solid rgba(58,214,255,.4);padding:9px 12px 11px;min-width:0}#sync .sybox>span,#sync .sybox>label{display:block;font-family:var(--f-jp);font-size:12px;font-weight:700;color:#a9d3ea}
+#sync #syNum{display:block;font-family:var(--f-hud);font-weight:700;font-size:clamp(34px,9vw,46px);line-height:1.15;letter-spacing:.14em;color:var(--hazard);font-variant-numeric:tabular-nums}
+#sync .syin{display:flex;gap:8px;align-items:stretch;margin-top:5px}#sync #syCode{flex:1 1 0;min-width:0;width:100%;background:rgba(3,12,24,.92);color:#fff;border:1px solid rgba(58,214,255,.6);border-radius:0;outline:0;padding:4px 8px;font-family:var(--f-hud);font-weight:700;font-size:26px;letter-spacing:.14em;text-align:center}#sync #syCode::placeholder{color:rgba(142,176,203,.4)}#sync #syCode:focus{border-color:#fff;box-shadow:0 0 0 2px rgba(58,214,255,.35)}#sync .syin .ghost{flex:none;margin:0}
+#sync #syTbl{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}#sync #syTbl th{text-align:left;color:#a9d3ea;font-size:13px;font-weight:700;padding:6px 8px 6px 0}#sync #syTbl td{color:#fff}#sync #syTbl td,#sync #syTbl th+th{text-align:right;padding:6px 0 6px 12px}#sync #syTbl tr+tr{border-top:1px solid rgba(58,214,255,.2)}
+#sync #sySt:empty{display:none}#sync #sySt.ng{color:var(--hazard);font-weight:700;text-wrap:balance}
+@media (max-width:560px){#sync #syPair{grid-template-columns:1fr;gap:8px}#sync .sybox{display:grid;grid-template-columns:6.6em 1fr;align-items:center;gap:0 8px;padding:7px 12px}#sync .syin{margin:0}#sync #syNum{font-size:34px}}
+#title #contBtn{display:none;font-size:clamp(17px,1.7vw,30px);padding:.56em 1.9em .6em;line-height:1.2;text-align:center}body.ready #title #contBtn:not([hidden]){display:block}
+#contBtn small,#resBtn small,#goBtn small{display:block;font-family:var(--f-jp);font-size:.56em;font-weight:700;letter-spacing:.03em;opacity:.86;white-space:nowrap}#resBtn small i{font-style:normal}@media (max-width:520px){#resBtn small i{display:none}}@container (max-width:420px){#resBtn small i{display:none}}
+#saveBtn{min-width:9.6em}
+#title .gobar{display:flex;gap:8px;container-type:inline-size}#title .gobar .go,#title .gobar .ghost{flex:1 1 0;min-width:0;text-align:center}#title .gobar .go:not([hidden])~.ghost{flex:0 1 36%;padding-left:.8em;padding-right:.8em}
+#title #goBtn small{font-size:.68em}
+#title .mbtn .svm{display:inline-block;margin-left:.7em;font-weight:900;letter-spacing:.02em;color:var(--hazard)}
 #title .hload{display:grid;gap:7px;margin:0;min-height:62px;align-content:center;justify-items:start}
 body.ready #title .hload{display:none}
 #title .hload b{font-family:var(--f-en);font-weight:900;font-style:italic;font-size:clamp(17px,2vw,25px);letter-spacing:.2em;color:#fff;text-shadow:0 0 14px var(--cy),0 2px 0 rgba(0,6,14,.85)}
@@ -870,14 +886,14 @@ input,textarea{-webkit-user-select:text;user-select:text}
       <h1 class="lgh"><span class="vh">宇宙防衛軍 写実版</span><svg class="lgsvg" viewBox="0 0 1120 372" aria-hidden="true" focusable="false"><use href="#lgMark"/></svg></h1>
       <p class="subt"><span>巨大生物迎撃作戦</span></p>
       <div class="hact">
-        <button class="go" id="vrBtn" type="button" hidden>VRで遊ぶ</button> <button class="go" id="enterBtn" type="button">作戦を選ぶ<i class="chev" aria-hidden="true"></i></button> <button class="ghost" id="coBtn" type="button">二人プレイ</button>
+        <button class="go" id="vrBtn" type="button" hidden>VRで遊ぶ</button> <button class="go" id="contBtn" type="button" hidden>続きから</button> <button class="go" id="enterBtn" type="button">作戦を選ぶ<i class="chev" aria-hidden="true"></i></button> <button class="ghost" id="coBtn" type="button">二人プレイ</button>
         <p class="note" id="vrNote" hidden style="white-space:pre-line;max-width:34em">VR版（試作）。Quest のコントローラーで遊びます。
 押すと作戦室に入ります。作戦、難易度、武器、設定は、VRの中で光線を当ててトリガーで選べます。操作は手元に表示されます。
 周りに物や人がいない場所で遊んでください。座ったままでも遊べます。気分が悪くなったら、すぐにやめてください。</p>
         <p class="hload" id="hload"><b>NOW LOADING</b><i></i><span>戦域を読み込み中</span></p>
         <p class="hprompt" aria-hidden="true"><span class="k">PRESS ENTER</span><span class="t">TAP TO START</span></p>
       </div>
-      <p class="hstat"><span id="hClr">クリア <b>0</b>/25</span><span id="hArm">最大アーマー <b>200</b></span></p>
+      <p class="hstat"><span id="hClr">クリア <b>0</b>/25</span><span id="hArm">最大アーマー <b>200</b></span><button id="syBtnT" type="button">データ引き継ぎ</button></p>
       <p class="note hnote">効果音が鳴ります。音量にご注意ください。</p>
     </div>
   </div>
@@ -913,14 +929,14 @@ input,textarea{-webkit-user-select:text;user-select:text}
             <p class="note" id="ldOwn"></p>
             <h4 class="selh">クリア記録</h4>
             <div class="mrec" id="dRec"></div>
-            <div class="gobar"><button class="go" id="goBtn" type="button">出撃</button></div>
+            <div class="gobar"><button class="go" id="resBtn" type="button" hidden>続きから</button><button class="go" id="goBtn" type="button">出撃</button></div>
           </div>
           <p class="lockmsg" id="dLock" hidden>前のミッションをクリアすると解放されます。</p>
         </aside>
       </div>
     </div>
     <footer class="mfoot">
-      <div class="btns fmain"><button class="ghost small" id="coopBtn" aria-expanded="false" type="button">二人プレイ</button><button class="ghost small" id="codexBtn" type="button">武器図鑑・記録</button><button class="ghost small" id="howBtn" aria-expanded="false" type="button">装備・操作方法</button></div>
+      <div class="btns fmain"><button class="ghost small" id="coopBtn" aria-expanded="false" type="button">二人プレイ</button><button class="ghost small" id="codexBtn" type="button">武器図鑑・記録</button><button class="ghost small" id="syBtn" aria-expanded="false" type="button">データ引き継ぎ</button><button class="ghost small" id="howBtn" aria-expanded="false" type="button">装備・操作方法</button></div>
       <div class="btns fset"><button class="ghost small" id="voiceBtn" aria-pressed="true" type="button">隊員の音声 ON</button><button class="ghost small" id="vvolBtn" type="button">音声の音量 200%</button><button class="ghost small" id="bgmBtn" aria-pressed="true" type="button">BGM ON</button><button class="ghost small" id="qualBtn" type="button">画質：自動</button><button class="ghost small" id="layoutBtn" type="button">ボタン配置</button><button class="ghost small" id="resetBtn" type="button">記録を消去</button><button class="ghost small" id="creditBtn" aria-expanded="false" type="button">クレジット</button></div>
     </footer>
 
@@ -933,6 +949,19 @@ input,textarea{-webkit-user-select:text;user-select:text}
       <div class="coopList" id="coopList"></div>
       <p class="note">ホストがミッションと難易度を選んで出撃すると、相手も同じ戦場に出撃します。体力が0になると戦闘不能になり、相方がそばに3秒いると救助されます。二人とも倒れると作戦失敗です。<br>車両のそばで「乗車」を押すと乗れます。同じ車両に二人で乗ると、先に乗った人が運転と主な武器、あとの人が機銃です。「席替え」で交代できます。別々の車両にも乗れます。</p>
     </section>
+    <section class="tpanel" id="sync" hidden>
+      <button class="pclose" type="button" data-close="sync" aria-label="閉じる">×</button>
+      <h4 class="phd"><span class="en">DATA LINK</span><span class="jp">データ引き継ぎ</span></h4>
+      <p id="syLead" role="status"></p>
+      <div id="syPair">
+        <div class="sybox"><span>この端末の番号</span><b id="syNum">----</b></div>
+        <div class="sybox"><label for="syCode">もう 1 台の番号</label><div class="syin"><input id="syCode" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000"><button class="ghost small" id="syGo" type="button">つなぐ</button></div></div>
+      </div>
+      <table id="syTbl" hidden></table>
+      <p class="note" id="sySt" role="status"></p>
+      <div class="btns"><button class="go small" id="syOk" type="button" hidden>合わせる</button><button class="ghost small" id="syNo" type="button" hidden>やめる</button><button class="ghost small" id="syAgain" type="button" hidden></button></div>
+      <p class="note" id="syNote">クリア記録、アーマー、武器は進んでいるほうに、途中のセーブは新しいほうにそろえます。画質やボタン配置などの設定は、端末ごとのままです。終わるまで、2 台とも画面をつけたままにしてください。</p>
+    </section>
     <section class="howto tpanel" id="howto" hidden>
       <button class="pclose" type="button" data-close="howto" aria-label="閉じる">×</button>
       <h4 class="phd"><span class="en">MANUAL</span><span class="jp">装備・操作方法</span></h4>
@@ -940,6 +969,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
         <dt>装備</dt><dd>約240種類の武器から2つを選んで出撃。緑の箱「ウェポン」から新しい武器が出る。難易度が高いほど、後半のミッションほど高レベルの武器が出る（クリアで確定）</dd>
         <dt>補給</dt><dd>白い箱（赤十字）で回復、赤い箱「アーマー」で最大アーマーが上がる。大きい箱は効果が大きい。アーマーと武器強化はクリアすると次回以降に持ち越し</dd>
         <dt>支援要請</dt><dd>空爆や砲撃などの支援も、武器の1つとして持っていく。発煙筒は投げた所へ、照準器は指した所へ来る。地面の光の輪の中は危ない。呼んだあと、もう片方の武器や車両を使っている間も、次に呼べるまでの時間が進む。地下では使えない</dd>
+        <dt>セーブ</dt><dd>作戦の途中は、敵の群れが来るたびと、一時停止したときに自動で残る。一時停止の「セーブ」で残しておくと、やられてもそこからやり直せる。「データ引き継ぎ」を使うと、ほかの端末で続きを遊べる</dd>
         <dt>車両</dt><dd>戦車、偵察車、8輪装甲車、ロケット砲車の4種類。二人プレイでは同じ車両に二人で乗れ、別々の車両にも乗れる。地上のミッションでは出撃地点の近くに戦車がある。近づいて乗車すると、移動は前後で加減速・左右で旋回、砲塔は照準に追従し、射撃で砲弾を撃つ。戦車が受けたダメージは本体に入らない</dd><dt>分隊</dt><dd>マップのどこかに待機している別の分隊（レーダーの緑）に近づくと合流する。隊員4名が同行して援護射撃。G（スマホは「歌」）で全員が合唱。アメリカの軍歌3曲の替え歌からランダム</dd>
       </dl>
       <div class="ctrls">
@@ -955,7 +985,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     <section class="tpanel" id="credits" hidden>
       <button class="pclose" type="button" data-close="credits" aria-label="閉じる">×</button>
       <h4 class="phd"><span class="en">CREDITS</span><span class="jp">クレジット</span></h4>
-      <p class="note">VRの手袋の3Dモデル：SteamVR Unity Plugin（© Valve Corporation、BSD 3-Clause）を改変。遠くの形の簡略化：meshoptimizer（MIT）。二人プレイの通信：PeerJS（© 2015 Michelle Bu and Eric Zhang、MIT）と、その無料の共有サーバー。音声合成：Open JTalk、HTS voice「Mei」（名古屋工業大学 / CC BY 3.0）、tohoku-f01（東北大学 / CC BY 4.0）、WORLD。隊員と本部の声はこれらで生成し加工したものです。合唱：MBROLA音声 jp1/jp3（非売品に限り利用可）。曲はアメリカで著作権の切れた軍歌（リパブリック讃歌 1862年、海兵隊讃歌 1919年、ヤンキー・ドゥードゥル 18世紀）を独自に編曲し、日本語の替え歌詞をつけたものです。物理演算：cannon.js（MIT）。文字：Dela Gothic One、M PLUS 1p、Orbitron、Rajdhani（いずれも SIL Open Font License）。</p>
+      <p class="note">VRの手袋の3Dモデル：SteamVR Unity Plugin（© Valve Corporation、BSD 3-Clause）を改変。遠くの形の簡略化：meshoptimizer（MIT）。二人プレイとデータ引き継ぎの通信：PeerJS（© 2015 Michelle Bu and Eric Zhang、MIT）と、その無料の共有サーバー。音声合成：Open JTalk、HTS voice「Mei」（名古屋工業大学 / CC BY 3.0）、tohoku-f01（東北大学 / CC BY 4.0）、WORLD。隊員と本部の声はこれらで生成し加工したものです。合唱：MBROLA音声 jp1/jp3（非売品に限り利用可）。曲はアメリカで著作権の切れた軍歌（リパブリック讃歌 1862年、海兵隊讃歌 1919年、ヤンキー・ドゥードゥル 18世紀）を独自に編曲し、日本語の替え歌詞をつけたものです。物理演算：cannon.js（MIT）。文字：Dela Gothic One、M PLUS 1p、Orbitron、Rajdhani（いずれも SIL Open Font License）。</p>
     </section>
   </div>
 </section>
@@ -966,11 +996,13 @@ input,textarea{-webkit-user-select:text;user-select:text}
     <h1 style="font-size:clamp(44px,10vw,72px)">PAUSED</h1>
     <div class="btns">
       <button class="go" id="resumeBtn">再開</button>
+      <button class="ghost" id="saveBtn">セーブ</button>
       <button class="ghost" id="fpvBtn">視点：三人称</button>
       <button class="ghost" id="vvolBtn2">音声の音量 200%</button>
       <button class="ghost" id="layoutBtn2">ボタン配置</button>
       <button class="ghost" id="quitBtn">作戦を中止</button>
     </div>
+    <p class="note" id="saveNote" role="status"></p>
     <div class="pkeys" id="pkeys"><h2>PC操作</h2><ul>
       <li><kbd>WASD</kbd>移動</li><li><kbd>マウス</kbd>照準</li><li><kbd>左クリック</kbd>射撃</li><li><kbd>右クリック</kbd>ズーム</li>
       <li><kbd>Space / Shift</kbd>ジャンプ・緊急回避</li><li><kbd>R</kbd>リロード</li><li><kbd>Q / ホイール / 1 2</kbd>武器切替</li>
@@ -1003,6 +1035,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     <p class="note" id="resNote"></p>
     <div class="btns">
       <button class="go" id="nextBtn">次のミッションへ</button>
+      <button class="go" id="loadBtn" hidden>セーブした所から</button>
       <button class="ghost" id="retryBtn">再出撃</button>
       <button class="ghost" id="titleBtn">ミッション選択</button>
     </div>
@@ -1046,7 +1079,9 @@ Object.defineProperty(NET,'guest',{get(){return NET.on&&NET.role==='guest';}});
 // ---- seeded randomness so both worlds are built the same
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const _rnd0=Math.random;
-function rs(k){if(NET.seed==null)return;RND$=mulberry32((NET.seed*7919+(k|0)*104729)|0);}
+const SV={seed:null,K:'hf.sv1.',L:null,res:null,cur:null,busy:false,run:'',due:0,ride:null,rf:0,t0:0,bh:null,p0:null,rl:null,go:null,quiet:false,vs:0};
+function rs(k){const q=NET.seed!=null?NET.seed:SV.seed;if(q==null)return;RND$=mulberry32((q*7919+(k|0)*104729)|0);}
+function svIron(){return NET.seed!=null?26:SV.vs||(VR.on?MOB?26:48:0);}
 function rsHash(x,z){return Math.round(x*13)*7349+Math.round(z*17)*3907;}
 function rsEnd(){RND$=_rnd0;}
 function Q$(f){return function(){const r=RND$;if(r===_rnd0)return f.apply(this,arguments);RND$=_rnd0;try{return f.apply(this,arguments);}finally{RND$=r;}};}
@@ -2036,7 +2071,7 @@ function addBuilding(cx,cz,w,d,h,forceType){
     col:RBm.col,rb:RBm.mesh||lod.levels[0].object,lm:(lod.levels[1]||lod.levels[0]).object,lod};
   if(PHYS){b.body=new CANNON.Body({mass:0});b.body.addShape(new CANNON.Box(CV(w/2,h/2,d/2)));b.body.position.set(cx,h/2,cz);PHYS.addBody(b.body);}
   b.ty=type;b.sp=shopOK;b.fr=REALB.front;b.helo=helo;buildings.push(b);
-  if(VR.on||NET.seed!=null){b.vt=type;b.vs=shopOK;}else if(type!=='shed'&&h>=7&&h<=30&&RND$()<.7)extStairs(cx,cz,w,d,h,b);
+  if(svIron()){b.vt=type;b.vs=shopOK;}else if(type!=='shed'&&h>=7&&h<=30){const q=RND$;RND$=mulberry32(rsHash(cx+.5,cz)*31+(SV.seed|0)|0);if(RND$()<.7)extStairs(cx,cz,w,d,h,b);RND$=q;}
 }
 function disposeTree(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose();});}
 function damageBuilding(b,dmg){
@@ -3036,6 +3071,7 @@ function breakBk(it,vx,vy,vz){
   _m.makeScale(0,0,0);{const im_=it.im||d.inst;if(im_){im_.setMatrixAt(it.im?it.j:it.i,_m);im_.instanceMatrix.needsUpdate=true;}if(it.imLo){it.imLo.setMatrixAt(it.j,_m);it.imLo.instanceMatrix.needsUpdate=true;}}
   glOff(it);if(it.pool!=null&&poolMesh){poolMesh.setMatrixAt(it.pool,_m);poolMesh.instanceMatrix.needsUpdate=true;}
   if(it.wires)for(const w of it.wires)cutWire(w);
+  if(vx===null)return;
   if(crashT<=0){crashT=.08;playAt('boom1',{x:it.x,y:2,z:it.z},{gain:.18,ref:18,rate:rand(1.6,2.2)});}
   if(!PHYS)return;
   const p=addProp('scrap',{geo:d.ctr,he:d.he,mass:d.mass*it.s*it.s},d.smat||d.mat,it.x,it.z,it.yaw,Math.round(40+d.mass*it.s*it.s*20),it.s,true);p.t0=G.time||0;p.src=d.name;
@@ -4556,7 +4592,7 @@ function buildWorld(type){
   clearMap();setEnv(type);defineBks();defineSuburbBks();
   SLABS=[];DIPS=[];if(type==='city'||type==='highrise'||type==='port'){const ri=type==='highrise'?4:5,R0=ORG+PITCH*ri,Z0=ORG+PITCH*8;DIPS.push({x0:R0-52,x1:R0+RW+52,z0:Z0,z1:Z0+RW,ramp:32,depth:5.2,ri,R0,Z0});}
   planLandmarks(type);
-  if(GRIDMAP[type]){setGround(type);genArterials();genBlocks(type);if(type==='highrise')genBridges();genInfra(type);genLandmarks(type);genOuterRing(type);if(type==='port')genPort();if(VR.on||NET.seed!=null)vstAll();genStreets();genPlants();gyDone();pkDone();genCityEdge();sgTown();sgStreet();batchBuildings();sgDone();}
+  if(GRIDMAP[type]){setGround(type);genArterials();genBlocks(type);if(type==='highrise')genBridges();genInfra(type);genLandmarks(type);genOuterRing(type);if(type==='port')genPort();if(svIron())vstAll();genStreets();genPlants();gyDone();pkDone();genCityEdge();sgTown();sgStreet();batchBuildings();sgDone();}
   else if(type==='forest')genForest();
   else if(type==='gorge')genGorge();
   else genCave();
@@ -8993,8 +9029,8 @@ function updateHUD(dt){
 
 /* ---------- Flow ---------- */
 function startWave(i){if(i===0){G.cleared=false;G.bannerT=0;G.seenT={};for(const k in chCd)delete chCd[k];G.kt=[];G.reinf=false;G.extract=0;G.ext=null;G.extDone=false;}
-  if(!NET.guest&&!G.reinf&&WAVES.length>1&&i===Math.floor(WAVES.length/2)){G.reinf=true;setTimeout(()=>{if(G.state==='playing')spawnReinforcements(DF.reinf);},5000);}
-  G.wave=i;hostEv('wv',i);
+  if(!NET.guest&&!G.reinf&&WAVES.length>1&&i===Math.floor(WAVES.length/2)){G.reinf=true;svReinf();}
+  G.wave=i;hostEv('wv',i);if(i>0)SV.due=1.5;
   {const ahead=Math.atan2(Math.cos(P.yaw),Math.sin(P.yaw)),base=ahead+rand(-.7,.7);
    if(G.sites&&G.sites.length){if(i===0){let bi=0,bd=9;G.sites.forEach((S,k)=>{let d=Math.abs(wrapPi(Math.atan2(S.z-P.pos.z,S.x-P.pos.x)-ahead));if(d<bd){bd=d;bi=k;}});G.siteIdx=bi;}else G.siteIdx=((G.siteIdx|0)+3)%G.sites.length;}
    G.fronts=[base];if(i>0&&i===WAVES.length-1&&WAVES[i].groups.length>1)G.fronts.push(base+(RND$()<.5?1:-1)*rand(1.1,1.7));}G.waveT=0;G.clearing=false;G.pending=WAVES[i].groups.map((g,gi)=>Object.assign({},g,{fi:gi,n:g.type==='queen'?g.n:Math.max(1,Math.round(g.n*COUNTMUL*(VR.on?VRC.count:1)*DF.cnt*(NET.on?1.3:1)))}));
@@ -9015,6 +9051,7 @@ function sayLines(list,pre){
 }
 function updateWaves(dt){
   if(NET.guest)return;
+  svTick(dt);
   if(NET.host&&P.downed&&RP&&RP.down&&G.state==='playing'){endGame(false);return;}
   if(G.extract>0){updateExtract(dt);return;}
   G.waveT+=dt;
@@ -9076,17 +9113,18 @@ function startGame(i,fromNet){
   if(NET.role==='guest'&&!fromNet)return;
   if(typeof i==='number'&&MISSIONS[i])stageIdx=i;selMission=stageIdx;
   if(NET.role==='host')netStart(stageIdx);else if(!fromNet){NET.on=false;NET.seed=null;}
+  svBegin();
   removeRP();NET.emap=new Map();NET.held=0;NET.webs=[];P.downed=false;NET.fireN=0;
   const M=MISSIONS[stageIdx];ST={name:M.name,waves:STAGES[M.src].waves};WAVES=ST.waves;DF=DIFFS[diffIdx];
-  initAudio();warmVoice();enLoad();if(!VR.on)tkLoad().then(vkLoad);resetGame();if(NET.guest){P.pos.x+=3;P.pos.z-=3;}
+  initAudio();warmVoice();enLoad();if(!VR.on)tkLoad().then(vkLoad);resetGame();svBase();if(NET.guest){P.pos.x+=3;P.pos.z-=3;}
   $('title').hidden=true;$('result').hidden=true;$('pause').hidden=true;titleOff();
   showHUD(true);G.state='playing';player.visible=true;
-  startWave(0);tryLock();canvas.focus();
+  svFlow();tryLock();canvas.focus();
 }
 function pause(){
   if(G.state!=='playing')return;
-  if(NET.on){$('pause').hidden=false;input.fire=false;return;} // the shared game keeps running
-  G.state='paused';input.fire=false;$('pause').hidden=false;
+  if(NET.on){$('pause').hidden=false;input.fire=false;svAuto();svPause();return;} // the shared game keeps running
+  G.state='paused';input.fire=false;$('pause').hidden=false;svAuto();svPause();
   if(AC&&AC.state==='running')AC.suspend();stopVoice();
   if(document.pointerLockElement)try{document.exitPointerLock();}catch(e){}
 }
@@ -9188,7 +9226,7 @@ function updateSig(dt){const el=$('sigMark');if(SIG.t<=0||G.state!=='playing'){i
 
 function endGame(win){$('mateMark').hidden=true;$('sigMark').hidden=true;
   if(G.state!=='playing'&&G.state!=='paused')return;
-  hostEv('end',win?1:0);P.downed=false;NET.evT=0;coH(0);
+  svEnd(win);hostEv('end',win?1:0);P.downed=false;NET.evT=0;coH(0);
   G.state=win?'win':'over';input.fire=false;stopSong();stopVoice();
   if(win&&!G.extDone){const M=MISSIONS[stageIdx];radioQ=[];showSub(SAY_NAME[M.close[0][0]],M.close[0][1]);radioEl.classList.add('hq');playClip(`cl_${stageIdx}_0`,true);setTimeout(hideSub,6500);}
   if(document.pointerLockElement)try{document.exitPointerLock();}catch(e){}
@@ -9200,7 +9238,7 @@ function endGame(win){$('mateMark').hidden=true;$('sigMark').hidden=true;
     $('resTitle').textContent=win?'作戦成功':'作戦失敗';$('result').classList.toggle('fail',!win);
     $('resSub').textContent=`MISSION ${String(stageIdx+1).padStart(2,'0')} ${ST.name}（${DF.name}）　`+(win?'クリア':'隊員の生命反応が途絶えた');
     const hasNext=win&&stageIdx+1<MISSIONS.length;
-    $('nextBtn').hidden=!hasNext||NET.role==='guest';$('retryBtn').hidden=NET.role==='guest';$('retryBtn').className=hasNext?'ghost':'go';
+    $('nextBtn').hidden=!hasNext||NET.role==='guest';$('retryBtn').hidden=NET.role==='guest';$('retryBtn').className=hasNext?'ghost':'go';svResult(win);
     $('resKills').textContent=G.kills;
     $('resWave').textContent=`${Math.round((G.wave+(win?1:0))/WAVES.length*100)}%`;
     $('resTime').textContent=fmtTime(G.time);
@@ -9227,7 +9265,7 @@ function renderMissions(){
     const li=document.createElement('li');const b=document.createElement('button');b.type='button';b.className='mbtn';b.id='mis'+i;b.disabled=!ok;
     b.setAttribute('aria-current',String(i===selMission));
     const pips=DIFFS.map((_,d)=>`<i class="${save.cleared[d+':'+i]?'on':''}"></i>`).join('');
-    b.innerHTML=`<span class="th" style="--c:${i%5};--r:${Math.floor(i/5)}"></span><span class="no">${String(i+1).padStart(2,'0')}</span><span class="nm">${ok?M.name:'――――'}</span><small class="ar">${ok?M.area:'未解放'}</small>`+
+    b.innerHTML=`<span class="th" style="--c:${i%5};--r:${Math.floor(i/5)}"></span><span class="no">${String(i+1).padStart(2,'0')}</span><span class="nm">${ok?M.name:'――――'}</span><small class="ar">${ok?M.area:'未解放'}${ok&&svBest(i)?`<b class="svm">途中 ${svLabel(svBest(i).h)}</b>`:''}</small>`+
       (ok?`<span class="st" aria-label="難易度別クリア状況">${pips}</span>`:`<span class="lk">LOCKED</span>`);
     b.addEventListener('click',()=>{selMission=i;renderMissions();});
     li.appendChild(b);el.appendChild(li);
@@ -9235,7 +9273,7 @@ function renderMissions(){
   $('selh').innerHTML=`クリア<b>${n}</b>/${MISSIONS.length}`;
   $('armorNow').textContent=BASE_HP+save.armor;$('armorBreak').textContent=`基本 ${BASE_HP} + 獲得 ${save.armor}`;
   $('hClr').innerHTML=`クリア <b>${n}</b>/${MISSIONS.length}`;$('hArm').innerHTML=`最大アーマー <b>${BASE_HP+save.armor}</b>`;
-  renderDetail();
+  renderDetail();svUI();
 }
 function renderDetail(){
   const i=selMission,{M,types,cnt,tot,S}=missionInfo(i),ok=unlocked(i);
@@ -9254,7 +9292,7 @@ function renderDetail(){
     b.setAttribute('aria-pressed',String(k===diffIdx));b.addEventListener('click',()=>{diffIdx=k;DF=DIFFS[k];save.diff=k;persist();renderDetail();});el.appendChild(b);});
   const d=DIFFS[diffIdx];$('diffNote').innerHTML=[`敵の体力 ×${d.hp}`,`攻撃力 ×${d.dmg}`,`敵の数 ×${d.cnt}`,`酸 ${d.acid}発・針 ${d.needle}本・糸 ${d.webN}本`,`味方の体力 ×${d.allyHp}`,`増援 ${d.reinf}名`,`アーマー箱 +${d.armor}`].map(t=>'<span>'+t+'</span>').join('');
   $('dRec').innerHTML=DIFFS.map((dd,k)=>{const c=save.cleared[k+':'+i];return `<div class="${c?'on':''}">${dd.name}<b>${c?'CLEAR '+fmtTime(save.best[k+':'+i]||0):'―'}</b></div>`;}).join('');
-  $('goBtn').textContent=`${DIFFS[diffIdx].name} で出撃`;
+  $('goBtn').textContent=`${DIFFS[diffIdx].name} で出撃`;svDetail(i);
   ensureOwned();const own=new Set(save.owned);
   for(let k=0;k<2;k++){const sel=$('ld'+k);sel.textContent='';
     for(const c of WCAT_ORDER){const ws=ARSENAL.filter(w=>w.cat===c&&own.has(w.id));if(!ws.length)continue;
@@ -9272,7 +9310,7 @@ renderMissions();
 let resetArm=0;
 $('resetBtn').addEventListener('click',()=>{
   const b=$('resetBtn');
-  if(performance.now()-resetArm<4000){save={cleared:{},best:{},armor:0,diff:diffIdx,voice:save.voice,bgm:save.bgm,vvol:save.vvol,owned:null,loadout:['HR0','ST0']};persist();selMission=0;renderMissions();b.textContent='記録を消去しました';resetArm=0;setTimeout(()=>{b.textContent='記録を消去';},2500);}
+  if(performance.now()-resetArm<4000){save={mv:2,av:2,cleared:{},best:{},armor:0,diff:diffIdx,voice:save.voice,bgm:save.bgm,vvol:save.vvol,owned:null,loadout:['HR0','ST0']};svClear();persist();selMission=0;renderMissions();b.textContent='記録を消去しました';resetArm=0;setTimeout(()=>{b.textContent='記録を消去';},2500);}
   else{resetArm=performance.now();b.textContent='もう一度押すと全記録とアーマーを消去';setTimeout(()=>{if(performance.now()-resetArm>=3900)b.textContent='記録を消去';},4000);}
 });
 $('coopBtn').addEventListener('click',()=>{const el=$('coop');el.hidden=!el.hidden;$('coopBtn').setAttribute('aria-expanded',String(!el.hidden));renderCoop();});
@@ -9305,7 +9343,7 @@ $('quitBtn').addEventListener('click',toTitle);
 $('titleBtn').addEventListener('click',toTitle);
 // ---- start page: the title over the live feed first, then the briefing console
 let TVIEW='hero',TREADY=false;
-function closePanels(keep){for(const [id,btn] of [['coop','coopBtn'],['howto','howBtn'],['credits','creditBtn']]){if(id!==keep)$(id).hidden=true;$(btn).setAttribute('aria-expanded',String(id===keep&&!$(id).hidden));}}
+function closePanels(keep){for(const [id,btn] of [['coop','coopBtn'],['howto','howBtn'],['credits','creditBtn'],['sync','syBtn']]){if(id!==keep)$(id).hidden=true;$(btn).setAttribute('aria-expanded',String(id===keep&&!$(id).hidden));}if(!VR.on)syClose();}
 function setTitleView(v){TVIEW=v;$('title').dataset.view=v;$('title').scrollTop=0;TTL.ro=0;if(v==='brief'){const c=$('mis'+selMission);if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest',inline:'nearest'});}else closePanels(null);}
 function titleEnter(){if(!TREADY||TVIEW!=='hero')return;initAudio();bgmStart();sfx.uiOk();setTitleView('brief');}
 $('enterBtn').addEventListener('click',e=>{e.stopPropagation();titleEnter();});
@@ -9318,7 +9356,7 @@ addEventListener('keydown',e=>{
   if(G.state!=='title'||$('title').hidden||!$('codex').hidden||document.body.classList.contains('layoutEdit'))return;
   const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA')return;
   if(TVIEW==='hero'){if(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter'){e.preventDefault();titleEnter();}return;}
-  if(e.code==='Escape'){sfx.uiBack();if(!$('coop').hidden||!$('howto').hidden||!$('credits').hidden)closePanels(null);else setTitleView('hero');return;}
+  if(e.code==='Escape'){sfx.uiBack();if(!$('coop').hidden||!$('howto').hidden||!$('credits').hidden||!$('sync').hidden)closePanels(null);else setTitleView('hero');return;}
   if(e.code==='ArrowDown'||e.code==='ArrowUp'){const d=e.code==='ArrowDown'?1:-1;let i=selMission+d;while(i>=0&&i<MISSIONS.length&&!unlocked(i))i+=d;
     if(i>=0&&i<MISSIONS.length){e.preventDefault();sfx.uiMove();selMission=i;renderMissions();const c=$('mis'+i);if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest',inline:'nearest'});}}
 });
@@ -9326,7 +9364,7 @@ addEventListener('keydown',e=>{
 document.addEventListener('click',e=>{
   const b=e.target&&e.target.closest?e.target.closest('button'):null;
   if(!b||b.disabled||b.id==='enterBtn'||b.closest('#touchUI,#sigPop'))return;
-  if(b.id==='goBtn'||b.id==='nextBtn'||b.id==='retryBtn')sfx.uiGo();
+  if(b.id==='goBtn'||b.id==='nextBtn'||b.id==='retryBtn'||b.id==='contBtn'||b.id==='resBtn'||b.id==='loadBtn')sfx.uiGo();
   else if(b.classList.contains('pclose')||b.id==='backHero'||b.id==='codexClose'||b.id==='quitBtn'||b.id==='titleBtn')sfx.uiBack();
   else if(b.classList.contains('mbtn')||b.classList.contains('dbtn'))sfx.uiMove();
   else sfx.uiOk();
@@ -10392,7 +10430,7 @@ function sgHeli(G,w,d,h){const s=Math.min(9.5,Math.min(w,d)/2-.5),y=h+4.1,t=y+.3
   for(const x of [-1,1])for(const z of [-1,1])G.box(x*(s-.35)-.12,t,z*(s-.35)-.12,x*(s-.35)+.12,t+.22,z*(s-.35)+.12,6,55);}
 // 看板を出してよい場所か：ほかの建物、空中の通路、非常階段、高架の柱などに重ならない
 function sgFree(x,z,r,b){const I=(a,c,d,e)=>x>a-r&&x<c+r&&z>d-r&&z<e+r;for(const o of buildings)if(o!==b&&I(o.minX,o.maxX,o.minZ,o.maxZ))return false;for(const o of bridges)if(I(o.minX,o.maxX,o.minZ,o.maxZ))return false;
-  if(VR.on||NET.seed!=null)for(const q of VST.list)if(q.p&&(I(...q.p.r)||I(...q.p.gr)))return false;for(const o of blocked){const w=o[1]-o[0],d=o[3]-o[2];if(w<1&&d>200||d<1&&w>200)continue;if(I(...o))return false;}return true;}
+  if(svIron())for(const q of VST.list)if(q.p&&(I(...q.p.r)||I(...q.p.gr)))return false;for(const o of blocked){const w=o[1]-o[0],d=o[3]-o[2];if(w<1&&d>200||d<1&&w>200)continue;if(I(...o))return false;}return true;}
 const SGQ={city:.9,highrise:.62,port:.6,suburb:.75};
 function sgTown(){if(!GRIDMAP[MAPTYPE])return;sgLoad();sgShopLoad();const D=SGQ[MAPTYPE]||.6;let nb=0;
   for(const b of buildings){if(!b.ty||b.ty==='shed'||b.ty==='house'||b.state!==0||b.hp===Infinity||b.h<6.5)continue;
@@ -11299,7 +11337,7 @@ function toastSafe(t){try{toast(t);}catch(e){}}
 function coopMsg(t){NET.msg=t;renderCoop();}
 // ---- start: host tells the guest which mission, difficulty and world seed
 function netStart(m){ // called by the host's startGame
-  NET.seed=(Math.random()*1e9)|0;NET.ep=(NET.ep|0)+1;NET.on=!!NET.matePeer;NET.seq=0;NET.out=[];NET.ack=0;NET.gIn=0;NET.nid=0;NET.pid=0;
+  NET.seed=SV.res?SV.res.seed:(Math.random()*1e9)|0;NET.ep=(NET.ep|0)+1;NET.on=!!NET.matePeer&&!SV.res;NET.seq=0;NET.out=[];NET.ack=0;NET.gIn=0;NET.nid=0;NET.pid=0;
   NET.startMsg={t:'start',m,d:diffIdx,seed:NET.seed,ep:NET.ep};NET.startT=0;NET.guestSeed=0;coH(1);coGrace(60000);
   if(NET.on){NET.room.emit('ctl',NET.startMsg).catch(()=>{});NET.R.presence({coop:{code:NET.code,nick:nickOf(),busy:true}});}
 }
@@ -11918,7 +11956,7 @@ const uiTab={
   m(x){ // 作戦を選ぶ
     MISSIONS.slice(UI.ms,UI.ms+8).forEach((M,q)=>{const i=UI.ms+q,y=120+q*84,on=i===selMission;
       uB(x,40,y,560,76,'',{on,id:'mis'+i},uSet(()=>{selMission=i;}));const c=on?UC.ink:UC.tx;
-      uT(x,String(i+1).padStart(2,'0'),58,y+50,34,on?UC.ink:UC.hz,'left',400,0,VRD);uT(x,M.name,124,y+36,29,c,'left',900,330);uT(x,MAPNAME[M.map]+'　'+M.area,124,y+65,20,on?UC.ink:UC.dim,'left',700,330);
+      uT(x,String(i+1).padStart(2,'0'),58,y+50,34,on?UC.ink:UC.hz,'left',400,0,VRD);uT(x,M.name,124,y+36,29,c,'left',900,330);{const q=svBest(i);uT(x,q?'途中　'+svLabel(q.h):MAPNAME[M.map]+'　'+M.area,124,y+65,20,on?UC.ink:q?UC.hz:UC.dim,'left',700,330);}
       DIFFS.forEach((_,d)=>{x.fillStyle=save.cleared[d+':'+i]?(on?UC.ink:UC.ok):on?'rgba(20,17,14,.22)':'rgba(239,230,210,.16)';x.fillRect(472+d*22,y+30,16,16);});});
     uList(x,608,120,664,MISSIONS.length,8,UI.ms,v=>{UI.ms=v;});
     const i=selMission,{M,types,cnt,tot}=missionInfo(i);
@@ -11926,9 +11964,12 @@ const uiTab={
     let y=uWrap(x,M.brief,700,286,540,26,37,5,UC.tx,500);y=uWrap(x,'敵：'+types.map(t=>TYPENAME[t]).join('、'),700,y+10,540,23,33,2,UC.dim,700);
     uWrap(x,`約${Math.round(tot*COUNTMUL*VRC.count*DIFFS[diffIdx].cnt)}体　${M.map==='underground'?'地下':WEATHER[MISSION_WEATHER[i]].name}${save.best[diffIdx+':'+i]?'　最短 '+fmtTime(save.best[diffIdx+':'+i]):''}`,700,y+2,540,23,33,1,UC.dim,700);
     DIFFS.forEach((d,k)=>uB(x,700+k*109,582,104,60,d.name,{on:k===diffIdx,sz:22},uSet(()=>{diffIdx=k;DF=DIFFS[k];save.diff=k;persist();})));
-    uB(x,700,660,540,124,NET.role==='host'&&NET.matePeer?'二人で出撃':'出撃',{on:true,sz:56,wt:900},()=>vrStart(i));},
+    const two=NET.role==='host'&&NET.matePeer,q=svBest(i);if(q){uB(x,700,660,340,124,'',{on:true,id:'cont'},()=>svPlay(i,q.k));uT(x,two?'二人で続きから':'続きから',870,716,two?38:46,UC.ink,'center',900,320);uT(x,DIFFS[q.h.d].name+'　'+svLabel(q.h),870,760,24,UC.ink,'center',700,320);uB(x,1052,660,188,124,'最初から',{sz:32,wt:900,id:two?'二人で出撃':'出撃'},()=>vrStart(i));}
+    else uB(x,700,660,540,124,two?'二人で出撃':'出撃',{on:true,sz:56,wt:900},()=>vrStart(i));},
   c(x){ // 二人プレイ：部屋を作り、番号を相手に伝える
     uiCoop(x);},
+  t(x){ // ほかの端末への引き継ぎ
+    uiSync(x);},
   w(x){ // 武器を選ぶ
     ensureOwned();const own=new Set(save.owned);
     for(let k=0;k<2;k++){const w=WBYID[save.loadout[k]];uB(x,40+k*314,120,304,84,'',{on:UI.slot===k,id:'slot'+k},uSet(()=>{UI.slot=k;UI.cat=w.cat;UI.ws=0;vrHold(k);}));const on=UI.slot===k;uT(x,'武器'+(k+1),58+k*314,150,21,on?UC.ink:UC.dim);uT(x,w.name,58+k*314,188,30,on?UC.ink:UC.tx,'left',900,270);}
@@ -11950,19 +11991,20 @@ const uiTab={
     {const y=650;uT(x,'音',44,y+40,28);uB(x,470,y,176,56,'BGM '+(save.bgm?'ON':'OFF'),{on:!!save.bgm,sz:24},uSet(()=>$('bgmBtn').click()));uB(x,654,y,176,56,'隊員の声 '+(save.voice?'ON':'OFF'),{on:!!save.voice,sz:22},uSet(()=>$('voiceBtn').click()));uB(x,838,y,236,56,'声の音量 '+Math.round(vvol()*100)+'%',{sz:24},uSet(vvolNext));}
     {const y=722;uT(x,'目の高さ',44,y+40,28);uB(x,470,y,300,56,'いまの姿勢に合わせる',{sz:25},uSet(()=>{VR.cal=false;}));uT(x,'座っていても、立った高さで見えます',790,y+38,23,UC.dim,'left',700,450);}}};
 const uiV={
-  lobby(x){[['m','作戦'],['w','装備'],['c','二人'],['s','設定']].forEach(([k,s],i)=>uB(x,40+i*158,34,150,62,s,{on:UI.tab===k,sz:32,wt:900,id:'tab_'+k},uSet(()=>{UI.tab=k;if(k==='w'){UI.cat=WBYID[save.loadout[UI.slot]].cat;UI.ws=0;vrHold(UI.slot);}})));
+  lobby(x){[['m','作戦'],['w','装備'],['c','二人'],['t','引き継ぎ'],['s','設定']].forEach(([k,s],i)=>uB(x,40+i*128,34,120,62,s,{on:UI.tab===k,sz:s.length>2?26:32,wt:900,id:'tab_'+k},uSet(()=>{UI.tab=k;if(k==='t')syOpen();else syClose();if(k==='w'){UI.cat=WBYID[save.loadout[UI.slot]].cat;UI.ws=0;vrHold(UI.slot);}})));
     uT(x,'最大アーマー',700,58,21,UC.dim);uT(x,String(BASE_HP+save.armor),700,94,32,UC.tx,'left',400,0,VRD);uT(x,'クリア',870,58,21,UC.dim);uT(x,MISSIONS.filter((_,i)=>DIFFS.some((_,d)=>save.cleared[d+':'+i])).length+'/'+MISSIONS.length,870,94,32,UC.tx,'left',400,0,VRD);
-    uB(x,1050,34,190,62,'VRを終わる',{sz:26},()=>VR.s.end());if(NET.role==='host'&&NET.room){x.fillStyle=NET.matePeer?UC.ok:UC.hz;x.beginPath();x.arc(494,46,9,0,7);x.fill();}uiTab[UI.tab](x);},
+    uB(x,1050,34,190,62,'VRを終わる',{sz:26},()=>VR.s.end());if(NET.role==='host'&&NET.room){x.fillStyle=NET.matePeer?UC.ok:UC.hz;x.beginPath();x.arc(404,46,9,0,7);x.fill();}uiTab[UI.tab](x);},
   pause(x){uT(x,NET.on?'メニュー':'一時停止',40,112,68,UC.tx,'left',900);if(NET.on)uT(x,'二人プレイ中は、作戦は止まりません',600,160,25,UC.hz,'left',700,640);uT(x,`MISSION ${String(stageIdx+1).padStart(2,'0')}　${ST.name}　${DF.name}`,44,162,27,UC.dim,'left',700,560);
-    uB(x,40,200,540,130,'再開',{on:true,sz:56,wt:900},()=>vrResume());uB(x,40,350,540,92,'設定',{sz:34},uSet(()=>{UI.view='pset';}));uB(x,40,462,540,92,'作戦を中止して作戦室へ',{sz:34},()=>vrLobby());uB(x,40,574,540,92,'VRを終わる',{sz:34},()=>VR.s.end());
-    uT(x,`残り ${H.leftN.textContent||0}体　撃破 ${G.kills}　時間 ${fmtTime(G.time)}`,44,730,28,UC.tx,'left',700,560);
+    uB(x,40,200,540,130,'再開',{on:true,sz:56,wt:900},()=>vrResume());uB(x,40,346,540,84,UI.sv?'セーブしました':'セーブ',{sz:34,on:!!UI.sv,id:'save'},uSet(()=>{const h=svManual();UI.sv=h?1:0;UI.svN=h?`${svLabel(h)} をセーブしました。やられても、ここからやり直せます`:P.downed?'倒れている間は、セーブできません':'セーブできませんでした（ブラウザの空き容量を確かめてください）';}));uB(x,40,442,540,84,'設定',{sz:34},uSet(()=>{UI.view='pset';}));uB(x,40,538,540,84,svHas()?'作戦室へ（続きから遊べます）':'作戦を中止して作戦室へ',{sz:32,id:'lobby'},()=>vrLobby());uB(x,40,634,540,84,'VRを終わる',{sz:34},()=>VR.s.end());uT(x,UI.svN||(svHas()?'進み具合は自動でも残ります':''),44,788,23,UI.sv?UC.ok:UC.dim,'left',700,560);
+    uT(x,`残り ${H.leftN.textContent||0}体　撃破 ${G.kills}　時間 ${fmtTime(G.time)}`,44,752,28,UC.tx,'left',700,560);
     const [A,B,X,Y]=VRS.lefty?['X','Y','A','B']:['A','B','X','Y'],gh=VRS.lefty?'左':'右',sh=VRS.lefty?'右':'左';uT(x,'操作',640,112,34,UC.hz,'left',900);
     [[gh+'トリガー','射撃'],[gh+'グリップ','リロード'],[gh+'スティック','向きを変える'],[A,'ジャンプ'],[B,NET.on?'武器を替える。戦車では主砲と機銃、二人なら席替え':'武器を替える。戦車では主砲と機銃'],[sh+'スティック','移動（押し込むと隊員と歌う）'],[sh+'グリップ','銃を両手で支える'],[X,'よける。戦車のそばでは乗り降り'],[Y,'一時停止']].forEach(([k,v],i)=>{uT(x,k,640,166+i*58,28,UC.dim);uT(x,v,850,166+i*58,28,UC.tx,'left',700,400);x.fillStyle='rgba(239,230,210,.12)';x.fillRect(640,182+i*58,600,2);});},
   pset(x){uB(x,40,30,240,66,'← 戻る',{sz:30},uSet(()=>{UI.view='pause';}));uT(x,'設定',320,78,40,UC.tx,'left',900);uiTab.s(x);},
   result(x){const win=G.state==='win',nx=win&&stageIdx+1<MISSIONS.length;uT(x,win?'作戦成功':'作戦失敗',640,150,104,win?UC.hz:UC.ng,'center',900);uT(x,$('resSub').textContent,640,206,28,UC.dim,'center',700,1200);
     [['撃破数',$('resKills').textContent],['進行度',$('resWave').textContent],['作戦時間',$('resTime').textContent],['アーマー獲得',$('resArmor').textContent]].forEach(([k,v],i)=>{const X0=70+i*290;x.fillStyle='rgba(239,230,210,.07)';x.fillRect(X0,250,270,130);uT(x,k,X0+135,290,24,UC.dim,'center');uT(x,v,X0+135,356,50,UC.tx,'center',400,250,VRD);});
     uWrap(x,$('resNote').textContent,80,436,1120,28,42,4,UC.tx,500);
-    if(nx)uB(x,70,630,440,130,'次の作戦へ',{on:true,sz:46,wt:900},()=>vrStart(stageIdx+1));uB(x,nx?530:70,630,nx?340:560,130,'もう一度',{on:!nx,sz:nx?36:46,wt:900},()=>vrStart(stageIdx));uB(x,nx?890:650,630,nx?320:560,130,'作戦室へ',{sz:36,wt:900},()=>vrLobby());}};
+    const nx0=nx,ld=svResult(win);if(ld)uB(x,70,630,440,130,'セーブした所から',{on:true,sz:42,wt:900,id:'load'},()=>svPlay(stageIdx,'m'));{const nx=nx0||ld;
+    if(nx0)uB(x,70,630,440,130,'次の作戦へ',{on:true,sz:46,wt:900},()=>vrStart(stageIdx+1));uB(x,nx?530:70,630,nx?340:560,130,'もう一度',{on:!nx,sz:nx?36:46,wt:900},()=>vrStart(stageIdx));uB(x,nx?890:650,630,nx?320:560,130,'作戦室へ',{sz:36,wt:900},()=>vrLobby());}}};
 function uiDraw(){UI.dirty=false;UI.hits=[];UI.hov=-1;const x=VRui.x;x.clearRect(0,0,1280,820);x.fillStyle='rgba(20,17,14,.95)';x.fillRect(0,0,1280,820);uStripe(x,0,1280,14);uStripe(x,806,1280,14);uiV[UI.view](x);VRui.t.needsUpdate=true;}
 function uiPlace(){const y=UI.yaw=vrHeadYaw();UI.off=0;VRui.m.position.set(VR.hx+Math.sin(y)*1.9,VR.hy-.05,VR.hz+Math.cos(y)*1.9);VRui.m.rotation.set(0,y+Math.PI,0);}
 function uiOpen(v,tab){UI.view=v;if(tab)UI.tab=tab;UI.dirty=true;UI.t=0;if(v==='lobby')UI.ms=clamp(selMission-3,0,Math.max(0,MISSIONS.length-8));uiPlace();}
@@ -12211,7 +12253,7 @@ function vwCut(b,L){const FM=VW.far&&VW.far.m,near=L.some(([m])=>m!==FM&&m.visib
   if(out.length)VW.fall.push({b,ms:out});return out.length>0;}
 // 崩れる建物を、まとめた形から切り取る（写実版の unbatchB から呼ばれる）
 function vwUnbatch(b){if(!VR.on)return;const L=[];for(const [mm,o,c] of b.bt||[]){const R=mm.userData.vwR;if(R)for(const [m,base,v0,vn] of R){const a=Math.max(o,v0),z=Math.min(o+c,v0+vn);if(z>a)L.push([m,base+a-v0,z-a]);}}
-  if(b.vwR){for(const [m,a,,n] of b.vwR)L.push([m,a,n]);b.vwR=null;}const ok=vwCut(b,L);for(const [m,a,n] of L)vwEraseR(m,a,n);if(b.lod)b.lod.visible=!ok;
+  if(b.vwR){for(const [m,a,,n] of b.vwR)L.push([m,a,n]);b.vwR=null;}const ok=SV.quiet||vwCut(b,L);for(const [m,a,n] of L)vwEraseR(m,a,n);if(b.lod)b.lod.visible=!ok;
   vlHurt(b.minX-6,b.maxX+6,b.minZ-6,b.maxZ+6,b.h+4);VW.aoT=.5;}
 // ---- 遠くの物を粗い形にする（meshoptimizer）
 const VSM=new Map();
@@ -13428,8 +13470,8 @@ function vstFind(b){const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,w=b.w,d=b.d,
       const g0=flip?s+ST_S:s-2.6,g1=flip?s+ST_S+2.6:s,G_=rect(g0,g1,.3,2.4);if(!free(G_,-.02))continue;const out=rect(g0,g1,2.4,7.5),on=rect(flip?g1:g0-6,flip?g1+6:g0,.3,2.4),ok1=free(out,-.05),ok2=free(on,-.05);if(!ok1&&!ok2)continue;
       const edge=ax==='x'?(sg>0?bx+32-wall:wall-bx):(sg>0?bz+32-wall:wall-bz),nr=flip?e0+32-(c0+len):c0-e0,sc=(edge<5?7:0)+(ok1?3:0)+(ok2?2:0)-Math.max(0,nr)*.25-(off>.4?1:0);if(sc>bs){bs=sc;{const gx=(G_[0]+G_[1])/2,gz=(G_[2]+G_[3])/2;if(outB(_wpv.set(gx,0,gz),-2.5)){bs=-1e9;best=null;continue;}}best={ax,sg,wall,s,flip,r:rect(s,s+ST_S,0,ST_T+.12),gr:G_,h,cx,cz,w,d,sc};}}}
   if(!best)return null;const n=Math.max(3,Math.round(h/1.72));best.n=n;best.rise=h/n;const e=(n%2===1)!==best.flip;best.gs=e?best.s+ST_S-ST_G:best.s;return best;}
-function vstAll(){if(!GRIDMAP[MAPTYPE])return;if(LITE2){if(NET.seed!=null)rs(300);return;}rs(970);const C=[];for(const b of buildings){if(b.state||!b.lod||!b.rb||b.vt==='shed'||!b.vt||b.h<6.4||b.h>48||b.w<5||b.d<5)continue;C.push([Math.hypot((b.minX+b.maxX)/2-SPAWN.x,(b.minZ+b.maxZ)/2-SPAWN.z)+(b.h>32?26:b.h<10?10:0),b]);}C.sort((a,b)=>a[0]-b[0]);
-  const used=new Map(),MX=MOB||NET.seed!=null?26:48;let n=0;for(const [d,b] of C){if(n>=MX)break;const k=Math.floor(b.minX/PITCH)+','+Math.floor(b.minZ/PITCH),u=used.get(k)||0;if(u>=1)continue;const p=vstFind(b);if(!p||p.sc<2)continue;{const x=(p.gr[0]+p.gr[1])/2,z=(p.gr[2]+p.gr[3])/2;if(VST.list.some(q=>Math.hypot(q.gate.x-x,q.gate.z-z)<34))continue;}used.set(k,u+1);n++;
+function vstAll(){if(!GRIDMAP[MAPTYPE])return;if(LITE2){rs(300);return;}rs(970);const C=[];for(const b of buildings){if(b.state||!b.lod||!b.rb||b.vt==='shed'||!b.vt||b.h<6.4||b.h>48||b.w<5||b.d<5)continue;C.push([Math.hypot((b.minX+b.maxX)/2-SPAWN.x,(b.minZ+b.maxZ)/2-SPAWN.z)+(b.h>32?26:b.h<10?10:0),b]);}C.sort((a,b)=>a[0]-b[0]);
+  const used=new Map(),MX=svIron();let n=0;for(const [d,b] of C){if(n>=MX)break;const k=Math.floor(b.minX/PITCH)+','+Math.floor(b.minZ/PITCH),u=used.get(k)||0;if(u>=1)continue;const p=vstFind(b);if(!p||p.sc<2)continue;{const x=(p.gr[0]+p.gr[1])/2,z=(p.gr[2]+p.gr[3])/2;if(VST.list.some(q=>Math.hypot(q.gate.x-x,q.gate.z-z)<34))continue;}used.set(k,u+1);n++;
     // 屋上の壁に、出入り口のすき間を開けて作り直す
     REALB.gap=vstGap(p);const q=REALB.make(b.w,b.d,b.h,b.vt,b.vs);REALB.gap=null;const o=b.rb;o.geometry.dispose();o.geometry=q.mesh.geometry;o.material=q.mesh.material;b.col=q.col;vstBuild(p,b);blocked.push([p.gr[0]-.3,p.gr[1]+.3,p.gr[2]-.3,p.gr[3]+.3]);}
   // 上り口と階段に重なる塀や植え込みは取り除く
@@ -13638,7 +13680,7 @@ function vrRead(xf,dt,raw){
     else if(VR.iv<T*1.03){VR.px=Math.min(1,VR.px+.015);VRC.q=Math.min(1,VRC.q+.04);}}
   VR.canPx=false;for(const v of vp.views)if(v.requestViewportScale){VR.canPx=true;v.requestViewportScale(VR.lobby?1:VR.px);}
 }
-function vrPause(){if(G.state!=='playing')return;pause();uiOpen('pause');}
+function vrPause(){if(G.state!=='playing')return;UI.sv=0;UI.svN='';pause();uiOpen('pause');}
 function vrResume(){uiClose();resume();}
 
 // ---- 途中で初めて出る物（敵の近い形、煙と火、薬きょう、弾の跡、がれき、ほかの武器など）の計算式と形を、出撃の読み込みの終わりに用意しておく。遊んでいる途中で用意すると、その間だけ画面が止まる
@@ -13717,7 +13759,7 @@ function coGuestMsg(){NET.msg=NET.hostBusy?`部屋 ${NET.code}：ホストは作
 function coJoined(){try{sfx.pickup();}catch(e){}if(coBusy()&&!NET.on)coRejoin();else toastSafe(`${NET.mateNick||'相方'} が参加した`);}
 function coMateOut(){NET.on=false;removeRP();CO.g=0;CO.mg.on=0;toastSafe(`${NET.mateNick||'相方'} が作戦を離れた`);if(P.downed&&G.state==='playing'){P.downed=false;endGame(false);}renderCoop();}
 // ホストが作戦室へ戻った
-function coLobby(){if(NET.role==='host'&&NET.room){if(NET.on)NET.room.emit('ctl',{t:'title'}).catch(()=>{});coH(0);}NET.on=false;NET.seed=null;NET.startMsg=null;removeRP();P.downed=false;coReset();if(!VR.on){VEH.cur=null;if(VTanks.size)tkOff();coHud();}}
+function coLobby(){SV.seed=SV.res=SV.cur=SV.ride=null;SV.vs=0;SV.busy=false;SV.due=0;if(NET.role==='host'&&NET.room){if(NET.on)NET.room.emit('ctl',{t:'title'}).catch(()=>{});coH(0);}NET.on=false;NET.seed=null;NET.startMsg=null;removeRP();P.downed=false;coReset();if(!VR.on){VEH.cur=null;if(VTanks.size)tkOff();coHud();}}
 // 参加した側が、自分で作戦室へ戻った（「途中から参加」で戻れる）
 function coOut(){if(NET.role==='guest'&&NET.room)NET.room.presence({g:{nick:nickOf(),out:NET.ep|0||1}}).catch(()=>{});}
 function coWant(){if(NET.role!=='guest'||!NET.room)return;NET.want=1;NET.room.presence({g:{nick:nickOf(),want:1}}).catch(()=>{});coopMsg('作戦に加わっています…');}
@@ -13903,7 +13945,7 @@ function phWorld(W){W.updateMatrix();const w=W.matrixWorld.elements,k0=PH.wm||(P
 function phScene(S){const C=S.children;S.updateMatrix();S.matrixWorld.copy(S.matrix);S.matrixWorldNeedsUpdate=false;for(let i=0,n=C.length;i<n;i++){const c=C[i];if(c.isGroup&&c.visible&&(c===player||c!==worldGroup&&c.updateMatrixWorld===_wgu)&&(PH.nu+i&15)!==0)phAll(c);else c.updateMatrixWorld(false);}}
 const phAll=o=>{o.updateMatrix();o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix);o.matrixWorldNeedsUpdate=false;const C=o.children;for(let i=0,n=C.length;i<n;i++)if(C[i].visible)phUp(C[i]);};
 if(PH.on){PH.vis=[];PH.ep=0;PH.wn=0;renderer.getContext().vrV=true;
-  scene.updateMatrixWorld=function(f){PH.in=!f&&!VR.on&&!!VW.mok&&G.state!=='title'&&G.time>2.5;if(PH.in)phScene(this);else{PH.ep++;PH.fast=false;_wgu.call(this,f);}PH.in=false;PH.nu=(PH.nu|0)+1;};
+  scene.updateMatrixWorld=function(f){PH.in=!f&&!VR.on&&!!VW.mok&&G.state!=='title'&&G.time-SV.t0>2.5;if(PH.in)phScene(this);else{PH.ep++;PH.fast=false;_wgu.call(this,f);}PH.in=false;PH.nu=(PH.nu|0)+1;};
   const ren=renderer.render;renderer.render=function(s,c){PH.ren=s===scene;try{ren.call(this,s,c);}finally{PH.ren=false;if(PH.all){worldGroup.children=PH.all;PH.all=null;}}};
   // 画面に入るか：動いていない物の球（世界での中心と半径）は、おぼえておく。形の球が変わったら計算し直す
   const FP_=THREE.Frustum.prototype,hit=FP_.intersectsObject,S_=new THREE.Sphere();FP_.intersectsObject=function(o){if(!PH.fast||o.phE!==PH.ep||!o.isMesh)return hit.call(this,o);const g=o.geometry;if(g.boundingSphere===null)g.computeBoundingSphere();const b=g.boundingSphere,bc=b.center;let q=o.phS;
@@ -14245,6 +14287,316 @@ function supNet(a){const k=a[0];if(k==='sc'){const w=WBYID[a[1]]&&wstat(a[1]);if
 function supStat(w){const n=v=>String(Math.round(v)),L=[];if(w.sup==='kb')L.push(['威力',n(w.dmg)+' × '+(w.n+Math.floor(w.lv/20))+' 発'],['爆発',w.radius+' m（半径 '+w.ar+' m に落ちる）']);else if(w.sup==='bk')L.push(['威力',n(w.dmg)+' × '+w.n*Math.min(3,1+Math.floor(w.lv/38))+' 発'],['爆撃機',Math.min(3,1+Math.floor(w.lv/38))+' 機'],['爆発',w.radius+' m']);else if(w.sup==='ks')L.push(['威力',n(w.dmg)+' × '+(w.n+Math.floor(w.lv/12))+' 発'],['範囲','幅 8 m、長さ 62 m']);
   else if(w.sup==='gs')L.push(['威力',n(w.dmg)+' × '+w.mag+' 発'],['爆発',w.radius+' m'],['上空にいる時間','25 秒']);else if(w.sup==='ms')L.push(['威力',n(w.dmg)],['爆発',w.radius+' m']);else L.push(['威力',n(w.dmg)+'／秒を '+w.dur+' 秒'],['範囲','半径 '+w.radius+' m']);
   if(w.sup!=='gs')L.push(['届くまで',w.dl+' 秒']);if(w.sup!=='gs'&&w.mag>1)L.push(['続けて呼べる数',w.mag+' 回']);L.push(['次に呼べるまで',w.reload.toFixed(0)+' 秒']);return L;}
+
+// ================= 作戦の途中のセーブ =================
+// 街は「種」（SV.seed）から同じ物をもう一度作れるので、保存するのは変わった所だけ（敵、味方、弾数、壊れた建物、動いた車、置いた地雷など）。
+//   m … 自分で押したセーブ　a … 自動（波の始まり、一時停止、画面を閉じたとき）。どちらも作戦ごとに 1 つ
+// 1 つの保存は「見出しの JSON ＋ 改行 ＋ 中身の JSON」。一覧では見出しだけを読む。
+// SV の中身（patch_save.py で、rs() のそばに作る）
+//   seed 一人のときの街の種　vs 階段の作り方（patch_save.py）　K 保存の名前の頭　L 見出しの一覧　res これから再開する中身　cur 再開している中身　busy 街を作っている間（保存しない）
+//   run この出撃の番号　due 自動セーブまでの秒　ride 乗り直す車両　rf 増援が着いたか　t0 この画面で始めた時刻（G.time）　bh,p0,rl 作ったばかりの街（建物の体力、車の場所、階段の手すり）
+const SVPK=['heal','armor','weapon'];
+function svR(v,k){return Math.round(v*k)/k;}
+function svHead(h){return h&&h.v===1&&MISSIONS[h.m]&&DIFFS[h.d]?h:null;}
+function svList(){ // 作戦の番号 → {m:見出し, a:見出し}
+  if(SV.L)return SV.L;const L=SV.L={};
+  try{for(let j=0;j<localStorage.length;j++){const k=localStorage.key(j);if(!k||!k.startsWith(SV.K))continue;const s=localStorage.getItem(k);let h=null;try{h=svHead(JSON.parse(s.slice(0,s.indexOf('\n'))));}catch(e){}
+    if(h)(L[h.m]=L[h.m]||{})[k.slice(SV.K.length)[0]]=h;}}catch(e){}
+  return L;}
+// 新しいほうの保存。i を省くと、全部の作戦の中でいちばん新しいもの
+function svBest(i){let b=null;const L=svList();for(const m in L){if(i!=null&&+m!==i)continue;for(const k of ['m','a']){const h=L[m][k];if(h&&(!b||h.t>b.h.t))b={k,i:+m,h};}}return b;}
+function svLabel(h){return h.x?'敵は全滅、撤収中':`WAVE ${h.w+1}/${h.n}`;}
+function svWhen(t){const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${z(d.getMinutes())}`;}
+function svDel(k,i){try{localStorage.removeItem(SV.K+k+'.'+i);}catch(e){}const q=svList()[i];if(q){delete q[k];if(!q.m&&!q.a)delete SV.L[i];}}
+function svClear(){const L=svList();for(const i of Object.keys(L))for(const k of ['m','a'])svDel(k,i);try{localStorage.removeItem('hf.sv1x');}catch(e){}}
+function svEnds(add){ // 終わった出撃の控え {出撃の番号＋種類: 終わった時刻}。端末を引き継ぐときに、もう終わった作戦のセーブが戻ってこないようにする（part_sync.js）
+  let X={};try{X=JSON.parse(localStorage.getItem('hf.sv1x'))||{};}catch(e){}if(!add)return X;for(const k in add)if(/^[a-z0-9]{2,17}$/.test(k)&&add[k]>(X[k]||0)&&add[k]<1e14)X[k]=+add[k];
+  X=Object.fromEntries(Object.entries(X).sort((a,b)=>b[1]-a[1]).slice(0,80));try{localStorage.setItem('hf.sv1x',JSON.stringify(X));}catch(e){}return X;}
+function svRead(k,i){let R=null;try{const s=localStorage.getItem(SV.K+k+'.'+i),j=s.indexOf('\n');R=svHead(JSON.parse(s.slice(0,j)))&&JSON.parse(s.slice(j+1));if(!R||R.m!==i||!R.g||!R.p||!R.w)R=null;}catch(e){R=null;}return R;}
+
+// ---- 保存 ----
+function svBase(){ // 作ったばかりの街を覚える。あとで、変わった所だけを見つけるため
+  SV.bh=Float32Array.from(buildings,b=>b.hp);SV.p0=props.map(p=>{const q=propPos(p);return {p,x:q.x,z:q.z,y:p.mesh.rotation.y};});
+  SV.rl=new Set(buildings.flatMap(b=>b.stairs?b.stairs.bx:[]));} // 階段の手すりは、建物といっしょに消えるので保存しない
+const svKey=(x,z)=>Math.round(x*10)+','+Math.round(z*10); // 小さな物と車は、作ったときの場所で見分ける。階段の作り方やゲームの版がちがって、並びが少し変わっていても戻せる
+function svSnap(){
+  const R=svR,V=VEH.cur,x=G.extract>0,al=enemies.filter(e=>!e.dead),et=[...new Set(al.map(e=>e.type))],c=[],b=[],bd=[],s={},on=new Set(props);
+  buildings.forEach((q,i)=>{if(SV.rl&&SV.rl.has(q))return;const X=Math.round((q.minX+q.maxX)*5),Z=Math.round((q.minZ+q.maxZ)*5);if(q.state)b.push(i,X,Z);else if(SV.bh&&q.hp<SV.bh[i]-.5)bd.push(i,X,Z,Math.round(q.hp));});
+  for(const n in BK){const L=[];for(const it of BK[n].items)if(!it.alive)L.push(Math.round(it.x*10),Math.round(it.z*10));if(L.length)s[n]=L;}
+  (SV.p0||[]).forEach(o=>{const p=o.p,i=[Math.round(o.x*10),Math.round(o.z*10)];if(!on.has(p)){c.push([...i,4]);return;}const q=propPos(p),r=propQuat(p),f=(p.burnt?1:0)|(p.sq?2:0);
+    if(f||Math.hypot(q.x-o.x,q.z-o.z)>.12||Math.abs(r.x)+Math.abs(r.z)>.06||Math.abs(r.w-Math.cos(o.y/2))>.02&&Math.abs(r.w+Math.cos(o.y/2))>.02)c.push([...i,f,R(q.x,100),R(q.y,100),R(q.z,100),R(r.x,1e3),R(r.y,1e3),R(r.z,1e3),R(r.w,1e3)]);});
+  return {v:1,m:stageIdx,d:diffIdx,run:SV.run,seed:NET.seed!=null?NET.seed:SV.seed,vs:svIron(),
+    g:{w:G.wave,s:G.siteIdx|0,f:(G.fronts||[]).map(a=>R(a,100)),t:R(G.waveT||0,10),c:G.clearing?1:0,q:G.sudden?1:0,b:R(G.breakT||0,10),r:G.warned?1:0,e:G.cleared?1:0,p:x?[]:G.pending||[],rf:G.reinf?SV.rf?2:1:0,
+      x:x?Math.max(0,(G.ext?G.ext.i:1)-1):-1,T:R(G.time,10),k:G.kills,h:Math.round(G.dmgTaken||0),a:G.armorGain||0,n:G.newW||[],o:Object.keys(G.seenT||{})},
+    p:[R(P.pos.x,100),R(P.pos.y,100),R(P.pos.z,100),R(P.yaw,1e3),R(P.pitch,1e3),R(P.hp,10)],
+    w:{s:W.slots,a:W.ammo,c:W.cur,r:W.reloadT.map(t=>R(Math.max(0,t),10))},
+    n:npcs.filter((n,i)=>n.alive||i<NPC_DEFS.length).map(n=>{const h=n.wait?n.home:NPCCMD.hold?n.hold:null;return [n.name,R(n.pos.x,10),R(n.pos.y,10),R(n.pos.z,10),R(n.yaw,100),n.alive?Math.max(1,Math.round(n.hp)):0,n.maxhp,n.grp|0,n.wait?1:0,n.extra?1:0,h?R(h.x,10):0,h?R(h.z,10):0,h?1:0,n.wpn||0];}),
+    h:NPCCMD.hold?1:0,sl:squadSlot,
+    et,e:al.map(e=>[et.indexOf(e.type),R(e.pos.x,10),R(e.pos.y,10),R(e.pos.z,10),R(e.yaw,100),R(e.hp,10),e.aggro?1:0]),
+    k:pickups.map(q=>[SVPK.indexOf(q.kind),R(q.m.position.x,10),R(q.m.position.y,10),R(q.m.position.z,10),q.big?1:0]),
+    V:VEH.list.map(v=>[v.kind,R(v.pos.x,100),R(v.pos.y,100),R(v.pos.z,100),R(v.yaw,1e3),R(v.turYaw,1e3),R(v.pitch,1e3),R(v.hp,10),v.ammo|0,v.mag|0,R(v.rl||0,10),R(v.cd||0,10),v.dead?1:0,v.mgA===undefined?-1:v.mgA,R(Math.max(0,v.mgR||0),10)]),vc:V?VEH.list.indexOf(V):-1,vm:V&&V.mg?1:0,
+    b,bd,r:bridges.map((q,i)=>q.alive||q.fixed?null:[i,Math.round(q.c.x*10),Math.round(q.c.z*10)]).filter(Boolean),s,c,arm:armSave()};}
+function svCan(){return (G.state==='playing'||G.state==='paused')&&!SV.busy&&!VR.loading&&NET.role!=='guest'&&!P.downed&&P.hp>0;}
+function svPut(k){ // 保存する。できたら見出しを返す
+  if(!svCan())return null;let s,h;
+  try{const o=svSnap();h={v:1,t:Date.now(),m:o.m,d:o.d,w:o.g.w,n:WAVES.length,x:o.g.x>=0?1:0,vr:VR.on?1:0,run:o.run};s=JSON.stringify(h)+'\n'+JSON.stringify(o);}catch(e){console.warn('セーブ',e);return null;}
+  const K=SV.K+k+'.'+h.m,put=()=>{try{localStorage.setItem(K,s);return true;}catch(e){return false;}};
+  let ok=put();while(!ok){let q=null;const L=svList();for(const m in L)if(L[m].a&&+m!==h.m&&(!q||L[m].a.t<q.t))q=L[m].a;if(!q)break;svDel('a',q.m);ok=put();} // いっぱいなら、ほかの作戦の自動セーブを古い順に消す
+  if(!ok)return null;const L=svList();(L[h.m]=L[h.m]||{})[k]=h;return h;}
+function svAuto(){SV.due=0;if(svCan()&&(G.wave>0||G.kills>0||G.time>20)&&G.time-SV.t0>3)svPut('a');}
+function svManual(){const h=svPut('m');if(h)try{if(navigator.storage&&navigator.storage.persist&&!/Firefox/.test(navigator.userAgent))navigator.storage.persist().catch(()=>{});}catch(e){} // 勝手に消さないよう、ブラウザに頼む
+  return h;}
+function svEnd(win){ // 勝ったら、この作戦の続きは要らない。負けたら自動セーブだけを消す（自分で押したセーブからは、やり直せる）
+  if(NET.role==='guest')return;SV.due=0;SV.ride=null;const q=Object.assign({},svList()[stageIdx]);
+  const X={[SV.run+'a']:Date.now()};if(win)X[SV.run+'m']=Date.now();
+  for(const k of ['a','m'])if(q[k]&&(q[k].run===SV.run?win||k==='a':win&&q[k].d===diffIdx)){X[q[k].run+k]=Date.now();svDel(k,stageIdx);}
+  svEnds(X);}
+
+// ---- 再開 ----
+function svBegin(){ // startGame の始め
+  syLeave();const R=SV.cur=SV.res;SV.res=null;SV.ride=null;SV.due=0;SV.rf=0;SV.t0=0;SV.busy=true;SV.run=R?R.run:Math.random().toString(36).slice(2,9);SV.seed=NET.seed!=null?null:R?R.seed:(Math.random()*1e9)|0;SV.vs=R?R.vs|0:0;}
+function svFlow(){ // startWave(0) の代わり
+  const R=SV.cur;if(!R){startWave(0);SV.busy=false;return;}
+  try{svState(R);}catch(e){svBroken(R,e);}
+  if(!VR.on)svFinish();}
+function svFinish(){ // 街を、保存したときの姿にする。VR では、街の形をまとめたあとで呼ぶ
+  const R=SV.cur;if(!R)return;SV.quiet=true;try{svWorld(R);}catch(e){console.warn('セーブの街',e);}SV.quiet=false;clearDebris();try{armLoad(R.arm);}catch(e){console.warn('セーブの支援',e);}SV.cur=null;SV.busy=false;
+  const q=R.V&&R.V[R.vc],v=q&&VEH.list.find(v=>v.kind===q[0]);
+  if(v&&!v.dead&&!q[12]){vkExit(v,-1);SV.ride={v,t:20,mg:R.vm};}else svFree();
+  P.invuln=3.5;if(NET.role==='host'&&NET.matePeer&&NET.seed!=null)coRejoin();
+  banner('作戦再開',`${ST.name}　${svLabel({x:G.extract>0?1:0,w:G.wave,n:WAVES.length})}`,3.2);setTimeout(()=>{if(G.state==='playing')chatter('start',null,true);},2600);}
+function svBroken(R,e){ // 中身を戻せなかったら、同じ波を始めからにする
+  console.warn('セーブの再開',e);if(PHYS)for(const q of enemies)if(q.body)PHYS.remove(q.body);enemies=[];G.cleared=false;G.seenT={};G.kt=[];G.extract=0;G.ext=null;G.extDone=false;G.reinf=true;SV.rf=1;
+  if(!npcs.length){spawnSquad();}P.pos.copy(SPAWN);P.hp=P.maxhp;startWave(clamp(R.g.w|0,0,WAVES.length-1));G.time=+R.g.T||0;SV.t0=G.time;}
+function svState(R){
+  const g=R.g,p=R.p,w=R.w;
+  G.cleared=!!g.e;G.bannerT=0;G.seenT={};for(const k of g.o)G.seenT[k]=1;for(const k in chCd)delete chCd[k];G.kt=[];G.extract=0;G.ext=null;G.extDone=false;
+  G.wave=clamp(g.w|0,0,WAVES.length-1);G.siteIdx=g.s;G.fronts=g.f.length?g.f:[P.yaw];G.waveT=g.t;G.clearing=!!g.c;G.sudden=!!g.q;G.breakT=g.b;G.warned=!!g.r;G.pending=g.p.filter(q=>q&&TYPES[q.type]);
+  G.reinf=g.rf>0;SV.rf=g.rf===2?1:0;if(g.rf===1)svReinf();
+  G.time=SV.t0=g.T;G.kills=g.k;G.dmgTaken=g.h;G.armorGain=g.a;G.newW=g.n.filter(id=>WBYID[id]);
+  P.pos.set(p[0],p[1],p[2]);P.yaw=p[3];P.pitch=p[4];P.maxhp=BASE_HP+save.armor+G.armorGain;P.hp=clamp(p[5],1,P.maxhp);
+  W.slots=w.s.map((id,k)=>WBYID[id]?id:save.loadout[k]);W.st=W.slots.map(wstat);W.ammo=W.st.map((q,k)=>clamp(w.a[k]|0,0,q.mag));W.reloadT=W.st.map((q,k)=>clamp(+w.r[k]||0,0,q.reload));W.cur=w.c?1:0;AIR.rdy=[1,1]; // 待ち時間が終わっている支援の「準備よし」を、再開のときには鳴らさない
+  showWeaponModel(W.st[W.cur]);H.w0.textContent=WBYID[W.slots[0]].name;H.w1.textContent=WBYID[W.slots[1]].name;for(const k in last)delete last[k];
+  removeSquad();squadSlot=R.sl|0;NPCCMD.hold=!!R.h;if($('bCmd'))$('bCmd').textContent=R.h?'待機中':'追従';
+  for(const q of R.n){const m=makeSoldier(),al=q[5]>0,at=q[12]?new V3(q[10],q[2],q[11]):null;
+    const n={name:q[0],off:[0,-4],m,pos:new V3(q[1],q[2],q[3]),vel:new V3(),hp:q[5],maxhp:q[6],alive:al,yaw:q[4],onGround:true,downT:0,fireCd:rand(.2,1),burst:0,tgt:null,retgt:0,walk:rand(0,6),deadT:0,floor:0,warned:false};
+    if(q[7])n.grp=q[7];if(q[9])n.extra=true;if(q[8]){n.wait=true;n.home=at||n.pos.clone();}else if(at)n.hold=at;if(q[13])n.wpn=q[13];if(!al)m.root.visible=m.sh.visible=false;npcs.push(n);}
+  for(const q of R.e){const t=R.et[q[0]];if(!TYPES[t])continue;const e=spawnEnemy(t,q[1],q[3]);e.pos.set(q[1],q[2],q[3]);e.yaw=q[4];e.hp=Math.min(e.maxhp,q[5]);e.aggro=!!q[6];}
+  for(const q of R.k){if(!SVPK[q[0]])continue;dropPickup(q[1],q[3],SVPK[q[0]],!!q[4]);const k=pickups[pickups.length-1];k.m.position.y=q[2];k.vy=0;}
+  if(g.x>=0){startExtract();G.ext.i=clamp(g.x,0,Math.max(0,G.ext.steps.length-1));G.cleared=true;}}
+function svWorld(R){ // 1 つ戻せなくても、残りは戻す
+  const T=f=>{try{f();}catch(e){console.warn('セーブの街',e);}},at=(L,f)=>(i,X,Z)=>{const n=(q,d)=>{const c=f(q);return Math.abs(c[0]-X)<d&&Math.abs(c[1]-Z)<d;};return L[i]&&n(L[i],3)?L[i]:L.find(q=>n(q,6))||null;},B=at(buildings,b=>[(b.minX+b.maxX)*5,(b.minZ+b.maxZ)*5]),D=at(bridges,b=>[b.c.x*10,b.c.z*10]);
+  for(const q of R.r)T(()=>{const b=D(q[0],q[1],q[2]);if(b&&b.alive&&!b.fixed){b.hp=0;b.alive=false;if(b.mesh)b.mesh.visible=false;dropRails(b);}}); // 橋が先。手すりは橋といっしょに消すので、がれきにならない
+  for(let i=0;i<R.b.length;i+=3)T(()=>{const b=B(R.b[i],R.b[i+1],R.b[i+2]);if(b&&b.state===0)coGone(b);});
+  for(let i=0;i<R.bd.length;i+=4){const b=B(R.bd[i],R.bd[i+1],R.bd[i+2]);if(b&&b.state===0&&b.hp!==Infinity)b.hp=Math.min(b.hp,Math.max(1,R.bd[i+3]));}
+  const M=(L,x,z)=>{const m=new Map();for(const q of L){const k=svKey(x(q),z(q)),o=m.get(k);if(o)o.push(q);else m.set(k,[q]);}return m;},pop=(m,x,z)=>{const L=m.get(x+','+z);return L?L.pop():null;};
+  for(const n in R.s)if(BK[n]){const m=M(BK[n].items,q=>q.x,q=>q.z),L=R.s[n];for(let i=0;i<L.length;i+=2){const it=pop(m,L[i],L[i+1]);if(it)T(()=>breakBk(it,null));}}
+  const cm=M(SV.p0||[],o=>o.x,o=>o.z);for(const [x0,z0,f,...q] of R.c)T(()=>{const o=pop(cm,x0,z0),p=o&&o.p;if(!p)return;if(f&4){removeProp(props.indexOf(p));return;}
+    const y=f&2?groundY(q[0],q[2])+p.he.y:q[1],b=p.body;p.mesh.position.set(q[0],y,q[2]);p.mesh.quaternion.set(q[3],q[4],q[5],q[6]).normalize();
+    if(b){const u=p.mesh.quaternion;b.position.set(q[0],y,q[2]);b.quaternion.set(u.x,u.y,u.z,u.w);b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.aabbNeedsUpdate=true;if(!(f&2))b.wakeUp();}
+    if(f&1){p.burnt=true;p.mesh.material=burntMat;p.fireT=0;}if(f&2&&b){p.sq=1;p.hy0=p.he.y;}});
+  for(const q of R.V)T(()=>{const v=VEH.list.find(v=>v.kind===q[0]);if(!v)return;const [,x,y,z]=q;
+    if(!svIn(x,y,z,1)){v.pos.set(x,y,z);v.yaw=q[4];v.turYaw=q[5];v.pitch=q[6];}
+    v.hp=Math.min(v.maxhp,q[7]);v.ammo=q[8];v.mag=q[9];v.rl=q[10];v.cd=q[11];if(q[13]>=0){v.mgA=q[13];v.mgR=q[14];}
+    if(q[12]){v.dead=true;v.hp=0;v.g.root.traverse(o=>{if(o.isMesh)o.material=burntMat;});}placeVeh(v);});}
+function svIn(x,y,z,r){return buildings.some(b=>b.state===0&&x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r&&y<b.top-.4&&y>(b.y0||0)-1.6);}
+function svFree(){ // ゲームが新しくなって街が変わると、建物の中から始まることがある。近くの空いた所へ出す
+  const p=P.pos;if(!svIn(p.x,p.y,p.z,.2)){p.y=Math.max(p.y,groundY(p.x,p.z));return;}
+  for(let r=2;r<60;r+=2)for(let k=0,n=Math.ceil(r*2);k<n;k++){const v=clampB(new V3(p.x+Math.sin(k/n*6.2832)*r,0,p.z+Math.cos(k/n*6.2832)*r),3),y=groundY(v.x,v.z);if(!svIn(v.x,y,v.z,.8)&&!isBlocked(v.x,v.z,.8)){p.set(v.x,y,v.z);return;}}
+  p.copy(SPAWN);}
+function svReinf(){const r=SV.run,f=()=>{if(SV.run!==r||SV.rf||SV.busy)return;if(G.state==='paused'){setTimeout(f,1000);return;}if(G.state!=='playing')return;SV.rf=1;spawnReinforcements(DF.reinf);};SV.rf=0;setTimeout(f,5000);} // 増援。前は、この 5 秒の間に一時停止すると来なかった
+function svTick(dt){ // 作戦中の毎コマ（ホストと一人のとき）
+  if(SV.due>0&&(SV.due-=dt)<=0){if(svCan()&&G.time-SV.t0>3)svAuto();else SV.due=1;} // 再開した直後や、倒れている間は、あとでもう一度
+  const r=SV.ride;if(!r)return;const v=r.v;r.t-=dt;
+  if(VEH.cur||v.dead||P.downed||r.t<=0||Math.hypot(v.pos.x-P.pos.x,v.pos.z-P.pos.z)>8)SV.ride=null;
+  else if(VTanks.has(v)){SV.ride=null;VEH.near=v;vehToggle();if(VEH.cur===v&&!!v.mg!==!!r.mg&&!(NET.on&&coMate()))tkSeat();}}
+
+// ---- 画面 ----
+function svPlay(i,k){ // 続きから始める
+  const R=svRead(k,i);if(!R){svDel(k,i);SV.go=null;if(VR.on)UI.dirty=true;else{renderMissions();svUI();}return false;}
+  diffIdx=R.d;DF=DIFFS[diffIdx];SV.res=R;if(VR.on)vrStart(i);else startGame(i);return true;}
+function svGo(q){ // タイトルと作戦の画面の「続きから」。VR で保存した物は、VR に入ってから再開する
+  if(!q||NET.role==='guest')return;if(q.h.vr&&!VR.on&&!$('vrBtn').hidden){SV.go=q;vrEnter();}else svPlay(q.i,q.k);}
+function svLobby(){syLeave();const q=SV.go;SV.go=null;if(q)svPlay(q.i,q.k);}
+function svHas(){const q=svList()[stageIdx]||{};return NET.role!=='guest'&&['a','m'].some(k=>q[k]&&q[k].run===SV.run);} // この出撃の保存があるか
+function svPause(done){ // 一時停止の画面
+  const g=NET.role==='guest',b=$('saveBtn'),on=svHas();b.hidden=g;$('quitBtn').textContent=on?'作戦選択へ':'作戦を中止';
+  if(done===undefined){b.textContent='セーブ';$('saveNote').textContent=on?'進み具合は自動でも残ります。「作戦選択へ」で抜けても、続きから遊べます。':'';return;}
+  b.textContent=done?'セーブしました':'セーブ';$('saveNote').textContent=done?`${svWhen(done.t)}　${svLabel(done)} をセーブしました。やられても、ここからやり直せます。`:P.downed?'倒れている間は、セーブできません。':'セーブできませんでした。ブラウザの空き容量か、プライベートブラウズの設定を確かめてください。';}
+function svUI(){ // タイトルの「続きから」
+  const q=NET.role==='guest'?null:svBest(),b=$('contBtn');b.hidden=!q;if(q)b.innerHTML=`続きから<small>${String(q.i+1).padStart(2,'0')} ${MISSIONS[q.i].name}　${svLabel(q.h)}</small>`;}
+function svDetail(i){ // 作戦の説明の下のボタン
+  const q=NET.role==='guest'?null:svBest(i),b=$('resBtn');b.hidden=!q;$('goBtn').className=q?'ghost':'go';if(!q)return;
+  b.innerHTML=`続きから<small>${DIFFS[q.h.d].name}　${svLabel(q.h)}<i>　${svWhen(q.h.t)}</i></small>`;$('goBtn').innerHTML=`最初から<small>${DIFFS[diffIdx].name}</small>`;}
+function svResult(win){const q=(svList()[stageIdx]||{}).m,on=!win&&NET.role!=='guest'&&!!q&&q.run===SV.run;$('loadBtn').hidden=!on;if(on)$('retryBtn').className='ghost';return on;}
+$('contBtn').addEventListener('click',e=>{e.stopPropagation();svGo(svBest());});
+$('resBtn').addEventListener('click',()=>svGo(svBest(selMission)));
+$('saveBtn').addEventListener('click',()=>svPause(svManual()));
+$('loadBtn').addEventListener('click',()=>{const h=(svList()[stageIdx]||{}).m;if(h)svGo({i:stageIdx,k:'m',h});});
+addEventListener('pagehide',()=>{if(G.state==='playing')svAuto();});
+svUI();svDetail(selMission);
+// ================= ほかの端末への引き継ぎ =================
+// 2 台で「データ引き継ぎ」を開くと、それぞれに 4 桁の番号が出る。片方の番号をもう片方に入れると 2 台がつながり、番号を出していた側で「合わせる」を押すと、両方の記録が同じになる。
+// つなぎ方は二人プレイと同じ（PeerJS の無料の共有サーバーは、2 台を引き合わせるだけ。記録は 2 台の間を、暗号化されて通る）。
+//   クリア、最短時間、アーマー、武器、実績 … 進んでいるほう（mergeSave）　途中のセーブ … 新しいほう　設定（画質、音、ボタン配置）… そのまま
+// SY.st … off 閉じている　open 番号を用意中　wait 相手待ち　join つないでいる　ask 押すのを待つ　send やりとり中　done 終わり　ng サーバーに届かない
+var SY={on:false,st:'off',n:0,code:'',peer:null,c:null,host:false,out:null,to:'',want:'',re:0,o:null,buf:null,got:0,r:null,far:false,msg:'',ng:false,tm:0,tq:0};
+const SYID='uchuu-bouei-save-',SYN={q:'Quest',i:'iPhone',p:'iPad',a:'Android',c:'PC'};
+function syKind(){const u=navigator.userAgent;return QUEST?'q':/iPhone|iPod/.test(u)?'i':/iPad/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1?'p':/Android/.test(u)?'a':'c';}
+function sySum(){ // この端末の記録のあらまし
+  ensureOwned();return {k:syKind(),c:MISSIONS.filter((_,i)=>DIFFS.some((_,d)=>save.cleared[d+':'+i])).length,d:Object.keys(save.cleared).length,a:BASE_HP+save.armor,w:save.owned.length,s:Object.keys(svList()).length};}
+
+// ---- つなぐ ----
+function sySt(st,msg,ng){SY.st=st;SY.msg=msg||'';SY.ng=!!ng;syDraw();}
+function sySend(o,k){k=k||SY.c;if(k&&k.open)try{k.send(o);}catch(e){}}
+async function syOpen(){ // 画面を開いた：番号を出して待つ
+  if(SY.on)return;const n=++SY.n;Object.assign(SY,{on:true,code:'',to:'',want:'',re:0,o:null,r:null,far:false,out:null,c:null,buf:null});sySt('open');coWake(true);
+  try{await p2pLib();}catch(e){if(n===SY.n)sySt('ng','通信の部品を読み込めませんでした。',1);return;}
+  if(n===SY.n)syPeer(0);}
+function syPeer(t){
+  const n=SY.n,code=String(1000+(Math.random()*9000|0)),p=SY.peer=new Peer(SYID+code,Object.assign({debug:0},window.P2POPT||{})),me=()=>n===SY.n&&p===SY.peer;let up=false;
+  p.on('open',()=>{if(!me()||up)return;up=true;SY.code=code;if(SY.want){const w=SY.want;SY.want='';syJoin(w);}else if(SY.st==='open')sySt('wait');});
+  p.on('error',e=>{if(!me())return;if(!up&&e.type==='unavailable-id'&&t<6){p.destroy();syPeer(t+1);return;}
+    if(e.type==='peer-unavailable'){if(SY.out)syMiss('その番号の端末が見つかりません。番号と、もう 1 台でも「データ引き継ぎ」を開いているかを確かめてください。');return;}
+    if(!up)sySt('ng',p2pWhy(e.type),1);});
+  p.on('disconnected',()=>setTimeout(()=>{if(me()&&!p.destroyed&&p.disconnected)try{p.reconnect();}catch(e){}},1500));
+  p.on('connection',k=>{const from=String(k.peer).slice(SYID.length),bye=o=>k.on('open',()=>{sySend(o,k);setTimeout(()=>k.close(),500);});
+    if(!me()||SY.st==='send'||SY.st==='done'||SY.c&&SY.c.open&&SY.c.peer!==k.peer)bye({k:'full'}); // もう、ほかの端末とつながっている
+    else if(SY.out&&SY.out.code===from&&SY.code<from)k.on('open',()=>k.close()); // 2 台で同時に番号を入れた。番号の小さい側からの線だけを残す
+    else syLink(k,true);});}
+function syLink(k,host){
+  k.on('open',()=>{if(!SY.on||!host&&(!SY.out||SY.out.k!==k)){k.close();return;}
+    const old=SY.c;syOut();SY.c=k;SY.host=host;SY.o=null;if(old&&old!==k)old.close();sySend({k:'hi',v:1,s:sySum()});});
+  k.on('data',m=>{if(k===SY.c&&m&&typeof m==='object')try{syGot(m);}catch(e){console.warn('引き継ぎ',e);sySend({k:'bye'});syDrop();sySt('wait','もう 1 台の記録を読めませんでした。2 台ともページを読み込み直して、もう一度試してください。',1);}});
+  const end=()=>{if(k===SY.c)syLost();else if(SY.out&&SY.out.k===k)syMiss(p2pWhy('time'));};k.on('close',end);k.on('error',end);}
+function syOut(){if(SY.out){clearTimeout(SY.out.t);SY.out=null;}}
+function syDrop(){const k=SY.c;SY.c=null;SY.buf=null;if(k)setTimeout(()=>{try{k.close();}catch(e){}},300);}
+function syCode(v){return String(v||'').normalize('NFKC').replace(/\D/g,'').slice(0,4);} // 全角の数字でもよい
+function syJoin(code){ // 番号を入れた側
+  code=syCode(code);if(!SY.on||SY.st==='send'||SY.st==='done')return;
+  if(code.length<4){sySt(SY.st,'もう 1 台に出ている 4 桁の番号を入れてください。',1);return;}
+  if(code===SY.code){sySt('wait','それは、この端末の番号です。もう 1 台に出ている番号を入れてください。',1);return;}
+  if(SY.st==='ng')syAgain();
+  if(!SY.code){SY.want=code;sySt('open');return;}
+  SY.to=code;  syOut();syDrop();let k=null;try{k=SY.peer.disconnected?null:SY.peer.connect(SYID+code,{reliable:true,serialization:'json'});}catch(e){}
+  if(!k){syMiss(p2pWhy(''));return;}
+  SY.out={k,code,t:setTimeout(()=>{if(SY.out&&SY.out.k===k){try{k.close();}catch(e){}syMiss(p2pWhy('time'));}},SY.re?9000:25000)};syLink(k,false);
+  if(!SY.re)sySt('join',`${code} の端末につないでいます…`);}
+function syMiss(why){ // つながらなかった。いったんつながったあとなら、3 分の間は自分でつなぎ直す（Quest を外して画面が消えたときなど）
+  syOut();if(SY.re&&performance.now()<SY.re){clearTimeout(SY.tm);const n=SY.n;SY.tm=setTimeout(()=>{if(n===SY.n&&SY.re&&!SY.c)syJoin(SY.to);},2500);return;}
+  SY.re=0;sySt('wait',why,1);}
+function syLost(){ // つながっていた線が切れた
+  const host=SY.host;SY.c=null;SY.buf=null;clearTimeout(SY.tq);if(SY.st==='done')return;
+  if(SY.st==='send'){if(SY.r)syEnd();else{SY.re=0;sySt('wait','途中で切れました。この端末の記録は、変わっていません。もう一度、番号を入れてください。',1);}return;}
+  if(host){sySt('wait','いったん切れました。つながり直すのを待っています。');return;}
+  if(!SY.re)SY.re=performance.now()+180000;sySt('join','いったん切れました。つなぎ直しています…　もう 1 台の画面を、つけたままにしてください。');syMiss('');}
+function syClose(){ // 画面を閉じた、出撃した
+  if(!SY||!SY.on)return;sySend({k:'bye'});SY.n++;SY.on=false;SY.re=0;clearTimeout(SY.tm);clearTimeout(SY.tq);syOut();const p=SY.peer;SY.peer=SY.c=SY.buf=null;SY.code='';if(p)setTimeout(()=>{try{p.destroy();}catch(e){}},250);
+  if(!NET.role)coWake(false);sySt('off');}
+function syAgain(){syClose();syOpen();}
+function syLeave(){syClose();if(syPanel()){$('sync').hidden=true;$('syBtn').setAttribute('aria-expanded','false');}}
+
+// ---- やりとり ----
+function syGot(m){
+  if(m.k==='hi'){if(m.v!==1){sySend({k:'bye'});syDrop();sySt('wait','片方のゲームが古い版です。2 台ともページを読み込み直してください。',1);return;}
+    const s=m.s||{},q=v=>clamp(Math.round(+v)||0,0,1e6);SY.o={k:SYN[s.k]?s.k:'c',c:q(s.c),d:q(s.d),a:q(s.a),w:q(s.w),s:q(s.s)};SY.re=0;try{sfx.uiOk();}catch(e){}sySt('ask');}
+  else if(m.k==='full'){SY.re=0;syDrop();sySt('wait','その端末は、いま別の端末とつながっています。',1);}
+  else if(m.k==='bye'){SY.re=0;if(SY.st==='done')return;const h=SY.host;syDrop();sySt('wait',h?'もう 1 台が、画面を閉じました。':'もう 1 台で「やめる」が押されたか、画面が閉じられました。',1);}
+  else if(m.k==='go'){if(!SY.host&&SY.st==='ask')syPush();}
+  else if(m.k==='d'){if(SY.st!=='send'||SY.r)return;const n=m.n|0,i=m.i|0;if(n<1||n>2000||i<0||i>=n||typeof m.s!=='string'||m.s.length>4000||SY.buf&&SY.buf.length!==n)throw new Error('形が違う');
+    if(!SY.buf){SY.buf=new Array(n).fill(null);SY.got=0;}if(SY.buf[i]===null){SY.buf[i]=m.s;SY.got++;syWatch();}
+    if(SY.got===n){const s=SY.buf.join('');SY.buf=null;SY.r=syTake(JSON.parse(s));sySend({k:'end'});if(SY.far)syEnd();else syDraw();}}
+  else if(m.k==='end'){SY.far=true;if(SY.r)syEnd();}}
+function syAgree(){if(SY.st==='ask'&&SY.host&&SY.c&&SY.c.open){sySend({k:'go'});syPush();}} // 番号を出していた側で「合わせる」を押した
+function syNo(){sySend({k:'bye'});syDrop();SY.re=0;sySt('wait');}
+function syPush(){ // 記録を小分けにして送る（PeerJS の JSON は、1 回に 16KB まで）
+  const s=JSON.stringify(syPack()),n=Math.ceil(s.length/4000);SY.r=null;SY.far=false;SY.buf=null;sySt('send');for(let i=0;i<n;i++)sySend({k:'d',i,n,s:s.slice(i*4000,i*4000+4000)});syWatch();}
+function syWatch(){clearTimeout(SY.tq);const k=SY.c;SY.tq=setTimeout(()=>{if(k&&k===SY.c&&SY.st==='send'){try{k.close();}catch(e){}if(k===SY.c)syLost();}},30000);} // 30 秒、何も届かなければ切れたとみなす
+function syEnd(){clearTimeout(SY.tq);sySt('done');const p=SY.peer;setTimeout(()=>{if(p)try{p.destroy();}catch(e){}},1500);SY.peer=null;SY.c=null;SY.code='';try{sfx.pickup();}catch(e){}
+  try{if(navigator.storage&&navigator.storage.persist&&!/Firefox/.test(navigator.userAgent))navigator.storage.persist().catch(()=>{});}catch(e){}}
+
+// ---- 記録を合わせる ----
+function syPack(){
+  ensureOwned();recInit();const sv=[],rec={};for(const k of ['cleared','best','armor','diff','owned','loadout','armorLog','stats','ach','tot'])rec[k]=save[k];
+  SV.L=null;const L=svList();for(const i in L)for(const k in L[i]){const s=localStorage.getItem(SV.K+k+'.'+i);if(s)sv.push([k,+i,s]);}
+  return {v:1,rec,sv,x:svEnds()};}
+// 受け取った記録は、知っている形の物だけを使う（作戦、難易度、武器、実績の名前と、ふつうの大きさの数）
+function syClean(o){
+  o=o&&typeof o==='object'?o:{};const n=(v,b)=>typeof v==='number'&&v>=0&&v<=b?v:null,T=q=>q&&typeof q==='object'?Object.entries(q).slice(0,500):[],I=(v,b)=>Number.isInteger(v)&&v>=0&&v<b,W=id=>ARSENAL.some(w=>w.id===id),
+    M=k=>{const q=/^(\d):(\d{1,2})$/.exec(k);return !!q&&!!DIFFS[q[1]]&&!!MISSIONS[q[2]];},r={mv:2,av:2,cleared:{},best:{},armor:n(o.armor,1e5)||0,owned:(Array.isArray(o.owned)?o.owned:[]).filter(W),armorLog:[],ach:{},tot:{},stats:{}};
+  for(const [k,v] of T(o.cleared))if(M(k)&&v)r.cleared[k]=true;
+  for(const [k,v] of T(o.best))if(M(k)&&n(v,1e6))r.best[k]=v;
+  for(const a of (Array.isArray(o.armorLog)?o.armorLog:[]).slice(-300)){const q=a||{};if(I(q.m,MISSIONS.length)&&I(q.d,DIFFS.length)&&n(q.t,1e14)&&n(q.v,1e5))r.armorLog.push({t:q.t,m:q.m,d:q.d,v:q.v,tot:n(q.tot,1e5)||0});}
+  for(const [k,v] of T(o.ach))if(n(v,1e14)&&ACH.some(a=>a[0]===k))r.ach[k]=v;
+  for(const [k,v] of T(o.tot))if(/^[a-z]{1,12}$/i.test(k)&&n(v,1e9))r.tot[k]=v;
+  for(const [k,v] of T(o.stats))if(M(k)&&v)r.stats[k]={n:n(v.n,1e6)||0,w:n(v.w,1e6)||0,k:n(v.k,1e6)||0,dm:n(v.dm,1e7),t:n(v.t,1e6)};
+  if(Array.isArray(o.loadout)&&o.loadout.length===2&&o.loadout.every(W))r.loadout=o.loadout.slice();if(I(o.diff,DIFFS.length))r.diff=o.diff;
+  return r;}
+function sySafe(v,d){ // 途中のセーブの中身：数と、記号の入らない短い文字だけ
+  if(v===null||typeof v==='boolean')return true;if(typeof v==='number')return Number.isFinite(v);if(typeof v==='string')return v.length<=40&&!/[<>&"'`\\]/.test(v);
+  if(typeof v!=='object'||d>6)return false;if(Array.isArray(v))return v.every(q=>sySafe(q,d+1));return Object.keys(v).every(k=>k!=='__proto__'&&sySafe(k,9)&&sySafe(v[k],d+1));}
+function sySave(q){ // 途中のセーブ 1 つを確かめる。よければ [見出し, 中身の文字]
+  if(!Array.isArray(q)||q[0]!=='m'&&q[0]!=='a'||!Number.isInteger(q[1])||typeof q[2]!=='string'||q[2].length>5e5)return null;
+  try{const j=q[2].indexOf('\n'),b=q[2].slice(j+1),h=JSON.parse(q[2].slice(0,j)),R=JSON.parse(b),n=(v,z)=>Number.isInteger(v)&&v>=0&&v<=z;
+    if(!svHead(h)||h.m!==q[1]||!n(h.d,9)||!n(h.w,99)||!n(h.n,99)||!n(h.t,1e14)||!/^[a-z0-9]{1,16}$/.test(h.run)||!sySafe(R,0)||R.m!==h.m||R.d!==h.d||!Number.isFinite(R.seed)||!R.g||!R.p||!R.w)return null;
+    for(const [k,z] of [['e',400],['n',80],['k',300],['V',20],['b',9000],['c',2000]])if(!Array.isArray(R[k])||R[k].length>z)return null;
+    if(R.arm&&Object.values(R.arm).some(q=>Array.isArray(q)&&q.length>60))return null;
+    return [{v:1,t:Math.min(h.t,Date.now()),m:h.m,d:h.d,w:h.w,n:h.n,x:h.x?1:0,vr:QUEST||h.vr?1:0,run:h.run},b];}catch(e){return null;}}
+function syTake(o){ // 合わせて、変わった所を返す
+  if(!o||o.v!==1)throw new Error('版が違う');
+  const a=sySum(),c=syClean(o.rec),mt=!a.d&&!save.armor,r={a,add:0,lost:0};mergeSave(c);if(save.armorLog.length>300)save.armorLog.splice(0,save.armorLog.length-300);
+  if(mt&&(c.armor||Object.keys(c.cleared).length)){if(c.loadout)save.loadout=c.loadout;if(c.diff!=null){diffIdx=save.diff=c.diff;DF=DIFFS[diffIdx];}} // まだ遊んでいない端末には、選んでいる武器と難易度も写す
+  persist();
+  const X=svEnds(o.x);SV.L=null;
+  for(const q of (Array.isArray(o.sv)?o.sv:[]).slice(0,99)){const s=sySave(q);if(!s)continue;const h=s[0],k=q[0],my=(svList()[h.m]||{})[k];
+    if(my&&my.t>=h.t||X[h.run+k]>=h.t)continue;try{localStorage.setItem(SV.K+k+'.'+h.m,JSON.stringify(h)+'\n'+s[1]);const L=svList();(L[h.m]=L[h.m]||{})[k]=h;r.add++;}catch(e){r.lost++;}}
+  const L=svList();for(const i of Object.keys(L))for(const k of ['m','a'])if(L[i]&&L[i][k]&&X[L[i][k].run+k]>=L[i][k].t)svDel(k,+i);
+  const b=svBest();selMission=0;for(let i=0;i<MISSIONS.length;i++)if(unlockedRaw(i))selMission=i;if(b)selMission=b.i;
+  r.b=sySum();renderMissions();if(VR.on)UI.dirty=true;return r;}
+function syNews(r){ // この端末で変わった所を、文にする
+  const a=r.a,b=r.b,L=[];if(b.c>a.c)L.push(['クリア',`${a.c} → ${b.c}`]);else if(b.d>a.d)L.push(['難易度ごとのクリア',`${b.d-a.d} 件 追加`]);if(b.a>a.a)L.push(['最大アーマー',`${a.a} → ${b.a}`]);if(b.w>a.w)L.push(['武器',`${a.w} → ${b.w} 種類`]);if(r.add)L.push(['途中のセーブ',`${r.add} 件 届いた`]);return L;}
+
+// ---- 画面（スマホ、PC、Quest のブラウザ） ----
+function syPanel(){return $('sync')&&!$('sync').hidden;}
+function syShow(){setTitleView('brief');closePanels(null);$('sync').hidden=false;$('syBtn').setAttribute('aria-expanded','true');syOpen();syDraw();if(!coarse)try{$('syCode').focus();}catch(e){}setTimeout(sySee,60);}
+function sySee(){if(syPanel())try{$('sync').scrollIntoView({block:'nearest'});}catch(e){}} // スマホの縦では、板は下のほうに開く
+const syName=()=>SY.o?SYN[SY.o.k]:'もう 1 台';
+// 「|」は、行を折り返してよい所（スマホとPCの画面）
+function syLead(){return {open:'番号を用意しています…',wait:'もう 1 台でも|「データ引き継ぎ」を開いて、|どちらか片方に、|相手の番号を|入れてください。',join:'つないでいます…',ask:SY.host?`${syName()} と|つながりました。|記録を|合わせますか。`:`${syName()} と|つながりました。|${syName()} のほうで|「合わせる」を|押してください。`,send:SY.r?'もう 1 台が|終わるのを|待っています…':'記録を|合わせています…',done:SY.far?'合わせました。|2 台とも、|同じ記録に|なりました。':'この端末は|合わせました。|もう 1 台は|途中で切れたので、|そちらの画面も|見てください。',ng:'つなげませんでした。'}[SY.st]||'';}
+function syRows(){ // 見せる表：つながったら 2 台の記録、終わったら変わった所
+  const row=(s,...v)=>[s,...v];if(SY.st==='ask'){const m=sySum(),o=SY.o;return [row('','この端末',SYN[o.k]),row('クリア',`${m.c}/${MISSIONS.length}`,`${o.c}/${MISSIONS.length}`),row('最大アーマー',m.a,o.a),row('武器',m.w+' 種類',o.w+' 種類'),row('途中のセーブ',m.s+' 作戦',o.s+' 作戦')];}
+  if(SY.st==='done'&&SY.r){const L=syNews(SY.r);if(SY.r.lost)L.push(['入らなかったセーブ',`${SY.r.lost} 件（空き容量が足りません）`]);return L.length?L:[row('この端末の記録','もともと、そろっていました')];}return [];}
+function syDraw(){
+  if(VR.on)UI.dirty=true;if(!syPanel())return;const s=SY.st,two=s==='open'||s==='wait'||s==='join';
+  $('sync').dataset.st=s;$('syLead').textContent=syLead().replace(/\|/g,'\u200b');$('syPair').hidden=!two;$('syNum').textContent=SY.code||'----';$('sySt').textContent=SY.msg;$('sySt').className='note'+(SY.ng?' ng':'');$('syGo').disabled=s==='join';
+  const T=$('syTbl'),R=syRows();T.textContent='';T.hidden=!R.length;R.forEach((q,i)=>{const tr=T.insertRow();q.forEach((v,j)=>{const c=document.createElement(j&&!(s==='ask'&&!i)?'td':'th');c.textContent=v;tr.appendChild(c);});});
+  $('syOk').hidden=!(s==='ask'&&SY.host);$('syNo').hidden=s!=='ask';$('syAgain').hidden=s!=='done'&&s!=='ng';$('syAgain').textContent=s==='ng'?'もう一度つなぐ':'別の端末とも合わせる';$('syNote').hidden=!two;}
+$('syBtn').addEventListener('click',()=>{if(syPanel())closePanels(null);else syShow();});
+$('syBtnT').addEventListener('click',e=>{e.stopPropagation();if(!TREADY)return;initAudio();bgmStart();sfx.uiOk();syShow();});
+$('syCode').addEventListener('input',()=>{const v=syCode($('syCode').value);if(v.length===4){$('syCode').blur();initAudio();SY.re=0;syJoin(v);}});
+$('syCode').addEventListener('keydown',e=>{if(e.key==='Enter'){SY.re=0;syJoin($('syCode').value);}});
+$('syCode').addEventListener('focus',()=>{$('syCode').value='';});
+$('syGo').addEventListener('click',()=>{initAudio();SY.re=0;syJoin($('syCode').value);});
+$('syOk').addEventListener('click',syAgree);$('syNo').addEventListener('click',syNo);
+$('syAgain').addEventListener('click',syAgain);
+addEventListener('pagehide',()=>{sySend({k:'bye'});});
+
+// ---- 画面（VR の作戦室） ----
+function uSyWrap(x,s,X,Y,w,sz,lh,col){ // 「|」の所だけで折り返す
+  x.font=`900 ${sz}px ${VRF}`;let l='';for(const q of s.split('|')){if(l&&x.measureText(l+q).width>w){uT(x,l,X,Y,sz,col,'left',900);Y+=lh;l='';}l+=q;}uT(x,l,X,Y,sz,col,'left',900,w);}
+function uiSync(x){
+  uT(x,'データ引き継ぎ',40,176,46,UC.tx,'left',900);uT(x,'スマホや PC の記録と合わせて、続きを遊べます',40,218,26,UC.dim);
+  const url=(location.host+location.pathname).replace(/index\.html$/,'');let y=276;
+  for(const [n,a,b] of [['1','スマホか PC で、このページを開く',url],['2','「データ引き継ぎ」を押し、右の番号を入れる','スマホの画面は、つけたままにします'],['3','ここで「合わせる」を押す','2 台とも、同じ記録になります']]){x.fillStyle=UC.hz;x.beginPath();x.arc(66,y-10,24,0,7);x.fill();uT(x,n,66,y,30,UC.ink,'center',900);uT(x,a,108,y,28,UC.tx,'left',700,500);uT(x,b,108,y+38,23,n==='1'?UC.hz:UC.dim,'left',700,500);y+=112;}
+  y=uWrap(x,'クリア記録、アーマー、武器は進んでいるほうに、途中のセーブは新しいほうにそろえます。',40,y,570,23,32,2,UC.tx,700);uWrap(x,'スマホが見えにくいときは、VRを終えて、ブラウザの画面の「データ引き継ぎ」でもできます。',40,y+6,570,23,32,2,UC.dim,700);
+  const s=SY.st,R=syRows();x.fillStyle='rgba(239,230,210,.06)';x.fillRect(660,130,580,470);
+  if(s==='ask'||s==='done'){uSyWrap(x,syLead(),690,180,520,28,38,s==='done'?UC.ok:UC.tx);
+    R.forEach((q,i)=>{const Y=284+i*60;if(s==='ask'){uT(x,q[0],690,Y,26,UC.dim);uT(x,String(q[1]),1010,Y,i?30:23,i?UC.tx:UC.dim,'right',700,150);uT(x,String(q[2]),1210,Y,i?30:23,i?UC.tx:UC.dim,'right',700,150);}else{uT(x,q[0],690,Y,26,UC.dim,'left',700,240);uT(x,String(q[1]),1210,Y,30,UC.tx,'right',700,270);}if(i||s==='done'){x.fillStyle='rgba(239,230,210,.12)';x.fillRect(690,Y+18,520,2);}});}
+  else if(s==='send')uSyWrap(x,syLead(),690,340,520,34,46,UC.tx);
+  else{uT(x,'この端末の番号',950,190,28,UC.dim,'center');uT(x,SY.code?SY.code.split('').join(' '):'- - - -',950,340,150,SY.code?UC.hz:UC.dim,'center',400,560,VRD);uT(x,s==='open'?'番号を用意しています…':s==='ng'?'つなげませんでした':'スマホや PC に、この番号を入れてください',950,430,26,UC.tx,'center',700,540);if(SY.msg)uWrap(x,SY.msg,690,482,520,24,34,3,SY.ng?UC.hz:UC.dim,700);}
+  if(s==='ask'&&SY.host){uB(x,660,622,376,110,'合わせる',{on:true,sz:46,wt:900,id:'sync_ok'},()=>syAgree());uB(x,1056,622,184,110,'やめる',{sz:30},()=>syNo());}
+  else if(s==='done')uB(x,660,622,580,110,'作戦を選ぶ',{on:true,sz:42,wt:900},uSet(()=>{UI.tab='m';UI.ms=clamp(selMission-3,0,Math.max(0,MISSIONS.length-8));syClose();}));
+  else if(s==='ng')uB(x,660,622,580,110,'もう一度つなぐ',{on:true,sz:42,wt:900,id:'sync_again'},syAgain);}
 // ---- ゲームの更新のあと：視点と表示を合わせる
 function vrAfter(dt){
   camOff.dist=0;FP.on=true;G.zoom=false;player.visible=false;const V=VEH.cur,pl=G.state==='playing';
@@ -14273,8 +14625,8 @@ function vrShine(k){for(const m of [...meshes.flat(),...LODM])if(m&&m.material&&
 const VTM={};function vrT(k){const t=performance.now();if(VTM.k)VTM[VTM.k]=Math.round((VTM[VTM.k]||0)+t-VTM.t);VTM.k=k;VTM.t=t;}
 function vrStart(i){uiClose();VR.loading=true;VR.overT=0;setTimeout(()=>{if(!VR.on)return;for(const k in VTM)delete VTM[k];
   vrT('世界');VR.lobby=false;VR.room.visible=false;hgShow(false);worldGroup.visible=true;startGame(i);if(CULL.grp)CULL.grp.visible=true;VR.mode='seat';VR.seat=0;VR.cal=false;VR.hurt=null;VR.near=null;VRC.q=1;ALIVE_CAP=130;if(EN.ld===2&&!EN.ok){VKA.q.push(...EN.tex);enOn();}else if(EN.ld===3)veInit();tkOff();
-  vrT('準備');vlInit();VL.on=true;REALX.scan();vrT('街');if(!VR.dump)vrCullOn();gsBuild();vrT('空');vrSky(true);vrT('奥まり');vlAO();vlStatic();VL.lt=0;VLPT.length=0;vrT('映り');fpEnv(P.pos.clone().setY(P.pos.y+1.6));vrT('');
-  VR.n=(VR.n||0)+1;VR.helpT=VR.n<3?40:0;VR.warm=3;VWU.t=performance.now()+1800;VWU.t2=0;},350);for(const w of save.loadout.map(wstat)){const k=fpKey(w);if(k)fpGun(k);}}
+  vrT('準備');vlInit();VL.on=true;REALX.scan();vrT('街');if(!VR.dump)vrCullOn();gsBuild();vrT('空');vrSky(true);vrT('奥まり');vlAO();vlStatic();VL.lt=0;VLPT.length=0;vrT('映り');fpEnv(P.pos.clone().setY(P.pos.y+1.6));vrT('');svFinish();
+  VR.n=(VR.n||0)+1;VR.helpT=VR.n<3?40:0;VR.warm=3;VWU.t=performance.now()+1800;VWU.t2=0;},350);for(const w of (SV.res?SV.res.w.s:save.loadout).map(wstat)){const k=fpKey(w);if(k)fpGun(k);}}
 async function vrEnter(){
   const b=$('vrBtn');b.disabled=true;initAudio();
   try{
@@ -14283,13 +14635,14 @@ async function vrEnter(){
     VR.s=s;await renderer.xr.setSession(s);try{s.renderState.baseLayer.fixedFoveation=1;}catch(e){}
     try{const f=s.supportedFrameRates;if(f&&Array.from(f).some(v=>Math.abs(v-72)<1))await s.updateTargetFrameRate(72);}catch(e){} // 90 より 72 のほうが 1 コマに使える時間が長い
     VR.pv=player.visible;VR.on=true;for(const r of [VR.rig,VR.cam,VRdot,VRbar,VRmk&&VRmk.m])if(r)r.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.isMeshBasicMaterial||m.isShaderMaterial||m.isSpriteMaterial){if(m.toneMapped){m.toneMapped=false;m.needsUpdate=true;}}});VR.loading=false;VR.noPad=0;vrPhysOn();enLoad();tkLoad().then(vkLoad);xfLoad();hgLoad();vrShine(.28);VR.btn={};VR.rig.visible=true;
-    try{const t=JSON.stringify(MISSIONS.map(m=>[m.name,m.area,m.brief]))+ARSENAL.map(w=>w.name+w.desc).join('')+uiTab.s+uiTab.w+uiTab.m+uiV.pause+uiV.result+vrHands+vrMessage+Object.values(TYPENAME)+Object.values(MAPNAME)+$('resNote').textContent;
+    try{const t=JSON.stringify(MISSIONS.map(m=>[m.name,m.area,m.brief]))+ARSENAL.map(w=>w.name+w.desc).join('')+uiTab.s+uiTab.w+uiTab.m+uiV.pause+uiV.result+uiSync+syLead+syNews+vrHands+vrMessage+Object.values(TYPENAME)+Object.values(MAPNAME)+$('resNote').textContent;
       for(const w of [500,700,900])document.fonts.load(w+' 30px "Zen Kaku Gothic New"',t);document.fonts.load('400 30px "Black Ops One"','MISSION0123456789');document.fonts.addEventListener('loadingdone',()=>{UI.dirty=true;VRmsg.key=VRst.key=VRam.key=null;if(VR.on)vrHands();});}catch(e){}
-    vrLobby();
-  }catch(e){$('vrNote').hidden=false;$('vrNote').textContent=`VR を始められませんでした（${e.name}）。ブラウザの許可を確かめて、もう一度押してください。`;}
+    vrLobby();svLobby();
+  }catch(e){SV.go=null;$('vrNote').hidden=false;$('vrNote').textContent=`VR を始められませんでした（${e.name}）。ブラウザの許可を確かめて、もう一度押してください。`;}
   b.disabled=false;
 }
 function vrLeave(){
+  syClose();  svAuto();
   VR.on=false;VR.s=null;UI.view=null;vrCullOff();gsFrame(false);vdhClear();vrPhysOff();vrShine(1);vrSky(false);veOff();tkOff();hgShow(false);if(VN.m)VN.m.visible=VN.gl.visible=false;VS.L.length=0;if(VS.m)VS.m.visible=false;if(VL.halo)VL.halo.visible=false;if(XF.m)xfClear();VL.on=false;VR.loading=VR.lobby=false;VR.rig.visible=VRdot.visible=VRbar.visible=VRmk.m.visible=false;if(VR.room)VR.room.visible=false;worldGroup.visible=true;if(CULL.grp)CULL.grp.visible=true;
   FP.on=false;joy.vx=joy.vy=0;input.fire=false;camOff.dist=6;player.visible=VR.pv;
   if(VR.home&&gunPivot.parent===VR.R){VR.home.par.add(gunPivot);gunPivot.position.copy(VR.home.p);gunPivot.rotation.copy(VR.home.r);gunPivot.scale.copy(VR.home.s);}
