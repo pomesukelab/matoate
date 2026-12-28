@@ -8918,9 +8918,9 @@ function updateHUD(dt){
   setT(H.leftN,'left',String(NET.guest?(NET.left||0):alive+pend));
 
   setT($('mateHp'),'mate',NET.on&&RP?`　相方 ${NET.qt?'通信待ち':RP.down?'戦闘不能':Math.max(0,Math.round(RP.hp/RP.maxhp*100))+'%'}`:'');
-  setT(H.hpNum,'hp',String(Math.ceil(P.hp)));setT(H.hpMax,'hpm','/ '+P.maxhp);
-  H.hpFill.style.transform=`scaleX(${P.hp/P.maxhp})`;
-  const low=P.hp/P.maxhp<.3;if(last.low!==low){last.low=low;H.armor.classList.toggle('low',low);}
+  const vh=VTanks.has(VEH.cur)?VEH.cur:null,hp=vh?Math.max(0,vh.hp):P.hp,mx=vh?Math.round(vh.maxhp):P.maxhp;setT(H.hpNum,'hp',String(Math.ceil(hp)));setT(H.hpMax,'hpm','/ '+mx);setT(H.armor.firstElementChild,'hpl',vh?'車両の装甲':'ARMOR');
+  H.hpFill.style.transform=`scaleX(${Math.min(1,hp/mx)})`;
+  const low=hp/mx<.3;if(last.low!==low){last.low=low;H.armor.classList.toggle('low',low);}
   const w=W.st[W.cur];
   const wc=VTanks.has(VEH.cur)?(VEH.cur.mg?1:0):W.cur;if(last.cur!==wc){last.cur=wc;H.w0.classList.toggle('on',wc===0);H.w1.classList.toggle('on',wc===1);H.cross.classList.toggle('rocket',W.st[W.cur].kind==='rocket'||W.st[W.cur].kind==='throw');}
   if(VTanks.has(VEH.cur))coAmmo();else if(VEH.cur){setT(H.ammo,'ammo',String(VEH.cur.ammo));setT(H.mag,'mag','/ '+TANK.ammo+' 砲弾　装甲 '+Math.max(0,Math.round(VEH.cur.hp)));}else{setT(H.ammo,'ammo',String(W.ammo[W.cur]));setT(H.mag,'mag','/ '+w.mag);}
@@ -8932,7 +8932,7 @@ function updateHUD(dt){
   const qb=!!queen;if(last.qb!==qb){last.qb=qb;H.boss.hidden=!qb;}
   if(queen)H.bossFill.style.transform=`scaleX(${Math.max(0,queen.hp/queen.maxhp)})`;
   G.dmgFlash=Math.max(0,G.dmgFlash-dt*1.6);
-  H.vig.style.opacity=Math.min(1,G.dmgFlash+(low?.35:0));
+  H.vig.style.opacity=Math.min(1,G.dmgFlash+(low&&!vh?.35:0));
   if(G.bannerT>0){G.bannerT-=dt;if(G.bannerT<=0)H.banner.style.opacity=0;}
   if(G.toastT>0){G.toastT-=dt;if(G.toastT<=0)H.toast.style.opacity=0;}
   if(!VR.on)drawRadar();
@@ -14218,15 +14218,22 @@ function vrThreat(dt){
     const a=r+P.yaw;VRmk.m.position.set(camera.position.x+Math.sin(a)*14,camera.position.y+2.1,camera.position.z+Math.cos(a)*14);VRmk.m.rotation.set(0,a+Math.PI,0);}
 }
 // ---- 狙撃銃の照準器：のぞいたときだけ、拡大した景色をレンズに描く
-const VSC={rt:new THREE.WebGLRenderTarget(512,512),cam:new THREE.PerspectiveCamera(5,1,.4,500),g:new THREE.Group(),on:false,lens:null};
-{const bm=o=>new THREE.MeshBasicMaterial(Object.assign({fog:false},o));VSC.lens=new THREE.Mesh(new THREE.CircleGeometry(.038,40),bm({map:VSC.rt.texture}));VSC.lens.position.z=.046;
+// 小さく描いた景色の絵を貼る材質。絵にはもう画面用の色が入っているので、ふつうの材質で貼ると、もう一度変換されて白っぽくなる
+const vrPic=t=>{const m=new THREE.ShaderMaterial({uniforms:{t:{value:t},k:{value:new THREE.Color(1,1,1)}},toneMapped:false,fog:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D t;uniform vec3 k;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb*k,1.);}'});t.encoding=THREE.sRGBEncoding;m.color=m.uniforms.k.value;return m;};
+// 小さな絵を描く間だけ、絵に入らない物を隠す。並んでいる物（InstancedMesh）は、数が 0 でも、全部が絵の外でも、描く用意に時間がかかる。隠した物は VHD に入るので、描いたあとで visible を戻す
+const VHD=[],_vhf=new V3();
+function vrHide(C){const L=VHD,p=C.position,f=C.getWorldDirection(_vhf),t=Math.tan(C.fov*Math.PI/360)*Math.hypot(1,C.aspect),c=Math.hypot(1,t);L.length=0;for(const o of scene.children)if(o.visible&&o.isInstancedMesh&&!o.count){o.visible=false;L.push(o);}
+  if(CULL.grp&&CULL.grp.visible)for(const o of CULL.grp.children){if(!o.visible||!o.isInstancedMesh)continue;const A=o.instanceMatrix.array,b=o.geometry.boundingSphere;if(!b)continue;const R=b.radius+b.center.length()+.3;let s=false;
+    for(let i=0,n=o.count*16;i<n&&!s;i+=16){const x=A[i+12]-p.x,y=A[i+13]-p.y,z=A[i+14]-p.z,a=x*f.x+y*f.y+z*f.z,r=R*Math.hypot(A[i],A[i+1],A[i+2]);if(a<-r)continue;const q=a*t+r*c;s=q>0&&x*x+y*y+z*z-a*a<q*q;}if(!s){o.visible=false;L.push(o);}}}
+const VSC={rt:new THREE.WebGLRenderTarget(512,512,{stencilBuffer:true}),cam:new THREE.PerspectiveCamera(5,1,.4,3600),g:new THREE.Group(),on:false,lens:null};
+{const bm=o=>new THREE.MeshBasicMaterial(Object.assign({fog:false},o));VSC.lens=new THREE.Mesh(new THREE.CircleGeometry(.038,40),vrPic(VSC.rt.texture));VSC.lens.position.z=.046;
   const [c,x]=cv(256,256);x.strokeStyle='rgba(10,12,10,.95)';x.lineWidth=2.5;x.beginPath();x.moveTo(0,128);x.lineTo(112,128);x.moveTo(144,128);x.lineTo(256,128);x.moveTo(128,144);x.lineTo(128,256);x.moveTo(128,0);x.lineTo(128,112);x.stroke();x.fillStyle='#ff3a2a';x.beginPath();x.arc(128,128,3,0,7);x.fill();const v=x.createRadialGradient(128,128,96,128,128,128);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.92)');x.fillStyle=v;x.fillRect(0,0,256,256);
   const r=new THREE.Mesh(VSC.lens.geometry,bm({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));r.position.z=.047;const t=new THREE.Mesh(new THREE.CylinderGeometry(.043,.04,.12,28,1,true),bm({color:0x15161a,side:THREE.DoubleSide}));t.rotation.x=Math.PI/2;t.position.z=-.012;VSC.g.add(VSC.lens,r,t);VSC.g.position.set(0,.088,.05);VSC.g.visible=false;vrOnly(VSC.g);VR.R.add(VSC.g);}
 function vrScope(){ // メインの描画の前に呼ぶ。描いたら true
   const w=W.st[W.cur],s=ADS.s,ms=w&&w.model==='sr',sr=w&&(ms||s&&s.r)&&!VEH.cur&&P.downT<=0&&(VR.lobby||G.state==='playing');VSC.g.visible=!!sr;VSC.on=false;if(!sr)return false;
-  VSC.lens.getWorldPosition(_vo);_vd.copy(camera.position).sub(_vo);const d=_vd.length(),a=-_vd.dot(VR.aim)/d;VSC.on=d<.5&&a>.88&&(ms&&!VR.lobby||ADS.k>.35);VSC.lens.material.color.setHex(VSC.on?0xffffff:0x0c0f0e);if(!VSC.on)return false;
+  VSC.lens.getWorldPosition(_vo);_vd.copy(camera.position).sub(_vo);const d=_vd.length(),a=-_vd.dot(VR.aim)/d;VSC.on=d<.5&&a>.88&&(ms&&!VR.lobby||ADS.k>.35);VSC.lens.material.color.setHex(VSC.on?0xffffff:0x2c3230);if(!VSC.on)return false;
   const f=s&&s.fov||clamp((s&&s.zf||w.zoomFov||13)*.4,3.5,8);if(VSC.cam.fov!==f){VSC.cam.fov=f;VSC.cam.updateProjectionMatrix();}muzzle(VSC.cam.position);VR.R.getWorldQuaternion(VSC.cam.quaternion);
-  renderer.xr.enabled=false;renderer.setRenderTarget(VSC.rt);VL.env=true;vlDraw(VSC.cam);VL.env=false;renderer.setRenderTarget(null);renderer.xr.enabled=true;return true;}
+  vrHide(VSC.cam);renderer.xr.enabled=false;renderer.setRenderTarget(VSC.rt);VL.env=true;try{vlDraw(VSC.cam);}finally{VL.env=false;renderer.setRenderTarget(null);renderer.xr.enabled=true;for(const o of VHD)o.visible=true;}return true;}
 if(window.MOPT)MOPT.MeshoptSimplifier.ready.then(()=>{VW.mok=true;});
 function vrDraw(){VR.fn=(VR.fn||0)+1;REALX.up();const wm=VR.warm>0;if(wm)vwmOn();fpShadow();const w=worldGroup.children;worldGroup.children=VR.lobby?[]:CULL.live;if(CULL.grp)CULL.grp.visible=!VR.lobby;try{const s=vrScope();if(s)scene.autoUpdate=false;vlDraw(VR.cam);}finally{scene.autoUpdate=true;worldGroup.children=w;if(wm)vwmOff();}} // 描く間だけ、隠した元の街を外しておく
 
@@ -14284,7 +14291,7 @@ function vrResume(){uiClose();resume();}
 
 // ---- 途中で初めて出る物（敵の近い形、煙と火、薬きょう、弾の跡、がれき、ほかの武器など）の計算式と形を、出撃の読み込みの終わりに用意しておく。遊んでいる途中で用意すると、その間だけ画面が止まる
 const VWU={b:[],f:[],g:null,t:0,t2:0,z:new M4().makeScale(0,0,0)};
-function vwmExtra(){const g=VWU.g=new THREE.Group();g.visible=false;g.scale.setScalar(1e-5);scene.add(g);const q=new THREE.PlaneGeometry(1,1);q.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(12).fill(1),3));q.deleteAttribute('uv');
+function vwmExtra(){const g=VWU.g=new THREE.Group();g.visible=false;g.scale.setScalar(1e-5);scene.add(g);const cl=new THREE.Mesh(new THREE.PlaneGeometry(1,1),vrPic(VSC.rt.texture));cl.frustumCulled=false;g.add(cl);const q=new THREE.PlaneGeometry(1,1);q.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(12).fill(1),3));q.deleteAttribute('uv');
   ruProto();const m=new THREE.Mesh(q,RUM),md=new THREE.Mesh(q,RUD);m.frustumCulled=md.frustumCulled=false;g.add(md);const l=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(6),3)),boltMat);l.frustumCulled=false;const d=new THREE.Mesh(new THREE.CircleGeometry(1,3),softDisc(.7));d.frustumCulled=false;g.add(m,l,d);}
 // 戦車と車両：読み込みが遅れると、操作できるようになってから、初めて視界に入ったコマで計算式と 100MB 近い絵の用意が重なって止まる。そろうまで読み込み画面で待ち、向きに関係なく 1 回描いておく
 function vwmCars(){return EN.ld===1||TK.ld===1||VKA.ld===1||VKA.q.length>0||ARM.q>0||VEH.list.some(v=>!VTanks.has(v)&&vkReady(v));}
@@ -14544,7 +14551,7 @@ let COx=false; // 車両に乗っている間はクロスヘアを隠す。砲�
 // ---- スマホの表示：武器の名前とボタン
 function coHud(){if(VR.on)return;const v=VEH.cur,t=!!v&&VTanks.has(v),b=$('bSwap');if(b.dataset.w===undefined)b.dataset.w=b.textContent;const D=t&&vkD(v),s=!t?b.dataset.w:coMate()?'席替え':v.mg?{'機関砲':'砲塔','運転席':'運転','ロケット':'砲撃'}[D.gun]||D.gun:'機銃';if(b.textContent!==s)b.textContent=s;
   const n0=t?(v.kind==='tank'?'戦車砲':D.wn||'運転席'):WBYID[W.slots[0]].name,n1=t?MGW.name:WBYID[W.slots[1]].name;H.w0.textContent=n0;H.w1.textContent=n1;const c=t?(v.mg?1:0):W.cur;H.w0.classList.toggle('on',c===0);H.w1.classList.toggle('on',c===1);last.cur=undefined;last.rl=undefined;}
-function coAmmo(){const v=VEH.cur;if(!v)return;const A=vkAmmo(v);setT(H.ammo,'ammo',String(A.a));setT(H.mag,'mag',(A.b==='km/h'?' ':'/ ')+A.b+'　装甲 '+Math.max(0,Math.round(v.hp)));
+function coAmmo(){const v=VEH.cur;if(!v)return;const A=vkAmmo(v);setT(H.ammo,'ammo',String(A.a));setT(H.mag,'mag',(A.b==='km/h'?' ':'/ ')+A.b);
   if(last.rl!==false){last.rl=false;H.reloadTxt.hidden=H.reloadBar.hidden=true;}/* 装填の進みは、照準の印のまわりの輪で見せる（まん中の文字は、狙う所をかくす） */}
 // ================= 爆風を受けた虫の動き =================
 // 体長 6m ほどの大きな虫なので、重さが出るように、ゆっくり大きく回す。
