@@ -5,7 +5,7 @@ r("input.fire=play&&!VR.wait&&B(R,0);if(!play)joy.vx=joy.vy=0;","input.fire=play
 r("if(B(L,1)&&pl&&G.state==='playing'&&!VEH.cur){","if(B(L,1)&&pl&&G.state==='playing'&&!VEH.cur&&!tossW()){") # 手榴弾は両手で支えない
 # ---- 投げた瞬間の場所と速さ。飛んでいく形は、VR では手に持っている物と同じにする
 r("  const m=muzzle(new V3());\n  if(w.kind==='flame')","  const m=TOSS.go?TOSS.p.clone():muzzle(new V3());\n  if(w.kind==='flame')")
-r("const mesh=new THREE.Mesh(grenadeGeo,WM.accent);mesh.position.copy(m);scene.add(mesh);","const vm=VR.on?tossMesh():null,mesh=vm||new THREE.Mesh(grenadeGeo,WM.accent);mesh.position.copy(m);scene.add(mesh);")
+r("const mesh=new THREE.Mesh(grenadeGeo,WM.accent);mesh.position.copy(m);scene.add(mesh);","const vm=VR.on?tossMesh(w):null,mesh=vm||new THREE.Mesh(grenadeGeo,WM.accent);mesh.position.copy(m);scene.add(mesh);")
 r("  const dir=d.clone();dir.y+=.32;dir.normalize();\n  rockets.push({mesh,pos:m.clone(),vel:dir.multiplyScalar(w.speed).add(","  const dir=TOSS.go?TOSS.v.clone():tossFlat(w,d,new V3());\n  rockets.push({mesh,vm:!!vm,h:vm?.045:.16,pos:m.clone(),vel:dir.add(")
 # 建物の壁に当たった手榴弾が、一瞬で屋上へ移っていた誤りを直す（床の高さに、その場所の建物の屋上を使っていた）。壁では、当たった面に合わせてはね返る
 r("const gy=floorAt(r.pos.x,r.pos.z)+.16;","const gy=tossGY(r)+(r.h||.16);")
@@ -15,7 +15,7 @@ r("if(r.throw){r.mesh.position.copy(r.pos);","if(r.throw){r.mesh.position.copy(r
 # ---- 投げて置く物（発煙筒、センサーマイン、センチネル。part_arms.js）も、振った向きと強さで飛ばす。VR では、手に持っている形のまま飛んでいく
 if 'function armThrow(' in s:
     r("function armThrow(w,m,d){const v=d.clone();v.y+=.32;v.normalize().multiplyScalar(w.speed);","function armThrow(w,m,d){const v=TOSS.go?TOSS.v.clone():tossFlat(w,d,new V3());")
-    r("function armThrown(w,m,v,own){const g=armItem(w.series,w.series==='TG'?2:2.4);","function armThrown(w,m,v,own){const vm=own&&VR.on?tossMesh():null,g=vm||armItem(w.series,w.series==='TG'?2:2.4);")
+    r("function armThrown(w,m,v,own){const g=armItem(w.series,w.series==='TG'?2:2.4);","function armThrown(w,m,v,own){const vm=own&&VR.on?tossMesh(w):null,g=vm||armItem(w.series,w.series==='TG'?2:2.4);")
     r("ARM.thr.push({w,g,pos:m.clone(),","ARM.thr.push({w,g,vm:!!vm,pos:m.clone(),")
     r("  if(!h){o.pos.addScaledVector(d,L);o.g.position.copy(o.pos);return","  if(o.vm)tossThr(o);if(!h){o.pos.addScaledVector(d,L);o.g.position.copy(o.pos);return")
 # ---- 手の中：ピン、投げたあとの開いた手。反動は付けない

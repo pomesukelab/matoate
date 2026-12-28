@@ -45,7 +45,8 @@ function tossTick(raw,play,g){
   TOSS.go=true;const n=NET.fireN;try{fire();}finally{TOSS.go=false;}if(NET.fireN!==n){TOSS.open=.42;tossBuzz(.55,30);const L=w.th||w.sup?ARM.thr:rockets,r=L[L.length-1];if(r&&r.vm){TTR.r=r;TTR.n=0;}}
 }
 // ---- 飛んでいく物。VR では手に持っているのと同じ形を使い、遠くでも見えるように、離れるほど少し大きく見せる
-function tossMesh(){const c=FPR.cur;if(!c||!c.h.meta.throw)return null;const m=new THREE.Mesh(c.m.geometry,c.mat);m.frustumCulled=false;m.layers.mask=7;m.quaternion.copy(FPR.gun.getWorldQuaternion(TOSQ));
+function tossMesh(w){const c=FPR.cur;if(!c||!c.h.meta.throw||FPR.key!==fpKey(w))return null; // 途中セーブから戻した物は、手に持っている物とちがうことがある
+  const m=new THREE.Mesh(c.m.geometry,c.mat);m.frustumCulled=false;m.layers.mask=7;m.quaternion.copy(FPR.gun.getWorldQuaternion(TOSQ));
   tossMake();const h=new THREE.Mesh(TTR.hg,TTR.hw);h.layers.mask=6;h.frustumCulled=false;h.renderOrder=48;m.add(h);m.userData.h=h;return m;}
 function tossFly(r){r.mesh.scale.setScalar(clamp(r.pos.distanceTo(camera.position)*.24,1,4));if(r.vel.lengthSq()<.5)r.spin=0;const h=r.mesh.userData.h;h.quaternion.copy(r.mesh.quaternion).conjugate().multiply(camera.quaternion);h.position.set(0,.012,0);h.material=!r.impact&&r.life<.9&&(r.life*7%1)<.55?TTR.hr:TTR.hw;} // 暗い景色でも見えるように、細い光の輪で囲む。爆発の直前は赤く点滅する
 // 飛んでいるときの細い尾。投げた物を目で追いやすくする（いちばん新しい 1 個だけ）

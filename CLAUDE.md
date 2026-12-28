@@ -33,6 +33,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `patch.py`、`patch_net.py`、`patch_tum.py`、`patch_fpv.py`、`patch_veh.py` | 写実版への置き換え（全体、二人プレイ、爆風、一人称、車両）|
 | `part_a.js`、`part_b.js`、`part_c.js`、`part_d.js` | VR の表示、作戦室の画面、手とボタンの入力、毎コマの流れ |
 | `part_fp.js`、`part_fpg.js` | 一人称の銃と手 |
+| `part_aim.js`、`patch_aim.py` | VR で銃を目の前に持ってくると、照準器が目に合う（銃の場所だけを寄せる。弾の飛ぶ向きは手のまま）。ロケット砲とミサイルの照準器の中の景色 |
+| `part_toss.js`、`patch_toss.py` | VR で、トリガーを引いたまま腕を振って手榴弾を投げる（発煙筒、地雷、自動の銃も）。落ちる所の点線、壁でのはね返り（スマホにも効く） |
 | `part_lit.js`、`lit_chunk.js`、`part_env.js`、`part_fx.js` | VR 用の軽い光、空、煙と爆発 |
 | `part_world.js`、`part_cull.js`、`part_win.js`、`part_grass.js`、`part_hole.js`、`part_stair.js`、`part_hangar.js` | 街の描画、間引き、窓、草、弾の跡、非常階段、格納庫の作戦室 |
 | `part_far.js`、`patch_far.py` | 遊べる範囲の外の景色（街の続き、山、海、渓谷のがけ、煙、地平線）。絵の作り方は `asset/far/` |
@@ -68,6 +70,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 |---|---|
 | VR の入る・出撃・一時停止・終わる・入り直す | `node test2.mjs ./u7.mjs` |
 | VR の戦車と機銃 | `node test2.mjs ./mg.mjs` |
+| VR で銃を構えると照準器が目に合うか（銃の模型を足したとき、直したとき） | `W=480 H=320 node test2.mjs ./aim.mjs`（`L=1` で左利き、`K=HR,ST` で選ぶ。最後の行の NG が 0 なら通過）|
+| VR で手榴弾を投げる（振った向きと強さ、壁、取り消し、投げて置く物） | `W=480 H=320 node test2.mjs ./toss.mjs`（`L=1` で左利き、`K=振る,壁` で選ぶ。NG が 0 なら通過）。二人プレイで同じ所へ飛ぶかは `node coop.mjs ./tossnet.mjs`（「全部 OK」なら通過）|
 | スマホ 1 人（戦車、一人称） | `node soloph.mjs && NODRAW=1 node soloph_run.mjs ./s5.mjs` |
 | スマホ 1 人で車両 4 台（乗る、走る、撃つ、席替え） | `NODRAW=1 node soloph_run.mjs ./x1.mjs`、地図ごとの置き場所は `./x10.mjs` |
 | VR の爆発で止まらないか（操作中に計算式が作られない） | `W=480 H=320 K=tank,scout node test2.mjs ./x18.mjs`（「計算式の合計」が 0 なら通過）|
@@ -115,6 +119,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 - 一人称で見えるのは、腕と武器だけ（胸や脚は出さない）。歩くときの手の揺れは小さく
 - 車両では、クロスヘアを出さない。砲や機銃が今向いている所の輪だけを出す
 - VR のレーダーや体力の表示は、画面に固定する
+- VR の手榴弾は、武器に選んだときだけ投げる。トリガーを引いたまま振り、離すと飛ぶ（胸などからいつでも取り出す仕組みは入れない）
 - スマホの画面は、スクロール、拡大、文字の選択をさせない
 - 建物に登るのは、壁ではなく非常階段で
 - 爆発で敵が不自然にひっくり返らないようにする。車両には重さを感じる動きを付ける
