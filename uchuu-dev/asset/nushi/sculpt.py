@@ -33,7 +33,7 @@ def mouth(px,py,pz,H): # 口のすき間：H=頭の中心(3) 軸(9)
     px-=H[0]; py-=H[1]; pz-=H[2]; x=H[3]*px+H[6]*py+H[9]*pz; y=H[4]*px+H[7]*py+H[10]*pz; z=H[5]*px+H[8]*py+H[11]*pz
     if z<0 or z>75 or abs(x)>40: return 9.
     ax=abs(x); yl=lip(x,z); r=((ax/24.5)**2.4+(max(z-14.,0.)/47.)**2.4)**(1/2.4); inn=ss(3.0,6.6,(1-r)*24)*ss(11,22,z) # くちびるの内側は空どう
-    e=abs(y-yl)-(.5+inn*3.0); b=max(9.5-z,ax-31); return max(e,b)
+    e=abs(y-yl)-(.5+inn*3.0+ss(.955,1.09,r)*.65*ss(11,26,z)); b=max(9.5-z,ax-31); return max(e,b)
 def dent(): # 歯の場所（頭の座標）：[横, 前, 太さ, 長さ, 上は 1・下は -1]。くちびるの内側に沿って、間をあけて並べる。所々欠けている
     R=np.random.default_rng(5); t=np.linspace(-.12,math.pi+.12,900); q=.795; x=24.5*q*np.sign(np.cos(t))*np.abs(np.cos(t))**(2/2.4); z=14+47*q*np.sign(np.sin(t))*np.abs(np.sin(t))**(2/2.4); L=np.concatenate([[0],np.cumsum(np.hypot(np.diff(x),np.diff(z)))]); out=[]
     for up in (1,-1):

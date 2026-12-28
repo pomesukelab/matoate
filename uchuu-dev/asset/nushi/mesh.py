@@ -5,7 +5,8 @@ def imp(f,P): # 細かく残したい所：顔、足、目のまわり
     d,O,W=sculpt.fieldp(P.astype(np.float64),*f.args(),0); w=.15+W[:,2]*1.5+(W[:,5]+W[:,7])*.9+W[:,4]*.3+W[:,0]*.1
     for e in f.E:
         q=np.abs(P[:,0])-e[0] if e[7]>0 else P[:,0]-e[0]; r=np.sqrt(q*q+(P[:,1]-e[1])**2+(P[:,2]-e[2])**2)/e[6]; w=np.maximum(w,(2.6 if e[7]>0 else 1.5)*np.clip(3.2-r,0,1))
-    q=(P-body.HC)@body.HM; r=np.sqrt(((np.abs(q[:,0])-7)/4.2)**2+((q[:,1]-6.4)/3.6)**2+((q[:,2]-58)/7)**2); w=np.maximum(w,4.2*np.clip(1.9-r,0,1)) # 鼻の穴のふちは丸く
+    q=(P-body.HC)@body.HM; r=np.sqrt(((np.abs(q[:,0])-9.2)/4.6)**2+((q[:,1]-5.6)/4.2)**2+((q[:,2]-58)/7)**2); w=np.maximum(w,4.2*np.clip(1.9-r,0,1)) # 鼻の穴のふちは丸く
+    r=np.sqrt(((q[:,0]+16)/7)**2+((q[:,1]+2)/12)**2+((q[:,2]-58)/7)**2); w=np.maximum(w,2.9*np.clip(1.9-r,0,1)) # 口もとの爪あと
     return w
 from meshoptimizer.simplifier import lib as _L
 _c=ctypes; _f=_L.meshopt_simplifyWithAttributes; _f.restype=_c.c_size_t; _f.argtypes=[_c.c_void_p,_c.c_void_p,_c.c_size_t,_c.c_void_p,_c.c_size_t,_c.c_size_t,_c.c_void_p,_c.c_size_t,_c.c_void_p,_c.c_size_t,_c.c_void_p,_c.c_size_t,_c.c_float,_c.c_uint,_c.c_void_p]

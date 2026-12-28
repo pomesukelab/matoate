@@ -1,4 +1,5 @@
-# 骨の重み、頂点の奥まり、目の灯りの照り返し、木・垂れ苔・小物の置き場所を決めて、ゲームが読む形で書き出す。 python3 dress.py
+# 骨の重み、頂点の奥まり、目の灯りの照り返し、木・垂れ苔・小物の置き場所を決めて、ゲームが読む形で書き出す。 python3 dress.py [前の nushi.bin]
+# 前の物を渡すと、木と垂れ苔の場所をそのまま引き継ぐ（顔だけ直したときなど。表面から離れた物だけ取る）
 import os,sys,time,json,gzip,struct,math,numpy as np,kit,sculpt,body
 from body import B,BN,BP,BC,NB
 OUT='/tmp/story/nu/'; T0=time.time(); log=lambda *a:print(round(time.time()-T0,1),*a,flush=True)
@@ -70,7 +71,7 @@ def main():
         big=m*(wr[i,0]+wr[i,1]*.9+wr[i,6]*.8)
         if big>.42 and up[i]>.38 and nz[i]>-.26: # 背中の森
             t=rg.random(); con=nz[i]+rg.normal()*.10>-.03; kind=int(rg.integers(0,3)) if con and t<.88 else 3 if t>.93 else int(rg.integers(4,8)); h=rg.uniform(.62,1.02)*(1.05 if con else .92)*(.75+.25*ss(-.26,.1,nz[i])); cnt[0]+=put(p,h,kind,4.6 if con else 6.4)
-        elif wr[i,2]>.7 and up[i]>.55 and HL[i,2]<40 and HL[i,1]>14: cnt[1]+=put(p,rg.uniform(.26,.48),3 if rg.random()<.45 else int(rg.integers(0,3)),3.4) # まゆと頭の上の小さな松
+        elif wr[i,2]>.7 and up[i]>.55 and HL[i,2]<40 and HL[i,1]>(24 if HL[i,2]>29 else 14): cnt[1]+=put(p,rg.uniform(.26,.48),3 if rg.random()<.45 else int(rg.integers(0,3)),3.4) # まゆと頭の上の小さな松
         elif (wr[i,3]+wr[i,4]*.4+wr[i,6]*.5+wr[i,0]*.4)>.5 and up[i]>.62 and p[1]>34 and rg.random()<.5: cnt[2]+=put(p,rg.uniform(.26,.55),int(rg.integers(0,8)),5.2) # 肩・もも・尾
     log('木',len(trees),cnt)
     # ---- 垂れ苔と根：張り出しの下、のど、あご（ひげ）
@@ -106,6 +107,9 @@ def main():
     H=dict(v=v,s=sc,c=r3(ce),i=o,lod=lod,bn=BN,bp=[int(x) for x in BP],bc=[r3(c) for c in BC],eyes=[[*r3(e['c']),*r3(e['n']),*r3(e['t']),round(float(e['r']),2),int(e['h']),*[int(x) for x in e['b']],*[int(x) for x in e['w']],*[int(x) for x in lid(e)]] for e in E],
       trees=[[*r3(p),round(float(h),3),int(k),round(float(rg.uniform(0,6.283)),2),*[int(x) for x in a],*[int(x) for x in b]] for (p,h,k),a,b in zip([(x,t[1],t[2]) for x,t in zip(tp,trees)],ta,tb)],
       moss=[[*r3(p),round(float(math.atan2(h[0],h[2])),3),round(float(wd),2),round(float(ln),2),int(k),*[int(x) for x in a],*[int(x) for x in b]] for (p,h,wd,ln,k),a,b in zip(moss,ma,mb)],head=dict(c=r3(body.HC),m=r3(body.HM)))
+    if len(sys.argv)>1:
+        b=gzip.decompress(open(sys.argv[1],'rb').read()); O=json.loads(b[4:4+struct.unpack('<I',b[:4])[0]])
+        for k,up_,lim in (('trees',.5,1.3),('moss',0.,99.)): q=np.array([t[:3] for t in O[k]],float)+[0,up_,0]; d=np.abs(sculpt.fieldp(q,*f.args(),0)[0]); L=(q-body.HC)@body.HM; no=(np.abs(L[:,0])<27)&(L[:,1]>9)&(L[:,1]<24)&(L[:,2]>29)&(k=='trees'); H[k]=[t for t,x,n_ in zip(O[k],d,no) if x<lim and not n_]; log('引き継ぐ',k,len(H[k]),'/',len(O[k]),'離れ',np.percentile(d,[50,95,100]).round(2))
     js=json.dumps(H,separators=(',',':')).encode(); js+=b' '*((-(4+len(js)))%4); raw=struct.pack('<I',len(js))+js+Q.tobytes()+Nq.tobytes()+Tq.tobytes()+Uq.tobytes()+aL.tobytes()+aC[inv].tobytes()+BI.tobytes()+BW.tobytes()+np.concatenate(idx).tobytes(); open(OUT+'nushi.bin','wb').write(gzip.compress(raw,9)); log('書き出し',len(raw),'→',len(gzip.compress(raw,9)))
 def hwc(L): return body.HC+body.HM@np.array([0,-14.,L[2]*.6])
 def pics(): # 絵を書き出す：パソコンと VR は 2048、スマホは 1024
