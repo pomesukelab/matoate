@@ -3,15 +3,14 @@
 r("function rs(k){if(NET.seed==null)return;RND$=mulberry32((NET.seed*7919+(k|0)*104729)|0);}",
   "const SV={seed:null,K:'hf.sv1.',L:null,res:null,cur:null,busy:false,run:'',due:0,ride:null,rf:0,t0:0,bh:null,p0:null,rl:null,go:null,quiet:false,vs:0};\n"
   "function rs(k){const q=NET.seed!=null?NET.seed:SV.seed;if(q==null)return;RND$=mulberry32((q*7919+(k|0)*104729)|0);}\n"
-  "function svIron(){return NET.seed!=null?26:SV.vs||(VR.on?MOB?26:48:0);}")
-# 街の作り方は 2 通りある。VR と二人プレイは鉄の非常階段（vstAll）、スマホと PC の一人用は建物ごとの階段（extStairs）。
-# どちらで作った街かをセーブに入れ、続きからは、別の端末でも同じ作り方にする（SV.vs は、鉄の階段の数の上限。0 なら extStairs）
+  "function svIron(){return !VR.st?0:NET.seed!=null?26:SV.vs||(VR.on&&!MOB?48:26);}")
+# 建物の外の階段は、どの端末でも鉄の非常階段（part_stair.js の vstAll）。前は、スマホと PC の一人用だけ建物ごとのコンクリートの階段（extStairs）で、
+# どれも屋上より 0.1〜3.4m 低い所で終わり、屋上の壁に入り口もなかった。svIron は階段の数の上限で、セーブにも入れて、続きからは別の端末でも同じ数にする。
+# 最初の街（タイトルの後ろ）は part_stair.js より先に作られるので（VR.st が印）、階段を付けない
 r("  if(VR.on||NET.seed!=null){b.vt=type;b.vs=shopOK;}else if(type!=='shed'&&h>=7&&h<=30&&RND$()<.7)extStairs(cx,cz,w,d,h,b);",
-  "  if(svIron()){b.vt=type;b.vs=shopOK;}else if(type!=='shed'&&h>=7&&h<=30){const q=RND$;RND$=mulberry32(rsHash(cx+.5,cz)*31+(SV.seed|0)|0);if(RND$()<.7)extStairs(cx,cz,w,d,h,b);RND$=q;}")
+  "  b.vt=type;b.vs=shopOK;")
 r("if(VR.on||NET.seed!=null)vstAll();","if(svIron())vstAll();")
 r("if(VR.on||NET.seed!=null)for(const q of VST.list)","if(svIron())for(const q of VST.list)")
-r("if(LITE2){if(NET.seed!=null)rs(300);return;}","if(LITE2){rs(300);return;}")
-r("MX=MOB||NET.seed!=null?26:48;","MX=svIron();")
 # 出撃：種を決める、街ができたら覚える、続きからのときは波を始めずに中身を戻す
 r("else if(!fromNet){NET.on=false;NET.seed=null;}\n","else if(!fromNet){NET.on=false;NET.seed=null;}\n  svBegin();\n")
 r("resetGame();if(NET.guest){P.pos.x+=3;P.pos.z-=3;}","resetGame();svBase();if(NET.guest){P.pos.x+=3;P.pos.z-=3;}")

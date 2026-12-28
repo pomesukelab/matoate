@@ -1,0 +1,10 @@
+// 前の版で作った途中のセーブを、新しい版で再開できるか（街の作り方を変えたとき）。使い方: ML=0,1 node sv_old.mjs 前の版.html index.html。最後が「全部 ○」なら通過
+import {open} from './svlib.mjs';
+const [A,B]=process.argv.slice(2),T=await open(process.env.K||'ph'),{X,S}=T,ms=(process.env.ML||'1').split(',').map(Number);let ng=0;const ok=(k,v,d='')=>{if(!v)ng++;console.log((v?'○ ':'× ')+k,typeof d==='string'?d:JSON.stringify(d));};
+for(const m of ms){console.log('=== 作戦',m+1);await T.boot(A);await T.ev(m=>{__vr.startGame(m);},m);await T.until('G.time>1',60000);
+  await X(`(()=>{const far=buildings.filter(b=>b.state===0&&b.hp<1e5&&Math.hypot((b.minX+b.maxX)/2-P.pos.x,(b.minZ+b.maxZ)/2-P.pos.z)>25);for(let k=0;k<Math.min(12,far.length);k++)damageBuilding(far[(k*37)%far.length],1e6);startWave(Math.min(1,WAVES.length-1));for(let i=0;i<6;i++)spawnEnemy('ant',P.pos.x+30+i*3,P.pos.z+30);})()`);await S(3000);
+  const a=await X(`(()=>{P.invuln=1e9;pause();svManual();return {p:P.pos.toArray().map(v=>+v.toFixed(1)),壊れた:buildings.filter(b=>b.state&&!(SV.rl&&SV.rl.has(b))).length,敵:enemies.filter(e=>!e.dead).length,t:+G.time.toFixed(1)};})()`);console.log('保存（前の版）',JSON.stringify(a));
+  await T.boot(B);const b=await X(`(()=>{svPlay(${m},'m');return {p:P.pos.toArray().map(v=>+v.toFixed(1)),壊れた:buildings.filter(b=>b.state&&!(SV.rl&&SV.rl.has(b))).length,敵:enemies.filter(e=>!e.dead).length,t:+G.time.toFixed(1)};})()`);console.log('再開（新しい版）',JSON.stringify(b));
+  ok('同じ場所、同じ時刻',Math.hypot(a.p[0]-b.p[0],a.p[2]-b.p[2])<1.5&&Math.abs(a.t-b.t)<.5);ok('敵の数',a.敵===b.敵,[a.敵,b.敵]);ok('壊れた建物の数（少しの違いはよい）',Math.abs(a.壊れた-b.壊れた)<=Math.max(2,a.壊れた*.25),[a.壊れた,b.壊れた]);
+  await S(4000);const c=await X(`({s:G.state,t:+G.time.toFixed(1),y:+P.pos.y.toFixed(2),壁の中:buildings.some(q=>q.state===0&&P.pos.x>q.minX+.3&&P.pos.x<q.maxX-.3&&P.pos.z>q.minZ+.3&&P.pos.z<q.maxZ-.3&&P.pos.y<q.top-.5&&P.pos.y>(q.y0||0)-.5),階段:VST.list.length})`);ok('そのまま遊べる',c.s==='playing'&&c.t>a.t+1&&!c.壁の中,c);}
+console.log(ng?`× ${ng} 件`:'全部 ○','エラー '+JSON.stringify([...new Set(T.errs)].slice(0,6)));await T.close();

@@ -36,7 +36,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_aim.js`、`patch_aim.py` | VR で銃を目の前に持ってくると、照準器が目に合う（銃の場所だけを寄せる。弾の飛ぶ向きは手のまま）。ロケット砲とミサイルの照準器の中の景色 |
 | `part_toss.js`、`patch_toss.py` | VR で、トリガーを引いたまま腕を振って手榴弾を投げる（発煙筒、地雷、自動の銃も）。落ちる所の点線、壁でのはね返り（スマホにも効く） |
 | `part_lit.js`、`lit_chunk.js`、`part_env.js`、`part_fx.js` | VR 用の軽い光、空、煙と爆発 |
-| `part_world.js`、`part_cull.js`、`part_win.js`、`part_grass.js`、`part_hole.js`、`part_stair.js`、`part_hangar.js` | 街の描画、間引き、窓、草、弾の跡、非常階段、格納庫の作戦室 |
+| `part_world.js`、`part_cull.js`、`part_win.js`、`part_grass.js`、`part_hole.js`、`part_hangar.js` | 街の描画、間引き、窓、草、弾の跡、格納庫の作戦室 |
+| `part_stair.js`、`patch_stair.py` | 登れる階段。建物の非常階段（VR でもスマホでも同じ鉄の階段。屋上の壁に出口が開く）、高架道路、歩道橋、神社の石段 |
 | `part_far.js`、`patch_far.py` | 遊べる範囲の外の景色（街の続き、山、海、渓谷のがけ、煙、地平線）。絵の作り方は `asset/far/` |
 | `part_town.js`、`patch_town.py` | スマホと PC の街の描き方（動かない形をまとめる、同じ形の物を見えている分だけ描く）、電柱 |
 | `part_sign.js`、`patch_sign.py` | 街の看板、標識、バス停、検問所など、スマホと PC の窓と店の奥。看板の絵の作り方は `asset/town/signs.mjs` |
@@ -45,6 +46,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_leaf.js`、`patch_leaf.py` | 木の葉と枝ぶり、生け垣、草の株、しだ、葦、花。絵の作り方は `asset/leaf/leaf.py`（約 3 分）。木の形を変えたら、遠い景色の木の絵も作り直す（`asset/far/trees.mjs` → `trees.py`）|
 | `part_port.js`、`patch_port.py` | 港のコンテナ、倉庫、置き場の地面と線。絵の作り方は `asset/port/` |
 | `part_bld.js`、`patch_bld.py` | 遠くのビルの外壁と、近くのビルに足す柱・ひさし・玄関・屋上の設備。絵の作り方は `asset/town/fac.py` |
+| `part_land.js`、`patch_land.py` | 電波塔・ホテル・ドームの足もと（入口、看板、窓の奥）。看板の絵の作り方は `asset/town/land.mjs` |
+| `part_shrine.js`、`patch_shrine.py` | 神社（拝殿、鳥居、こま犬、手水舎など）と給水塔 |
 | `part_rub.js`、`patch_rub.py` | こわれた建物のがれき、飛び散るかけら。絵の作り方は `asset/town/rubble.py` |
 | `part_petal.js`、`patch_petal.py` | 散る花びらと落ち葉、木の下に積もった分、街路樹をビルや店から離す計算（`trFit`）、歩道の植えこみの帯 |
 | `patch_wind.py`、`patch_tex.py`、`patch_car.py` | 風でゆれる木と草（頂点の計算だけ）、道の絵の重複をなくす、止まっている車の窓と遠くの形 |
@@ -89,6 +92,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 足した武器と支援要請が、二人プレイの相方にも見えるか、傷が入るか | `node coop.mjs ./c19.mjs`（`W=KB0,BK0 SIDE=AB` で選ぶ。「全部 OK」なら通過）|
 | セーブと「続きから」（保存 → 開き直し → 再開で、敵も街も元どおりか） | スマホ `ML=1 node sv_rt.mjs`（`RIDE=scout` で車両に乗る）、VR `node sv_vr.mjs`、二人 `DRAW=none node coop.mjs ./sv_co.mjs`、VR で再開してから構える・投げる `node sv_hold.mjs`、困る場面 `node sv_edge.mjs`、街を全部こわした `ML=1 node sv_all.mjs`。最後が「全部 ○」なら通過 |
 | ほかの端末への引き継ぎ | 2 台の記録がそろうか、切れたとき、おかしなデータ `node sv_sync.mjs`。Quest の途中からスマホで続け、また戻す `ML=1 node sv_move.mjs`（`FROM=ph` でスマホから）。画面の絵は `V=phl node sv_syui.mjs` |
+| 街の階段を全部、下から歩いて登り、屋上や床に入れるか、下りられるか、通り道に物がないか（街の作り方、ビル、階段、木を変えたとき） | スマホ `ML=0,1 SEEDS=1,2 NODRAW=1 node soloph_run.mjs ./stairs.mjs`（地図は `0` 住宅地、`1` 都市、`5` 高層、`7` 港）、PC は `UA=pc` を付ける、VR `ML=0,5 SEED=3 W=480 H=320 node test2.mjs ./stairs.mjs`。「NG 0」なら通過 |
+| 前の版で作った途中のセーブを、新しい版で再開できるか（街の作り方を変えたとき） | `ML=0,1,5,7 node sv_old.mjs 前の版.html index.html`。最後が「全部 ○」なら通過 |
 | 同じ種から、どの端末でも同じ街ができるか（街の作り方を変えたとき） | `node sv_seed.mjs`、`MAPS=city,port node sv_dev.mjs`（引き継ぎの「違い」が「なし」なら通過） |
 | 公開する一式で起動するか（`pub.sh` のあと） | `node pubtest.mjs`（`FLAT=1` でスマホ表示）|
 | スマホの描画の量を前の版と比べる | `SEED=7 node wt.mjs 前の版.html index.html`（`SEED` で同じ街になる。`M=0` で作戦）|
