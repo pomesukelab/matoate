@@ -109,7 +109,7 @@ function tkDrive(v,dt){if(v.kind!=='tank'){vkDrive(v,dt);return;}const [st,th]=c
   P.pos.copy(v.pos);P.vel.set(hx*v.spd,0,hz*v.spd);P.onGround=true;}
 function tkMuzzle(o,d){const T=VEH.cur&&VTanks.get(VEH.cur);if(!T||!T.mz)return false;T.root.updateMatrixWorld(true);o.copy(T.mz).applyMatrix4(T.gun.matrixWorld);d.set(0,0,1).transformDirection(T.gun.matrixWorld);return true;}
 function tkFired(v,m,dir){const T=VTanks.get(v);v.ck=false;if(T){T.rec=1;const f=wrapPi(v.turYaw-v.yaw);T.pv+=1.05*Math.cos(f);T.rv+=.9*Math.sin(f);T.hv+=.35;}tkBoom();vrBuzz('gun',1,260);vrBuzz('sup',1,260);v.spd-=Math.cos(v.turYaw-v.yaw)*.9;
-  tankSmoke(m,dir);flashLight.position.copy(m);flashLight.intensity=Math.max(flashLight.intensity,4.5);}
+  tankSmoke(m,dir);flashLight.position.copy(m);flashLight.intensity=Math.max(flashLight.intensity,VR.on?3:4.5);}
 // ---- 砲塔の上の重機関銃。ハッチのまわりの輪で 360 度回せる。B で主砲と切り替え、その間も運転は続けられる
 const MGR=4.4,MGW={name:'車載重機関銃',kind:'gun',model:'hmg',snd:'hmg',dmg:45,rof:9,mag:200,reload:MGR,spread:.0055,range:170,vel:640,pierce:2,glow:0xffa63a};
 // 銃座：0＝中央のハッチ（Quest の人。一人で遊ぶときはスマホも）、1＝右後ろのハッチ（二人プレイの、スマホの人）。x,z＝ハッチの場所、k＝大きさ、s＝使わないときの向き

@@ -5,10 +5,10 @@ function gunPuff(x,y,z,vx,vy,vz,s0,s1,life,al,c){c=c||.42;if(VR.on&&XF.ok){xfAdd
 // 機銃の 1 発ごと。前と左右へ薄く流し、照準の見える所には残さない
 const _hm=new V3(),_hd=new V3();
 function mgSmoke(m){m.sn=(m.sn||0)+1;m.sq=0;m.hot=Math.min(1.5,(m.hot||0)+.055);if(m.sn%2)return;mgAt(m,_hm,_hd);const k=m.S.k,s=m.sn%4?1:-1,u=rand(2.2,4.4)*k,w=rand(.9,2)*s*k;
-  gunPuff(_hm.x+_hd.x*.12,_hm.y+_hd.y*.12-.02,_hm.z+_hd.z*.12,_hd.x*u+_hd.z*w,_hd.y*u+rand(-.1,.25),_hd.z*u-_hd.x*w,.10*k,rand(.45,.8)*k,rand(.28,.46),.15);}
-// 長く撃ったあと、熱い銃身から細く立ちのぼる
-function mgWisp(m,dt){if(!m.hot)return;m.sq=(m.sq||0)+dt;if(m.sq<.16)return;m.hot-=dt*.75;if(m.hot<=.25){m.hot=0;return;}if((m.sw=(m.sw||0)-dt)>0)return;m.sw=.075;mgAt(m,_hm,_hd);const k=m.S.k,b=rand(.02,.5)*k;
-  gunPuff(_hm.x-_hd.x*b,_hm.y-_hd.y*b+.03,_hm.z-_hd.z*b,rand(-.08,.08)+.12,rand(.35,.6),rand(-.08,.08)+.06,.05*k,rand(.18,.34)*k,rand(.6,1),.20*Math.min(1,m.hot));}
+  gunPuff(_hm.x+_hd.x*.12,_hm.y+_hd.y*.12-.02,_hm.z+_hd.z*.12,_hd.x*u+_hd.z*w,_hd.y*u+rand(-.1,.25),_hd.z*u-_hd.x*w,.12*k,rand(.55,.95)*k,rand(.32,.55),.24);}
+// 長く撃ったあと、熱い銃身から細く立ちのぼる。照準の先をかくさないように、右ななめ上へ流す
+function mgWisp(m,dt){if(!m.hot)return;m.sq=(m.sq||0)+dt;if(m.sq<.16)return;m.hot-=dt*.75;if(m.hot<=.25){m.hot=0;return;}if((m.sw=(m.sw||0)-dt)>0)return;m.sw=.075;mgAt(m,_hm,_hd);const k=m.S.k,b=rand(.02,.5)*k,u=rand(.55,.95);
+  gunPuff(_hm.x-_hd.x*b,_hm.y-_hd.y*b+.03,_hm.z-_hd.z*b,-_hd.z*u+rand(-.06,.06),rand(.32,.55),_hd.x*u+rand(-.06,.06),.06*k,rand(.26,.46)*k,rand(.8,1.3),.46*Math.min(1,m.hot),.47);}
 // ロケット砲を撃ったときの、うしろへの噴き出し（スマホと PC）。前は、カメラの前で重なって、茶色い丸いもやが自分をかくしていた。左右の低い所へ流す
 function backBlast(p,f,big){for(let i=0,n=big?6:3;i<n;i++){const s=i%2?1:-1,b=rand(5,11),w=rand(2.5,7)*s;xfAdd({k:1,f0:.08,x:p.x-f.x*1.5,y:p.y+1.5,z:p.z-f.z*1.5,vx:-f.x*b+f.z*w,vy:rand(-1.4,.3),vz:-f.z*b-f.x*w,drag:3.2,rise:.4,s0:.5,s1:rand(1.7,2.7),life:rand(.45,.8),al:.34,roll:rand(-3,3),spin:rand(-.4,.4),r:.30,g:.28,b:.25,gy:groundY(p.x,p.z)-.2,nf:1.2});}}
 // 機関砲の 1 発ごと：左右へ交互に、薄く

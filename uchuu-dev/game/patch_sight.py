@@ -14,3 +14,5 @@ r("show(VWU.g);show(VRvig);","show(VWU.g);show(VRvig);sgWarm(show,tiny);")
 r("for(const b of buildings){if(b.state!==0)continue;const h=rayBox(pivot,dir,b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}\n  if(CAVE)","for(const b of buildings){if(b.state!==0)continue;const h=rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}\n  if(CAVE)")
 # ---- 倒れた直後に乗ると、倒れている残り時間が止まったままになり、降りたあとにまた倒れていた
 r("if(VEH.cur){driveVehicle(dt);P.rollCd-=dt;P.invuln-=dt;}else{","if(VEH.cur){driveVehicle(dt);P.rollCd-=dt;P.invuln-=dt;if(!P.downed)P.downT=0;}else{")
+# ---- 画面の大きさは、変わったときにだけ読む（毎回読むと、配置の計算をやり直して引っかかる）
+r("const [w,h]=viewSize();renderer.setSize(w,h,false);camera.aspect=w/h;","const [w,h]=viewSize();SG.W=w;SG.H=h;renderer.setSize(w,h,false);camera.aspect=w/h;")
