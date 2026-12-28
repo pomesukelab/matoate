@@ -8,6 +8,7 @@
 | ファイル | 内容 |
 |---|---|
 | `kit.py`、`body.py`、`sculpt.py`、`mesh.py`、`bake.py`、`dress.py`、`art.py` | 模型を作る道具。距離の関数で体の形を決め、面にして、岩と苔の肌を焼き付け、木・苔・目を植える |
+| `face.py`、`view.py` | 形の下見（粘土の色、焼いた絵） |
 | `heli.py`、`bake_heli.py`、`heli.sh` | 回収ヘリの模型 |
 | `voice.py`、`voice/*.json` | 無線の声 30 個（前からいる 7 人の声にそろえる）。`voice/new.json` が新しい台詞、`voice/lines.json` が覚えるのに使う前からの台詞 |
 | `snd.py` | 足音、ほえる声、息、地鳴り、ヘリ、鳥、電線の音。声もまとめて `snd.bin` にする。**新しい音は表の後ろに足す**（乱数の順番が変わると、前の音も変わる） |
@@ -23,7 +24,9 @@
 ## 作り直す
 
 ```bash
-python3 sculpt.py && python3 mesh.py && python3 bake.py 2048 && python3 dress.py && python3 art.py   # 模型と絵（/tmp/story/nu/ に出る）
+python3 art.py && python3 mesh.py && python3 bake.py 2048 && python3 dress.py                       # 模型と絵（/tmp/story/nu/ に出る。約 1 分半）
+python3 mesh.py && python3 bake.py 2048 && python3 dress.py 前のnushi.bin                          # 形を少し直すとき（木と垂れ苔の場所を引き継ぐ）
+python3 face.py 絵.jpg .6 fqs                                                                    # 顔の形だけを、粘土の色で下見する（10 秒）
 bash heli.sh 作業の場所 出力の場所                                                                # ヘリ（Blender 入りの Python）
 python3 voice.py index.html 覚える && python3 voice.py index.html 作る 声の場所                      # 声（Open JTalk と WORLD）
 python3 snd.py snd.bin 声の場所                                                                   # 音をまとめる
@@ -41,6 +44,8 @@ python3 art26.py 元の絵.jpg ../../../uchuu/art art                           
 
 ## 変えるときに守ること
 
+- 顔の決めごと：岩のひさしの下から、二つの目が前を向く（`body.py` の `EYES` の 2 番目）。横の大きい目は横を向く。近くで見る頭の目は、ひとみが見えるように光を弱めている（`part_nushi.js` の目の `mix(.15,1.,…)`）。鼻の穴の場所を変えたら、`part_m26.js` の `m26Mist`（白い息の出る所）も合わせる
+- 頭の鳥居は `NU_TR`、背中の鉄塔は `NW_P` で、体の座標に置いている。体の形を大きく変えたら、置き直す
 - 26 番の途中で変わる物を足したら、`m26Save`・`m26Load` にも足す。起き上がる所の途中のセーブは、起き上がりの初めから始まる
 - 作戦は必ず後ろに足す（クリア記録は作戦の番号で残る）
 - 撃つ相手ではないので、山の主に体力は付けない。弾は表面ではじける
