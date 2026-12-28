@@ -1,5 +1,5 @@
 // ================= 車両の走った跡：履帯とタイヤ（道と地面に残る、暗い帯） =================
-// 左右の帯を、車両の後ろの端が STEP 動くたびに 1 枚ずつ足す。1 つの形に輪のように書きこむので、全部の車両で描画は 1 回。古い所から消える
+// 左右の帯を、車両の後ろの端が STEP 動くたびに 1 枚ずつ足す。1 つの形に輪のように書きこむので、全部の車両で描画は 1 回。古い所から消える。道の印（part_road.js、高さ .055）より上に出す
 // x＝中心から帯まで、w＝帯の幅の半分、z＝付ける所（車体の後ろの車輪、m）、c＝絵の列（0 履帯、2 タイヤ。土の上では +1 の濃い列）
 const VTKD={tank:{x:1.47,w:.31,z:-1.9,c:0},scout:{x:.88,w:.13,z:-1.5,c:2},apc:{x:1.17,w:.17,z:-2.02,c:2},mlrs:{x:1.02,w:.17,z:-2.68,c:2}},VTK={n:720,step:.42,len:1.28,i:0,used:0,m:null,L:new Map(),P:null,U:null,K:null};
 function vtTex(){const [c,x]=cv(256,256),R=(a,b)=>a+Math.random()*(b-a);
@@ -13,7 +13,7 @@ function vtTex(){const [c,x]=cv(256,256),R=(a,b)=>a+Math.random()*(b-a);
     x.restore();}
   const t=new THREE.CanvasTexture(c);t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.encoding=THREE.sRGBEncoding;return t;}
 function vtMake(){const n=VTK.n,g=new THREE.BufferGeometry(),I=new Uint16Array(n*6),a=(q,k)=>{const b=new THREE.BufferAttribute(q,k);b.setUsage(THREE.DynamicDrawUsage);return b;};VTK.P=new Float32Array(n*12);VTK.U=new Float32Array(n*8);VTK.K=new Float32Array(n*16);for(let i=0;i<n;i++)I.set([0,1,2,2,1,3].map(k=>k+i*4),i*6);
-  g.setAttribute('position',a(VTK.P,3));g.setAttribute('uv',a(VTK.U,2));g.setAttribute('color',a(VTK.K,4));g.setIndex(new THREE.BufferAttribute(I,1));g.setDrawRange(0,0);const m=VTK.m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:vtTex(),vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.frustumCulled=false;m.renderOrder=1;m.name='rut';scene.add(m);}
+  g.setAttribute('position',a(VTK.P,3));g.setAttribute('uv',a(VTK.U,2));g.setAttribute('color',a(VTK.K,4));g.setIndex(new THREE.BufferAttribute(I,1));g.setDrawRange(0,0);const m=VTK.m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:vtTex(),vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-8}));m.frustumCulled=false;m.renderOrder=1;m.name='rut';scene.add(m);}
 function vtOff(){VTK.i=VTK.used=0;VTK.L.clear();if(VTK.m)VTK.m.geometry.setDrawRange(0,0);}
 // 土か舗装か：住宅地は、街区の中と細い道の両わきが芝と土。ほかの街は全部舗装、森と渓谷は全部土
 function vtSoil(x,z){if(!GRIDMAP[MAPTYPE])return 1;if(MAPTYPE!=='suburb')return 0;const f=q=>{const i=Math.floor((q-ORG)/PITCH),u=q-ORG-i*PITCH;return u>=RW?1:art(i)||u>=RES.a&&u<=RES.b?0:1;};return f(x)&&f(z);}
@@ -25,7 +25,7 @@ function vtTick(v){if(!VTK.m)vtMake();const D=VTKD[v.kind];if(!D||v.dead)return;
   let S=VTK.L.get(v);if(!S)VTK.L.set(v,S=[{},{}]);if(Math.abs(v.spd)<.05&&Math.abs(v.wy||0)<.02&&S[0].x!==undefined)return;const hx=Math.sin(v.yaw),hz=Math.cos(v.yaw);
   for(let k=0;k<2;k++){const s=k?-D.x:D.x,x=v.pos.x+hz*s+hx*D.z,z=v.pos.z-hx*s+hz*D.z,q=S[k];if(q.x===undefined){q.x=x;q.z=z;q.v=q.k=0;q.e=null;continue;}
     const ax=x-q.x,az=z-q.z,d=Math.hypot(ax,az);if(d<VTK.step)continue;if(d>3||v.pos.y-groundY(x,z)>.5||vtRiv(x,z)){q.x=x;q.z=z;q.k=0;q.e=null;continue;} // 置き直したとき、高架道路の上、川の中では付けない
-    const dx=ax/d,dz=az/d,E=(X,Z)=>{const nx=dz*D.w,nz=-dx*D.w;return [X+nx,groundY(X+nx,Z+nz)+.05,Z+nz,X-nx,groundY(X-nx,Z-nz)+.05,Z-nz];},B=E(x,z);
+    const dx=ax/d,dz=az/d,E=(X,Z)=>{const nx=dz*D.w,nz=-dx*D.w;return [X+nx,groundY(X+nx,Z+nz)+.06,Z+nz,X-nx,groundY(X-nx,Z-nz)+.06,Z-nz];},B=E(x,z);
     vtPut(q.e&&q.dx*dx+q.dz*dz>.5?q.e:E(q.x,q.z),B,D,q.v,q.k++);q.v=(q.v+VTK.step/VTK.len)%1;q.x=x;q.z=z;q.dx=dx;q.dz=dz;q.e=B;}}
 // ---- 走ったときの砂ぼこり（雨の日と川の中は水しぶき）と排気。スマホと PC は、日の光が当たる煙の絵を、小さく薄く、地面に乗せる。前は、光の当たらない直径 4m の平らな玉で、道にできた茶色のしみに見えた
 function vtPuff(x,g,z,vx,vz,s0,s1,life,al,c){if(VR.on&&XF.ok){const L=v=>Math.pow(v,2.1)*.8;if(RND$()<.42)xfAdd({k:1,f0:.08,x,y:g+s0*.4,z,vx,vy:(s1-s0)*.3,vz,drag:1.5,rise:.1,s0:s0*1.3,s1:s1*1.35,life:life*1.3,al:Math.min(.5,al*1.2),roll:rand(-3,3),spin:rand(-.3,.3),r:L(c[0])*.8,g:L(c[1])*.8,b:L(c[2])*.8,gy:g-.2});return;}
