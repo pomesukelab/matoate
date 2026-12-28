@@ -109,12 +109,19 @@ function actStep(e,A,dt,time,near){const D=ACT.d[e.type],Hd=ACT.h[e.type],K=ACT.
 function actPose(A,wx,wz,wy){const o=A.o,K=ACT.k[A.k],p=clamp(o[0]+wx,-1.35,.9)*.5,r=clamp(o[1]+wz,-.7,.7)*.5,t=clamp(o[2],-.6,.6)*.5,a=Math.cos(p),b=Math.sin(p),c=Math.cos(t),d=Math.sin(t),e=Math.cos(r),f=Math.sin(r),u=a*a-b*b,v=2*a*b,y=K.pv[0]-1.2,z=K.pv[1];
   A.q.set(b*c*e+a*d*f,a*d*e-b*c*f,a*c*f-b*d*e,a*c*e+b*d*f);A.T.set(clamp(o[3],-1,1),clamp(o[4],-1.2,1.4)+wy+y-(y*u-z*v),clamp(o[5],-1.4,1.6)+z-(y*v+z*u));}
 // 模型の中の点（足もとが 0）を、いまの姿での場所にする。part：0 体、1 頭（ロボットは上半身）、2 腹の先
+// 見た目の場所：壁や仲間に押されて 1 コマで飛んだぶんを少しだけ残し、すばやく追いつかせる（弾の当たる球も、見た目に合う）
+function enEase(e,dt,k){const p=e.pos,v=e.vel;let E=e.vo;if(!E){e.vo={x:p.x,y:p.y,z:p.z,u:v.x,v:v.y,w:v.z,a:0,b:0,c:0};return;}if(!(dt>0))return;
+  let x=p.x-E.x,y=p.y-E.y,z=p.z-E.z;const X=x-E.u*dt,Y=y-E.v*dt,Z=z-E.w*dt,n=X*X+Y*Y+Z*Z;x-=v.x*dt;y-=v.y*dt;z-=v.z*dt;let m=x*x+y*y+z*z;if(n<m){x=X;y=Y;z=Z;m=n;}
+  if(m>49||e.tum||e.remote||e.dead)E.a=E.b=E.c=0;
+  else{const L=.10+1.4*dt*Math.sqrt(Math.max(v.x*v.x+v.y*v.y+v.z*v.z,E.u*E.u+E.v*E.v+E.w*E.w));if(m>L*L){E.a-=x;E.b-=y;E.c-=z;const l=E.a*E.a+E.b*E.b+E.c*E.c;if(l>16){const q=4/Math.sqrt(l);E.a*=q;E.b*=q;E.c*=q;}}E.a*=k;E.b*=k;E.c*=k;}
+  E.x=p.x;E.y=p.y;E.z=p.z;E.u=v.x;E.v=v.y;E.w=v.z;}
+const enEaseAll=dt=>{const k=Math.exp(-dt*10);for(const e of enemies)enEase(e,dt,k);}; // 敵が全部動いたあとに 1 回
 function actPoint(e,part,x,y,z,out){const A=e.A,h=ENS[A.k].hd,o=A.o;out.set(x,y,z);
   if(part===3){const c=Math.cos(o[9]),s=Math.sin(o[9]),Y=y-4.72,Z=z+.1;out.y=4.72+Y*c+Z*s;out.z=Z*c-Y*s-.1;part=1;}
   if(part===1&&h){_ae.set(o[6],o[7],0,'YXZ');out.y-=h[2];out.z-=h[3];out.applyEuler(_ae);out.y+=h[2];out.z+=h[3];}
   else if(part===2){const q=EN.h[A.k].piv[13];if(q){const a=q.k[0]*o[11],L=ENS[A.k].ab,rx=(v,t)=>{const c=Math.cos(t),s=Math.sin(t),Y=v.y*c-v.z*s;v.z=v.y*s+v.z*c;v.y=Y;};out.y-=q.h[1];out.z-=q.h[2]-.45*L;rx(out,a*.42);out.z-=.45*L;rx(out,a*.58);out.y+=q.h[1];out.z+=q.h[2];}}
   out.y-=1.2;out.applyQuaternion(A.q).add(A.T).multiplyScalar(e.s);if(e.pitch||e.roll){_ae.set(e.pitch,e.yaw,e.roll,'YXZ');out.applyEuler(_ae);}else{const c=Math.cos(e.yaw),s=Math.sin(e.yaw),X=out.x*c+out.z*s;out.z=out.z*c-out.x*s;out.x=X;}
-  out.x+=e.pos.x;out.y+=e.pos.y+1.2*e.s;out.z+=e.pos.z;return out;}
+  const E=e.vo;if(E){out.x+=E.a;out.y+=E.b;out.z+=E.c;}out.x+=e.pos.x;out.y+=e.pos.y+1.2*e.s;out.z+=e.pos.z;return out;}
 // 弾の当たる球（胴と頭か腹）の場所。1 コマのあいだは、計算した答えを使い回す
 function actSph(e,L,out){const A=e.A,mi=e.def.mesh,B=A.sb||(A.sb=[new V3(),new V3()]);if(A.sf!==EN.f){A.sf=EN.f;for(let i=0;i<L.length;i++){const s=L[i];actPoint(e,s[2]>1.2||s[1]>4?1:s[2]<-1&&mi!==3?2:0,s[0],s[1],s[2],B[i]);}}for(let i=0;i<L.length;i++)out[i].c.copy(B[i]);}
 // かまれている相手の場所。自分と相方は、画面が揺れないように、頭の振りを入れない所にする
@@ -136,7 +143,7 @@ function actDie(e,dir,force){const live=enemies.filter(x=>x.body);if(live.length
   const A=e.A||actNew(e),B=CBX[e.type],s=e.s,m=1/e.mass,fly=!!e.def.fly,tk=Math.sqrt(s/1.65);
   // いま描いている姿（土台の向き × 体の傾き）を、そのまま始まりの姿にする
   if(e.tum&&e.tq)_adq.copy(e.tq);else _adq.setFromEuler(_ae.set(e.pitch,e.yaw,e.roll,'YXZ'));
-  const p0=new V3(e.pos.x,e.pos.y+(1.2+(fly?0:tumLift(e))+(A.by||0))*s,e.pos.z),q0=_adq.clone();e.cq=q0.clone().multiply(A.q);e.cp=A.T.clone().multiplyScalar(s).applyQuaternion(q0).add(p0);
+  const E_=e.vo,p0=new V3(e.pos.x+(E_?E_.a:0),e.pos.y+(E_?E_.b:0)+(1.2+(fly?0:tumLift(e))+(A.by||0))*s,e.pos.z+(E_?E_.c:0)),q0=_adq.clone();e.cq=q0.clone().multiply(A.q);e.cp=A.T.clone().multiplyScalar(s).applyQuaternion(q0).add(p0);
   for(const L of [A.S,A.V,A.H,A.W,A.o])for(let i=0;i<6;i++)L[i]=0;A.td=0;
   e.co=new V3(0,(B[3]-1.2)*s,B[4]*s);_adv.copy(e.co).applyQuaternion(e.cq).add(e.cp);
   const b=new CANNON.Body({mass:e.type==='queen'?300:e.type==='beetle'?30:e.type==='robot'?120:8});b.addShape(new CANNON.Box(CV(B[0]*s,B[1]*s,B[2]*s)));b.position.set(_adv.x,_adv.y,_adv.z);b.quaternion.set(e.cq.x,e.cq.y,e.cq.z,e.cq.w);b.updateInertiaWorld(true);b.aabbNeedsUpdate=true;

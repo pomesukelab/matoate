@@ -52,7 +52,7 @@ function bake(){const K=SKIN.K,T=K&&K.tpl();if(!T)return false;const G_=T.G,by={
   hand('hand_r','r',T.palm.r,[.45,-.35,.8],[1,0,0],CHR);hand('hand_l','l',T.palm.l,[-.9,0,.45],[0,1,0],CHL);
   return ok=true;}
 const FB=[];for(const s of ['l','r'])for(const f of ['index','middle','ring','pinky'])for(const k of [1,2,3])FB.push(f+'_0'+k+'_'+s);
-function make(sk){const q={wu:1,cs:new Float64Array(N*4),cz:new Float64Array(N*4),hw:0,hu:0,hq:0,he:null,hvx:0,hvz:0,on:false,b:B.map(n=>sk.byName[n]),c1:'Idle_Loop',t1:Math.random()*2,c0:null,t0:0,w:1,ws:1,kn:0,ai:0,po:0,ro:0,tw:0,air:0,
+function make(sk){const q={wu:1,oy:0,ry:NaN,cs:new Float64Array(N*4),cz:new Float64Array(N*4),hw:0,hu:0,hq:0,he:null,hvx:0,hvz:0,on:false,b:B.map(n=>sk.byName[n]),c1:'Idle_Loop',t1:Math.random()*2,c0:null,t0:0,w:1,ws:1,kn:0,ai:0,po:0,ro:0,tw:0,air:0,
   F:[{x:0,z:0,h:0,y:0,p:0,s:0,T:.24,fx:0,fz:0,fh:0,fy:0,fp:0},{x:0,z:0,h:0,y:0,p:0,s:0,T:.24,fx:0,fz:0,fh:0,fy:0,fp:0}],fi:false,yo:0,
   k:0,kv:0,r:0,rv:0,fx:0,fz:0,vx:0,vz:0,dk:0,dv:0,sh:-1,hp:-1,ft:0,lkT:1,lkY:0,lkP:0,ly:0,lp:0,ca:0,cb:0,px:0,pz:0,sd:Math.random(),rd:null,gu:-1,I:{wp:'ar',aim:0,kn:0,rl:-1,sh:0,hp:1,pit:0,run:0},T:0,lv:0,ln:0,ls:0,pvx:0,pvz:0};return q;}
 // 使い始め：骨を元の長さに戻し、指を銃を握る形にする。前からの動きへ戻すときは、元の計算が全部の骨を書き直せるようにする
@@ -119,7 +119,8 @@ function feet(q,O,ps,dt,on,kt){const S=O.scale.x,c=Math.cos(ps),s=Math.sin(ps),x
 const pole=(x,y,z,ro)=>{if(ro>0){rot(A5,x,y,z);x=mix(x,V[0],ro);y=mix(y,V[1],ro);z=mix(z,V[2],ro);}V[0]=x;V[1]=y;V[2]=z;}; // ひじの向き。転がる間は、胸といっしょに回す
 // くわえられているとき：腰をアリのあごの場所に合わせる。体と脚は、振られる勢いで遅れてゆれる
 const HB={f:-1,l:[]},_hb=new V3();
-function jaws(O,q){if(HB.f!==EN.f){HB.f=EN.f;HB.l.length=0;for(const e of enemies)if(e.type==='ant'&&!e.dead&&!e.hidden&&e.A&&e.A.c===3)HB.l.push(e);}
+function jaws(O,q){const T=q.I.T;if(T){const e=T.heldBy;if(!e||e.dead||e.hidden||e.type!=='ant'||!EN.ok||!e.A){q.he=null;return false;}bugPoint(e,0,.45,3.5,_hb,1);if(q.he!==e){q.he=e;q.hb=0;q.h0=[q.wx||O.position.x,q.wy||O.position.y+1,q.wz||O.position.z];}return true;}
+  if(HB.f!==EN.f){HB.f=EN.f;HB.l.length=0;for(const e of enemies)if(e.type==='ant'&&!e.dead&&!e.hidden&&e.A&&e.A.c===3)HB.l.push(e);}
   const ok=e=>{bugPoint(e,0,.45,3.5,_hb,1);const x=_hb.x-O.position.x,z=_hb.z-O.position.z;return x*x+z*z<4.4&&Math.abs(_hb.y-O.position.y)<4;};
   if(q.he&&HB.l.includes(q.he)&&ok(q.he))return true;for(const e of HB.l)if(ok(e)){q.he=e;q.hb=0;q.h0=[q.wx||O.position.x,q.wy||O.position.y+1,q.wz||O.position.z];return true;}q.he=null;return false;}
 function held(q,O,ps,dt,on){if(on){const x=_hb.x,y=_hb.y,z=_hb.z,S=O.scale.x;if(!(q.hu>0)||!q.hm){q.hm=[x,y,z];q.hvx=q.hvz=0;}const m=q.hm,k=1-Math.exp(-dt*16),c=Math.cos(ps),s=Math.sin(ps),vx=(x-m[0])/dt,vz=(z-m[2])/dt;if(dt>.001){q.hvx+=(cl(vx*c-vz*s,-14,14)-q.hvx)*k;q.hvz+=(cl(vx*s+vz*c,-14,14)-q.hvz)*k;}m[0]=x;m[1]=y;m[2]=z;
@@ -188,7 +189,7 @@ function pose(sk,q,dt,st){
   write(sk,q,true);}
 // 骨と銃へ書く（回転の知らせを出さないよう、中の値へ直接書く）
 function write(sk,q,yo){const b=q.b;for(let i=S1;i<N;i++){const a=b[i].quaternion,k=(LO+i)*4;a._x=Q[k];a._y=Q[k+1];a._z=Q[k+2];a._w=Q[k+3];}
-  let e=PE,x=P3[PE*3],y=P3[PE*3+1],z=P3[PE*3+2],gq=GQ,gx=P3[GQ*3],gy=P3[GQ*3+1],gz=P3[GQ*3+2];if(yo&&q.yo){eul(YQ,q.yo,0,0);mul(YQ,PE,A0);e=A0;rot(YQ,x,y,z);x=V[0];z=V[2];mul(YQ,GQ,A1);gq=A1;rot(YQ,gx,gy,gz);gx=V[0];gz=V[2];}
+  let e=PE,x=P3[PE*3],y=P3[PE*3+1]+q.oy,z=P3[PE*3+2],gq=GQ,gx=P3[GQ*3],gy=P3[GQ*3+1]+q.oy,gz=P3[GQ*3+2];if(yo&&q.yo){eul(YQ,q.yo,0,0);mul(YQ,PE,A0);e=A0;rot(YQ,x,y,z);x=V[0];z=V[2];mul(YQ,GQ,A1);gq=A1;rot(YQ,gx,gy,gz);gx=V[0];gz=V[2];}
   {const O=sk.root.parent,S=O.scale.x,c=Math.cos(O.rotation.y),s=Math.sin(O.rotation.y);q.wx=O.position.x+S*(x*c+z*s);q.wy=O.position.y+S*y;q.wz=O.position.z+S*(z*c-x*s);}
   mli(0,e,A2);const a=b[PE].quaternion,k=A2*4;a._x=Q[k];a._y=Q[k+1];a._z=Q[k+2];a._w=Q[k+3];b[PE].position.set(x,-z,y);
   const g=sk.gp,h=g.quaternion,j=gq*4,T=sk.T,G_=q.gl||(q.gl=new Float64Array(7));for(let i=0;i<4;i++)G_[i]=Q[j+i];G_[4]=gx;G_[5]=gy;G_[6]=gz;h._x=Q[j];h._y=Q[j+1];h._z=Q[j+2];h._w=Q[j+3];g.position.set(gx,gy-.95,gz);if(T.bd.rotation.x!==0||T.bd.rotation.z!==0)T.bd.rotation.set(0,0,0);T.bd.position.set(0,.95,0);g.visible=true;}
@@ -230,7 +231,7 @@ function ragStart(sk,q,st){const O=sk.root.parent,I=q.I,S=O.scale.x,ps=O.rotatio
   const v=st.v||{x:0,y:0,z:0},f=Math.hypot(v.x,v.z);let dx,dz;if(f>1.5){dx=v.x/f;dz=v.z/f;}else{const a=Math.atan2(q.fx,q.fz)+ps;if(Math.abs(q.fx)+Math.abs(q.fz)+Math.abs(q.vx)+Math.abs(q.vz)>.02&&(q.fx||q.fz)){dx=Math.sin(a);dz=Math.cos(a);}else{let b=900;dx=dz=0;for(const e of enemies){if(e.dead)continue;const x=O.position.x-e.pos.x,z=O.position.z-e.pos.z,d=x*x+z*z;if(d<b){b=d;dx=x;dz=z;}}const l=Math.hypot(dx,dz);if(l>.05){dx/=l;dz/=l;}else{dx=-s;dz=-c;}}}
   const big=f>5,w=big?cl(f*.24,1.4,4.6)*(R.kind<.72?1:-.8)*(.7+Math.random()*.6):st.dead?1.3+Math.random()*1.2:1,wy=(Math.random()-.5)*(big?5:2.4),cx=(p[0]+p[3])/2,cy=p[1]-(big?0:.75),cz=(p[2]+p[5])/2,h=1/60,R_=()=>(Math.random()-.5)*(big?2.6:.8);R.h=h;
   for(let i=0;i<RN;i++){const k=i*3,x=p[k]-cx,y=p[k+1]-cy,z=p[k+2]-cz,wx=dz*w,wz=-dx*w,lim=i>6?1:0;o[k]=p[k]-h*(v.x+wy*z-wz*y+lim*R_());o[k+1]=p[k+1]-h*(v.y+wz*x-wx*z+lim*R_()*.6);o[k+2]=p[k+2]-h*(v.z+wx*y-wy*x+lim*R_());}
-  R.cx=cx;R.cz=cz;q.yo=0;q.gu=-1;q.sn=null;q.hw=q.hu=q.hq=0;q.he=null;q.fx=q.fz=q.vx=q.vz=q.dk=q.dv=0;if(q.mag)q.mag.visible=false;R.fl=st.fl;ragFloor(R,O,st);}
+  R.cx=cx;R.cz=cz;q.oy=0;q.yo=0;q.gu=-1;q.sn=null;q.hw=q.hu=q.hq=0;q.he=null;q.fx=q.fz=q.vx=q.vz=q.dk=q.dv=0;if(q.mag)q.mag.visible=false;R.fl=st.fl;ragFloor(R,O,st);}
 // 足もとの高さ：坂では、まわり 3 点から面を作る
 function ragFloor(R,O,st){const x=O.position.x,z=O.position.z,f=st.fl===undefined?floorAt(x,z):st.fl;R.f0=f;R.gx=R.gz=0;R.fx=x;R.fz=z;if(TERR.on&&!CAVE||CAVE){const g=groundY(x,z);if(Math.abs(g-f)<.35){R.gx=cl((groundY(x+.7,z)-groundY(x-.7,z))/1.4,-1.2,1.2);R.gz=cl((groundY(x,z+.7)-groundY(x,z-.7))/1.4,-1.2,1.2);}}}
 function ragStep(q,O,dt,st){const R=q.rd,p=R.p,o=R.o,c=R.c;if((R.ac+=dt)<.007)return;dt=R.ac;R.ac=0;ragFloor(R,O,st);const up=O.position.y-R.f0>.12,n=Math.max(1,Math.min(6,Math.ceil(dt/.0185))),h=dt/n,g=(up?28:R.dead?14:24)*h*h;R.air=up;
@@ -278,7 +279,7 @@ function riseStart(sk,q){const O=sk.root.parent,R=q.rd,p=R.p,S=O.scale.x,ps=O.ro
   eul(YQ,ps,0,0);mul(YQ,PE,A0);sv(A0,s.pq,0);mul(YQ,GQ,A0);sv(A0,s.gq,0);const W=(i,o)=>{rot(YQ,P3[i*3],P3[i*3+1],P3[i*3+2]);o[0]=O.position.x+V[0]*S;o[1]=O.position.y+V[1]*S;o[2]=O.position.z+V[2]*S;};W(PE,s.pp);W(HR,s.rh);W(HL,s.lh);
   pfr(p,0,1,2,-1,A0);rot(A0,0,0,1);const fu=V[1],fx=V[0],fz=V[2];let ax=p[15]-(p[0]+p[3])/2,az=p[17]-(p[2]+p[5])/2;const l=Math.hypot(ax,az);let h;if(l<.22)h=Math.atan2(fx,fz);else h=fu>0?Math.atan2(-ax,-az):Math.atan2(ax,az);
   q.yo=wr(h-ps);q.gu=0;q.fi=false;const hs=Math.sin(h),hc=Math.cos(h);s.hd=[p[9]*.5+p[6]*.5+hc*.12+hs*(fu>0?-.10:.12),R.f0+.05,p[11]*.5+p[8]*.5-hs*.12+hc*(fu>0?-.10:.12)];q.up=fu>0;
-  q.kn=1;q.ai=0;q.po=0;q.ws=q.wu=1;q.c1='Idle_Loop';q.w=1;q.c0=null;q.tw=0;q.rd=null;
+  q.yv=undefined;q.kn=1;q.ai=0;q.po=0;q.ws=q.wu=1;q.c1='Idle_Loop';q.w=1;q.c0=null;q.tw=0;q.rd=null;
   for(let k=0;k<2;k++){const F=q.F[k],a=(k?42:36);F.x=p[a]+hs*.10;F.z=p[a+2]+hc*.10;F.h=0;F.y=h;F.p=.5;F.s=0;}q.fi=true;}
 function rise(q,O,dt,hs){const s=q.sn;if(!s){q.gu=-1;return;}q.gu+=dt/(q.I.me?.62:hs>2?.6:.98);const g=q.gu;if(g>=1){q.gu=-1;q.sn=null;return;}
   const ps=O.rotation.y+q.yo,S=O.scale.x,tb=step(0,.55,g),tl=step(.06,.62,g),tp=step(.08,.66,g),k=PE*3,a=HR*3,b=GQ*3;
@@ -297,10 +298,16 @@ function rise(q,O,dt,hs){const s=q.sn;if(!s){q.gu=-1;return;}q.gu+=dt/(q.I.me?.6
     mul(GQ,CHR,A4);arm(UR,LR,HR,X,Y,Z,-.55,-.35,-.75,UAR,LAR,A4);for(const i of [UR,LR,HR])loc(i);const e=step(0,.16,g);if(e<1)for(const i of [UR,LR,HR]){ld(s.l,i,A0);nl(A0,LO+i,e,LO+i);fk(i);}
     rot(GQ,-.0234,-.08,.14);P3[b]=P3[a]-V[0];P3[b+1]=P3[a+1]-V[1];P3[b+2]=P3[a+2]-V[2];}}
 // ---- 毎コマ：SKIN.update の代わり
-function info(q,st){const I=q.I,n=st.n;I.me=!!st.me;I.pit=0;
+function info(q,st){const I=q.I,n=st.n;I.me=!!st.me;I.T=NET.guest?null:n||(st.me?P:RP);I.pit=0;
   if(n){I.wp=n.wpn||(n.wpn=wpn(n));I.aim=n.aT>0||n.aimd?1:0;I.kn=n.kn||0;I.rl=n.rlT>0?1-n.rlT/n.rlD:-1;I.sh=n.shN|0;I.hp=n.hp;I.mhp=n.maxhp||350;}
   else if(st.me){const w=W.st[W.cur];I.wp=w&&GK[w.model]?w.model:'ar';if(input.fire||I.sh!==NET.fireN)q.meF=q.T;I.aim=q.T-(q.meF||-9)<1.4||G.zoom||(st.hs||0)<3?1:0;I.kn=0;const r=w?W.reloadT[W.cur]:0;I.rl=r>0&&w.reload>0&&w.model!=='hand'?1-r/w.reload:-1;I.sh=NET.fireN|0;I.hp=P.hp;I.mhp=P.maxhp;}
   else{const r=st.rp;I.wp=GK[r.wm]?r.wm:'ar';if(I.sh!==(r.shN|0))q.meF=q.T;I.aim=q.T-(q.meF||-9)<1.4||(st.hs||0)<3?1:0;I.kn=0;I.rl=-1;I.sh=r.shN|0;I.hp=r.hp;I.mhp=r.maxhp;}}
+// 隊員の体の向き：ねらう敵が替わっても、人が回れる速さで回る（ゆっくり追う間は遅れない）。向ききるまでは撃たない（can）
+function turn(sk,q,n,dt){const y=sk.root.parent.rotation.y,up=q.gu>=0;
+  if(q.yv===undefined||q.yr||G.time-q.yt>.5){if(!up)q.yo=0;q.yv=y+q.yo;q.yw=0;q.yr=0;}
+  else if(up&&q.gu<=.34){q.yo=q.yv-y;q.yw=0;}
+  else if(dt>1e-4){const e=wr(y-q.yv),f=cl(wr(y-q.yg)/dt,-1.5,1.5),m=up?5:9.5,v=cl(e*16,-m,m)+f,a=95*dt;q.yw+=cl(v-q.yw,-a,a);let k=q.yw*dt;if(k*e>0&&Math.abs(k)>Math.abs(e)){k=e;q.yw=f;}q.yv+=k;q.yo=up?q.yv-y:wr(q.yv-y);if(Math.abs(q.yo)<.002)q.yo=0;} // 起き上がる間は、角度を折り返さない（四元数の符号が替わって、体が飛ぶ）
+  q.yg=y;q.yt=G.time;n.yl=Math.abs(wr(q.yo));n.ylT=G.time;}
 function update(sk,dt,st,old){if(!sk)return;let q=sk.sq;const rag=st.down||st.dead;
   if(!ok&&!bake()||!(st.n||st.me||st.rp)||st.fp||st.sit||st.crew||G.song&&!rag&&!(q&&(q.rd||q.gu>=0))){if(q&&q.on)leave(sk,q);return old(sk,dt,st);}
   if(!q)q=sk.sq=make(sk);info(q,st);if(st.n&&(st.n.m.gk||'ar')!==q.I.wp)fit(st.n,q.I.wp);{const a=sk.gp.rotation.x;q.pt=st.me||q.pt===undefined?a:q.pt+(a-q.pt)*(1-Math.exp(-dt*(st.rp?18:11)));q.I.pit=q.pt;}if(dt>.2)dt=.2;
@@ -308,9 +315,11 @@ function update(sk,dt,st,old){if(!sk)return;let q=sk.sq;const rag=st.down||st.de
   if(q.rd){const R=q.rd,O=sk.root.parent;if(st.dead)R.dead=true;
     if(rag&&(st.dead||!(st.dn<.36&&!R.air&&R.t>.3))){R.sink=st.sink||0;if(R.sl){if(!R.sink&&Math.abs(O.position.y-R.ry)+Math.abs(O.position.x-R.rx)+Math.abs(O.position.z-R.rz)+Math.abs(wr(O.rotation.y-R.ra))<1e-4)return;}else ragStep(q,O,dt,st);ragPose(sk,q);return;}
     riseStart(sk,q);}
-  if(!q.on)enter(sk,q);
+  if(!q.on)enter(sk,q);const O_=sk.root.parent;
   if(st.roll&&st.rollRel!=null){q.yo=wr(q.yo+wr(st.rollRel-q.yo)*(1-Math.exp(-dt*28)));q.yr=1;} // 転がる向きへ体を向ける
+  else if(st.n)turn(sk,q,st.n,dt);
   else if(q.yo&&(q.gu<0||q.gu>.34)){const r=(q.yr?9:cl(Math.abs(q.yo)*4,1.5,5))*dt;q.yo=Math.abs(q.yo)<=r?0:q.yo-Math.sign(q.yo)*r;if(!q.yo)q.yr=0;}
+  {const y=O_.position.y,S=O_.scale.x,d=y-q.ry;if(d&&!st.air&&q.gu<0&&Math.abs(d)>.05&&Math.abs(d)<1.5&&!(Math.abs(st.v?st.v.y:0)*dt*1.6>Math.abs(d)))q.oy=cl(q.oy-d/S,-.9,.9);q.ry=y;q.oy*=Math.exp(-dt*11);if(Math.abs(q.oy)<.002)q.oy=0;}
   pose(sk,q,dt,st);}
 // ---- 隊員の考え（ホストと 1 人のとき）：銃を向けてから撃つ、弾を入れかえる、止まって撃つ間はひざ立ち
 const MAGN={ar:30,sg:6,sr:5},RLT={ar:2.0,sg:2.1,sr:2.3};
@@ -320,7 +329,7 @@ function tick(n,dt,lk){n.aT=lk&&n.downT<=0?Math.min(1,(n.aT||0)+dt*5):Math.max(0
     else if(n.kn&&Math.hypot(lk.pos.x-n.pos.x,lk.pos.z-n.pos.z)<9)n.kn=0;}}
 // ひざ立ちの高さの銃から、敵の方が見えているか（植えこみや車のかげで撃たないように）
 const _kO=new V3(),_kD=new V3();function kneelOk(n,e){const S=SOLDIER_S;_kO.set(n.pos.x,n.pos.y+1.08*S,n.pos.z);_kD.set(e.pos.x-_kO.x,e.pos.y+1.1*e.s-_kO.y,e.pos.z-_kO.z);const L=_kD.length()||1;_kD.divideScalar(L);_kO.addScaledVector(_kD,.5);const h=rayWorld(_kO,_kD,.3,Math.min(L,45));return !h.kind||h.kind==='enemy'||h.t>Math.min(L,45)-2;}
-const can=n=>!(n.rlT>0)&&!(n.upT>.12)&&n.aT>=.9;
+const can=n=>!(n.rlT>0)&&!(n.upT>.12)&&n.aT>=.9&&!(n.yl>.3&&G.time-n.ylT<.1);
 // 撃ったとき。弾倉が空になったら入れかえる（その分、いつもの撃つ間を少しつめて、1 分に撃つ数は前と同じにする）
 function fired(n,wp){n.shN=(n.shN|0)+1;const M=MAGN[wp];if(!M){if(wp==='rl'){n.rlT=n.rlD=Math.min(2.6,n.fireCd-.35);}return;}if(n.mg===undefined)n.mg=1+Math.random()*M|0;n.mg--;
   if(wp==='ar'){if(n.burst<=0)n.fireCd=rand(.42,.90);}else n.fireCd=wp==='sg'?rand(.76,1.2):rand(1.2,1.95);
