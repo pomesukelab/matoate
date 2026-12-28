@@ -25,3 +25,8 @@ r("      if(w.ex)armFire(w,m,d,hp,pi);if(w.ex==='rg');","      trAim(m,hp,pi);if
 r("  const d=new V3(Math.sin(RP.yaw)*Math.cos(RP.pitch),Math.sin(RP.pitch),Math.cos(RP.yaw)*Math.cos(RP.pitch));\n","  const d=new V3(Math.sin(RP.yaw)*Math.cos(RP.pitch),Math.sin(RP.pitch),Math.cos(RP.yaw)*Math.cos(RP.pitch));if((RP.wk==='gun'||RP.wk==='rail')&&Array.isArray(RP.ad)&&RP.ad.length===3)d.set(+RP.ad[0]||0,+RP.ad[1]||0,+RP.ad[2]||0).normalize();\n")
 # 撃った瞬間に、まわりの地面を照らす光：弾の色で地面が青や紫に染まりすぎるので、弱くする（ロケット砲などは前のまま）
 r("muzzleLight.intensity=w.kind==='gun'?(w.model==='sr'?3.6:2.2):4.5;","muzzleLight.intensity=w.kind==='gun'?(w.model==='sr'?1.9:1.7):4.5;")
+# 銃口の火：一人称では目の前で大きく光って、弾と敵が隠れるので、小さく暗くする。三人称も少し暗くする
+r("  const k=big?1.8:1;flashMesh.scale.set(","  const k=(big?1.8:1)*(FP.on&&!VEH.cur?.6:1);flashMesh.scale.set(")
+r("flashMesh.material.color.setHex(gc).multiplyScalar(5);}","flashMesh.material.color.setHex(gc).multiplyScalar(FP.on?2.6:4);}")
+# 銃口に出していた 2 つの火花は、近くでは黄色い丸い玉に見えていた。弾そのものが見えるようになったので、出さない（VR は前から出していない）
+r("    for(let i=0;i<(VR.on?0:2);i++)sparks.emit(m.x,m.y,m.z,rand(-2,2)+d0.x*6,rand(-1,2),rand(-2,2)+d0.z*6,.08,1,.8,.4);\n","")
