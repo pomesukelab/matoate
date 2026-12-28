@@ -72,7 +72,7 @@ function xfUpdate(dt){if(!VR.on&&!XP.t)xpLoad();if(!xfOn())return;const M=VR.on?
   for(let i=L.length-1;i>=0;i--){const f=L[i];if(f.age>=0&&!f.sn)f.sn=1;else f.age+=dt;if(f.age>=f.life){L.splice(i,1);continue;}if(f.age<0)continue;const dr=Math.exp(-f.drag*dt);f.vx*=dr;f.vz*=dr;f.vy=f.vy*dr+f.rise*dt;const w=f.k?Math.min(1,f.age*.5):0;f.x+=(f.vx+XF.wind.x*w)*dt;f.y+=f.vy*dt;f.z+=(f.vz+XF.wind.z*w)*dt;f.d=Math.hypot(f.x-H.x,f.y-H.y,f.z-H.z);}
   const O=XF.ord;O.length=0;for(const f of L)if(f.age>=0)O.push(f);O.sort((a,b)=>b.d-a.d);let n=0,cov=0;const A=XF.A.array,B=XF.B.array,C=XF.C.array;
   for(const f of O){const t=f.age/f.life,s=f.s0+(f.s1-f.s0)*(1-(1-t)*(1-t));let al,fr;
-    if(f.k){const q=f.f0+(1-f.f0)*t;fr=36+11*q;al=f.al*Math.min(1,t/.07)*(1-clamp((t-.72)/.28,0,1));}else if(f.fr1){fr=f.fr0+(f.fr1-f.fr0)*t;al=f.al*(1-t*t*.6);}else{fr=35*Math.pow(t,.82);al=f.al*(1-clamp((t-.6)/.4,0,1));}
+    if(f.k){const q=f.f0+(1-f.f0)*t;fr=36+11*q;al=f.al*Math.min(1,t/.07)*(1-clamp((t-.72)/.28,0,1));}else if(f.fr1){fr=f.fr0+(f.fr1-f.fr0)*t;al=f.al*(1-t*t*.6);}else{fr=35*Math.pow(t,VR.on?.82:1.02);al=f.al*(1-clamp((t-.6)/.4,0,1));}
     const r=s*.42;al*=clamp((f.d-r*(f.nf||.35))/(r*.85),0,1);if(al<.01)continue;f.cv=Math.min(1,Math.pow(s*.33/Math.max(f.d,.4),2));cov+=f.cv;const o=n*4;A[o]=f.x;A[o+1]=f.y;A[o+2]=f.z;A[o+3]=s*f.fl;B[o]=f.roll+f.spin*f.age;B[o+1]=fr;B[o+2]=al;B[o+3]=f.heat;C[o]=f.r;C[o+1]=f.g;C[o+2]=f.b;C[o+3]=f.gy;n++;}
   // 画面をおおう量の上限。超えたら、古い煙から早めに消す
   let ov=cov-4.6*Math.pow(VW.dq||1,2);XF.cov=cov;if(ov>0){const q=O.filter(f=>f.k&&f.cv>.05&&f.age/f.life<.7).sort((a,b)=>b.age/b.life-a.age/a.life);for(const f of q){f.life=Math.min(f.life,Math.max(f.age/.72,f.age+.2));ov-=f.cv;if(ov<=0)break;}}
