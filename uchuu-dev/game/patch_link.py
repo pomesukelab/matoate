@@ -4,3 +4,33 @@ r(".coopList{display:flex;flex-direction:column;gap:6px;margin-top:8px}",".coopL
 r("$('coopHost').addEventListener('click',","$('coopVpn').addEventListener('click',()=>{initAudio();coVpn();});\n$('coopHost').addEventListener('click',")
 r("$('coopJoinRow').hidden=!!NET.role;\n","$('coopJoinRow').hidden=!!NET.role;\n  $('coopVpnRow').hidden=!(NET.R&&NET.R.p2p)||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)||!!NET.matePeer;$('coopVpn').setAttribute('aria-pressed',P2P.vpn);$('coopVpn').textContent='VPN ごしに遊ぶ '+(P2P.vpn?'ON':'OFF');\n")
 r("  const go=$('goBtn');if(go){go.disabled=NET.role==='guest';","  if(P2P.rec&&!NET.matePeer){const p=document.createElement('p');p.className='note';p.textContent='（'+P2P.rec+'）';list.appendChild(p);}\n  const go=$('goBtn');if(go){go.disabled=NET.role==='guest';")
+# 相手の画面が開くのを待って、つなぎ直す（part_net.js の p2pFind）。待っている間に「部屋を出る」を押したら、やめる
+r("""  if(!NET.R)return;await leaveRoom();
+  NET.code=code;NET.role='guest';coopMsg('部屋 '+code+' につないでいます…');
+  NET.room=await NET.R.join('coop-'+code).catch(()=>null);
+  if(!NET.room){""","""  if(!NET.R)return;await leaveRoom();const n=NET.jn;
+  NET.code=code;NET.role='guest';coopMsg('部屋 '+code+' につないでいます…');
+  const room=await p2pFind('coop-'+code,n);if(n!==NET.jn){if(room)room.leave();return;}
+  NET.room=room;if(!room){""")
+r("""async function leaveRoom(){
+""","""async function leaveRoom(){NET.jn=(NET.jn|0)+1;NET.away=0;
+""")
+# 部屋を作った側のスマホの画面が閉じている間は、相方を作戦から出さずに待つ
+r("if(NET.goneT&&performance.now()-NET.goneT>10000){","if(NET.goneT&&performance.now()-NET.goneT>(NET.away?90000:10000)){")
+r("toastSafe('ホストからの通信が途切れています…');}","toastSafe(NET.away?'相方のスマホの画面が閉じています。戻るまで待ちます':'相方からの通信が途切れています…');}")
+r("if(!NET.guest||G.state==='title'||!d)return;NET.lastSnap=performance.now();","if(!NET.guest||G.state==='title'||!d)return;NET.lastSnap=performance.now();if(NET.away&&NET.lastSnap-NET.away>1500)coAway(0);")
+r("  else if(d.t==='title'){NET.on=false;toTitle();}","  else if(d.t==='away')coAway(d.v);\n  else if(d.t==='title'){NET.on=false;toTitle();}")
+# 名前を入れていないときの呼び方、参加した側にも相方の名前、一時停止の画面の説明
+r("(VR.on?'Quest':'隊員')).slice(0,12);}","(VR.on?'Quest':'相方')).slice(0,12);}")
+r("NET.matePeer=h.peer;NET.goneT=0;if(b!==NET.hostBusy||nw)","NET.matePeer=h.peer;NET.goneT=0;NET.mateNick=String(h.presence.h.nick||'相方').slice(0,10);if(b!==NET.hostBusy||nw)")
+r("で抜けても、続きから遊べます。':'';return;}","で抜けても、続きから遊べます。':'';if(NET.on)$('saveNote').textContent='二人プレイでは、この画面を開いている間も作戦は進みます。'+$('saveNote').textContent;return;}")
+# 出撃ボタンの文字：相方がいるときは「二人で出撃」、参加した側は「待っています」。部屋を出たら元に戻す
+r("$('goBtn').textContent=`${DIFFS[diffIdx].name} で出撃`;svDetail(i);","$('goBtn').textContent=`${DIFFS[diffIdx].name} で出撃`;svDetail(i);coGo();")
+r("""  const go=$('goBtn');if(go){go.disabled=NET.role==='guest';if(NET.role==='guest')go.textContent='ホストの出撃を待っています';}
+""","""  const gk=(NET.role||'')+!!NET.matePeer;if(NET.gk!==gk&&G.state==='title'){NET.gk=gk;renderDetail();}
+""")
+# 画面の案内：スマホ同士でも分かる文に
+r("'相手の画面に出ている4桁の番号を入れて、「番号で参加」を押してください。Quest の人は、VRの作戦室の「二人」で部屋を作れます。'","'1 台が「部屋を作る」を押し、出てきた 4 桁の番号を相手に伝えます。もう 1 台は、その番号を入れて「番号で参加」を押します。スマホ同士でも、Quest や PC とでも遊べます（Quest は、VR の作戦室の「二人」で部屋を作れます）。'")
+r("p.textContent=NET.matePeer?`相方: 接続中（${NET.role==='host'?'あなたがホスト':'あなたはゲスト'}）`:'相方: まだいません';list.appendChild(p);}","""if(NET.role==='host'&&NET.room&&!NET.matePeer){const b=document.createElement('p');b.className='coNum';b.textContent=NET.code;list.appendChild(b);}
+    p.textContent=NET.matePeer?`${NET.mateNick||'相方'} とつながっています`+(NET.role==='host'?'。この画面を閉じて、作戦と難易度を選び、「二人で出撃」を押してください。':'。作戦は、部屋を作った人が選びます。'):NET.room?'相方：まだいません。番号を伝えるために別のアプリへ切りかえても、戻ってくれば部屋は続いています。':'';if(p.textContent)list.appendChild(p);}""")
+r("#coopVpnRow{margin-top:8px}","#coopVpnRow{margin-top:8px}.coNum{margin:2px 0;font-family:var(--f-num,inherit);font-size:44px;line-height:1.1;letter-spacing:.18em;font-weight:700}")
