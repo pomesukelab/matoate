@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','hole','fx','env','enemy','en','act','tank','veh','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','trc','sight','hit','spl','flame','save','sync','ally','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','hole','fx','env','enemy','en','act','tank','veh','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','trc','sight','hit','spl','dust','flame','save','sync','ally','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -259,6 +259,7 @@ exec(open('patch_view.py',encoding='utf-8').read()) # 画面の形とカメラ�
 exec(open('patch_sight.py',encoding='utf-8').read()) # 車両の照準
 exec(open('patch_hit.py',encoding='utf-8').read()) # 機銃と砲の煙
 exec(open('patch_spl.py',encoding='utf-8').read()) # 敵に当たったときのしぶき
+exec(open('patch_dust.py',encoding='utf-8').read()) # 壁・道・土・鉄・木・水に当たった所
 exec(open('patch_flame.py',encoding='utf-8').read()) # 火炎放射と、燃えている敵の炎
 exec(open('patch_ally.py',encoding='utf-8').read()) # 隊員は、気づいていない敵を撃たない
 exec(open('patch_link.py',encoding='utf-8').read()) # 二人プレイのつなぎ方（VPN ごし、止まった所の文）
