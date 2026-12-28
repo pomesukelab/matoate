@@ -99,7 +99,8 @@ function m26Waves(dt){const M=M26,C=M26C;M.t+=dt;G.waveT+=dt;const al=enemies.so
 // ---- ヌシを動かす
 function m26Late(){const o=M26.o,C=M26C;nuPlace(o,C.S[0],C.S[1],C.S[2],0);o.goal=[0,0];o.side_=C.S[3];o.wk=1;o.st='stand';nuEyesOn(o,1);}
 function m26Walk(dt){const M=M26,o=M.o,C=M26C;if(M.ph<2||o.st!=='stand'){return;}const L=m26Lead();
-  if(M.ph>=5&&M.t>16.5&&!M.go){M.go=1;M.wp=0;}const W=M.go?C.OUT:C.W;let w=W[Math.min(M.wp,W.length-1)],dx=w[0]-o.pos.x,dz=w[1]-o.pos.z,d=Math.hypot(dx,dz);if(d<(M.go?34:22)&&M.wp<W.length-1){M.wp++;w=W[M.wp];dx=w[0]-o.pos.x;dz=w[1]-o.pos.z;d=Math.hypot(dx,dz);}
+  if(M.ph>=5&&M.t>16.5&&!M.go){M.go=1;M.wp=0;}const W=M.go?C.OUT:C.W;let w=W[Math.min(M.wp,W.length-1)],dx=w[0]-o.pos.x,dz=w[1]-o.pos.z,d=Math.hypot(dx,dz);while(M.wp<W.length-1){const n=W[M.wp+1],a=Math.atan2(dx,dz)-o.yaw,past=Math.hypot(n[0]-o.pos.x,n[1]-o.pos.z)<Math.hypot(n[0]-w[0],n[1]-w[1])||d<48&&Math.cos(a)<.4; // もう通りすぎた所へは、戻らない
+    if(d>=(M.go?34:22)&&!past)break;w=W[++M.wp];dx=w[0]-o.pos.x;dz=w[1]-o.pos.z;d=Math.hypot(dx,dz);}
   const last=M.wp>=W.length-1&&!M.go;if(d>14||M.go)o.tyaw=Math.atan2(dx,dz);
   // 速さ：先を行く人に少しずつ近づく。回収地点の手前で止まって、足もとの虫を追う
   let rem=d;for(let i=M.wp+1;i<W.length;i++)rem+=Math.hypot(W[i][0]-W[i-1][0],W[i][1]-W[i-1][1]);const h=Math.hypot(L.pos.x-o.pos.x,L.pos.z-o.pos.z);
@@ -111,6 +112,8 @@ function m26Walk(dt){const M=M26,o=M.o,C=M26C;if(M.ph<2||o.st!=='stand'){return;
 function m26Pt(x,y,z){return {x,y,z};}
 function m26Step(f){if(!M26.on)return;const x=f.w.x,z=f.w.z,y=f.gy||0,c=camera.position,d=Math.hypot(x-c.x,z-c.z),R=f.f?12.5:10.5;if(!M26.ride){const k=clamp(1-d/240,0,1);G.shake=Math.max(G.shake,k*k*k*.62);}
   m26Snd('step',x,y+3,z,1,200,rand(.92,1.08));
+  // 着地の地響き：VR では両手のコントローラーに、車両では車体のばねに伝える
+  if(!M26.ride){const k=clamp(1-d/200,0,1);if(VR.on&&k>.05){vrBuzz('gun',.2+.8*k*k,60+260*k);vrBuzz('sup',.2+.8*k*k,60+260*k);}for(const [v,T] of VTanks){const a=v.pos.x-x,b=v.pos.z-z,l=Math.hypot(a,b)||1,q=clamp(1-l/150,0,1);if(v.dead||q<=0||T.hv===undefined)continue;const u=(a*Math.sin(v.yaw)+b*Math.cos(v.yaw))/l,w=(a*Math.cos(v.yaw)-b*Math.sin(v.yaw))/l;T.hv+=1.5*q*q;T.pv-=.9*q*q*u;T.rv+=.7*q*q*w;}}
   // 土けむり：足のまわりへ低く広がる
   if(d<260){const n=MOB?14:26,s=d>120?1.5:1;for(let i=0;i<n;i++){const a=i/n*6.283+rand(-.1,.1),q=R*rand(.75,1.0),v=rand(7,13);addFX(SMOKE,x+Math.sin(a)*q,y+rand(.4,1.4),z+Math.cos(a)*q,Math.sin(a)*v,rand(1,3.2),Math.cos(a)*v,rand(2,3)*s,rand(8,13)*s,rand(1.8,3),'dust');}
     for(let i=0;i<(MOB?8:18);i++){const a=rand(0,6.283),v=rand(3,10);puff.emit(x+Math.sin(a)*R,y+.4,z+Math.cos(a)*R,Math.sin(a)*v,rand(5,13),Math.cos(a)*v,rand(.6,1.2),.20,.16,.11);}}
@@ -149,7 +152,8 @@ function m26Frame(dt){const M=M26,o=M.o;if(!M.on)return;m26Men();m26SndLoad();if
   for(let i=enemies.length-1;i>=0;i--)if(enemies[i].gone26&&!enemies[i].dead)enemies.splice(i,1);
   if(dt>0){m26Walk(dt);NU.t+=dt;nuStep(o,dt,NU.t);m26Wind(dt);}
   if(M.ph>=2&&!M.ride){if(!VEH.cur)m26Push(P.pos,.6);for(const n of npcs)if(n.alive)m26Push(n.pos,.6);for(const v of VEH.list)if(!v.dead)m26Push(v.pos,2.4);for(const e of enemies)if(!e.dead&&!e.def.fly)m26Push(e.pos,e.r*.5);}
-  {const H=M.heli;if(H&&H.st===2&&!M.ride){for(const e of enemies)if(!e.dead&&!e.def.fly&&Math.abs(e.pos.x-H.x)<18&&Math.abs(e.pos.z-H.z)<18)m26Hull(e.pos,e.r*.5,H);for(const n of npcs)if(n.alive)m26Hull(n.pos,.35,H);}}
+  {const H=M.heli;if(H&&!M.ride&&H.y-groundY(H.x,H.z)<9)for(const v of VEH.list){if(Math.hypot(v.pos.x-H.x,v.pos.z-H.z)>18)continue;const q=_mg.copy(v.pos);q.y=H.y;m26Hull(q,2.6,H);const a=q.x-v.pos.x,b=q.z-v.pos.z,l=Math.hypot(a,b);if(l>.01){const k=Math.min(1,dt*4/l);v.pos.x+=a*k;v.pos.z+=b*k;}} // 下りる所にある車両は、わきへ寄せる
+    if(H&&H.st===2&&!M.ride){for(const e of enemies)if(!e.dead&&!e.def.fly&&Math.abs(e.pos.x-H.x)<18&&Math.abs(e.pos.z-H.z)<18)m26Hull(e.pos,e.r*.5,H);for(const n of npcs)if(n.alive)m26Hull(n.pos,.35,H);}}
   // 細かさ：カメラから体までの遠さで 4 段。スマホは、いちばん細かい段を使わない
   const c=camera.position,dx=c.x-o.pos.x,dz=c.z-o.pos.z,d=Math.max(0,Math.hypot(dx,dz)-60)*(G.zoom?.4:1),P0=MOB&&!VR.on,l=P0?(d<150?1:d<300?2:3):(d<85?0:d<210?1:d<400?2:3);if(o.lv!==l){o.lv=l;o.body.forEach((b,i)=>b.visible=i===l);}
   o.sh.visible=d<130;
@@ -175,10 +179,11 @@ const M26P=[[0,205,207.5,0],[17,205,207.5,0],[24,250,172,8],[32,256,92,15],[40,2
 function m26Path(T){const L=M26P;let i=0;while(i<L.length-2&&T>L[i+1][0])i++;const a=L[Math.max(0,i-1)],b=L[i],c=L[i+1],d=L[Math.min(L.length-1,i+2)],u=nuC((T-b[0])/(c[0]-b[0]),0,1),h=c[0]-b[0],o=[];for(let k=1;k<4;k++){const m=i<1?0:(c[k]-a[k])/(c[0]-a[0])*h,n=(d[k]-b[k])/(d[0]-b[0]||1)*h,q=u*u,w=q*u;o.push((2*w-3*q+1)*b[k]+(w-2*q+u)*m+(3*q-2*w)*c[k]+(w-q)*n);}return o;}
 function m26Wash(dt,H,gy){if((H.wa=(H.wa||0)-dt)>0)return;H.wa=MOB?.07:.035;const a=rand(0,6.283),k=nuC(1-(H.y-gy)/18,.15,1),r=rand(3,7),v=rand(9,15)*k;addFX(SMOKE,H.x+Math.sin(a)*r,gy+rand(.2,.7),H.z+Math.cos(a)*r,Math.sin(a)*v,rand(.4,1.6),Math.cos(a)*v,rand(.8,1.4),rand(3.5,6)*k+1,rand(.9,1.6),'dust');}
 // 乗っている間：床に立ったまま、見回せて、撃てる
-function m26RideOn(){if(VEH.cur)try{exitVehicle(true);}catch(e){}if(VR.on&&M26.heli){vkBlink();VR.yaw=M26.heli.yaw+1.5708-vrHeadYaw();P.yaw=M26.heli.yaw+1.5708;}if(P.downed)reviveSelf();P.downT=0;P.rollT=0;P.vel.set(0,0,0);P.heldBy=null;for(const o of LAMPS)o.b.visible=false;if(!VR.on){M26.fpv=[FPV,headlamp.intensity];FPV=true;headlamp.intensity*=.62;}}
+function m26Leave(){if(NET.on){if(CO.h||CO.g){coSeats(0,0,CO.hv,CO.gv);if(NET.host)hostEv('ts',0,0,CO.hv,CO.gv);}}else if(VEH.cur){const v=VEH.cur;VEH.cur=null;vkExit(v,-1);if(VR.on)vrHands();else{v.mg=false;coHud();}}G.zoom=false;} // 車両で来たときは、降りてから乗る
+function m26RideOn(){m26Leave();if(VR.on&&M26.heli){vkBlink();VR.yaw=M26.heli.yaw+1.5708-vrHeadYaw();P.yaw=M26.heli.yaw+1.5708;}if(P.downed)reviveSelf();P.downT=0;P.rollT=0;P.vel.set(0,0,0);P.heldBy=null;for(const o of LAMPS)o.b.visible=false;if(!VR.on){M26.fpv=[FPV,headlamp.intensity];FPV=true;headlamp.intensity*=.62;}}
 function m26Ride(dt){const H=M26.heli;const sens=inputMode==='touch'?(G.zoom?.0012:.0024):(G.zoom?.0011:.0023);if(!VR.on){P.yaw-=look.dx*sens;P.pitch=clamp(P.pitch-look.dy*sens,-.85,1.15);}if(!VR.on&&M26.o){ // 手を離していれば、扉の外の山へ、ゆっくり目を向ける
     M26.li=look.dx||look.dy?0:(M26.li||0)+dt;const o=M26.o,k=nuS(.6,2.2,M26.li)*(1-Math.exp(-dt*1.5)),b=nuS(16,21,M26.t),h=o.R.p[o.R.ix.head],s=Math.sin(o.yaw),c=Math.cos(o.yaw),hz=nuL(h.z,10,b),hx=nuL(h.x,0,b),x=o.pos.x+hx*c+hz*s-P.pos.x,z=o.pos.z-hx*s+hz*c-P.pos.z,y=nuL(h.y,66,b)-P.pos.y-1.6,a=Math.atan2(x,z)-P.yaw;P.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*k;P.pitch+=(clamp(Math.atan2(y,Math.hypot(x,z)),-.6,.6)-P.pitch)*k;}
-  look.dx=look.dy=0;P.vel.set(0,0,0);P.onGround=true;P.rollT=0;P.downT=0;P.invuln=1;if(H&&H.g){heliSeat(H,NET.guest?1:0,_mg,VR.on);P.pos.lerp(_mg,H.t<1&&!VR.on?Math.min(1,dt*6):1);P.floorY=P.pos.y;if(VR.on)VR.y=P.pos.y;}}
+  look.dx=look.dy=0;P.vel.set(0,0,0);P.onGround=true;P.rollT=0;P.downT=0;P.invuln=1;if(H&&H.g){heliSeat(H,NET.guest?1:0,_mg,VR.on?1:.75);P.pos.lerp(_mg,H.t<1&&!VR.on?Math.min(1,dt*6):1);P.floorY=P.pos.y;if(VR.on)VR.y=P.pos.y;}}
 // 南の空の、街の灯りの明るみ。山なみの後ろに、うすく広がる（だれも住まない山と、灯りの戻った街）
 const M26G={m:null,k:0};
 function m26Glow(dt){const n=M26.on&&WX==='night',G_=M26G;if(!G_.m){if(!n)return;const P_=[],U=[],I=[],nx=24,ny=8;for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const a=(i/nx*2-1)*1.25,e=-.06+Math.pow(j/ny,1.4)*.86;P_.push(Math.sin(a)*Math.cos(e)*500,Math.sin(e)*500,Math.cos(a)*Math.cos(e)*500);U.push(a,e);if(i<nx&&j<ny){const o=j*(nx+1)+i;I.push(o,o+1,o+nx+1,o+1,o+nx+2,o+nx+1);}}
@@ -215,6 +220,7 @@ function m26Pose(R){const M=M26,o=M.o,C=M26C;if(!o)return;if(M.ph<2){nuSleep(o,C
  startWave=w(startWave,f=>function(i){f(i);if(M26.on)G.pending=[];});
  updatePlayer=w(updatePlayer,f=>function(dt){if(M26.ride){m26HeliStep(dt);m26Ride(dt);}else f(dt);}); // 乗っている間は、先にヘリを動かしてから、人を床に立たせる
  animRP=w(animRP,f=>function(dt){const H=M26.heli,on=M26.ride&&RP&&H&&H.g;if(on){heliSeat(H,NET.guest?0:1,RP.tp);RP.pos.copy(RP.tp);RP.vel.set(0,0,0);RP.down=false;}f(dt);if(on)RP.m.sh.visible=false;}); // 相方も、それぞれの画面のヘリの床に合わせる
+ vehToggle=w(vehToggle,f=>function(){if(!M26.ride)f();});
  vrMode=w(vrMode,f=>function(m){f(M26.ride?'seat':m);}); // 乗っている間は、頭だけが動く（床に立ったまま、のぞきこめる）
  updateHeadlamp=w(updateHeadlamp,f=>function(){f();if(M26.ride&&headlamp.intensity)headlamp.position.add(aimDir(_mg).multiplyScalar(3.4));}); // 頭の灯りが、扉の枠を白く照らさないように、外へ出す
  updateNPCs=w(updateNPCs,f=>function(dt){if(M26.ride&&M26.heli&&M26.heli.g){M26.heli.g.updateMatrixWorld(true);heliCrew(M26.heli,dt);return;}f(dt);});

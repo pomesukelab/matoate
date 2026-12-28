@@ -20,7 +20,7 @@ function heliStep(H,dt){const o=H.g.userData.o;if(!o||!o.ok)return;const c=camer
   o.B.visible=H.st!==2&&!M26.ride;o.B.rotation.set(.62+.12*Math.sin(t*.9),.22*Math.sin(t*.63),0);}
 // 乗っている隊員を、立つ所に置く
 const _hs=new V3();
-// vr：扉のふちに近づいて、ひざをついた高さ（立ったままだと、扉の上のふちで山の顔がかくれる）
-function heliSeat(H,i,out,vr){const s=HLI.S[Math.min(i,HLI.S.length-1)];return H.g.localToWorld(out.set(s[0]+(vr?.22:0),s[1]-(vr?.36:0),s[2]));}
+// k：扉のふちに近づいて、腰を落とす割合（立ったままだと、扉の上のふちで山の顔がかくれる）
+function heliSeat(H,i,out,k){const s=HLI.S[Math.min(i,HLI.S.length-1)];return H.g.localToWorld(out.set(s[0]+(k||0)*.22,s[1]-(k||0)*.36,s[2]));}
 function heliCrew(H,dt){let i=NET.on?2:1;for(const n of npcs){const m=n.m;m.sh.visible=m.hpFill.visible=m.hpBg.visible=false;if(!n.alive||i>=HLI.S.length||n.wait){m.root.visible=false;continue;}heliSeat(H,i,_hs);n.pos.copy(_hs);n.vel.set(0,0,0);n.floor=n.pos.y;n.onGround=true;n.yaw=H.yaw+HLI.S[i][3];i++;
     m.root.visible=true;m.root.position.copy(n.pos);m.root.rotation.y=n.yaw;m.lL.rotation.x=.04;m.lR.rotation.x=-.04;poseKnees(m.lL,m.lR,.04);m.body.rotation.x=0;m.body.position.y=.95;m.gp.rotation.x=.55;if(m.T&&m.T.sk)SKIN.update(m.T.sk,dt,skinSt(0,0,0,n.yaw,{air:false,down:false,far:false}));}}
