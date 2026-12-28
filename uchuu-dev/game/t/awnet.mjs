@@ -8,7 +8,7 @@ await h(`(()=>{window.SH=0;const s=npcShoot;npcShoot=function(n,e){const t=trace
 const st=()=>h('JSON.stringify([enemies.filter(e=>!e.dead).length,enemies.filter(e=>!e.dead&&e.aggro).length,window.SH,npcs.filter(n=>n.alive&&!n.wait).map(n=>Math.round(Math.min(...enemies.filter(e=>!e.dead).map(e=>Math.hypot(e.pos.x-n.pos.x,e.pos.z-n.pos.z))))),[P,RP].map(q=>Math.round(Math.min(...enemies.filter(e=>!e.dead).map(e=>Math.hypot(e.pos.x-q.pos.x,e.pos.z-q.pos.z)))))])').then(JSON.parse);
 const a=await h('SP(42,0)');if(!a){console.log('× 出撃してすぐに、群れが全部気づいている',JSON.stringify(await st()));throw 0;}await h(`(()=>{P.pos.set(${a[0]},groundY(${a[0]},${a[1]})+.1,${a[1]});P.vel.set(0,0,0);return 1;})()`);
 const b=await h('SP(42,12)')||a;await g(`(()=>{P.pos.set(${b[0]},groundY(${b[0]},${b[1]})+.1,${b[1]});P.vel.set(0,0,0);return 1;})()`);
-const t0=await h('G.time');await wait(()=>h(`G.time>${t0}+20`),90000);
+console.log('立つ所：群れから',Math.round(a[2]),'m と',Math.round(b[2]),'m。いま',JSON.stringify((await st())[4]));const t0=await h('G.time');await wait(()=>h(`G.time>${t0}+20`),90000);
 let s=await st();ok('20 秒、二人とも撃たずに待つ：群れは気づかない、隊員は撃たない',s[1]===0&&s[2]===0,`敵${s[0]} 気づいた${s[1]} 隊員が撃った${s[2]} 敵までの距離：隊員 ${s[3].join()}m、自分と相方 ${s[4].join()}m`);
 // 相方が 1 匹撃つ（弾の当たりは、相方の画面で決めてホストへ送る）
 const id=await g(`(()=>{let b=null,d=1e9;for(const e of enemies){if(e.dead)continue;const q=e.pos.distanceTo(P.pos);if(q<d){d=q;b=e;}}hurtEnemy(b,2,new V3(0,0,1),1);return b.nid;})()`);
