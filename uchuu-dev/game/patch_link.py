@@ -79,5 +79,6 @@ r("SQ.net(n,a[8]);});","SQ.net(n,a[8]);n.nw=!!a[9];});") # 見せ方だけの印
 r("plot(n.pos.x,n.pos.z,n.wait?'#7dff9a':'#7fc4ff',n.wait?10:8,n.wait);","{const w=n.wait||n.nw;plot(n.pos.x,n.pos.z,w?'#7dff9a':'#7fc4ff',w?10:8,w);}")
 r("String(npcs.filter(n=>n.alive&&!n.wait).length));setT($('squadT'),'sqt','/'+npcs.filter(n=>!n.wait).length);","String(npcs.filter(n=>n.alive&&!n.wait&&!n.nw).length));setT($('squadT'),'sqt','/'+npcs.filter(n=>!n.wait&&!n.nw).length);")
 r("<li><kbd>追従/待機</kbd>隊員への指示</li>","") # 遊び方の説明：もう無い操作（隊員への指示）の行を消す
+r("<li><kbd>5〜8</kbd>合図（二人プレイ：集まれ・助けて・ここに敵・了解）</li>","");r("<li><kbd>合図</kbd>二人プレイの合図</li>","") # 同じく「合図」。ボタンもキーも無い（足さないと本人が決めた）
 # 部屋を作った側で生きている敵が、参加した側だけで倒れていることになっていたら（2.5 秒たっても合図が来るとき）、出し直す。倒した知らせのあと、少し前の合図が追いこして届くことはあるので、すぐには出さない
 r("let e=NET.emap&&NET.emap.get(id);\n      if(!e){","let e=NET.emap&&NET.emap.get(id);if(e&&e.dead&&e.dT0-e.deathT>2.5)e=null;\n      if(!e){")
