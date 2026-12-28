@@ -91,9 +91,11 @@ def bake(T,B,I,P,N,TG,S,PA,RG,PC,E,G,go,gh,stp):
 def fill(A,ok): # 絵のない所を、近い色で埋める
     from scipy.ndimage import distance_transform_edt as dt
     i=dt(~ok,return_distances=False,return_indices=True); return A[i[0],i[1]]
+def calm(C,T,B,P,I,at=(-.6,67.2,142.8),R=5.): # 見つめ合いの場面の真ん中に来る鼻すじ：岩の角の明るい線が、短く切れて白い印に見えるので、まわりの明るさにそろえる
+    k=T>=0; t=T[k]; u=B[k][:,0:1]; v=B[k][:,1:2]; q=P[I[t,0]]*(1-u-v)+P[I[t,1]]*u+P[I[t,2]]*v; d=np.linalg.norm(q-np.array(at),axis=1); w=np.clip((R-d)/(R*.4),0,1); c=C[k].astype(np.float32); L=c@np.array([.3,.6,.1],np.float32)+1; m=np.median(L[d<R]); g=np.minimum(L,m*1.12+np.maximum(0,L-m*1.12)*.12)/L; c*=(1+(g-1)*w)[:,None]; C[k]=c.astype(np.uint8); return C
 if __name__=='__main__':
     t0=time.time(); R=int(sys.argv[1]) if len(sys.argv)>1 else 1024; D=np.load(OUT+'lo.npz'); f=sculpt.Form(); T,B=raster(D['U'],D['I'].astype(np.int64),R); print('点',(T>=0).mean().round(3),round(time.time()-t0,1),flush=True)
     C,M,X=bake(T,B,D['I'].astype(np.int64),D['P'],D['N'],D['T'],D['S'],*f.args(),7); print('焼き',round(time.time()-t0,1),'寄せ',np.percentile(np.abs(X[T>=0]),[50,95,99]).round(2),flush=True)
-    ok=T>=0; C=fill(C,ok); M=fill(M,ok); np.savez(OUT+f'tex{R}.npz',C=C,M=M); print(round(time.time()-t0,1))
+    ok=T>=0; C=fill(calm(C,T,B,D['P'],D['I'].astype(np.int64)),ok); M=fill(M,ok); np.savez(OUT+f'tex{R}.npz',C=C,M=M); print(round(time.time()-t0,1))
     from PIL import Image
     Image.fromarray(np.concatenate([C[::R//1024,::R//1024],M[::R//1024,::R//1024]],1)).save('/tmp/story/tex.jpg',quality=85)
