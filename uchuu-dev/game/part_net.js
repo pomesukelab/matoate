@@ -1,18 +1,19 @@
 // ================= 2 台をつなぐ通信（二人プレイ） =================
 // 公開ページには Claude の部屋の機能が無いので、WebRTC で 2 台を直接つなぐ。はじめの引き合わせだけ、PeerJS の無料の共有サーバーを使う。
 // 中継は無い（PeerJS の無料の中継サーバーは無くなった。2026-12-28 に確かめた）。直接つながらない回線どうしでは遊べない。呼び方は元の room 機能にそろえてある。
-var P2P={id:'uchuu-bouei-coop-',lib:null,me:null,err:'',taken:false,vpn:false,mic:false,step:0,a:{},b:{},rec:'',miss:false,wait:false};
+var P2P={id:'uchuu-bouei-coop-',lib:null,me:null,err:'',taken:false,vpn:false,mic:false,step:0,a:{},b:{},rec:'',miss:false,wait:false,ask:false};
 try{P2P.vpn=localStorage.getItem('hf.vpn')==='1';}catch(e){}
 function p2pOpt(){return Object.assign({debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}],sdpSemantics:'unified-plan'}},window.P2POPT||{});}
 // ---- 自宅の Wi‑Fi の 1 台と、外から自宅へ VPN でつないだ 1 台で遊ぶとき
 // ブラウザは、家の中での住所（192.168…）を相手に見せず、その場限りの名前に変えて送る。VPN ごしではその名前が引けないので、通り道が開かない。
 // マイクを許可したページでは住所をそのまま送る決まり（Safari も Chrome も）なので、許可だけもらって、マイクはすぐ止める。音は録らないし、送らない。
 async function p2pMic(){if(P2P.mic)return true;const M=navigator.mediaDevices;if(!M||!M.getUserMedia)return false;
-  try{const m=await M.getUserMedia({audio:true});for(const t of m.getTracks())t.stop();P2P.mic=true;}catch(e){P2P.mng=String(e&&e.name);P2P.mic=/NotReadable|Abort/.test(P2P.mng);} // 通話中などでマイクを使えなくても、「許可」を選んでいれば住所は隠されない
+  try{const m=await M.getUserMedia({audio:true});for(const t of m.getTracks())t.stop();P2P.mic=true;P2P.mng='';}catch(e){P2P.mng=String(e&&e.name);P2P.mic=/NotReadable|Abort/.test(P2P.mng);} // 通話中などでマイクを使えなくても、「許可」を選んでいれば住所は隠されない
   if(AC&&AC.state!=='running')try{AC.resume();}catch(e){}return P2P.mic;}
 const vpnNg=()=>P2P.mng==='NotFoundError'?'マイクが見つからないので、VPN ごしにはつなげません（音は使いませんが、許可をもらうのにマイクが要ります）。マイクのある機械で試してください。':'マイクが許可されなかったので、VPN ごしにはつなげません（音は使いません）。ページを開き直して、もう一度「VPN ごしに遊ぶ」を押し、「許可」を選んでください。';
 async function coVpn(){if(P2P.vpn){P2P.vpn=false;}else{P2P.vpn=await p2pMic();if(!NET.role||NET.role==='host'&&!NET.matePeer)coopMsg(!P2P.vpn?vpnNg():NET.role?`部屋番号は ${NET.code} です。相手のスマホでも「VPN ごしに遊ぶ」を ON にしてから、この番号を入れてもらってください。`:'ON にしました。相手のスマホでも ON にしてから、部屋を作るか、番号で参加してください。');}
-  try{localStorage.setItem('hf.vpn',P2P.vpn?'1':'0');}catch(e){}renderCoop();}
+  vpnKeep();}
+function vpnKeep(){P2P.ask=false;try{localStorage.setItem('hf.vpn',P2P.vpn?'1':'0');}catch(e){}renderCoop();}
 // どこまで進んだか（参加する側の画面に出す）と、止まったときの文
 const P2PS=['','引き合わせのサーバーにつないでいます','相手の部屋をさがしています','2 台の間の通り道を開いています'];
 function p2pStep(n){if(NET.role!=='guest'||NET.room)return;P2P.step=n;if(P2P.wait&&n<3)return;coopMsg(`部屋 ${NET.code} につないでいます…（${n}/3　${P2PS[n]}）`);}
@@ -22,7 +23,7 @@ function p2pWatch(k,ans){const p=k&&k.peerConnection;P2P.a={};P2P.b={};if(!p)ret
   const sdp=()=>{const d=p.remoteDescription;if(!d||!d.sdp)return;for(const l of d.sdp.split('\n'))p2pCand(b,l);if(ans){ans();ans=null;}};p.addEventListener('signalingstatechange',sdp);sdp();
   const add=p.addIceCandidate;p.addIceCandidate=function(c){p2pCand(b,c&&c.candidate);return add.apply(p,arguments);};}
 function p2pPath(){const l=o=>Object.keys(o).sort().join('・')||'なし',on=P2P.vpn&&P2P.mic;P2P.rec=`記録 3　自分 ${l(P2P.a)}／相手 ${l(P2P.b)}`;
-  return VR.on?'相手は部屋を見つけましたが、2 台の間の通り道が開きませんでした。相手の画面に出た案内を見てもらってください。':'相手は見つかりましたが、2 台の間の通り道が開きませんでした（3/3 で停止）。'+(!on?'1 台が自宅、もう 1 台が自宅への VPN のときは、2 台とも下の「VPN ごしに遊ぶ」を ON にして、もう一度つないでください。VPN なしの離れた回線どうしは、回線によってはつながりません。':
+  return VR.on?'相手は部屋を見つけましたが、2 台の間の通り道が開きませんでした。相手の画面に出た案内を見てもらってください。':'相手は見つかりましたが、2 台の間の通り道が開きませんでした（3/3 で停止）。'+(!on?P2P.mng?vpnNg():'1 台が自宅、もう 1 台が自宅への VPN のときは、2 台とも下の「VPN ごしに遊ぶ」を ON にして、もう一度つないでください。VPN なしの離れた回線どうしは、回線によってはつながりません。':
     !P2P.b.内4&&!P2P.b.内6?'相手のスマホの「VPN ごしに遊ぶ」が OFF か、マイクが許可されていません。ON にしてもらって、もう一度つないでください。':P2P.mng?'このスマホでマイクを使えませんでした。通話中なら、通話を切り、ページを開き直して、もう一度試してください。':'2 台とも「VPN ごしに遊ぶ」は ON です。VPN から家の中の機器につなげる設定か（ルーターの VPN の設定）を確かめてください。');}
 // 位置のように、すぐ次が来る合図を送る 2 本目の線。落ちた分は 0.15 秒であきらめ、あとから届いた古い物は捨てる。「必ず、順番どおりに届く線」だけだと、電波で 1 つ落ちるたびに、送り直しが済むまで後ろの全部が止まる（携帯の電波や VPN ごしで、相方と敵が固まってから飛ぶ）
 // 2 台ともこの線を用意できたときだけ使う（k.fu＝相手も用意できた）。送っても 1 つも届いていないと分かったら（2 秒ごとの合図に、届いた数 k.fr が入っている）、やめて 1 本目の線だけに戻す。出来事（倒した、こわれた など）は、届くまで送り直すしくみが別にあるので、落ちてもよい
@@ -37,7 +38,8 @@ function p2pStop(t){P2P.miss=t==='peer-unavailable'||t==='time'&&P2P.step===2;P2
   t!=='time'||P2P.step<2?'引き合わせのサーバー（PeerJS）に届きませんでした（1/3 で停止）。電波や VPN のつながりを確かめて、もう一度押してください。':P2P.step<3?'部屋はありますが、相手のスマホから返事がありません（2/3 で停止）。相手の画面が消えているか、別のアプリになっていないかを確かめてください。':p2pPath();}
 function p2pWhy(t){return t==='peer-unavailable'?'その番号の部屋が見つかりません。番号と、相手が部屋を開いたままかを確かめてください。':t==='browser-incompatible'?'このブラウザでは通信が使えません。':t==='time'?'相手につながりませんでした。2 台を同じ Wi‑Fi につなぐと、つながりやすくなります。':'つなぐための無料サーバー（PeerJS）に届きませんでした。少し待って、もう一度試してください。';}
 async function p2pJoin(name){const code=String(name).replace(/\D/g,''),host=NET.role==='host';P2P.err='';P2P.taken=P2P.miss=false;P2P.rec='';P2P.step=0;p2pStep(1);
-  if(P2P.vpn&&!VR.on)await p2pMic();
+  if(!host&&P2P.ask)P2P.vpn=true; // 相手から来たリンクで「VPN ごし」と分かっているときは、ここで ON にする（coHash）
+  if(P2P.vpn&&!VR.on){await p2pMic();P2P.vpn=P2P.mic;vpnKeep();}
   try{await p2pLib();}catch(e){P2P.err='通信の部品を読み込めませんでした（1/3 で停止）。電波を確かめて、もう一度押してください。';throw e;}
   const me=P2P.me||(P2P.me=Math.random().toString(36).slice(2,10)),subs={},fns=[],others=new Map(),O=p2pOpt;let pres={},peer=null,c=null,shut=false,tries=0,tm=0,seen=0,job=0,jn=0,pk=null,sg=performance.now();
   const list=()=>[{peer:me,isMe:true,sameTab:true,presence:pres},...others.values()],fire=(j,l)=>{const ps=list();for(const f of fns)f({peers:ps,joined:j||[],left:l||[],updated:[]});};
@@ -131,6 +133,6 @@ async function coSend(){if(NET.role!=='host'||!NET.room)return;const c=NET.code,
   if(navigator.share)try{await navigator.share({title:'宇宙防衛軍',text,url});return;}catch(e){if(e&&e.name==='AbortError')return;}
   let ok=false;try{await navigator.clipboard.writeText(text+'\n'+url);ok=true;}catch(e){}if(NET.code===c&&!NET.matePeer)coopMsg(ok?`部屋番号は ${c} です。番号の入ったリンクをコピーしました。相手に送ってください。`:`部屋番号は ${c} です。この番号を相手に伝えてください。`);}
 function coHash(){const m=/^#r(\d{4})(v?)$/.exec(location.hash);if(!m){if(TREADY)coLast();return;}try{history.replaceState(null,'',location.pathname);}catch(e){}
-  const go=()=>{if(!TREADY){setTimeout(go,300);return;}if(NET.role||G.state!=='title'||VR.on)return;coOpen(1);$('coopCode').value=m[1];coopMsg(`部屋 ${m[1]} に入ります。`+(m[2]&&!P2P.vpn?'相手は「VPN ごしに遊ぶ」を ON にしています。このスマホでも ON にしてから、「番号で参加」を押してください。':'「番号で参加」を押してください。'));};go();}
+  const go=()=>{if(!TREADY){setTimeout(go,300);return;}if(NET.role||G.state!=='title'||VR.on)return;P2P.ask=!!m[2]&&!P2P.vpn;coOpen(1);$('coopCode').value=m[1];coopMsg(`部屋 ${m[1]} に入ります。`+(P2P.ask?'「番号で参加」を押すと、マイクの許可をたずねます。VPN ごしに 2 台をつなぐ許可のためだけで、音は録りません。「許可」を選んでください。':'「番号で参加」を押してください。'));};go();}
 addEventListener('hashchange',coHash);
 function tkPhone(){tkLoad().then(vkLoad);} // 参加する側も、戦車の形を先に読んでおく
