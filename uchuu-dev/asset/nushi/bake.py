@@ -2,7 +2,7 @@
 import sys,time,numpy as np,math,kit,sculpt
 from numba import njit,prange
 from kit import ND,pn,fbm,ridge,worley,ss
-from sculpt import field,NR,disp,weigh,shape,nrm
+from sculpt import field,NR,disp,weigh,shape,nrm,teeth,mouthin,HD,TE
 OUT='/tmp/story/nu/'
 @njit(**ND)
 def raster(U,I,R): # 絵の点ごとに、三角形の番号と重み
@@ -49,6 +49,13 @@ def paint(x,y,z,n,w,o,cv,cx,c): # 色（0..255 の sRGB の目もり）。n=細�
     md=ss(20,3,y+b*9)*(w[4]+w[5]+w[7]*.55); mix(c,84,69,52,md*.62); mix(c,50,42,34,ss(6,0,y+e*3)*(w[5]+w[7]*.5)*.5)
     # 爪：根元は黒く、先へ行くほどすり切れて明るい
     if w[7]>.01: t=ss(-.35,.4,pn(x/.8,y/6,z/6,82)+f*.5); mix(c,58+46*t,50+40*t,42+32*t,w[7]*.94); mix(c,172,156,128,w[7]*ss(.05,.5,e+f*.6+cx*1.0)*.55); mix(c,58,48,38,w[7]*md*.5)
+@njit(**ND)
+def inside(x,y,z,c): # 口の中：ぬれた暗い岩。奥ほど黒く、歯は古い骨の色
+    m,dp=mouthin(x,y,z,HD)
+    if m<=0: return
+    a=fbm(x/3,y/3,z/3,3,73); f=fbm(x/.8,y/.8,z/.8,3,74); g=.78+a*.5+f*.4; r=pn(x/2.1,y/1.1,z/7.,83)
+    mix(c,(146-34*dp)*g+16*r,(98-34*dp)*g+9*r,(78-30*dp)*g+7*r,m*.95); t=teeth(x,y,z,HD,TE)
+    if t<.35: k=ss(.35,.1,t)*m; mix(c,196*(g*.35+.70),184*(g*.35+.70),150*(g*.35+.70),k*.94); mix(c,92,74,48,k*ss(.0,.5,a+.25)*.55)
 @njit(parallel=True,**ND)
 def bake(T,B,I,P,N,TG,S,PA,RG,PC,E,G,go,gh,stp):
     R=T.shape[0]; C=np.zeros((R,R,3),np.uint8); M=np.zeros((R,R,3),np.uint8); X=np.zeros((R,R),np.float32)
@@ -71,7 +78,7 @@ def bake(T,B,I,P,N,TG,S,PA,RG,PC,E,G,go,gh,stp):
             h=.14; k1=field(q[0]+h,q[1]-h,q[2]-h,PA,RG,PC,E,G,go,gh,1,rd,w,nn,o); k2=field(q[0]-h,q[1]-h,q[2]+h,PA,RG,PC,E,G,go,gh,1,rd,w,nn,o); k3=field(q[0]-h,q[1]+h,q[2]-h,PA,RG,PC,E,G,go,gh,1,rd,w,nn,o); k4=field(q[0]+h,q[1]+h,q[2]+h,PA,RG,PC,E,G,go,gh,1,rd,w,nn,o); g[0]=k1-k2-k3+k4; g[1]=-k1-k2+k3+k4; g[2]=-k1+k2-k3+k4; l=math.sqrt(g[0]**2+g[1]**2+g[2]**2)+1e-9
             for d in range(3): g[d]/=l
             h=.6; c1=max(0.,1-field(q[0]+g[0]*h,q[1]+g[1]*h,q[2]+g[2]*h,PA,RG,PC,E,G,go,gh,1,rd,w,nn,o)/h); c2=max(0.,1+field(q[0]-g[0]*h,q[1]-g[1]*h,q[2]-g[2]*h,PA,RG,PC,E,G,go,gh,1,rd,w,nn,o)/h); h=2.4; c3=max(0.,1-field(q[0]+g[0]*h,q[1]+g[1]*h,q[2]+g[2]*h,PA,RG,PC,E,G,go,gh,1,rd,w,nn,o)/h); cv=min(1.,c1*.7+c3*.55); field(q[0],q[1],q[2],PA,RG,PC,E,G,go,gh,1,rd,w,nn,o)
-            paint(q[0],q[1],q[2],g,w,o,min(1.,c1*.9+c3*.25),min(1.,c2),c)
+            paint(q[0],q[1],q[2],g,w,o,min(1.,c1*.9+c3*.25),min(1.,c2),c); inside(q[0],q[1],q[2],c)
             for d in range(3): C[yy,xx,d]=int(min(max(c[d],0.),255.))
             # 接線の座標で見た向き
             dt=tt[0]*m[0]+tt[1]*m[1]+tt[2]*m[2]; l=0.

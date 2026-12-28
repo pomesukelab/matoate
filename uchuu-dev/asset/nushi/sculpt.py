@@ -22,9 +22,9 @@ def cuts(px,py,pz,d,PC):
     for i in range(PC.shape[0]): d=smax(d,-prim(px,py,pz,PC[i]),-PC[i,1])
     return d
 @njit(**ND)
-def plates(x,y,z,s,seed,sx,sy,sz): # 割れた岩の板：（板の高さ。1 枚ごとに向きの違う平らな面、ひび 0..1）
-    a,b,h,vx,vy,vz=worley(x/(s*sx),y/(s*sy),z/(s*sz),seed); e=b-a; h2=(h*1103515245+12345)&0xffffff
-    return ((h&255)/255.-.5)*.8+(vx*((h2&255)/127.5-1)+vy*(((h2>>8)&255)/127.5-1)+vz*(((h2>>16)&255)/127.5-1))*.75, 1-ss(.01,.10,e)
+def plates(x,y,z,s,seed,sx,sy,sz): # 割れた岩の板：（板の高さ。1 枚ごとに向きの違う平らな面、ひび 0..1）。ひびは所々で閉じ、段だけが残る
+    a,b,h,vx,vy,vz=worley(x/(s*sx),y/(s*sy),z/(s*sz),seed); e=b-a; h2=(h*1103515245+12345)&0xffffff; op=ss(-.10,.34,pn(x/(s*1.25)+seed*.37,y/(s*1.5),z/(s*1.25),seed+9)+.35*pn(x/(s*.5),y/(s*.5)+seed*.7,z/(s*.5),seed+17))
+    return ((h&255)/255.-.5)*.8+(vx*((h2&255)/127.5-1)+vy*(((h2>>8)&255)/127.5-1)+vz*(((h2>>16)&255)/127.5-1))*.75, (1-ss(.006,.028+.085*op,e))*(.06+.94*op)
 @njit(**ND)
 def lip(x,z): # 口のすき間の高さ（頭の座標）。口の端は少し上がり、前はくちばしのように下がる
     t=min(max((z-8)/54.,0.),1.); return -9.4-4.6*t-1.7*math.sin(t*math.pi)+2.2*max(0.,t-.45)*(1-math.exp(-(x*x)/90.))-1.2*math.exp(-(x*x)/40.)*ss(.7,1.,t)
@@ -32,8 +32,34 @@ def lip(x,z): # 口のすき間の高さ（頭の座標）。口の端は少し�
 def mouth(px,py,pz,H): # 口のすき間：H=頭の中心(3) 軸(9)
     px-=H[0]; py-=H[1]; pz-=H[2]; x=H[3]*px+H[6]*py+H[9]*pz; y=H[4]*px+H[7]*py+H[10]*pz; z=H[5]*px+H[8]*py+H[11]*pz
     if z<0 or z>75 or abs(x)>40: return 9.
-    ax=abs(x); yl=lip(x,z); r=((ax/24.5)**2.4+(max(z-14.,0.)/47.)**2.4)**(1/2.4); inn=ss(4.5,11.,(1-r)*24)*ss(11,22,z) # 奥ほど広い（中は空どう）
+    ax=abs(x); yl=lip(x,z); r=((ax/24.5)**2.4+(max(z-14.,0.)/47.)**2.4)**(1/2.4); inn=ss(3.0,6.6,(1-r)*24)*ss(11,22,z) # くちびるの内側は空どう
     e=abs(y-yl)-(.5+inn*3.0); b=max(9.5-z,ax-31); return max(e,b)
+def dent(): # 歯の場所（頭の座標）：[横, 前, 太さ, 長さ, 上は 1・下は -1]。くちびるの内側に沿って、間をあけて並べる。所々欠けている
+    R=np.random.default_rng(5); t=np.linspace(-.12,math.pi+.12,900); q=.795; x=24.5*q*np.sign(np.cos(t))*np.abs(np.cos(t))**(2/2.4); z=14+47*q*np.sign(np.sin(t))*np.abs(np.sin(t))**(2/2.4); L=np.concatenate([[0],np.cumsum(np.hypot(np.diff(x),np.diff(z)))]); out=[]
+    for up in (1,-1):
+        s=R.uniform(0,2)
+        while s<L[-1]:
+            i=int(np.searchsorted(L,s)); 
+            if z[i]>17 and R.random()>.10: out.append([x[i],z[i],R.uniform(1.15,1.75),R.uniform(1.7,2.6),up])
+            s+=R.uniform(3.3,4.6)
+    return np.array(out)
+TE=dent()
+@njit(**ND)
+def teeth(px,py,pz,H,TE): # 歯までの距離
+    px-=H[0]; py-=H[1]; pz-=H[2]; x=H[3]*px+H[6]*py+H[9]*pz; y=H[4]*px+H[7]*py+H[10]*pz; z=H[5]*px+H[8]*py+H[11]*pz; d=9.
+    if z<10 or z>66 or abs(x)>30: return d
+    yl=lip(x,z)
+    if abs(y-yl)>6: return d
+    for i in range(TE.shape[0]):
+        v=(y-yl)*TE[i,4]; q=math.sqrt((x-TE[i,0])**2+(z-TE[i,1])**2)
+        if q>5: continue
+        r=TE[i,2]; b=.75+r*.55; t=min(max((4.4-v)/(4.4-b),0.),1.); R=r*(1.12-.52*t); e=math.sqrt(q*q+(v-(4.4+(b-4.4)*t))**2)-R; d=min(d,e*.9)
+    return d
+@njit(**ND)
+def mouthin(px,py,pz,H): # 口の中か（0..1）と、奥の深さ（0 くちびる..1 のど）
+    px-=H[0]; py-=H[1]; pz-=H[2]; x=H[3]*px+H[6]*py+H[9]*pz; y=H[4]*px+H[7]*py+H[10]*pz; z=H[5]*px+H[8]*py+H[11]*pz
+    if z<4 or z>75 or abs(x)>32: return 0.,0.
+    r=((abs(x)/24.5)**2.4+(max(z-14.,0.)/47.)**2.4)**(1/2.4); return ss(1.03,.95,r)*ss(5.2,4.2,abs(y-lip(x,z))),ss(58.,14.,z)
 @njit(**ND)
 def disp(x,y,z,nx,ny,nz,w,E,fine,out): # 表面をどれだけ外へ出すか（m）。out=[ひび, 山, 段, 横]。fine=0 は大きな形だけ
     wx=fbm(x/30,y/30,z/30,3,11)*13; wy=fbm(x/34,y/40,z/34,3,12)*13; wz=fbm(x/30,y/30,z/30,3,13)*13
@@ -93,7 +119,7 @@ def field(x,y,z,PA,RG,PC,E,G,go,gh,fine,rd,w,n,out): # 仕上がりの形の距�
     d=tri(G,go,gh,x,y,z)
     if d>19 or d<-17: return d
     d=shape(x,y,z,PA,RG,rd)
-    weigh(rd,w); nrm(G,go,gh,x,y,z,n); d=cuts(x,y,z,sockets(x,y,z,d-disp(x,y,z,n[0],n[1],n[2],w,E,fine,out),E),PC); return smax(d,-mouth(x,y,z,HD),1.4) if z>88 else d
+    weigh(rd,w); nrm(G,go,gh,x,y,z,n); d=cuts(x,y,z,sockets(x,y,z,d-disp(x,y,z,n[0],n[1],n[2],w,E,fine,out),E),PC); return min(smax(d,-mouth(x,y,z,HD),1.4),teeth(x,y,z,HD,TE)) if z>88 else d
 @njit(parallel=True,**ND)
 def full(PA,RG,PC,E,G,go,gh,fine,o,n,h):
     R=np.empty((n[0],n[1],n[2]),np.float32)
@@ -126,7 +152,7 @@ class Form:
                 t+=max(v*.8,.05)
                 if t>far: return None
         for sd in (1,-1):
-            for lv,(y0,z0,z1,st) in enumerate([(72,-92,74,19),(85,-84,66,18),(98,-66,56,20),(110,-14,44,22),(57,-74,66,34)]):
+            for lv,(y0,z0,z1,st) in enumerate([(71,-94,76,13.5),(83,-88,70,12.5),(95,-70,60,13.5),(107,-26,46,15),(58,-78,66,22)]):
                 z=z0+R.uniform(0,st)
                 while z<z1:
                     y=y0+R.uniform(-3.5,3.5)+6*math.sin(z/31+sd*1.3+lv); c.append((np.array([sd*100.,y,z]),np.array([-sd*1.,0,0]))); z+=st*R.uniform(.72,1.35)
@@ -138,9 +164,9 @@ class Form:
             if q is None: continue
             shape(*q,PA,s.RG,rd); weigh(rd,w); nrm(s.G,s.go,s.gh,*q,nn)
             if w[2]>.15 or w[4]+w[5]+w[7]>.3 or nn[1]>.80 or nn[1]<-.35 or (w[1]>.4 and q[2]>78): continue
-            r=float(R.choice([1.5,1.8,2.1,2.5],p=[.3,.35,.25,.1])); D=float(disp(*q,*nn,w,s.E[:s.nh],0,o)); D=min(max(D,-2.5),5.); n=nn.copy(); n[1]=min(max(n[1],-.12),.30); n/=np.linalg.norm(n); a=np.radians(R.uniform(-13,13)); t=np.cross([0,1,0],n); t/=np.linalg.norm(t); b=np.cross(n,t); t=t*math.cos(a)+b*math.sin(a)
+            r=float(R.choice([1.3,1.6,1.95,2.4],p=[.3,.35,.25,.1])); D=float(disp(*q,*nn,w,s.E[:s.nh],0,o)); D=min(max(D,-2.5),5.); n=nn.copy(); n[1]=min(max(n[1],-.12),.30); n/=np.linalg.norm(n); a=np.radians(R.uniform(-13,13)); t=np.cross([0,1,0],n); t/=np.linalg.norm(t); b=np.cross(n,t); t=t*math.cos(a)+b*math.sin(a)
             q=q+nn*D-n*r*.25
-            if any(np.linalg.norm(q-e[:3])<11 for e in out): continue
+            if any(np.linalg.norm(q-e[:3])<9.2 for e in out): continue
             out.append([*q,*n,r,0.,D,*t])
         s.E=np.concatenate([s.E,np.array(out)]); print('体の目',len(out),'頭の目',s.nh*2)
     def mesh(s,h,fine=0,op=1,lo=(-80,-5,-210),hi=(80,146,166)):

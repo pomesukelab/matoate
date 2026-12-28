@@ -1,6 +1,6 @@
 // ---- 山の主（ヌシ）：背中に森のある、高さ約 130m の生き物。形（fp/nu/nushi.bin）と絵を読み、骨の動きは毎コマ 30 本だけ計算する
 // 座標は敵の模型と同じ：x=左、y=上、z=前。原点は体の真下の地面
-const NU={ld:0,on:false,t:0,ev:[],E:new Float32Array(64),K:{glow:{value:1},eye:{value:1},sun:{value:new THREE.Vector3(0,1,0)},time:{value:0},sway:{value:new THREE.Vector4()},gaze:{value:new THREE.Vector4(0,0,0,0)},halo:{value:1}}};
+const NU={ld:0,on:false,t:0,ev:[],E:new Float32Array(96),K:{glow:{value:1},eye:{value:1},sun:{value:new THREE.Vector3(0,1,0)},time:{value:0},sway:{value:new THREE.Vector4()},gaze:{value:new THREE.Vector4(0,0,0,0)},halo:{value:1},sky:{value:new THREE.Vector4(0,0,0,0)}}}; // sky：夜に、体の形が空から浮かぶための光（色と、ふちの強さ）
 const nuS=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x);},nuL=(a,b,t)=>a+(b-a)*t,nuC=(x,a,b)=>x<a?a:x>b?b:x,nuVec=(x,y,z)=>new THREE.Vector3(x,y,z);
 // ---- 読み込み
 async function nuTexA(u){const r=await fetch(u);if(!r.ok)throw new Error(u);const i=await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),t=new THREE.Texture(i);t.flipY=false;t.premultiplyAlpha=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true;return t;}
@@ -10,23 +10,24 @@ function nuGeo(buf){const n=new DataView(buf).getUint32(0,true),h=JSON.parse(new
   const at={position:new THREE.BufferAttribute(P,3),normal:new THREE.BufferAttribute(N,4,true),tg:new THREE.BufferAttribute(T,4,true),uv:new THREE.BufferAttribute(U,2,true),aL:new THREE.BufferAttribute(A,4),aC:new THREE.BufferAttribute(C,4,true),nI:new THREE.BufferAttribute(BI,4),nW:new THREE.BufferAttribute(BW,4,true)};
   const lod=h.lod.map(([a,c])=>{const g=new THREE.BufferGeometry();for(const k in at)g.setAttribute(k,at[k]);g.setIndex(new THREE.BufferAttribute(I.slice(a,a+c),1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,60,-20),220);g.userData.keep=true;return g;});return {h,lod};}
 // ---- 頂点の計算：骨 4 本まで
-const NU_VS=`attribute vec4 nI,nW;uniform vec4 nB[NU_NB];uniform float nE[64];
+const NU_VS=`attribute vec4 nI,nW;uniform vec4 nB[NU_NB];uniform vec4 nE[24];
+#define NE(i) nE[(i)>>2][(i)&3]
 void nuM(out vec4 a,out vec4 b,out vec4 c){ivec4 k=ivec4(nI+.5)*3;a=nB[k.x]*nW.x+nB[k.y]*nW.y+nB[k.z]*nW.z+nB[k.w]*nW.w;b=nB[k.x+1]*nW.x+nB[k.y+1]*nW.y+nB[k.z+1]*nW.z+nB[k.w+1]*nW.w;c=nB[k.x+2]*nW.x+nB[k.y+2]*nW.y+nB[k.z+2]*nW.z+nB[k.w+2]*nW.w;}
 `;
 const NU_BN='{if(!(dot(normal,normal)>.5))normal=normalize(vViewPosition);vec3 n0=normal,t0=vTg-n0*dot(vTg,n0);t0=dot(t0,t0)>1e-6?normalize(t0):normalize(vec3(n0.y,-n0.x,.001));vec3 b0=cross(n0,t0)*(vEn.x<0.?-1.:1.);vec2 q=nuQ.xy*2.-1.004+(nuD.xy*2.-1.004)*nuK*.9;normal=normalize(t0*q.x+b0*q.y+n0*sqrt(max(.04,1.-dot(q,q))));}';
 function nuBodyMat(T,U){const m=new THREE.MeshStandardMaterial({map:T.c,roughness:1,metalness:0});T.c.encoding=THREE.sRGBEncoding;m.defines=Object.assign(m.defines||{},{NU_NB:U.nB.value.length/4});
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,{nN:{value:T.n},nD:{value:T.d},nGl:NU.K.glow,nSn:NU.K.sun});
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,{nN:{value:T.n},nD:{value:T.d},nGl:NU.K.glow,nSn:NU.K.sun,nSk:NU.K.sky});
     sh.vertexShader='attribute vec4 tg,aL,aC;varying vec3 vTg,vBn;varying vec4 vEn;varying float vAp;\n'+NU_VS+sh.vertexShader
       .replace('#include <beginnormal_vertex>','vec4 nA,nBb,nCc;nuM(nA,nBb,nCc);vec3 objectNormal=vec3(dot(nA.xyz,normal),dot(nBb.xyz,normal),dot(nCc.xyz,normal));')
-      .replace('#include <defaultnormal_vertex>','#include <defaultnormal_vertex>\nvTg=normalMatrix*vec3(dot(nA.xyz,tg.xyz),dot(nBb.xyz,tg.xyz),dot(nCc.xyz,tg.xyz));vBn=normalMatrix*vec3(dot(nA.xyz,aC.xyz),dot(nBb.xyz,aC.xyz),dot(nCc.xyz,aC.xyz));vEn=vec4(tg.w,aL.x/255.,aL.y/255.,aL.z/255.*nE[int(aL.w+.5)]);vAp=aC.w;')
+      .replace('#include <defaultnormal_vertex>','#include <defaultnormal_vertex>\nvTg=normalMatrix*vec3(dot(nA.xyz,tg.xyz),dot(nBb.xyz,tg.xyz),dot(nCc.xyz,tg.xyz));vBn=normalMatrix*vec3(dot(nA.xyz,aC.xyz),dot(nBb.xyz,aC.xyz),dot(nCc.xyz,aC.xyz));vEn=vec4(tg.w,aL.x/255.,aL.y/255.,aL.z/255.*NE(int(aL.w+.5)));vAp=aC.w;if(aL.w>94.5){float mo=clamp(NE(95)*2.5,0.,1.);vEn.y*=.04+.96*mo;vAp=mix(1.4,vAp,mo);}')
       .replace('#include <begin_vertex>','vec4 nP=vec4(position,1.);vec3 transformed=vec3(dot(nA,nP),dot(nBb,nP),dot(nCc,nP));');
-    sh.fragmentShader='uniform sampler2D nN,nD;uniform float nGl;uniform vec3 nSn;varying vec3 vTg,vBn;varying vec4 vEn;varying float vAp;vec3 nuQ,nuD;float nuK;\n'+sh.fragmentShader
+    sh.fragmentShader='uniform sampler2D nN,nD;uniform float nGl;uniform vec3 nSn;uniform vec4 nSk;varying vec3 vTg,vBn;varying vec4 vEn;varying float vAp;vec3 nuQ,nuD;float nuK;\n'+sh.fragmentShader
       .replace('#include <roughnessmap_fragment>','nuQ=texture2D(nN,vUv).rgb;nuD=texture2D(nD,vUv*NU_DT).rgb;nuK=smoothstep(150.,22.,length(vViewPosition));diffuseColor.rgb*=mix(1.,nuD.b*1.72,nuK*.8);float nuG=dot(diffuseColor.rgb,vec3(.3,.6,.1));float roughnessFactor=clamp(vEn.z+(.5-nuD.b)*.2*nuK,.2,1.);')
       .replace('#include <metalnessmap_fragment>','float metalnessFactor=0.;')
       .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=(diffuseColor.rgb*1.15+.012)*vec3(1.,.60,.25)*(vEn.w*nGl);')
       .replace('#include <normal_fragment_maps>',NU_BN)
       .replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n{float ao=nuQ.b,cv=smoothstep(vAp-.34,vAp+.20,dot(vBn,(viewMatrix*vec4(nSn,0.)).xyz)/max(length(vBn),.05));reflectedLight.directDiffuse*=cv*mix(1.,ao,.45);reflectedLight.directSpecular*=cv*ao;\n#ifndef VRLIT\nreflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(3.));\n#endif\n}')
-      .replace('#include <aomap_fragment>','#include <aomap_fragment>\n{float ao=vEn.y*mix(1.,nuQ.b,.8);reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao*.6;}\n');};
+      .replace('#include <aomap_fragment>','#include <aomap_fragment>\n{float ao=vEn.y*mix(1.,nuQ.b,.8);reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao*.6;vec3 uv=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;float up=.5+.5*dot(normal,uv),nv=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));reflectedLight.indirectDiffuse+=nSk.rgb*mix(.30,1.,ao)*(diffuseColor.rgb*(.42+.58*up)+nSk.w*nv*nv*nv*nv*(.25+.75*up));}\n');};
   m.defines.NU_DT='46.';m.customProgramCacheKey=()=>'nuB';return m;}
 function nuDepthMat(U,tree){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines=Object.assign(m.defines||{},{NU_NB:U.nB.value.length/4});m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=NU_VS+sh.vertexShader.replace('#include <begin_vertex>','vec4 nA,nBb,nCc;nuM(nA,nBb,nCc);vec4 nP=vec4(position-normal*.35,1.);vec3 transformed=vec3(dot(nA,nP),dot(nBb,nP),dot(nCc,nP));');};m.customProgramCacheKey=()=>'nuD';return m;}
 // ---- 背中の木：遠くの森と同じ絵（向きつき）を、根もとの骨に付けて十字に立てる
@@ -54,36 +55,36 @@ function nuMoss(h,U,tex){const L=h.moss,n=L.length,q=n*6,P=new Float32Array(q*3)
       .replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=mix(.45,1.,vUv.y);reflectedLight.indirectSpecular*=.15;');};
   m.extensions={derivatives:true};m.customProgramCacheKey=()=>'nuM';const o=new THREE.Mesh(g,m);o.frustumCulled=false;return o;}
 // ---- 目：玉と、上下のまぶた。開き具合 nE[番号] は 0..1。ひとみは、見ている相手の方へ寄る
-function nuEyes(h,U){const P=[],N=[],X=[],K=[],BI=[],BW=[],I=[],V=(a,b,s)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s];
+function nuEyes(h,U){const P=[],N=[],X=[],K=[],LC=[],BI=[],BW=[],I=[],V=(a,b,s)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s];
   h.eyes.forEach((e,i)=>{const c=e.slice(0,3),n=e.slice(3,6),t=e.slice(6,9),r=e[9],b=[n[1]*t[2]-n[2]*t[1],n[2]*t[0]-n[0]*t[2],n[0]*t[1]-n[1]*t[0]],bi=e.slice(11,15),bw=e.slice(15,19);
-    const add=(R,nu,nv,f,k)=>{const o=P.length/3;for(let y=0;y<=nv;y++)for(let x=0;x<=nu;x++){const d=f(x/nu,y/nv),w=[0,1,2].map(j=>t[j]*d[0]+b[j]*d[1]+n[j]*d[2]);P.push(...c);N.push(...w);X.push(R*r,k,i,e[10]);K.push(...t);BI.push(...bi);BW.push(...bw);}for(let y=0;y<nv;y++)for(let x=0;x<nu;x++){const a=o+y*(nu+1)+x,q=a+1,g=a+nu+1;I.push(a,q,g,q,g+1,g);}};
-    const big=e[10],nu=big?16:9,nv=big?7:4;
+    const add=(R,nu,nv,f,k)=>{const o=P.length/3;for(let y=0;y<=nv;y++)for(let x=0;x<=nu;x++){const d=f(x/nu,y/nv),w=[0,1,2].map(j=>t[j]*d[0]+b[j]*d[1]+n[j]*d[2]);P.push(...c);N.push(...w);X.push(R*r,k,i,e[10]);K.push(...t);LC.push(...e.slice(19,22));BI.push(...bi);BW.push(...bw);}for(let y=0;y<nv;y++)for(let x=0;x<nu;x++){const a=o+y*(nu+1)+x,q=a+1,g=a+nu+1;I.push(a,q,g,q,g+1,g);}};
+    const big=e[10],nu=big?16:8,nv=big?7:3;
     add(1,nu,nv,(u,v)=>{const a=u*6.28319,z=Math.cos(v*1.62),s=Math.sin(v*1.62);return [Math.cos(a)*s,Math.sin(a)*s,z];},0); // 玉（前の半分）
-    for(const s of [1,2])add(s===1?1.085:1.07,big?14:8,big?5:3,(u,v)=>{const a=(u-.5)*3.1416,l=v*1.75,q=Math.cos(a);return [Math.sin(a),(s===1?Math.sin(l):-Math.sin(l))*q,Math.cos(l)*q];},s);}); // まぶた：閉じた所（ふちが真正面）の形で持つ
-  const g=new THREE.BufferGeometry(),B=(k,a,c,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,c,z));B('position',new Float32Array(P),3);B('normal',new Float32Array(N),3);B('aX',new Float32Array(X),4);B('aK',new Float32Array(K),3);B('nI',new Uint8Array(BI),4);B('nW',new Uint8Array(BW),4,true);g.setIndex(new THREE.BufferAttribute(new Uint16Array(I),1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,60,-20),220);g.userData.keep=true;
+    for(const s of [1,2])add(s===1?1.085:1.07,big?14:6,big?5:2,(u,v)=>{const a=(u-.5)*3.1416,l=v*1.75,q=Math.cos(a);return [Math.sin(a),(s===1?Math.sin(l):-Math.sin(l))*q,Math.cos(l)*q];},s);}); // まぶた：閉じた所（ふちが真正面）の形で持つ
+  const g=new THREE.BufferGeometry(),B=(k,a,c,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,c,z));B('position',new Float32Array(P),3);B('normal',new Float32Array(N),3);B('aX',new Float32Array(X),4);B('aK',new Float32Array(K),3);B('aLc',new Uint8Array(LC),3,true);B('nI',new Uint8Array(BI),4);B('nW',new Uint8Array(BW),4,true);g.setIndex(new THREE.BufferAttribute(new Uint16Array(I),1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,60,-20),220);g.userData.keep=true;
   const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.2,metalness:0,side:THREE.DoubleSide});m.defines=Object.assign(m.defines||{},{NU_NB:U.nB.value.length/4});
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,{nEy:NU.K.eye,nGz:NU.K.gaze,nD:{value:U.tD}});sh.vertexShader='attribute vec4 aX;attribute vec3 aK;uniform vec4 nGz;varying vec3 vO,vGz,vAx;varying vec4 vX;\n'+NU_VS+sh.vertexShader
-      .replace('#include <beginnormal_vertex>','vec4 nA,nBb,nCc;nuM(nA,nBb,nCc);vec3 nO=normal;float op=nE[int(aX.z+.5)];if(aX.y>.5){float an=aX.y<1.5?mix(-.16,1.02,op):mix(.13,-.92,op);an=-an;float co=cos(an),si=sin(an);nO=nO*co+cross(aK,nO)*si+aK*(dot(aK,nO)*(1.-co));}vec3 objectNormal=vec3(dot(nA.xyz,nO),dot(nBb.xyz,nO),dot(nCc.xyz,nO));vO=objectNormal;vAx=vec3(dot(nA.xyz,aK),dot(nBb.xyz,aK),dot(nCc.xyz,aK));vec4 nP=vec4(position,1.);vec3 nCt=vec3(dot(nA,nP),dot(nBb,nP),dot(nCc,nP));vGz=nGz.xyz-nCt;vX=vec4(aX.y,op,aX.w,aX.x);')
+      .replace('#include <beginnormal_vertex>','vec4 nA,nBb,nCc;nuM(nA,nBb,nCc);vec3 nO=normal;float op=NE(int(aX.z+.5));if(aX.y>.5){float an=aX.y<1.5?mix(-.16,1.02,op):mix(.13,-.92,op);an=-an;float co=cos(an),si=sin(an);nO=nO*co+cross(aK,nO)*si+aK*(dot(aK,nO)*(1.-co));}vec3 objectNormal=vec3(dot(nA.xyz,nO),dot(nBb.xyz,nO),dot(nCc.xyz,nO));vO=objectNormal;vAx=vec3(dot(nA.xyz,aK),dot(nBb.xyz,aK),dot(nCc.xyz,aK));vec4 nP=vec4(position,1.);vec3 nCt=vec3(dot(nA,nP),dot(nBb,nP),dot(nCc,nP));vGz=nGz.xyz-nCt;vX=vec4(aX.y,op,aX.w,aX.x);')
       .replace('#include <begin_vertex>','vec3 transformed=nCt+objectNormal*aX.x;');
     sh.fragmentShader='uniform float nEy;uniform vec4 nGz;uniform sampler2D nD;varying vec3 vO,vGz,vAx;varying vec4 vX;vec3 nuE;float nuL;\n'+sh.fragmentShader
       .replace('#include <map_fragment>',`{nuE=vec3(0.);vec3 o=normalize(vO),ax=normalize(vAx);nuL=vX.x;
  if(vX.x<.5){vec3 fw=normalize(vNz0),g=normalize(mix(fw,normalize(vGz),nGz.w));float c=dot(g,fw);if(c<.86)g=normalize(fw*.86+normalize(g-fw*c)*.51);
   vec3 up=normalize(cross(g,ax)),rt=cross(up,g);vec2 p=vec2(dot(o,rt),dot(o,up));float r=length(p),a=atan(p.y,p.x),f=dot(o,g);
   float st=.5+.5*sin(a*23.+sin(a*7.)*2.),pu=1.-smoothstep(.0,.05,max(abs(p.y)-.125*(1.-smoothstep(.2,.62,abs(p.x))),abs(p.x)-.60)),rim=smoothstep(.74,.92,r)+step(f,0.);
-  vec3 ir=mix(vec3(1.,.80,.42),vec3(1.,.42,.09),smoothstep(.18,.80,r));ir*=.72+.42*st*smoothstep(.12,.5,r);ir=mix(ir,vec3(.10,.035,.012),clamp(pu*.94,0.,1.));ir=mix(ir,vec3(.16,.06,.02),clamp(rim,0.,1.)*.9);
+  vec3 ir=mix(vec3(1.,.80,.42),vec3(1.,.42,.09),smoothstep(.18,.80,r));ir*=.72+.42*st*smoothstep(.12,.5,r);ir=mix(ir,vec3(.012,.005,.003),clamp(pu*.97,0.,1.));ir=mix(ir,vec3(.10,.035,.012),clamp(rim,0.,1.)*.92);
   diffuseColor.rgb=ir*.35;nuE=ir;}
- else{vec3 d=texture2D(nD,vec2(atan(dot(o,vAx),max(.001,abs(o.y))),o.y)*.35+vX.w).rgb;diffuseColor.rgb=vec3(.225,.20,.165)*(.45+d.b*1.0);}}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=nuL<.5?.16:.92;')
+ else{vec3 d=texture2D(nD,vec2(atan(dot(o,vAx),max(.001,abs(o.y))),o.y)*.35+vX.w).rgb;diffuseColor.rgb=vLc*(.62+d.b*.80)*(.72+.28*smoothstep(-.2,.7,o.y));}}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=nuL<.5?.16:.92;')
       .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=nuE*nEy*smoothstep(.02,.35,vX.y);').replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.indirectSpecular*=nuL<.5?NU_ES:.1;');
-    sh.vertexShader=sh.vertexShader.replace('varying vec4 vX;','varying vec4 vX;attribute vec3 aF;varying vec3 vNz0;').replace('vX=vec4(aX.y,op,aX.w,aX.x);','vX=vec4(aX.y,op,aX.w,aX.x);vNz0=vec3(dot(nA.xyz,aF),dot(nBb.xyz,aF),dot(nCc.xyz,aF));');sh.fragmentShader='varying vec3 vNz0;\n'+sh.fragmentShader;};
-  const F=[];h.eyes.forEach((e)=>{const big=e[10],c=big?17*8+2*15*6:10*5+2*9*4;for(let k=0;k<c;k++)F.push(e[3],e[4],e[5]);});B('aF',new Float32Array(F),3);
-  m.defines.NU_ES='.5';m.customProgramCacheKey=()=>'nuE';const o=new THREE.Mesh(g,m);o.frustumCulled=false;return o;}
+    sh.vertexShader=sh.vertexShader.replace('varying vec4 vX;','varying vec4 vX;attribute vec3 aF,aLc;varying vec3 vNz0,vLc;').replace('vX=vec4(aX.y,op,aX.w,aX.x);','vX=vec4(aX.y,op,aX.w,aX.x);vNz0=vec3(dot(nA.xyz,aF),dot(nBb.xyz,aF),dot(nCc.xyz,aF));vLc=aLc*aLc;');sh.fragmentShader='varying vec3 vNz0,vLc;\n'+sh.fragmentShader;};
+  const F=[];h.eyes.forEach((e)=>{const big=e[10],c=big?17*8+2*15*6:9*4+2*7*3;for(let k=0;k<c;k++)F.push(e[3],e[4],e[5]);});B('aF',new Float32Array(F),3);
+  m.defines.NU_ES='.16';m.customProgramCacheKey=()=>'nuE';const o=new THREE.Mesh(g,m);o.frustumCulled=false;return o;}
 // ---- 目のまわりのにじむ光。遠くからは、山の家の灯りに見える
 function nuHalo(h,U){const n=h.eyes.length,P=new Float32Array(n*12),A=new Float32Array(n*16),F=new Float32Array(n*12),BI=new Uint8Array(n*16),BW=new Uint8Array(n*16),I=new Uint16Array(n*6);
   h.eyes.forEach((e,i)=>{for(let k=0;k<4;k++){const o=i*4+k;P.set([e[0]+e[3]*e[9]*1.25,e[1]+e[4]*e[9]*1.25,e[2]+e[5]*e[9]*1.25],o*3);F.set([e[3],e[4],e[5]],o*3);A.set([k&1?1:-1,k&2?1:-1,e[9],i],o*4);for(let j=0;j<4;j++){BI[o*4+j]=e[11+j];BW[o*4+j]=e[15+j];}}I.set([i*4,i*4+1,i*4+3,i*4,i*4+3,i*4+2],i*6);});
   const g=new THREE.BufferGeometry(),B=(k,a,c,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,c,z));B('position',P,3);B('aA',A,4);B('aF',F,3);B('nI',BI,4);B('nW',BW,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,60,-20),220);g.userData.keep=true;
   const m=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:true});m.defines=Object.assign(m.defines||{},{NU_NB:U.nB.value.length/4});
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,{nHl:NU.K.halo});sh.vertexShader='attribute vec4 aA;attribute vec3 aF;varying vec3 vH;\n'+NU_VS+sh.vertexShader.replace('#include <begin_vertex>','vec4 nA,nBb,nCc;nuM(nA,nBb,nCc);vec4 nP=vec4(position,1.);vec3 transformed=vec3(dot(nA,nP),dot(nBb,nP),dot(nCc,nP));')
-      .replace('#include <project_vertex>','vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);{float d=length(mvPosition.xyz),op=nE[int(aA.w+.5)];vec3 f=normalMatrix*vec3(dot(nA.xyz,aF),dot(nBb.xyz,aF),dot(nCc.xyz,aF));float fc=smoothstep(-.25,.75,dot(f,-mvPosition.xyz/d));float R=(aA.z*2.7+d*.0062)*(.8+.5*fract(aA.w*.618));mvPosition.xyz*=1.-min(R*.8,d*.2)/d;mvPosition.xy+=aA.xy*R;vH=vec3(aA.xy,op*op*fc);}gl_Position=projectionMatrix*mvPosition;');
+      .replace('#include <project_vertex>','vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);{float d=length(mvPosition.xyz),op=NE(int(aA.w+.5));vec3 f=normalMatrix*vec3(dot(nA.xyz,aF),dot(nBb.xyz,aF),dot(nCc.xyz,aF));float fc=smoothstep(-.25,.75,dot(f,-mvPosition.xyz/d));float R=(aA.z*2.7+d*.0062)*(.8+.5*fract(aA.w*.618));mvPosition.xyz*=1.-min(R*.8,d*.2)/d;mvPosition.xy+=aA.xy*R;vH=vec3(aA.xy,op*op*fc);}gl_Position=projectionMatrix*mvPosition;');
     sh.fragmentShader='uniform float nHl;varying vec3 vH;\n'+sh.fragmentShader.replace('#include <map_fragment>','{float r=length(vH.xy);if(r>1.)discard;float a=pow(1.-r,3.2)*.85+pow(max(0.,1.-r*2.6),2.)*1.1;diffuseColor=vec4(vec3(1.,.62,.27)*(a*vH.z*nHl),1.);}').replace('#include <fog_fragment>','');};
   m.customProgramCacheKey=()=>'nuH';const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;return o;}
 // ---- 骨
@@ -156,6 +157,7 @@ function nuStep(o,dt,time){nuTrack(o,dt);const R=o.R,ix=R.ix,K=1-Math.exp(-dt*1.
   nuPack(R);o.g.position.copy(o.pos);o.g.rotation.y=o.yaw;o.g.updateMatrix();o.g.updateMatrixWorld(true);
   // まばたき：それぞれ勝手な時に。o.bk>0 の間は、全部いっしょに（返事）
   for(let i=0;i<o.blink.length;i++){const b=o.blink[i];b.t-=dt;if(b.t<0&&b.k<=0){b.k=1;b.t=4+nuH(i*3.3+time)*11;}if(b.k>0)b.k-=dt*(b.sp||2.6);const x=b.k>0?Math.abs(b.k*2-1):1,all=o.bk!=null?o.bk:1;b.g+=((b.on?1:0)-b.g)*(1-Math.exp(-dt*(b.on?2.2:3)));o.eo[i]=Math.min(nuS(0,1,x),all)*b.g*o.open;}
+  o.eo[95]=1.5*Math.max(0,o.roar)+.6*Math.max(0,o.jaw); // のどの奥の灯り
   const U=NU.K;U.time.value=time;U.sway.value.set(Math.cos(o.yaw)*.7+.3,-Math.sin(o.yaw)*.7+.2,.10+.55*Math.min(1,Math.abs(o.hv[0])*.10+Math.abs(o.hv[1])*.08)+o.shake*2.4,o.shake>.1?9.:3.1);
 }
 // 時刻と値の表。{wk:[[秒,値],…],…}、ev:[[秒,関数],…]。nuStep の前に毎コマ呼ぶ
@@ -170,7 +172,7 @@ function nuSleep(o,x,z,yaw,side){nuPlace(o,x,z,yaw,1);o.goal=[1,1];o.side_=side|
 function nuWake(o){o.st='wake';nuBlink(o,2,.2);nuPlay(o,{wk:[[3.6,0],[7,1]],shake:[[0,0],[3.4,0],[4.4,.10],[9,.14],[11,.05],[13.4,.02],[14.0,.9],[14.9,.8],[15.8,0]],ev:[[3.4,o=>nuEyesOn(o,1,true)],[5.2,nuPaw(1,2.0,13)],[7.0,nuPaw(3,2.0,13)],[7.2,o=>{o.goal=[0,o.goal[1]];}],[9.2,nuPaw(0,1.8,8)],[10.6,nuPaw(2,1.8,8)],[10.2,o=>{o.goal=[0,0];}],[16.4,nuRoar],[22,o=>{o.st='stand';}]]});}
 function nuRoar(o){nuPlay(o,{roar:[[0,0],[.9,-.35],[2.0,1],[4.6,.92],[6.2,0]],jaw:[[0,0],[1.1,.05],[1.9,1],[4.4,.9],[5.6,0]],shake:[[1.8,0],[2.2,.16],[4.4,.13],[5.2,0]]});o.on&&o.on('roar');}
 // ---- 組み立て
-async function nuLoad(B,o){o=o||{};const p=o.phone?'p/':'',[buf,c,n,d,a]=await Promise.all([enBin(B+'nushi.bin'),fpTex(B+p+'nu_c.jpg',8),fpTex(B+p+'nu_n.jpg',4),fpTex(B+'nu_d.jpg',4),nuTexA(B+'nu_a.webp')]);farTex();d.wrapS=d.wrapT=THREE.RepeatWrapping;
+async function nuLoad(B,o){o=o||{};const p=o.phone?'p/':'',q=o.q||'',[buf,c,n,d,a]=await Promise.all([enBin(B+'nushi.bin'+q),fpTex(B+p+'nu_c.jpg'+q,8),fpTex(B+p+'nu_n.jpg'+q,4),fpTex(B+'nu_d.jpg'+q,4),nuTexA(B+'nu_a.webp'+q)]);farTex();d.wrapS=d.wrapT=THREE.RepeatWrapping;
   const {h,lod}=nuGeo(buf),N=nuMake(h),U={nB:N.R.nB,nE:N.R.nE};N.h=h;N.side_=1;N.wk=0;N.lod=lod;const bm=nuBodyMat({c,n,d},U);N.dm=nuDepthMat(U);
   const mk=(g,m)=>{const x=new THREE.Mesh(g,m);x.frustumCulled=false;x.receiveShadow=true;return x;};N.body=lod.map((g,i)=>{const x=mk(g,bm);x.visible=i===0;N.g.add(x);return x;});
   N.trees=nuTrees(h,U,FTX.tr);N.trees.receiveShadow=true;N.moss=nuMoss(h,U,a);N.eyes=nuEyes(h,Object.defineProperty(Object.assign({},U),'tD',{value:d,enumerable:false}));N.halo=nuHalo(h,U);for(const x of [N.trees,N.moss,N.eyes,N.halo])N.g.add(x);

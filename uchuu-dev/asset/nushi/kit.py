@@ -96,14 +96,14 @@ def basep(P,PR):
     for i in prange(len(P)): r[i]=base(P[i,0],P[i,1],P[i,2],PR)
     return r
 @njit(parallel=True,**ND)
-def bones(P,PR,nb): # 骨ごとの、いちばん近い部品までの距離
+def bones(P,PR,nb,pair): # 骨ごとの、いちばん近い部品までの距離。pair[b]=1 は左右のある骨（右は b+1）
     R=np.full((len(P),nb),1e3,np.float32)
     for i in prange(len(P)):
         for q in range(PR.shape[0]):
             Q=PR[q]
             if Q[1]<0: continue
             b=int(Q[2]); m=int(Q[3])
-            if m>0: # 左右の写し：右は b+1
+            if m>0 and pair[b]>0: # 左右の写し：右は b+1
                 if P[i,0]<0: b+=1
             d=prim(P[i,0],P[i,1],P[i,2],Q)
             if d<R[i,b]: R[i,b]=d

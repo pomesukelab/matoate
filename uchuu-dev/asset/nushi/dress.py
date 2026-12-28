@@ -5,7 +5,7 @@ OUT='/tmp/story/nu/'; T0=time.time(); log=lambda *a:print(round(time.time()-T0,1
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def weld(P): _,i,inv=np.unique(np.round(P*200).astype(np.int64),axis=0,return_index=True,return_inverse=True); return i,inv.ravel()
 def weights(f,P,I): # 骨の重み：胴は前後の位置で、脚は部品との近さで分ける
-    PA=f.PA; R=kit.bones(P,PA,NB).astype(np.float64); tr=[B[k] for k in ('hip','sp1','sp2','chest','nk1','nk2')]; tl=[B[k] for k in ('tl1','tl2','tl3','tl4')]; hj=[B['head'],B['jaw']]
+    PA=f.PA; R=kit.bones(P,PA,NB,np.array([n[-1]=='L' for n in BN],np.int32)).astype(np.float64); tr=[B[k] for k in ('hip','sp1','sp2','chest','nk1','nk2')]; tl=[B[k] for k in ('tl1','tl2','tl3','tl4')]; hj=[B['head'],B['jaw']]
     limb=[B[k+s] for k in ('sc','ua','fa','hd','ht','th','sh','ft','tt') for s in 'LR']; dT=R[:,tr].min(1); dH=R[:,hj].min(1); dt=R[:,tl].min(1); D=np.concatenate([dT[:,None],dH[:,None],dt[:,None],R[:,limb]],1); D[:,3:5]+=2.0 # 肩甲骨は控えめに
     m=D.min(1,keepdims=True); s=np.full(D.shape[1],4.2); s[1]=5.; w=np.exp(-np.minimum((D-m)/s,40)); w/=w.sum(1,keepdims=True); W=np.zeros((len(P),NB)); z=P[:,2]
     J=[-999,-44,-18,10,44,68]; q=np.zeros((len(P),6)); a=np.ones(len(P))
@@ -33,7 +33,7 @@ def main():
     for k in range(200): dr=hemi(Nu,rg); v=~ray.occ(O,dr); ao+=v; bn+=dr*v[:,None]
     ao/=200; bn=kit.unit(bn+Nu*1e-3); ap=np.sqrt(np.clip(1-ao,0,1)); aC=np.concatenate([np.round(bn*127),np.round(ap*127)[:,None]],1).astype(np.int8)
     log('奥まり',ao.mean().round(2))
-    d,oo,wr=sculpt.fieldp(Pu,*f.args(),0); rough=np.clip(.93-.46*wr[:,7]-.25*(wr[:,2]*ss(0,-6,-1.)),.3,1)
+    d,oo,wr=sculpt.fieldp(Pu,*f.args(),0); rough=np.clip(.93-.24*wr[:,7]-.25*(wr[:,2]*ss(0,-6,-1.)),.3,1)
     # ---- 目：左右の写しをほどいて 1 つずつにする
     E=[]
     for k,e in enumerate(f.E):
@@ -46,6 +46,8 @@ def main():
         i=np.where(g>.02)[0]
         if len(i): vis=ray.sc.run((Pu[i]+Nu[i]*.4).astype(np.float32),(-dr[i]).astype(np.float32),query='DISTANCE')>l[i]-e['r']*1.3; g2=np.zeros(len(u)); g2[i]=g[i]*vis; b=g2>gl; gl[b]=g2[b]; gi[b]=k
     log('照り返し',(gl>.05).sum())
+    mi=np.array([sculpt.mouthin(*p,sculpt.HD) for p in Pu.astype(np.float64)]); m=mi[:,0]>.5; a=.50*(1-mi[:,1])**1.1+.10; ao[m]=np.maximum(ao[m],a[m]); jw=((Pu-body.HC)@body.HM)[:,1]; fd=kit.unit(body.HM@np.array([0,.25,1.])); bn[m]=fd; ap=np.sqrt(np.clip(1-ao,0,1)); aC=np.concatenate([np.round(bn*127),np.round(ap*127)[:,None]],1).astype(np.int8)
+    g=ss(.10,.95,mi[:,1])*mi[:,0]; gl[m]=g[m]; gi[m]=95; rough[m]=.55; log('口の中',m.sum())
     # ---- 目の骨の重み：すぐ後ろの肌と同じに動く
     from scipy.spatial import cKDTree
     K=cKDTree(Pu); near=lambda p:(lambda i:(bi[i],quant(bw[i])))(K.query(p)[1])
@@ -92,10 +94,16 @@ def main():
     # ---- 書き出し
     v=len(P); ce=(P.max(0)+P.min(0))/2; sc=float(np.abs(P-ce).max()); Q=np.zeros((v,4),np.int16); Q[:,:3]=np.round((P-ce)/sc*32767); Nq=np.zeros((v,4),np.int8); Nq[:,:3]=np.round(N*127); Tq=np.zeros((v,4),np.int8); Tq[:,:3]=np.round(T*127); Tq[:,3]=S*127; Uq=np.round(np.clip(U,0,1)*65535).astype(np.uint16)
     aL=np.stack([ao*255,rough*255,gl*255,gi],1)[inv].round().astype(np.uint8); BI=bi[inv].astype(np.uint8); BW=quant(bw)[inv]; lod=[]; idx=[]; o=0
-    for k in ('I','I1','I2','I3'): x=D[k].astype(np.uint32).ravel(); lod.append([o,len(x)]); idx.append(x); o+=len(x)
+    jaw=Wf[:,B['jaw']][inv]; up=(Wf[:,B['head']]+Wf[:,B['nk2']])[inv]; HP=(P-body.HC)@body.HM; fr=HP[:,2]>25
+    def cutlip(x): # 上下のくちびるをまたぐ三角形を取る（口を開けたときに、すじになって伸びるため）
+        j=jaw[x]; f=fr[x].all(1); c=f&(j.max(1)>.62)&(j.min(1)<.38); return x[~c]
+    for k in ('I','I1','I2','I3'): x=cutlip(D[k].astype(np.uint32)); print('またぐ',len(D[k])-len(x)); x=x.ravel(); lod.append([o,len(x)]); idx.append(x); o+=len(x)
     pack=lambda L,k:np.array(L)
     tp=np.array([t[0]-[0,.5,0] for t in trees]); ta,tb=near(tp); mp=np.array([m[0] for m in moss]); ma,mb=near(mp); r3=lambda a:[round(float(x),3) for x in np.asarray(a).ravel()]
-    H=dict(v=v,s=sc,c=r3(ce),i=o,lod=lod,bn=BN,bp=[int(x) for x in BP],bc=[r3(c) for c in BC],eyes=[[*r3(e['c']),*r3(e['n']),*r3(e['t']),round(float(e['r']),2),int(e['h']),*[int(x) for x in e['b']],*[int(x) for x in e['w']]] for e in E],
+    tx=np.load(OUT+'tex2048.npz')['C']; tn=tx.shape[0]
+    def lid(e): # まぶたの色：目のまわりの岩の色の平均
+        d=np.linalg.norm(P-e['c'],axis=1); k=np.where((d>e['r']*1.15)&(d<e['r']*2.6))[0]; k=k if len(k)>3 else np.argsort(d)[:8]; uv=U[k]; x=np.clip((uv[:,0]*tn).astype(int),0,tn-1); y=np.clip((uv[:,1]*tn).astype(int),0,tn-1); c=tx[y,x,:3].astype(float); return c.mean(0)*(1 if tx.dtype==np.uint8 else 255)
+    H=dict(v=v,s=sc,c=r3(ce),i=o,lod=lod,bn=BN,bp=[int(x) for x in BP],bc=[r3(c) for c in BC],eyes=[[*r3(e['c']),*r3(e['n']),*r3(e['t']),round(float(e['r']),2),int(e['h']),*[int(x) for x in e['b']],*[int(x) for x in e['w']],*[int(x) for x in lid(e)]] for e in E],
       trees=[[*r3(p),round(float(h),3),int(k),round(float(rg.uniform(0,6.283)),2),*[int(x) for x in a],*[int(x) for x in b]] for (p,h,k),a,b in zip([(x,t[1],t[2]) for x,t in zip(tp,trees)],ta,tb)],
       moss=[[*r3(p),round(float(math.atan2(h[0],h[2])),3),round(float(wd),2),round(float(ln),2),int(k),*[int(x) for x in a],*[int(x) for x in b]] for (p,h,wd,ln,k),a,b in zip(moss,ma,mb)],head=dict(c=r3(body.HC),m=r3(body.HM)))
     js=json.dumps(H,separators=(',',':')).encode(); js+=b' '*((-(4+len(js)))%4); raw=struct.pack('<I',len(js))+js+Q.tobytes()+Nq.tobytes()+Tq.tobytes()+Uq.tobytes()+aL.tobytes()+aC[inv].tobytes()+BI.tobytes()+BW.tobytes()+np.concatenate(idx).tobytes(); open(OUT+'nushi.bin','wb').write(gzip.compress(raw,9)); log('書き出し',len(raw),'→',len(gzip.compress(raw,9)))
