@@ -327,11 +327,13 @@ void main(){vN=normal;vW=position;vC=col;vec4 mvPosition=viewMatrix*vec4(positio
 #include <fog_vertex>
 }`,`${FAR_LIT}uniform sampler2D cn;varying vec3 vN,vW;varying vec4 vC;
 #include <fog_pars_fragment>
-void main(){vec3 N=normalize(vN);vec4 q=texture2D(cn,vW.xz/48.),e=texture2D(cn,vW.zx/211.+.37),h=texture2D(cn,vW.xz/900.+.1);float rk=vC.a;
+void main(){vec3 N=normalize(vN);vec2 u=vW.xz/84.,a=dFdx(u)*512.,b=dFdy(u)*512.;float l=max(0.,.5*log2(max(dot(a,a),dot(b,b))));vec4 q=texture2D(cn,u),e=texture2D(cn,vW.zx/211.+.37),h=texture2D(cn,vW.xz/1270.+.1);float rk=vC.a;
  // 岩：急な所。横から見た絵で、縦に伸びないようにする
  vec2 w=abs(N.xz);vec4 k=texture2D(cn,w.x>w.y?vW.zy/33.:vW.xy/33.);
- rk=smoothstep(.42,.60,rk+(e.r-.42)*.75);vec3 T=vec3(q.g*2.-1.,0.,1.-q.b*2.);vec3 n=normalize(N+T*mix(.85,.0,rk)+vec3(k.g-.5,(k.b-.5)*.8,k.g-.5)*rk*1.5);
- vec3 al=vC.rgb*q.r*q.r*.86*mix(vec3(.80,.96,.90),vec3(1.16,1.04,.86),clamp((q.a-.5)*2.,0.,1.))*(.82+.46*e.r)*(.74+.62*h.r);
+ rk=smoothstep(.42,.60,rk+(e.r-.42)*.75);vec3 T=vec3(q.g*2.-1.,0.,1.-q.b*2.);vec3 n=normalize(N+T*mix(.62+.14*l,.0,rk)+vec3(k.g-.5,(k.b-.5)*.8,k.g-.5)*rk*1.5);
+ // 遠いほど絵がならされて木の丸みが消えるので、その分だけ明暗と向きを強める。植えた杉の山（暗く、そろった緑）と、雑木の山（明るく、木ごとに色がちがう）を、100m くらいのまとまりで分ける
+ float br=clamp(.42+(q.r-.42)*(.9+.08*l),.18,1.),pl=smoothstep(.72,.75,h.a+(e.r-.42)*.06),k2=clamp((q.a-.5)*2.,0.,1.);
+ vec3 al=vC.rgb*br*br*mix(mix(vec3(.80,.94,.86),vec3(1.10,1.02,.84),k2),mix(vec3(.52,.70,.72),vec3(.62,.78,.74),k2),pl)*(.86+.16*e.r)*(.86+.24*h.r);
  al=mix(al,mix(vec3(.17,.155,.135),vec3(.27,.25,.22),e.g)*(.5+1.1*k.r),rk);
  vec3 c=al*(F_SC*max(dot(n,fSun),0.)*smoothstep(-.08,.22,dot(N,fSun))+mix(F_GD,F_SK,n.y*.5+.5)*mix(.62+.5*q.r,.8,rk));gl_FragColor=vec4(c,1.);
 #include <fog_fragment>

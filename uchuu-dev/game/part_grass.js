@@ -46,16 +46,20 @@ function gsFrame(on){const G_=GSS;if(!G_.m)return;if(!on||!G_.ok||VRC.detail<30)
     if(d2>20)s*=1.18;p[o]=x;p[o+1]=0;p[o+2]=z;p[o+3]=s;c[o+3]=q*255;n++;}
   G_.n=n;g.instanceCount=n;G_.m.visible=n>0;if(n){P.updateRange.count=n*4;P.needsUpdate=true;C.updateRange.count=n*4;C.needsUpdate=true;}}
 // ---- 生け垣：葉を敷き詰めた面（自作の絵）を、少し奥行きを付けて貼る
-const HDG={u:{hC:{value:null},hN:{value:null}},n:0};
-function hdLoad(){if(HDG.ld)return;HDG.ld=1;for(const [k,u] of [['hC','fp/x/hdg_c.jpg'],['hN','fp/x/hdg_n.jpg']])fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(i=>{const t=new THREE.Texture(i);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true;HDG.u[k].value=t;if(++HDG.n===2)hedgeMat.needsUpdate=true;}).catch(()=>{});}
-{const o=hedgeMat.onBeforeCompile;hedgeMat.onBeforeCompile=function(sh,r){if(o)o.call(this,sh,r);if(!renderer.vrLit||HDG.n<2)return;sh.uniforms.hC=HDG.u.hC;sh.uniforms.hN=HDG.u.hN;
+const HDG={u:{hC:{value:null},hN:{value:null},hK:{value:0}},n:0};
+function hdLoad(one){if(HDG.ld)return;HDG.ld=1;for(const [k,u] of [['hC','fp/x/hdg_c.jpg'],['hN','fp/x/hdg_n.jpg']].slice(0,one?1:2))fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(i=>{const t=new THREE.Texture(i);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true;HDG.u[k].value=t;if(k==='hC')HDG.u.hK.value=1;if((HDG.n+=one?2:1)===2)hedgeMat.needsUpdate=true;}).catch(()=>{});}
+{const o=hedgeMat.onBeforeCompile;hedgeMat.onBeforeCompile=function(sh,r){if(o)o.call(this,sh,r);if(HDG.n<2)return;sh.uniforms.hC=HDG.u.hC;sh.uniforms.hN=HDG.u.hN;
+  if(!renderer.vrLit){ // スマホと PC：葉を敷き詰めた絵を、面の向きに合わせて 1 回だけ読む
+    sh.vertexShader='varying vec3 hP,hM;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec4 q=vec4(transformed,1.);vec3 m=normal;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;m=mat3(instanceMatrix)*m;\n#endif\nhP=(modelMatrix*q).xyz;hM=mat3(modelMatrix)*m;}');
+    sh.fragmentShader='uniform sampler2D hC;varying vec3 hP,hM;\n'+sh.fragmentShader.replace('#include <color_fragment>','{vec3 a=abs(hM);vec3 c=texture2D(hC,(a.y>.6?hP.xz:a.x>a.z?hP.zy:hP.xy)/.62).rgb;diffuseColor.rgb=c*c*vec3(1.45,.92,2.2)*(.62*clamp(vColor.g*7.1,.4,1.6));}');return;}
   sh.vertexShader='varying vec3 vHN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvHN=normal;\n#ifdef USE_INSTANCING\nvHN=mat3(instanceMatrix)*vHN;\n#endif\nvHN=mat3(modelMatrix)*vHN;');
-  sh.fragmentShader='uniform sampler2D hC,hN;varying vec3 vHN;vec3 hNN;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+  sh.fragmentShader='#define VRLF .10\nuniform sampler2D hC,hN;varying vec3 vHN;vec3 hNN;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
  {vec3 N=normalize(vHN),T,B=vec3(0.,1.,0.);if(abs(N.y)>.6){N=vec3(0.,sign(N.y),0.);T=vec3(1.,0.,0.);B=vec3(0.,0.,-1.);}else T=normalize(vec3(N.z,0.,-N.x));vec3 V=normalize(cameraPosition-vVR);
-  vec2 p=vec2(dot(vVR,T),dot(vVR,B))/.85,q=vec2(dot(V,T),dot(V,B))/max(dot(V,N),.3)*.17;vec2 gx=dFdx(p),gy=dFdy(p);float h=textureGrad(hN,vec2(p.x,-p.y),gx,gy).b;vec2 a=p-q*(1.-h)*.7;h=textureGrad(hN,vec2(a.x,-a.y),gx,gy).b;p-=q*(1.-h)*.85;
-  vec3 c=textureGrad(hC,vec2(p.x,-p.y),gx,gy).rgb,n=textureGrad(hN,vec2(p.x,-p.y),gx,gy).rgb;diffuseColor.rgb=c*c*(.52*clamp(vColor.g*7.1,.5,1.6));vec2 m=(n.rg*2.-1.)*.8;hNN=normalize(T*m.x+B*m.y+N*sqrt(max(.08,1.-dot(m,m))));}`)
+  vec2 p=vec2(dot(vVR,T),dot(vVR,B))/.62,q=vec2(dot(V,T),dot(V,B))/max(dot(V,N),.3)*.17;vec2 gx=dFdx(p),gy=dFdy(p);float h=textureGrad(hN,vec2(p.x,-p.y),gx,gy).b;vec2 a=p-q*(1.-h)*.7;h=textureGrad(hN,vec2(a.x,-a.y),gx,gy).b;p-=q*(1.-h)*.85;
+  vec3 c=textureGrad(hC,vec2(p.x,-p.y),gx,gy).rgb,n=textureGrad(hN,vec2(p.x,-p.y),gx,gy).rgb;diffuseColor.rgb=c*c*vec3(1.45,.92,2.2)*(.50*clamp(vColor.g*7.1,.5,1.6));vec2 m=(n.rg*2.-1.)*.8;hNN=normalize(T*m.x+B*m.y+N*sqrt(max(.08,1.-dot(m,m))));}`)
    .replace('#include <color_fragment>','').replace('#include <roughnessmap_fragment>','float roughnessFactor=.74;').replace('#include <normal_fragment_maps>','normal=(viewMatrix*vec4(hNN,0.)).xyz;');};
- const k=hedgeMat.customProgramCacheKey;hedgeMat.customProgramCacheKey=()=>'hdg'+(renderer.vrLit&&HDG.n>1?1:0);}
+ const k=hedgeMat.customProgramCacheKey;hedgeMat.customProgramCacheKey=()=>'hdg'+(HDG.n>1?renderer.vrLit?1:2:0);}
+if(!QUEST)hdLoad(MOB); // スマホは色の絵だけ
 // 隊員の服の絵（読めるまでは単色）
 function skTex(u,srgb){const C=skTex.c||(skTex.c={});if(C[u])return C[u];const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.fillStyle=srgb?'#5a5b42':'#808080';x.fillRect(0,0,8,8);const t=C[u]=new THREE.Texture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;t.needsUpdate=true;
   fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{colorSpaceConversion:'none',imageOrientation:'flipY'})).then(i=>{t.dispose();t.image=i;t.flipY=false;t.needsUpdate=true;}).catch(()=>{});return t;}

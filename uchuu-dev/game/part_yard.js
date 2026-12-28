@@ -5,20 +5,34 @@ NXF.gy=['gy','#8d8b84'];
 // 絵の帯。行の番号は、家の絵（1024 行）と同じ数え方にそろえてある（絵は 512 行なので、半分の行）
 Object.assign(HSS,{g:[3,253,1.6],c:[259,509,1.6],f:[515,765,1.6],l:[771,1021,1.6]});
 let GYM=null,GYQ=[],GYL=null;
-function gyMat(){if(GYM)return GYM;const t=nxTex('gy').value;t.encoding=THREE.sRGBEncoding;t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=MOB?2:8;return GYM=new THREE.MeshStandardMaterial({map:t,vertexColors:true,roughness:.92,metalness:0,envMapIntensity:.6});}
+function gyMat(){if(GYM)return GYM;const t=nxTex('gy').value;t.encoding=THREE.sRGBEncoding;t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=MOB?2:8;GYM=new THREE.MeshStandardMaterial({map:t,vertexColors:true,roughness:.92,metalness:0,envMapIntensity:.6});
+  // 葉の帯：近くでぼけるので、生け垣と同じ細かい絵を読む（読めるまでは gy.webp の葉）
+  GYM.onBeforeCompile=sh=>{sh.uniforms.hC=HDG.u.hC;sh.uniforms.hK=HDG.u.hK;sh.fragmentShader='uniform sampler2D hC;uniform float hK;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{vec2 q=vUv*vec2(10.32,10.57),qx=dFdx(q),qy=dFdy(q);if(vUv.y>.752&&hK>.5){vec3 h=textureGrad(hC,q,qx,qy).rgb;h*=h;diffuseColor.rgb=mix(vec3(dot(h,vec3(.25,.6,.15))*2.),h*vec3(3.6,1.46,9.7),.3);}}');};return GYM;}
 // 区画の座標：x は横（-6〜6）、v は道のふちからの奥行き（0〜19.4）、正面は +z。実際の区画の大きさに合わせて伸び縮みさせる
 // 葉の絵は暗いので、その分だけ色を明るくする
 const gyG=h=>{const c=new THREE.Color(h).convertSRGBToLinear(),l=(c.r+c.g+c.b)/3;return [c.r,c.g,c.b].map(v=>(l+(v-l)*.84)*2.5);},gyB=h=>{const c=new THREE.Color(h).convertSRGBToLinear(),l=(c.r+c.g+c.b)/3;return [c.r,c.g,c.b].map(v=>(l+(v-l)*.72)*2.0);};
 const GYW=6,GYD=19.4,GYC=['#4a6b2f','#5b7a35','#3f5d2c','#6a7f3c'];
-function gyNew(seed){const H=hsNew(seed),R=H.R,Y={H,R};
+// 葉と花の札（近くだけ描く。絵と入れ物は part_leaf.js）。c は株の色、fl は花の株
+const GYT=[.31/.110,.31/.169,.31/.059];
+function gyLf(G,Q,x,v,r,h,c,n,y,fl){const R=(a,b)=>a+Q()*(b-a),UP=new V3(0,1,0),k=fl?[.80,.86,.74]:c.map((w,i)=>.30+.62*Math.min(1.5,w*GYT[i])),
+    F=(kind,a,e,o,S,b,m)=>{const d=new V3(Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e)),g=d.clone().add(new V3(R(-.3,.3),R(-.1,.3),R(-.3,.3))).normalize(),t=R(0,6.283),p=new V3().crossVectors(g,Math.abs(g.y)>.9?new V3(1,0,0):UP).normalize(),w=new V3().crossVectors(g,p),u=p.clone().multiplyScalar(Math.cos(t)).addScaledVector(w,Math.sin(t));G.q(kind,new V3(x+d.x*r*o,y+h*b,-v+d.z*r*o),u,new V3().crossVectors(g,u),S,S,new V3(d.x,d.y+.35,d.z).normalize(),m,false,Q()<.5);},
+    T=(a,l,S,m)=>{const d=new V3(Math.cos(a)*l,1,Math.sin(a)*l).normalize(),t=a+1.571+R(-.5,.5);G.q('twig',new V3(x+Math.cos(a)*r*.25,y,-v+Math.sin(a)*r*.25),d,new V3(Math.cos(t),0,Math.sin(t)),S,S,new V3(d.x,1,d.z).normalize(),[...m,.6],true,Q()<.5);},s=(m,q)=>m.map(w=>w*q);
+  if(fl){const f=c.map(w=>Math.min(1.25,w*.95));if(y>1.5){for(let i=0;i<2;i++){const a=Q()*3.14+i*1.571;G.q('bloom',new V3(x,y+h*.5,-v),UP,new V3(Math.cos(a),0,Math.sin(a)),h*1.05,.30,new V3(0,.6,.3).normalize(),f,false,i&1);}return;}
+    for(let i=0;i<3;i++)T(i*2.094+R(-.3,.3),.45,Math.max(h,r)*1.15,s(k,R(.8,1)));F('bloom',R(0,6),1.35,.25,r*2.1,1.06,f);for(let i=0;i<2;i++)F('bloom',i*3.14+R(-.5,.5),.5,.88,r*1.7,.72,s(f,.92));return;}
+  if(h>1.05&&r<.32){for(let i=0;i<9;i++)F('hedge',i*2.4,.15,.95,.40,(i+.7)/9.4,s(k,R(.75,1.05)));T(0,.2,.45,k);return;}
+  if(r<.32&&h<.6){for(let i=0;i<3;i++)T(i*2.094+R(-.4,.4),.55,Math.max(h*1.25,r*1.4),s(k,R(.85,1.1)));return;}
+  const S=Math.min(.66,Math.max(.30,r*1.15));for(let i=0;i<5;i++)F('hedge',i*1.257+R(-.2,.2),.25,1.0,S,.42,s(k,R(.70,.90)));for(let i=0;i<4;i++)F('hedge',i*1.571+R(-.2,.2),.9,.68,S,.86,s(k,R(.92,1.1)));F('hedge',0,1.5,.1,S,1.02,s(k,1.08));
+  for(let i=0;i<3;i++){const a=i*2.094+R(-.5,.5),t=R(-.6,.6);G.q('twig',new V3(x+Math.cos(a)*r*.5,y+h*.70,-v+Math.sin(a)*r*.5),new V3(Math.cos(a)*.6,1,Math.sin(a)*.6).normalize(),new V3(Math.cos(t),0,Math.sin(t)),S*.85,S*.85,new V3(Math.cos(a)*.5,1,Math.sin(a)*.5).normalize(),s(k,R(.85,1.05)),true,i&1);}}
+function gyLeaf(g,n,M,o){if(!g)return;g.userData.vr={far:o.vr};const im=new THREE.InstancedMesh(g,TREEX.leafMats[3],n);im.frustumCulled=false;for(let i=0;i<n;i++){im.setMatrixAt(i,M(i));im.setColorAt(i,_col.setRGB(1,1,1));}shade(im,false,true);if(twTake(im,{name:o.name,d1:o.d1,cast:false}))worldGroup.add(im);}
+function gyNew(seed){const H=hsNew(seed),R=H.R,Y={H,R,G:lfNew()},Q=mulberry32(seed+7);
   Y.flat=(x0,x1,v0,v1,y,st,col,P)=>H.face((u,v)=>[u,y,-v],[0,1,0],P||[[x0,v0],[x1,v0],[x1,v1],[x0,v1]],st,hsC(col),{b:v0});
   // ふぞろいな丸い板（池、花壇、砂場）
   Y.pad=(x,v,rx,rv,y,st,col,n)=>{const P=[];n=n||9;for(let k=0;k<n;k++){const a=k/n*6.2832,r=.86+.26*R();P.push([x+Math.cos(a)*rx*r,v+Math.sin(a)*rv*r]);}Y.flat(0,0,Math.min(...P.map(p=>p[1])),0,y,st,col,P);return P;};
   Y.box=(x0,x1,v0,v1,y0,y1,col,m)=>H.box(x0,y0,-v1,x1,y1,-v0,hsC(col),m==null?55:m);
   // 丸く刈った木や草の株：下が暗く、上が明るい
-  Y.bush=(x,v,r,h,col,n,y)=>{n=n||6;y=y||0;const c=Array.isArray(col)?col:gyG(col||GYC[R()*4|0]),L=[[.72,0,.42],[1,.42,.80],[.66,.84,1.12]],o=R()*6,uo=R()*6,q=L.map(([a,b])=>Array.from({length:n+1},(_,k)=>{const t=o+k/n*6.2832,j=k===n?0:1;return [t,a*r*(1+.10*Math.sin(k%n*2.4+o)),y+b*h*(1+.05*Math.cos(k%n*1.7+o))];})),
+  Y.bush=(x,v,r,h,col,n,y)=>{n=n||6;y=y||0;const fl=Array.isArray(col),c=fl?col:gyG(col||GYC[R()*4|0]),L=[[.72,0,.42],[1,.42,.80],[.66,.84,1.12]],gn=fl&&y<1.5?gyG('#4f7a38'):c;gyLf(Y.G,Q,x,v,r,h,c,n,y,fl);const o=R()*6,uo=R()*6,q=L.map(([a,b])=>Array.from({length:n+1},(_,k)=>{const t=o+k/n*6.2832,j=k===n?0:1;return [t,a*r*(1+.10*Math.sin(k%n*2.4+o)),y+b*h*(1+.05*Math.cos(k%n*1.7+o))];})),
     p=([t,a,b])=>[x+Math.cos(t)*a,b,-v+Math.sin(t)*a],U=(k,b)=>[(uo+k/n*r*5)/HSW,(1019-(b*h*.7%1.5)/1.6*250)/1024];
-    for(let i=0;i<2;i++)for(let k=0;k<n;k++){const t=o+(k+.5)/n*6.2832,s=[.35,.8][i],m=Math.sqrt(1-s*s);H.fan(0,[p(q[i][k+1]),p(q[i][k]),p(q[i+1][k]),p(q[i+1][k+1])],[Math.cos(t)*m,s,Math.sin(t)*m],[U(k+1,L[i][1]),U(k,L[i][1]),U(k,L[i+1][1]),U(k+1,L[i+1][1])],[hsX(c,L[i][2]),hsX(c,L[i][2]),hsX(c,L[i+1][2]),hsX(c,L[i+1][2])]);}
+    for(let i=0;i<2;i++)for(let k=0;k<n;k++){const t=o+(k+.5)/n*6.2832,s=[.35,.8][i],m=Math.sqrt(1-s*s);H.fan(0,[p(q[i][k+1]),p(q[i][k]),p(q[i+1][k]),p(q[i+1][k+1])],[Math.cos(t)*m,s,Math.sin(t)*m],[U(k+1,L[i][1]),U(k,L[i][1]),U(k,L[i+1][1]),U(k+1,L[i+1][1])],[hsX(i?c:gn,L[i][2]),hsX(i?c:gn,L[i][2]),hsX(c,L[i+1][2]),hsX(c,L[i+1][2])]);}
     const T=[x,y+h,-v],e=hsX(c,1.22),f=hsX(c,1.12);for(let k=0;k<n;k++)H.fan(0,[p(q[2][k+1]),p(q[2][k]),T],[0,1,0],[U(k+1,.84),U(k,.84),U(k+.5,1.4)],[f,f,e]);};
   Y.rock=(x,v,r,h,col)=>Y.lump(x,v,r,h,col||'#aaa79e');
   Y.lump=(x,v,r,h,col)=>{const n=5,c=hsC(col),o=R()*6,B=Array.from({length:n},(_,k)=>{const t=o+k/n*6.2832,a=r*(.8+.4*R());return [Math.cos(t)*a,Math.sin(t)*a];}),T=B.map(b=>[b[0]*.58,b[1]*.58]);for(let k=0;k<n;k++){const j=(k+1)%n,t=o+(k+.5)/n*6.2832;H.fan(0,[[x+B[j][0],0,-v+B[j][1]],[x+B[k][0],0,-v+B[k][1]],[x+T[k][0],h,-v+T[k][1]],[x+T[j][0],h,-v+T[j][1]]],[Math.cos(t)*.85,.5,Math.sin(t)*.85],[[.1,.42],[.14,.42],[.14,.40],[.1,.40]],[hsX(c,.6),hsX(c,.6),c,c]);}
@@ -72,8 +86,8 @@ let GYR=[];
 function gyAdd(x,z,yaw,sx,sz,k){const R=sgRnd(x,z,9);GYQ.push([k==null?R()*5|0:k,x,z,yaw,sx,sz,.86+.2*R()]);}
 function gyDone(){const Q=GYQ;GYQ=[];GYR=[];if(!Q.length)return;const M=q=>_m.compose(_p.set(q[1],0,q[2]),_q.setFromAxisAngle(_v1.set(0,1,0),q[3]),_s.set(q[4],1,q[5]));
   for(const q of Q){const e=M(q).elements;for(const [a,b,c,d] of GYG[q[0]]){const X=[a,b].flatMap(x=>[c,d].map(v=>e[0]*x-e[8]*v+e[12])),Z=[a,b].flatMap(x=>[c,d].map(v=>e[2]*x-e[10]*v+e[14]));GYR.push([Math.min(...X),Math.max(...X),Math.min(...Z),Math.max(...Z)]);}}
-  for(let k=0;k<GYF.length;k++){const L=Q.filter(q=>q[0]===k);if(!L.length)continue;const mk=lo=>{const Y=gyNew(900+k*17);Y.curb();GYF[k](Y,lo);return Y.done();},f=k===5,im=new THREE.InstancedMesh(mk(),gyMat(),L.length);im.frustumCulled=false;im.geometry.userData.vr=f?{d0:46,d1:95,far:360}:{d0:42,d1:75,far:130}; // 原点は道のふちなので、奥行き（19m）の分だけ遠くに取る
-    L.forEach((q,i)=>{im.setMatrixAt(i,M(q));im.setColorAt(i,_col.setRGB(q[6],q[6],q[6]));});shade(im,false,true);if(twTake(im,f?{name:'畑',lo:twOn()?mk(1):null,d0:MOB?42:90,cast:false}:{name:'庭',d1:MOB?80:150,cast:false}))worldGroup.add(im);}}
+  for(let k=0;k<GYF.length;k++){const L=Q.filter(q=>q[0]===k);if(!L.length)continue;const mk=lo=>{const Y=gyNew(900+k*17);Y.curb();GYF[k](Y,lo);const g=Y.done();if(!lo&&Y.G.P.length)g.userData.leaf=Y.G.geo();return g;},f=k===5,im=new THREE.InstancedMesh(mk(),gyMat(),L.length);im.frustumCulled=false;im.geometry.userData.vr=f?{d0:46,d1:95,far:360}:{d0:42,d1:75,far:130}; // 原点は道のふちなので、奥行き（19m）の分だけ遠くに取る
+    L.forEach((q,i)=>{im.setMatrixAt(i,M(q));im.setColorAt(i,_col.setRGB(q[6],q[6],q[6]));});shade(im,false,true);gyLeaf(im.geometry.userData.leaf,L.length,i=>M(L[i]),{name:'庭の葉',vr:44,d1:MOB?36:70});if(twTake(im,f?{name:'畑',lo:twOn()?mk(1):null,d0:MOB?42:90,cast:false}:{name:'庭',d1:MOB?80:150,cast:false}))worldGroup.add(im);}}
 // ---- 学校の校庭：白線の入った砂の地面と、ゴール、鉄棒、ジャングルジム、朝礼台、旗ざお（1 回の描画）。当たり判定はない（前のゴールの柱と同じ）
 let SCHT=null;
 function schTex(){if(SCHT)return SCHT;const W=1024,H=614,k=W/30,[c,x]=cv(W,H),R=mulberry32(77),L=(w,a)=>{x.lineWidth=w*k;x.strokeStyle=`rgba(240,238,230,${a})`;};x.fillStyle='#918875';x.fillRect(0,0,W,H);
@@ -117,6 +131,6 @@ function pkGeo(t){const Y=gyNew(610+t*13),{R,H}=Y,B=Y.box,S=t?'#a89a86':'#aaa79d
   // 水飲み場、くず入れ、低い花の列
   B(5.0,5.4,3.6,4.0,.04,.82,'#a5a39b',51);B(4.94,5.46,3.54,4.06,.82,.90,'#c3c1b8',63);B(5.17,5.23,3.77,3.83,.90,1.08,'#8e9294',55);for(const [x,v,k] of [[-5.2,-3.9,'#4f7a6a'],[-5.75,-4.1,'#7d8a92']])B(x-.24,x+.24,v-.24,v+.24,.04,.86,k,55);
   for(const [x,v,dx,dv] of [[-12.5,-2.6,1,0],[4.5,-2.9,1,0],[2.7,7.5,0,1],[-2.7,-14,0,1]])for(let i=0;i<8;i++)Y.bush(x+dx*i*.72,v+dv*i*.72,.33,.34+R()*.1,i%3===1?fl[(i+t)%5]:'#4a6b2f',5);
-  return Y.done();}
+  const g=Y.done();g.userData.leaf=Y.G.geo();g.userData.leaf.userData.keep=true;return g;}
 let PKG=[];
-function pkDone(){if(!parks.length||!GRIDMAP[MAPTYPE])return;for(let t=0;t<2;t++){const L=parks.filter((_,k)=>k%2===t);if(!L.length)continue;if(!PKG[t]){PKG[t]=pkGeo(t);PKG[t].userData.keep=true;PKG[t].userData.vr={d0:45,d1:100,far:320};}const im=new THREE.InstancedMesh(PKG[t],gyMat(),L.length);im.frustumCulled=false;L.forEach(([x,z],i)=>{im.setMatrixAt(i,_m.makeTranslation(x+PKC[0],0,z+PKC[1]));im.setColorAt(i,_col.setRGB(1,1,1));});shade(im,!MOB,true);if(twTake(im,{name:'公園',d1:MOB?150:260,cast:!MOB}))worldGroup.add(im);}}
+function pkDone(){if(!parks.length||!GRIDMAP[MAPTYPE])return;for(let t=0;t<2;t++){const L=parks.filter((_,k)=>k%2===t);if(!L.length)continue;if(!PKG[t]){PKG[t]=pkGeo(t);PKG[t].userData.keep=true;PKG[t].userData.vr={d0:45,d1:100,far:320};}const im=new THREE.InstancedMesh(PKG[t],gyMat(),L.length);im.frustumCulled=false;L.forEach(([x,z],i)=>{im.setMatrixAt(i,_m.makeTranslation(x+PKC[0],0,z+PKC[1]));im.setColorAt(i,_col.setRGB(1,1,1));});shade(im,!MOB,true);gyLeaf(PKG[t].userData.leaf,L.length,i=>_m.makeTranslation(L[i][0]+PKC[0],0,L[i][1]+PKC[1]),{name:'公園の葉',vr:45,d1:MOB?38:75});if(twTake(im,{name:'公園',d1:MOB?150:260,cast:!MOB}))worldGroup.add(im);}}

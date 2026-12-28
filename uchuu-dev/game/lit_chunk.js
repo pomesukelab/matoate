@@ -52,6 +52,9 @@ W('lights_fragment_begin',`
 #ifndef VRSX
 #define VRSX 1.
 #endif
+#ifndef VRSH
+#define VRSH VRSN
+#endif
 #ifdef VRDET
  {float dk=1.-smoothstep(VRDETR*.45,VRDETR,length(cameraPosition-vVR));if(dk>0.)vrDetail(vVR,dk,diffuseColor.rgb,normal,roughnessFactor);}
 #endif
@@ -59,8 +62,12 @@ W('lights_fragment_begin',`
  float vrR=clamp(roughnessFactor,.07,1.),vrNV=clamp(dot(vrN,vrV),0.,1.),vrNL=dot(vrN,vrSun),vrO=vrAO(vVR,VRSN);
  vec3 vrAl=diffuseColor.rgb*(1.-metalnessFactor),vrF=mix(vec3(.04),diffuseColor.rgb,metalnessFactor);
  vec3 vrC=vrAl*mix(vrGndC,vrSkyC,vrN.y*.5+.5)*vrO,vrS=vec3(0.);float vrSh=0.;
- if(vrNL>0.&&vrSunC.g>.001){vrSh=vrShadow(vVR,VRSN,vrD);
+ if(vrNL>0.&&vrSunC.g>.001){vrSh=vrShadow(vVR,VRSH,vrD);
   if(vrSh>0.){vec3 E=vrSunC*(vrNL*vrSh*VRSX),H=normalize(vrV+vrSun);float nh=clamp(dot(vrN,H),0.,1.),lh=clamp(dot(vrSun,H),0.,1.),a=vrR*vrR,a2=a*a,d=nh*nh*(a2-1.)+1.;vrC+=vrAl*E;vrS+=vrF*E*min(a2/(max(.1,lh*lh)*(vrR*4.+2.)*d*d),30.);}}
+#ifdef VRLF
+ // 葉：日の当たらない側にも、葉を通りぬけた光が少しとどく
+ vrC+=vrAl*vrSunC*(VRLF*(1.-max(vrNL,0.))*vrO);
+#endif
  {vec4 r=vrR*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);vec2 ab=vec2(-1.04,1.04)*(min(r.x*r.x,exp2(-9.28*vrNV))*r.x+r.y)+r.zw;
 #ifdef VRWTR
  // 海と川：町の中で撮った映りの絵ではなく、空の色を映す（地平線はかすみの色、上は空の色）

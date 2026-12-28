@@ -1,7 +1,7 @@
 # trees.mjs の下書きを、縁をなじませて縮め、uchuu/fp/x に webp で書く
 import numpy as np,sys
 from PIL import Image
-D='/tmp/w/tree/' if len(sys.argv)<2 else sys.argv[1]; O='/home/claude/asset/work/out/x/'
+D='/tmp/w/tree/' if len(sys.argv)<2 else sys.argv[1]; O='/home/claude/asset/work/out/x/' if len(sys.argv)<3 else sys.argv[2]
 def rd(n): return np.frombuffer(open(D+n+'.raw','rb').read(),np.uint8).reshape(1024,1024,4)[::-1].astype(np.float32)/255
 def down(a,k,cov):   # 形のある画素だけで平均する
     h,w=a.shape[:2]; c=cov.reshape(h//k,k,w//k,k); s=c.sum((1,3)); q=(a*cov[...,None]).reshape(h//k,k,w//k,k,-1).sum((1,3))/np.maximum(s,1e-6)[...,None]; return q,s/(k*k)
@@ -25,4 +25,4 @@ at[...,0]=np.clip(at[...,0]*G,0,1); b=at[...,0]; print('明るさ',b[at[...,3]>.
 Image.fromarray((at*255+.5).astype(np.uint8),'RGBA').save(O+'trees.webp',quality=82,method=6,exact=True,alpha_quality=90)
 a=rd('canopy'); q,c=down(a,2,(a[...,3]>.2).astype(np.float32)); g=c[...,None]; q=np.where(g>0,q,0); base=np.array([.12,.5,.5,.6],np.float32); q=q*g+base*(1-g); q[...,0]=np.clip(q[...,0]*G,0,1); q[...,3]=np.clip(q[...,3],.4,1)
 Image.fromarray((q*255+.5).astype(np.uint8),'RGBA').save(O+'canopy.webp',quality=70,method=6,exact=True,alpha_quality=60)
-Image.fromarray((at[...,:3]*at[...,3:]*255).astype(np.uint8)).save('/tmp/w/tree/a.png'); Image.fromarray((q[...,:3]*255).astype(np.uint8)).save('/tmp/w/tree/c.png')
+Image.fromarray((at[...,:3]*at[...,3:]*255).astype(np.uint8)).save(D+'a.png'); Image.fromarray((q[...,:3]*255).astype(np.uint8)).save(D+'c.png')

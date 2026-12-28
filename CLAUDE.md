@@ -40,6 +40,10 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_sign.js`、`patch_sign.py` | 街の看板、標識、バス停、検問所など、スマホと PC の窓と店の奥。看板の絵の作り方は `asset/town/signs.mjs` |
 | `part_house.js`、`part_yard.js`、`patch_house.py` | 住宅地の家 9 種類、庭 5 種類と畑、学校の校庭。絵の作り方は `asset/town/house.py`・`yard.py` |
 | `part_ground.js`、`patch_ground.py` | スマホと PC の足もとの地面（細かなもよう）と、夜・夕方・雨の街灯と店の明かり。絵の作り方は `asset/town/ground.py` |
+| `part_leaf.js`、`patch_leaf.py` | 木の葉と枝ぶり、生け垣、草の株、しだ、葦、花。絵の作り方は `asset/leaf/leaf.py`（約 3 分）。木の形を変えたら、遠い景色の木の絵も作り直す（`asset/far/trees.mjs` → `trees.py`）|
+| `part_port.js`、`patch_port.py` | 港のコンテナ、倉庫、置き場の地面と線。絵の作り方は `asset/port/` |
+| `part_bld.js`、`patch_bld.py` | 遠くのビルの外壁と、近くのビルに足す柱・ひさし・玄関・屋上の設備。絵の作り方は `asset/town/fac.py` |
+| `part_rub.js`、`patch_rub.py` | こわれた建物のがれき、飛び散るかけら。絵の作り方は `asset/town/rubble.py` |
 | `part_nat.js`、`patch_nat.py` | 森と渓谷の中（岩、地面、川、野営地、葦）。絵の作り方は `asset/nat/` |
 | `part_cave.js`、`patch_cave.py` | 地底（岩の壁、作業灯、水晶、巣。頂点ごとの光を先に計算する） |
 | `part_tank.js`、`part_veh.js`、`part_crew.js` | 戦車と機銃、ほかの車両 3 台（設定は `VKD`）、二人乗りと車両の視点 |
@@ -62,9 +66,10 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | スマホ 1 人（戦車、一人称） | `node soloph.mjs && NODRAW=1 node soloph_run.mjs ./s5.mjs` |
 | スマホ 1 人で車両 4 台（乗る、走る、撃つ、席替え） | `NODRAW=1 node soloph_run.mjs ./x1.mjs`、地図ごとの置き場所は `./x10.mjs` |
 | VR の爆発で止まらないか（操作中に計算式が作られない） | `W=480 H=320 K=tank,scout node test2.mjs ./x18.mjs`（「計算式の合計」が 0 なら通過）|
+| 建物が崩れるときに止まらないか（ビル、家、倉庫、コンテナ） | スマホ `ML=1 NODRAW=1 node soloph_run.mjs ./x20.mjs`、VR `ML=1 W=480 H=320 node test2.mjs ./x20.mjs`（`ML=0` 住宅地、`7` 港。「計算式の合計」が 0 なら通過。スマホの住宅地は、敵の模型の分で 2 まで出る）|
 | VR で車両 3 台 | `node test2.mjs ./x3.mjs`（`K=scout,apc,mlrs`。絵は `w_*.png`）|
 | 二人プレイの通し | `node coop.mjs ./c3.mjs`、地図ごとは `./c6.mjs` |
-| 同じ車両に二人、別々の車両 | `node coop.mjs ./c7.mjs`（戦車）、`./c15.mjs`（ほかの 3 台）、`./c17.mjs`（弾が相方に見えるか）、`./c18.mjs`（弾が相方の画面でも同じ所まで飛ぶか）、自動操縦は `./c10.mjs` |
+| 同じ車両に二人、別々の車両 | `node coop.mjs ./c7.mjs`（戦車）、`./c15.mjs`（ほかの 3 台）、`./c17.mjs`（弾が相方に見えるか）、`./c18.mjs`（弾が相方の画面でも同じ所まで飛ぶか。ほかの試験と同時に動かさない）、自動操縦は `./c10.mjs` |
 | 公開する一式で起動するか（`pub.sh` のあと） | `node pubtest.mjs`（`FLAT=1` でスマホ表示）|
 | スマホの描画の量を前の版と比べる | `SEED=7 node wt.mjs 前の版.html index.html`（`SEED` で同じ街になる。`M=0` で作戦）|
 | スマホの計算時間の内わけ | `node wp.mjs 前の版.html index.html` |

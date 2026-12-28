@@ -81,7 +81,8 @@ function hsNew(seed){
     if(o.fut){const [a,w,c]=o.fut,C=hsC(c);H.box(a,y+h-.62,z1,a+w,y+h+.10,z1+.07,C,55);H.box(a,y+h+.06,z1-t-.05,a+w,y+h+.12,z1+.07,C,4);}};
   H.step=(x0,x1,z0,z1,h,c)=>H.box(x0,0,z0,x1,h,z1,c||hsC('#8d857b'),55);
   H.post=(x,z,y0,y1,w,c)=>H.box(x-w/2,y0,z-w/2,x+w/2,y1,z+w/2,c,51);
-  H.pot=(x,z,s,c)=>{H.box(x-.16*s,0,z-.16*s,x+.16*s,.26*s,z+.16*s,hsC(c||'#8a5a3e'),55);const g=hsC('#6b8a45');for(let k=0;k<4;k++){const a=k*1.571+.4,b=a+1.571,r=.27*s,y0=.24*s,y1=.8*s;fan(0,[[x+Math.cos(b)*r,y0,z+Math.sin(b)*r],[x+Math.cos(a)*r,y0,z+Math.sin(a)*r],[x,y1,z]],[Math.cos(a+.785)*.8,.6,Math.sin(a+.785)*.8],[[.1,.39],[.2,.39],[.15,.38]],[hsX(g,.7),hsX(g,.7),hsX(g,1.35)]);}};
+  H.pot=(x,z,s,c)=>{H.box(x-.16*s,0,z-.16*s,x+.16*s,.26*s,z+.16*s,hsC(c||'#8a5a3e'),55);const g=hsC('#5f7f3c'),o=x*7.3+z*3.1;for(let k=0;k<9;k++){const a=o+k*2.4,e=k<3?1.25:k<6?.95:.62,l=(k<3?.60:.50)*s,u=Math.cos(a),v=Math.sin(a),w=.034*s,y=.24*s,q=(t,p)=>{const r=.03*s+l*t*Math.cos(e);return [x+u*r-v*p,y+l*t*Math.sin(e)-l*t*t*.22,z+v*r+u*p];},A=[q(0,0),q(.5,w),q(1,0),q(.5,-w)],c=[hsX(g,.45),hsX(g,.95),hsX(g,1.5),hsX(g,.95)],T=[[.1,.39],[.12,.385],[.14,.38],[.12,.39]],n=[-u*Math.sin(e)*.6,.8,-v*Math.sin(e)*.6];
+    fan(0,A,n,T,c);fan(0,A.slice().reverse(),n,T,c.slice().reverse());}};
   H.tank=(x,z,c)=>{const n=8,r=.19,C=hsC(c||'#8f979a');for(let k=0;k<n;k++){const a=k/n*6.2832,b=(k+1)/n*6.2832,p=(q,y)=>[x+Math.cos(q)*r,y,z+Math.sin(q)*r];fan(0,[p(b,0),p(a,0),p(a,1.12),p(b,1.12)],[Math.cos((a+b)/2),0,Math.sin((a+b)/2)],[[.1,.39],[.12,.39],[.12,.40],[.1,.40]],[C,C,C,C]);}H.box(x-.1,1.12,z-.1,x+.1,1.32,z+.1,hsX(C,.8),55);};
   H.shed=(x0,x1,z0,z1,h,c)=>{const C=hsC(c||'#98a29c');H.box(x0,0,z0,x1,h,z1,C,51);H.box(x0-.06,h,z0-.06,x1+.06,h+.1,z1+.06,hsX(C,.7),63);for(let x=x0+.02;x<x1;x+=(x1-x0)/3)H.box(x,.1,z1,x+.03,h-.1,z1+.02,hsX(C,.6),49);};
   // でき上がり：頂点をまとめ、箱のまん中を 0 にする
