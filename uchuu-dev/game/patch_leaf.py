@@ -3,7 +3,8 @@ r("const TREEX=(()=>{",open('part_leaf.js',encoding='utf-8').read()+"const TREEX
 r("const LT=[leafAtlas(0),leafAtlas(1),leafAtlas(2)],BT=barkTex()","const LT=[lfTex('a',4),null,lfTex('b',2)],BT=barkTex()")
 r("const LM=[leafMatOf(0),leafMatOf(1),leafMatOf(2)];","LT[1]=LT[0];LT[3]=lfTex('c',4);const LM=[leafMatOf(0),null,leafMatOf(2),leafMatOf(3)];LM[1]=LM[0];")
 i=s.index("T.def=(name,he,mass)=>{const sp=SP[name];const g=build(sp);");j=s.index("const hr=Math.max(.2,sp.r*1.6);",i)
-s=s[:i]+"T.def=(name,he,mass)=>{const sp=SP[name],g=lfTree(name,sp,HQN?1:0),lo=lfTree(name,sp,2),lo2=QUEST||VR.on?lfTree(name,sp,3):null;for(const q of [g,lo,lo2])if(q)q.userData.keep=true;const ctr=g.clone();ctr.translate(0,-he[1],0);ctr.userData.keep=true;\n    "+s[j:]
+s=s[:i]+"T.def=(name,he,mass)=>{const sp=SP[name],g=lfTree(name,sp,HQN?1:0),lo=lfTree(name,sp,2),lo2=QUEST||VR.on?lfTree(name,sp,3):null,sg=lfTree(name,sp,4);for(const q of [g,lo,lo2,sg])if(q)q.userData.keep=true;const ctr=g.clone();ctr.translate(0,-he[1],0);ctr.userData.keep=true;\n    "+s[j:]
+r("base:g,baseLo:lo,baseLo2:lo2,","base:g,baseLo:lo,baseLo2:lo2,baseSh:sg,")
 r("{vec2 tsz=vec2(textureSize(map,0));vec2 dx=dFdx(vUv*tsz),dy=dFdy(vUv*tsz);float lod=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));diffuseColor.a*=1.+lod*.28;}","")
 r("fragmentShader.replace('#include <alphatest_fragment>',`","fragmentShader.replace('#include <alphatest_fragment>',`\n#ifdef STANDARD\n {vec3 gn=cross(dFdx(vViewPosition),dFdy(vViewPosition));float gf=dot(gn,vViewPosition);gf=gf*gf/max(dot(gn,gn)*dot(vViewPosition,vViewPosition),1e-12);diffuseColor.a*=smoothstep(.012,.12,gf);}\n#endif\n")
 r("roughness:i===2?.82:.66,metalness:0});\n    m.onBeforeCompile=foliage;","roughness:.92,metalness:0,envMapIntensity:.5});\n    m.onBeforeCompile=foliage;")

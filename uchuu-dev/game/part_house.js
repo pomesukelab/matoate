@@ -11,7 +11,7 @@ function hsMat(){if(HSM)return HSM;const t=nxTex('hs').value;t.encoding=THREE.sR
 const hsCut=(P,v0,v1)=>{const f=(Q,s,c)=>{const R=[];for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length],p=s*(a[1]-c),q=s*(b[1]-c);if(p>=-1e-6)R.push(a);if((p>1e-6&&q<-1e-6)||(p<-1e-6&&q>1e-6)){const t=p/(p-q);R.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);}}return R;};return f(f(P,1,v0),-1,v1);};
 function hsNew(seed){
   const R=mulberry32(seed),A=[0,1].map(()=>({p:[],n:[],u:[],c:[],a:[],i:[]})),Z=[0,0,0,0],H={R,fr:hsC('#2a2b2e'),fnd:hsC('#a5a39d'),st:'S',col:[1,1,1]};
-  const fan=(s,V,n,U,C,ax)=>{const S=A[s],o=S.p.length/3;V.forEach((v,k)=>{if(H.q){S.p.push(v[2],v[1],-v[0]);S.n.push(n[2],n[1],-n[0]);}else{S.p.push(v[0],v[1],v[2]);S.n.push(n[0],n[1],n[2]);}S.u.push(U[k][0],U[k][1]);const c=C[k]||C;S.c.push(c[0],c[1],c[2]);S.a.push(...(ax||Z));});for(let k=1;k+1<V.length;k++)S.i.push(o,o+k,o+k+1);};
+  const fan=(s,V,n,U,C,ax)=>{const S=A[s],o=S.p.length/3;V.forEach((v,k)=>{const m=n[0].length?n[k]:n;if(H.q){S.p.push(v[2],v[1],-v[0]);S.n.push(m[2],m[1],-m[0]);}else{S.p.push(v[0],v[1],v[2]);S.n.push(m[0],m[1],m[2]);}S.u.push(U[k][0],U[k][1]);const c=C[k]||C;S.c.push(c[0],c[1],c[2]);S.a.push(...(ax||Z));});for(let k=1;k+1<V.length;k++)S.i.push(o,o+k,o+k+1);};
   H.fan=fan;
   // H.q=1 の間は、まん中のまわりに 90 度回して置く（正面を向いた切妻に使う）
   // 平らな面：mp(u,v) で 3 次元へ。絵の帯の高さごとに切って貼る。b は帯の始まり、cut はほかに切る高さ、sh(v) は明るさ
@@ -24,9 +24,9 @@ function hsNew(seed){
     if(m&1)q([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0],col);if(m&2)q([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0],col);
     if(m&4)q([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0],col);if(m&8)q([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0],d);
     if(m&16)q([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1],col);if(m&32)q([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1],col);};
-  // 2 点を結ぶ角材（棟、隅棟、とい）
-  H.bar=(a,b,w,h,col,cap)=>{const d=new V3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize(),s=new V3(0,1,0).cross(d).normalize(),u=new V3().crossVectors(d,s),P=(p,i,j)=>[p[0]+s.x*w*.5*i+u.x*h*j,p[1]+s.y*w*.5*i+u.y*h*j,p[2]+s.z*w*.5*i+u.z*h*j],n=v=>[v.x,v.y,v.z],m=v=>[-v.x,-v.y,-v.z];
-    H.quad(P(a,1,0),P(b,1,0),P(b,1,1),P(a,1,1),n(s),col);H.quad(P(b,-1,0),P(a,-1,0),P(a,-1,1),P(b,-1,1),m(s),col);H.quad(P(a,1,1),P(b,1,1),P(b,-1,1),P(a,-1,1),n(u),col);if(cap){H.quad(P(a,-1,0),P(a,1,0),P(a,1,1),P(a,-1,1),m(d),col);H.quad(P(b,1,0),P(b,-1,0),P(b,-1,1),P(b,1,1),n(d),col);}};
+  // 2 点を結ぶ角材（棟、隅棟、とい）。tp は上の幅の割合（1 より小さいと、板金の棟のように横の面が寝る）
+  H.bar=(a,b,w,h,col,cap,tp)=>{tp=tp||1;const d=new V3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize(),s=new V3(0,1,0).cross(d).normalize(),u=new V3().crossVectors(d,s),P=(p,i,j)=>{if(j)i*=tp;return [p[0]+s.x*w*.5*i+u.x*h*j,p[1]+s.y*w*.5*i+u.y*h*j,p[2]+s.z*w*.5*i+u.z*h*j];},n=v=>[v.x,v.y,v.z],m=v=>[-v.x,-v.y,-v.z],q=(e,f,g,h,k)=>H.quad(h,g,f,e,k,col),z=(1-tp)*w*.5,sn=i=>n(s.clone().multiplyScalar(i*h).addScaledVector(u,z).normalize());
+    q(P(a,1,0),P(b,1,0),P(b,1,1),P(a,1,1),sn(1));q(P(b,-1,0),P(a,-1,0),P(a,-1,1),P(b,-1,1),sn(-1));q(P(a,1,1),P(b,1,1),P(b,-1,1),P(a,-1,1),n(u));if(cap){q(P(a,-1,0),P(a,1,0),P(a,1,1),P(a,-1,1),m(d));q(P(b,1,0),P(b,-1,0),P(b,-1,1),P(b,1,1),n(d));}};
   // 壁の面：左下の点 o、横の向き t、外向き n、長さ L
   const side=(k,x0,x1,z0,z1)=>k==='F'?{o:[x0,z1],t:[1,0],n:[0,0,1],L:x1-x0}:k==='B'?{o:[x1,z0],t:[-1,0],n:[0,0,-1],L:x1-x0}:k==='R'?{o:[x1,z1],t:[0,-1],n:[1,0,0],L:z1-z0}:{o:[x0,z0],t:[0,1],n:[-1,0,0],L:z1-z0};
   const pt=(f,a,y,o)=>[f.o[0]+f.t[0]*a+f.n[0]*o,y,f.o[1]+f.t[1]*a+f.n[2]*o],fq=(f,a0,a1,y0,y1,o,col,sh)=>H.quad(pt(f,a0,y0,o),pt(f,a1,y0,o),pt(f,a1,y1,o),pt(f,a0,y1,o),f.n,col,sh);
@@ -44,17 +44,18 @@ function hsNew(seed){
   // 四角い部屋：4 面の壁と窓。st 絵、col 色、ao [下の暗さ, 上の暗さ]、b 絵の始まる高さ、no 作らない面
   H.vol=o=>{const {x0,x1,z0,z1,y0,y1}=o,ao=o.ao||[.86,.66],sh=v=>v<y0+.5?ao[0]+(1-ao[0])*Math.max(0,(v-y0)/.5):v>y1-.7?1-(1-ao[1])*Math.min(1,(v-y1+.7)/.7):1;
     for(const k of 'FBRL'){if(o.no&&o.no.includes(k))continue;const f=side(k,x0,x1,z0,z1),W=(o[k]||[]).slice().sort((a,b)=>a.a-b.a),st=(o.sts&&o.sts[k])||o.st||H.st,col=(o.cols&&o.cols[k])||o.col||H.col,mp=(u,v)=>pt(f,u,v,0),opt={b:o.b==null?y0:o.b,cut:[y0+.5,y1-.7],sh,u:k==='F'?0:k==='B'?2.1:k==='R'?3.3:4.7};
-      const rc=(a,b,c,d)=>{if(b-a>.005&&d-c>.005)H.face(mp,f.n,[[a,c],[b,c],[b,d],[a,d]],st,col,opt);};let u=0;for(const w of W){const a=w.a-w.w/2,b=w.a+w.w/2;rc(u,a,y0,y1);rc(a,b,y0,w.y);rc(a,b,w.y+w.h,y1);u=b;}rc(u,f.L,y0,y1);for(const w of W)win(f,w);}};
+      const rc=(a,b,c,d)=>{if(b-a>.005&&d-c>.005)H.face(mp,f.n,[[a,c],[b,c],[b,d],[a,d]],st,col,opt);};// 窓の左右の端で縦に切り、その列にある窓のすき間だけに壁を張る（上下の窓が横にずれて重なっていても、窓の上に壁が重ならない）
+      const X=[0,f.L,...W.flatMap(w=>[w.a-w.w/2,w.a+w.w/2])].sort((a,b)=>a-b);for(let i=0;i+1<X.length;i++){const a=X[i],b=X[i+1];if(b-a<.005)continue;let y=y0;for(const w of W.filter(w=>w.a-w.w/2<b-.004&&w.a+w.w/2>a+.004).sort((p,q)=>p.y-q.y)){rc(a,b,y,w.y);y=Math.max(y,w.y+w.h);}rc(a,b,y,y1);}for(const w of W)win(f,w);}};
   // 屋根の面：3 次元の点（外から見て左回り）。th 厚み、fe 小口を見せる辺、col/sf/fc 屋根・軒裏・小口の色、b 絵の始まりの高さのずれ、gt といを付ける辺
   H.roof=(V,st,col,o)=>{o=o||{};const p0=new V3(...V[0]),a=new V3(...V[1]).sub(p0),b=new V3(...V[2]).sub(p0),n=new V3().crossVectors(a,b).normalize();const s=new V3(0,1,0).addScaledVector(n,-n.y).normalize(),e=new V3().crossVectors(s,n),N=[n.x,n.y,n.z];
     const uv=V.map(v=>{const d=new V3(...v).sub(p0);return [d.dot(e),d.dot(s)];}),m=o.m!=null?o.m:Math.min(...uv.map(q=>q[1])),lf=o.lift||0,q0=[p0.x+n.x*lf,p0.y+n.y*lf,p0.z+n.z*lf];
     H.face((u,v)=>[q0[0]+e.x*u+s.x*(v+m),q0[1]+e.y*u+s.y*(v+m),q0[2]+e.z*u+s.z*(v+m)],N,uv.map(q=>[q[0],q[1]-m]),st,col,{b:o.b||0,u:o.u==null?R()*6:o.u,sh:o.sh});
     if(o.th){const D=V.map(v=>[v[0],v[1]-o.th,v[2]]),c=o.sf||hsC('#cfcbc2',.62);fan(0,D.slice().reverse(),[-N[0],-N[1],-N[2]],D.map(q=>[(q[0]+q[2])/HSW,.4]),D.map(()=>c));
-      for(const i of o.fe||[]){const j=(i+1)%V.length,A_=V[i],B_=V[j],l=Math.hypot(B_[0]-A_[0],B_[2]-A_[2])||1,nn=[(B_[2]-A_[2])/l,0,-(B_[0]-A_[0])/l];H.quad(D[i],D[j],B_,A_,nn,o.fc||hsC('#3a3b3e'));}
-      for(const i of o.gt||[]){const j=(i+1)%V.length,A_=V[i],B_=V[j],l=Math.hypot(B_[0]-A_[0],B_[2]-A_[2])||1,nx=(B_[2]-A_[2])/l*.06,nz=-(B_[0]-A_[0])/l*.06;H.bar([A_[0]+nx,A_[1]-.13,A_[2]+nz],[B_[0]+nx,B_[1]-.13,B_[2]+nz],.12,.12,o.gc||hsC('#4a4640'));}}};
+      for(const i of o.fe||[]){const j=(i+1)%V.length,A_=V[i],B_=V[j],l=Math.hypot(B_[0]-A_[0],B_[2]-A_[2])||1,nn=[-(B_[2]-A_[2])/l,0,(B_[0]-A_[0])/l];H.quad(D[i],D[j],B_,A_,nn,o.fc||hsC('#3a3b3e'));}
+      for(const i of o.gt||[]){const j=(i+1)%V.length,A_=V[i],B_=V[j],l=Math.hypot(B_[0]-A_[0],B_[2]-A_[2])||1,nx=-(B_[2]-A_[2])/l*.06,nz=(B_[0]-A_[0])/l*.06;H.bar([A_[0]+nx,A_[1]-.13,A_[2]+nz],[B_[0]+nx,B_[1]-.13,B_[2]+nz],.12,.12,o.gc||hsC('#4a4640'));}}};
   // 切妻（棟は横向き）。x0..z1 は壁、y は壁の上、k 勾配、ov 軒の出、ox 妻の出
   H.gable=(x0,x1,z0,z1,y,k,o)=>{const ov=o.ov||.6,ox=o.ox||.45,zm=(z0+z1)/2,hd=(z1-z0)/2,yr=y+.04+hd*k,ye=y+.04-ov*k,xa=x0-ox,xb=x1+ox,q=Object.assign({th:.16,fe:[0,1,3],gt:[0]},o);
-    H.roof([[xa,ye,z1+ov],[xb,ye,z1+ov],[xb,yr,zm],[xa,yr,zm]],o.st,o.col,q);H.roof([[xb,ye,z0-ov],[xa,ye,z0-ov],[xa,yr,zm],[xb,yr,zm]],o.st,o.col,q);H.bar([xa-.02,yr-.05,zm],[xb+.02,yr-.05,zm],o.rw||.3,o.rh||.14,o.rc||hsX(o.col,.8),true);
+    H.roof([[xa,ye,z1+ov],[xb,ye,z1+ov],[xb,yr,zm],[xa,yr,zm]],o.st,o.col,q);H.roof([[xb,ye,z0-ov],[xa,ye,z0-ov],[xa,yr,zm],[xb,yr,zm]],o.st,o.col,q);H.bar([xa-.02,yr-.05,zm],[xb+.02,yr-.05,zm],o.rw||(o.st==='L'?.36:.3),o.rh||(o.st==='L'?.12:.14),o.rc||hsX(o.col,o.st==='L'?.92:.8),true,o.st==='L'?.14:1);
     for(const K of 'RL'){const f=side(K,x0,x1,z0,z1),h=hd*k;H.face((u,v)=>pt(f,u,v,0),f.n,[[0,y],[f.L,y],[f.L/2,y+h]],o.gs||H.st,o.gcol||H.col,{b:o.gb==null?y:o.gb,sh:v=>.70});}return yr;};
   // 寄棟。hf>0 なら途中から上を切妻にした入母屋
   H.hip=(x0,x1,z0,z1,y,k,o)=>{const ov=o.ov||.6,zm=(z0+z1)/2,hd=(z1-z0)/2+ov,ye=y+.04-ov*k,yr=ye+hd*k,xa=x0-ov,xb=x1+ov,za=z0-ov,zb=z1+ov,q=Object.assign({th:.16,fe:[0],gt:[0]},o),t=o.hf||1,ym=ye+hd*k*t,xi=xa+hd*t,xj=xb-hd*t,zi=zb-hd*t,zj=za+hd*t,rc=o.rc||hsX(o.col,.8),bw=o.rw||.26;
@@ -96,7 +97,7 @@ H=>{const W=hsC('#e9e7e0'),D=hsC('#94715a'),g=hsC('#2a2c30'),z=3.6;H.fr=hsC('#26
   H.base(-4.5,4.5,-4,z,.35);H.base(-4.5,-1.75,3.3,4,.35);
   H.vol({x0:-4.5,x1:4.5,z0:-4,z1:z,y0:.35,y1:2.95,b:.05,ao:[.84,.80],F:[{a:3.95,w:1.35,y:.35,h:2.15,x:hsC('#7d5638'),g:1},{a:7.0,w:2.6,y:.5,h:2.0,s:hsC('#d8d6cf')}],B:[{a:1.6,w:.8,y:1.3,h:.9},{a:4.2,w:.6,y:1.5,h:.7},{a:7.2,w:1.6,y:1.0,h:1.1}],R:[{a:2.2,w:1.6,y:.95,h:1.2,s:hsC('#d8d6cf')},{a:5.4,w:.7,y:1.4,h:.9}],L:[{a:1.7,w:.7,y:1.4,h:.9},{a:4.6,w:1.5,y:1.0,h:1.1}]});
   H.vol({x0:-4.5,x1:4.5,z0:-4,z1:z,y0:2.95,y1:5.85,b:2.95,ao:[1,.62],F:[{a:3.7,w:.6,y:3.9,h:1.0},{a:7.0,w:2.6,y:3.05,h:2.05}],B:[{a:1.9,w:1.5,y:3.9,h:1.1},{a:6.6,w:1.5,y:3.9,h:1.1}],R:[{a:2.0,w:1.4,y:3.9,h:1.1},{a:5.7,w:.6,y:4.0,h:.9}],L:[{a:2.2,w:.6,y:4.0,h:.9},{a:5.2,w:1.4,y:3.9,h:1.1}]});
-  H.vol({x0:-4.5,x1:-1.75,z0:3.2,z1:4,y0:.35,y1:5.85,b:.05,no:'B',col:D,ao:[.84,.6],F:[{a:.75,w:.42,y:1.0,h:1.45},{a:1.38,w:.42,y:1.0,h:1.45},{a:1.37,w:1.5,y:3.8,h:1.15}]});
+  H.vol({x0:-4.52,x1:-1.75,z0:3.2,z1:4,y0:.35,y1:5.85,b:.05,no:'B',col:D,ao:[.84,.6],F:[{a:.75,w:.42,y:1.0,h:1.45},{a:1.38,w:.42,y:1.0,h:1.45},{a:1.37,w:1.5,y:3.8,h:1.15}]});
   H.balc(.55,4.5,z,4.7,2.98,D,{rc:g,dry:[[.55,.75,'#e8e8e4'],[.5,.7,'#8fb0cc'],[.6,.9,'#f0eee6'],[.45,.6,'#c98a86']]});
   H.box(-1.75,2.62,z,.55,2.78,4.7,hsC('#d8d6cf'),63);H.step(-1.5,.35,z,4.75,.17);H.step(-1.2,.05,4.75,5.1,.09);H.step(.85,4.3,z,4.4,.32,hsC('#7a5a40'));
   H.gable(-4.5,4.5,-4,4,5.85,.42,{st:'L',col:hsC('#5a6068'),ov:.5,ox:.4,fc:hsC('#e4e2db'),gc:g,sf:hsC('#dcd9d0',.7)});const y=q=>5.89+(4-q)*.42;H.roof([[-3.2,y(3.3),3.3],[3.2,y(3.3),3.3],[3.2,y(1.456),1.456],[-3.2,y(1.456),1.456]],'E',[1,1,1],{lift:.08,u:0});

@@ -45,14 +45,14 @@ function vrAnim(n,dt){const U=n.m.root.userData;U.vt=(U.vt||0)+dt;const k=!U.vrO
 // ---- 空：雲の計算は重いので、始めに 1 回だけ絵に描き、あとはそれを貼る
 const VSK={ck:{value:null},ckOn:{value:0},key:'',rt:null,mat:null,old:null,cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),sc:new THREE.Scene()};
 function vrSky(on){
-  if(!on){if(VSK.old){skyMesh.material=VSK.old;skyMesh.renderOrder=-1;VSK.old=null;}return;}
+  if(!on){if(VSK.old){skyMesh.material=VSK.old;VSK.old=null;}return;}
   if(!VSK.mat){const M=REALX.skyMat;VSK.rt=new THREE.WebGLRenderTarget(4096,1024,{depthBuffer:false,type:THREE.HalfFloatType});VSK.rt.texture.wrapS=THREE.RepeatWrapping;
     const vs=M.vertexShader.replace('vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;','vDir=vec3(uv,0.);gl_Position=vec4(position.xy,0.,1.);'),fs=M.fragmentShader.replace('vec3 d=normalize(vDir);','float th=(vDir.x-.5)*6.2831853,vs=vDir.y*2.-1.,ph=sign(vs)*pow(abs(vs),1.5)*1.5707963;vec3 d=vec3(sin(th)*cos(ph),sin(ph),cos(th)*cos(ph));')
       .replace('void main(){','uniform sampler2D ckT;uniform float ckOn;\nvoid main(){').replace('if(y>0.){vec2 uv','if(y>0.&&ckOn>.5){vec4 k=texture2D(ckT,vec2(vDir.x,1.-vs));vec3 cc=cSun*(k.r*2.35)+mix(vec3(dot(cAmb,vec3(.3,.5,.2))),cAmb,.62)*(k.g*1.28);if(night>0.)cc=mix(cc,vec3(.026,.032,.046)*k.r*1.7+vec3(.0040,.0052,.0084)*k.g,night);col=mix(col,cc,k.b);}\n else if(y>0.){vec2 uv')
       .replace('gl_FragColor=vec4(col,1.);','gl_FragColor=vec4(min(col,vec3(60.)),1.);');if(!fs.includes('ckOn>.5'))console.warn('空の式を差し替えられませんでした');
     const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:Object.assign({},M.uniforms,{ckT:VSK.ck,ckOn:VSK.ckOn}),depthTest:false,depthWrite:false,vertexShader:vs,fragmentShader:fs,toneMapped:false}));q.frustumCulled=false;VSK.sc.add(q);
     VSK.mat=new THREE.ShaderMaterial({uniforms:{t:{value:VSK.rt.texture},flash:REALX.sky.flash},vertexShader:'varying vec3 vDir;void main(){vDir=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=vec4(p.xy,p.w*.99999,p.w);}',fragmentShader:'uniform sampler2D t;uniform float flash;varying vec3 vDir;void main(){vec3 d=normalize(vDir);float e=asin(clamp(d.y,-1.,1.))*.63661977;vec2 u=vec2(atan(d.x,d.z)/6.2831853+.5,.5+.5*sign(e)*pow(abs(e),.6666667));gl_FragColor=vec4(textureLod(t,u,0.).rgb*(1.+flash*3.),1.);}',side:THREE.BackSide,depthWrite:false,fog:false});}
-  if(!VSK.old){VSK.old=skyMesh.material;skyMesh.material=VSK.mat;skyMesh.renderOrder=4;}
+  if(!VSK.old){VSK.old=skyMesh.material;skyMesh.material=VSK.mat;}
   // 雲：立体のまま計算しておいた絵（自作）。太陽の向きは天気ごとに決まっている
   const cv=REALX.sky.cover.value,key=REALX.sky.night.value>.5?'night':cv<.25?'clear':cv<.45?'dusk':cv<.7?'cloudy':'';
   if(key!==VSK.key){VSK.key=key;VSK.ckOn.value=0;if(VSK.ck.value){VSK.ck.value.dispose();VSK.ck.value=null;}

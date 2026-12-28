@@ -36,3 +36,46 @@ s=s[:i]+"""function roofTex(){const N=512,[c,x]=cv(N,N);x.fillStyle='#87857f';x.
   return tex(c);}
 """+s[j:]
 r("[(-hw)/6,(hd)/6,hw/6,hd/6,hw/6,-hd/6,-hw/6,-hd/6]);\n    // parapet","[(-hw)/6,(hd)/6,hw/6,hd/6,hw/6,-hd/6,-hw/6,-hd/6],bdSty(w,d,h,type).r[9]<.62?[1,1,1]:[.70,.85,.75]);\n    // parapet")
+# 店の入口：天井と左右の壁の面が裏返しで、すき間から向こう側が見えていた
+r("g.quad(0,P_(f,c0,H-1.05,0),P_(f,c1,H-1.05,0),P_(f,c1,H-1.05,-.9),P_(f,c0,H-1.05,-.9),0,-1,0);","g.quad(0,P_(f,c0,H-1.05,-.9),P_(f,c1,H-1.05,-.9),P_(f,c1,H-1.05,0),P_(f,c0,H-1.05,0),0,-1,0);")
+r("g.quad(0,P_(f,c0,0,-.9),P_(f,c0,0,0),P_(f,c0,H-1.05,0),P_(f,c0,H-1.05,-.9),f.t[0],0,f.t[2]);g.quad(0,P_(f,c1,0,0),P_(f,c1,0,-.9),P_(f,c1,H-1.05,-.9),P_(f,c1,H-1.05,0),-f.t[0],0,-f.t[2]);","g.quad(0,P_(f,c0,0,0),P_(f,c0,0,-.9),P_(f,c0,H-1.05,-.9),P_(f,c0,H-1.05,0),f.t[0],0,f.t[2]);g.quad(0,P_(f,c1,0,-.9),P_(f,c1,0,0),P_(f,c1,H-1.05,0),P_(f,c1,H-1.05,-.9),-f.t[0],0,-f.t[2]);")
+# 階の高さを割り切れるようにする（bdFH）。壁に付いた箱の、壁の側の面は、どこからも見えないので作らない。1 階の柱は看板の下まで（前は看板の横の面と重なって、しま模様が出ていた）
+r("FH=type==='office'||type==='glass'?3.9:type==='shed'?h:3.1;","FH=type==='shed'?h:bdFH(h-H0,type==='office'||type==='glass');")
+r("Math.max(p0[0],p1[0]),y1,Math.max(p0[2],p1[2]),63,col);}","Math.max(p0[0],p1[0]),y1,Math.max(p0[2],p1[2]),o0===0||o0===-.02?63&~(f.n[0]>.5?2:f.n[0]<-.5?1:f.n[2]>.5?32:16):63,col);}")
+r("fbox(g,0,f,a0,c0,0,H,0,.12);fbox(g,0,f,c1,a1,0,H,0,.12);","fbox(g,0,f,a0,c0,0,H-1.05,0,.12);fbox(g,0,f,c1,a1,0,H-1.05,0,.12);")
+# となりの建物とくっついて見えない面には、窓・柱・店を作らない（blank・low・tight。決めごとは part_bld.js）
+r("""        const front=RB.front?nIs(f,RB.front):(si===0||si===2||f.L>14);
+        if(hasShop&&front)shopfront(""","""        const front=RB.front?nIs(f,RB.front):(si===0||si===2||f.L>14),lw=bdLow(RB.low,f,H0,FH),tg=RB.tight&&RB.tight.some(n=>nIs(f,n));
+        if(lw)fq(g,0,f,0,f.L,0,lw,0);else if(hasShop&&front)shopfront(""")
+r("        const yb=H0,yt=h;\n        if(type==='glass')","        const yb=lw||H0,yt=h;\n        if(type==='glass')")
+r("else if((type==='concrete'||type==='apart')&&(si===0||si===1)&&f.L>9)balconies(","else if(bdBal(type,si,f.L,tg))balconies(")
+r("    const bk=RB.blank,fr=RB.front;return {mesh,far:q=>bdFar(w,d,h,type,hasShop,col,MW,st.wall,bk,fr,q),","    const bk=RB.blank,fr=RB.front,tg_=RB.tight;return {mesh,far:q=>bdFar(w,d,h,type,hasShop,col,MW,st.wall,bk,fr,q,tg_),")
+r("REALB.blank,REALB.front,helo);","REALB.blank,REALB.front,helo,REALB.tight);")
+r("b.fr=REALB.front;b.helo=helo;","b.fr=REALB.front;b.bk=REALB.blank;b.lw=REALB.low;b.tg=REALB.tight;b.helo=helo;")
+r("const put=(cx,cz,w,d,h,t,blank,front)=>{if(w<3.6||d<3.6||h<3)return;REALB.blank=blank||null;REALB.front=front||null;addBuilding(cx,cz,w,d,h,t);REALB.blank=null;REALB.front=null;};","const put=(cx,cz,w,d,h,t,blank,front,low,tight)=>{if(w<3.6||d<3.6||h<3)return;REALB.blank=blank||null;REALB.front=front||null;REALB.low=low||null;REALB.tight=tight||null;REALB.noShop=!!low;addBuilding(cx,cz,w,d,h,t);REALB.blank=REALB.front=REALB.low=REALB.tight=null;REALB.noShop=false;};")
+r("const lot=(a0,a1,b0,b1,axis,front,h,t,party)=>{","const lot=(a0,a1,b0,b1,axis,front,h,t,party,back)=>{")
+r("const box=(u0,u1,v0,v1,hh,isFront)=>{","const rr=nB(bs),tg=back<1.35?[rr]:null,box=(u0,u1,v0,v1,hh,isFront,bk2,lw)=>{const blk=bk2?blank.concat([bk2]):blank;")
+r("if(axis==='x')put(ua,va,uw,vd,hh,t,blank,isFront?fr:null);else put(va,ua,vd,uw,hh,t,blank,isFront?fr:null);};","if(axis==='x')put(ua,va,uw,vd,hh,t,blk,isFront?fr:null,lw,tg);else put(va,ua,vd,uw,hh,t,blk,isFront?fr:null,lw,tg);};")
+r("box(a0,a1,b0,b0+bs*fd,hf,true);box(a0+rand(0,.8),a1-rand(0,.8),b0+bs*(fd+.05),b1,h,false);}","box(a0,a1,b0,b0+bs*fd,hf,true,rr);box(a0+rand(0,.8),a1-rand(0,.8),b0+bs*(fd+.05),b1,h,false,null,[[...fr,hf]]);}")
+r("lot(p0+gap/2,p1-gap/2,b0,bb1,axis,1,Math.min(h,hr?120:60),t,[li>0&&!out[li-1].empty,li<out.length-1&&!out[li+1].empty]);});};","lot(p0+gap/2,p1-gap/2,b0,bb1,axis,1,Math.min(h,hr?120:60),t,[li>0&&!out[li-1].empty,li<out.length-1&&!out[li+1].empty],Math.abs(b1-b0)-dd+.3);});};")
+r("put(cx,cz,tw,td,th,t);const g=.15,","put(cx,cz,tw,td,th,t,null,null,[[1,0,ph],[-1,0,ph],[0,1,ph],[0,-1,ph]]);const g=.15,")
+r("X1-X0,tz0-g-Z0,ph,'office');put((X0+X1)/2,(tz1+g+Z1)/2,X1-X0,Z1-tz1-g,ph,'office');","X1-X0,tz0-g-Z0,ph,'office',[[0,1]]);put((X0+X1)/2,(tz1+g+Z1)/2,X1-X0,Z1-tz1-g,ph,'office',[[0,-1]]);")
+r("put((X0+tx0-g)/2,cz,tx0-g-X0,td,ph,'office');put((tx1+g+X1)/2,cz,X1-tx1-g,td,ph,'office');return;}","put((X0+tx0-g)/2,cz,tx0-g-X0,td,ph,'office',[[1,0],[0,1],[0,-1]]);put((tx1+g+X1)/2,cz,X1-tx1-g,td,ph,'office',[[-1,0],[0,1],[0,-1]]);return;}")
+# バルコニーの床と手すりの端が、両はしの壁の外側の面と重なっていた
+r("fbox(g,7,f,0,L,y-.18,y,0,dpt);","fbox(g,7,f,.03,L-.03,y-.18,y,0,dpt-.02);")
+r("fbox(g,2,f,i*bw,(i+1)*bw,ry+1.05,ry+1.12,dpt-.1,dpt);}","fbox(g,2,f,Math.max(.12,i*bw),Math.min(L-.12,(i+1)*bw),ry+1.05,ry+1.12,dpt-.1,dpt);}")
+r("else{fbox(g,7,f,i*bw,(i+1)*bw,ry,ry+1.05,dpt-.12,dpt);}","else{fbox(g,7,f,Math.max(.12,i*bw),Math.min(L-.12,(i+1)*bw),ry,ry+1.05,dpt-.12,dpt);}")
+r("if(y<=yb+.1)fbox(g,7,f,0,L,y-.25,y+.02,0,dpt);}}","if(y<=yb+.1)fbox(g,7,f,.03,L-.03,y-.25,y+.02,0,dpt-.02);}}")
+# 屋上の水のタンク：塔屋のあるビルでは、塔屋の上に載せる（前は、塔屋の中に半分めり込むことがあった）。大きな設備の箱に重なるときは置かない
+i=s.index("    if(RND$()<.6&&w>7&&d>7&&!RB.helo){const x=rand(-hw+2.6,hw-2.6)");j=s.index("    if(h>22&&RND$()<.7&&!RB.helo)",i)
+s=s[:i]+"""    if(RND$()<.6&&w>7&&d>7&&!RB.helo){let x=rand(-hw+2.6,hw-2.6),z=rand(-hd+2.6,hd-2.6),y=h;if(rp)if(rp[5]){if(inP(x,z,1.5))y=-1;}else{x=rp[0];z=rp[1];y=h+3.1;}
+      if(y>0){for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])g.box(3,x+a*.95-.06,y,z+b*.95-.06,x+a*.95+.06,y+1.7,z+b*.95+.06,51);
+      g.box(3,x-1.05,y+1.6,z-1.05,x+1.05,y+1.72,z+1.05,63);g.cyl(2,x,y+1.72,z,1.25,2.1,16,[.86,.88,.9],true);
+      for(let k=0;k<6;k++)g.box(3,x+1.27,y+.3+k*.55,z-.2,x+1.3,y+.33+k*.55,z+.2,63);}}
+"""+s[j:]
+r("    const n=Math.floor(rand(2,Math.min(9,2+w*d/80)));","    const n=Math.floor(rand(2,Math.min(9,2+w*d/80))),rp=bdSty(w,d,h,type).ph,inP=(x,z,m)=>rp&&Math.abs(x-rp[0])<rp[2]/2+m&&Math.abs(z-rp[1])<rp[3]/2+m;")
+r("      if(MOB)continue;g.col=[.88,.88,.85];","      if(MOB||inP(x,z,.6))continue;g.col=[.88,.88,.85];")
+# ガラスのビル：階ごとの横の桟の端が、角のたての羽と同じ面に重なっていた
+r("fbox(g,2,f,0,L,top-.09,top,-.02,.06);continue;}","fbox(g,2,f,.01,L-.01,top-.09,top,-.02,.06);continue;}")
+# 歩道橋：横の板の上の面が、床と同じ高さで重なって、ちらついていた。3cm 高くする
+r("part(new THREE.BoxGeometry(SL,1,.12),[H,5.7,1.52],null,fas),part(new THREE.BoxGeometry(SL,1,.12),[H,5.7,-1.52],null,fas),","part(new THREE.BoxGeometry(SL,1.06,.12),[H,5.7,1.52],null,fas),part(new THREE.BoxGeometry(SL,1.06,.12),[H,5.7,-1.52],null,fas),")

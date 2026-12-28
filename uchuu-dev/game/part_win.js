@@ -7,7 +7,7 @@ function wnLoad(){if(WN.u.wRm.value)return;wnTex('fp/x/rooms.jpg','wRm');wnTex('
 function wnWall(m){if(!m)return [.4,.39,.37];if(m.userData.wAv)return m.userData.wAv;let r=[1,1,1];const im=m.map&&m.map.image;if(im&&im.width){const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,8,8);const d=x.getImageData(0,0,8,8).data;r=[0,0,0];for(let i=0;i<256;i+=4)for(let k=0;k<3;k++)r[k]+=_l1(d[i+k]/255)/64;}
   const k=_wc.copy(m.color||_wc.set(1,1,1)).convertSRGBToLinear();return m.userData.wAv=[r[0]*k.r,r[1]*k.g,r[2]*k.b];}
 function wnAttr(g,E){const A=g.attributes,P=A.position.array,U=A.uv.array,N=A.normal.array,C=A.color.array,I=g.index.array,S=new Int16Array(P.length/3*4);
-  for(const p of E)for(const [o,n,wm,sm] of p.wn){const w=wnWall(wm),sh=sm?shopMats.indexOf(sm):-1,a=Math.max(p.v0,o)-p.v0+p.base,b=Math.min(p.v0+p.vn,o+n)-p.v0+p.base;for(let v=a;v<b;v++){for(let k=0;k<3;k++)C[v*4+k]=Math.min(255,Math.sqrt(vwLin(C[v*4+k]/255)*w[k]*.5)*255+.5);S[v*4+3]=sh;}}
+  for(const p of E)for(const [o,n,wm,sm,op] of p.wn){const w=wnWall(wm),sh=sm?shopMats.indexOf(sm)+(op?32:0):-1,a=Math.max(p.v0,o)-p.v0+p.base,b=Math.min(p.v0+p.vn,o+n)-p.v0+p.base;for(let v=a;v<b;v++){for(let k=0;k<3;k++)C[v*4+k]=Math.min(255,Math.sqrt(vwLin(C[v*4+k]/255)*w[k]*.5)*255+.5);S[v*4+3]=sh;}}
   for(let i=0;i<I.length;i+=3){let w=0,h=0,n=0;for(let k=0;k<3;k++){const a=I[i+k],b=I[i+(k+1)%3],du=U[b*2]-U[a*2],dv=U[b*2+1]-U[a*2+1],x=P[b*3]-P[a*3],y=P[b*3+1]-P[a*3+1],z=P[b*3+2]-P[a*3+2],l=Math.sqrt(x*x+y*y+z*z);n=Math.max(n,U[a*2]);
       if(Math.abs(dv)<1e-4&&Math.abs(du)>1e-4)w=l/Math.abs(du)*((x*N[a*4+2]-z*N[a*4])*du<0?-1:1);else if(Math.abs(du)<1e-4&&Math.abs(dv)>1e-4)h=l/Math.abs(dv);}
     for(let k=0;k<3;k++){const v=I[i+k]*4;S[v]=clamp(Math.round(w*1000),-32000,32000);S[v+1]=clamp(Math.round(h*1000),0,32000);S[v+2]=Math.round(n);}}
@@ -49,7 +49,7 @@ vec3 wNg,wT,wNn,wd,wI=vec3(0.);vec2 wS,wO,wA;float wty,wrd,wM=0.,wSx=1.,wRo=1.,w
    al=mix(al,fc,wF);wM*=1.-wF;wRo=mix(.07,.38,wF);
    // ガラスは 1 枚ごとに、ごくわずかに傾いている（映り込みが少しずつずれる）
    vec2 pi=floor(vec2(wO.x/(wty<.5?max(.6,wS.x*.5):wc.x),0.))+wA*37.;vec2 tl=vec2(wH(pi+1.7),wH(pi+9.1))-.5;wNn=normalize(wNg+(wT*tl.x+vec3(0.,tl.y,0.))*.028*(1.-wF));
-   if(shp&&wH(vec2(wS.x*3.1,floor(vGS.w+.5)*1.7+wS.y))<.12){float s=fract(wO.y/.085);al=vec3(.40,.41,.40)*(.72+.28*smoothstep(0.,.35,s)*smoothstep(1.,.8,s));wM=0.;wF=0.;wRo=.45;wNn=wNg;}
+   if(shp&&vGS.w<31.5&&wH(vec2(wS.x*3.1,floor(vGS.w+.5)*1.7+wS.y))<.12){float s=fract(wO.y/.085);al=vec3(.40,.41,.40)*(.72+.28*smoothstep(0.,.35,s)*smoothstep(1.,.8,s));wM=0.;wF=0.;wRo=.45;wNn=wNg;}
    // カーテンとブラインド
    if(!shp){vec2 g=wX+wd.xy*((wrd+.10)/wd.z);float cv=0.,h1,h2,ao=1.;vec3 cc=vec3(.6);float ap=wPx+.002;
     if(wty<.5){float r=wH(wA*7.1+2.3);h1=wH(wA*3.7+.4);h2=wH(wA*5.9+1.1);
@@ -83,7 +83,7 @@ vec3 wNg,wT,wNn,wd,wI=vec3(0.);vec2 wS,wO,wA;float wty,wrd,wM=0.,wSx=1.,wRo=1.,w
   if(sl.z>.03&&vrSh>0.&&nl>0.){vec2 e=p.xy+sl.xy*((p.z+wrd)/sl.z),q=min(e,wS-e);r+=c*vrSunC*(vrSh*nl*.62*smoothstep(-.02,.03,min(q.x,q.y)));}
   float fr=1.-vrNV;fr*=fr*fr*fr*fr;wI+=r*(wM*(1.-fr)*.86);}}
  else wI*=0.;
- if(vAux.w>.93&&wM>.004){float kd=max(floor(vGS.w+.5),0.);bool dk=kd==2.||kd==3.||kd==7.;vec3 lo=vec3(-.15,-.3,-1.),hi=vec3(wS.x+.15,3.1,5.),o=vec3(wO,0.),D=mix(vec3(-1.),vec3(1.),step(0.,wd))*max(abs(wd),vec3(1e-4)),tt=(mix(lo,hi,step(0.,wd))-o)/D;float t=min(min(tt.x,tt.y),tt.z);vec3 p=o+D*t,c;float g=vrEm>0.?0.:1.;
+ if(vAux.w>.93&&wM>.004){float kd=mod(max(floor(vGS.w+.5),0.),32.);bool dk=kd==2.||kd==3.||kd==7.;vec3 lo=vec3(-.15,-.3,-1.),hi=vec3(wS.x+.15,3.1,5.),o=vec3(wO,0.),D=mix(vec3(-1.),vec3(1.),step(0.,wd))*max(abs(wd),vec3(1e-4)),tt=(mix(lo,hi,step(0.,wd))-o)/D;float t=min(min(tt.x,tt.y),tt.z);vec3 p=o+D*t,c;float g=vrEm>0.?0.:1.;
   #define WST(X,Y,Z,C) textureLod(wSh,vec2((C+clamp((X),.012,.988))*.3330078,(kd+clamp(1.-(Y),.015,.985))*.125),clamp(log2(wPx*(1.+(Z)/vrD)*85.)-.3,0.,5.))
   vec2 us=1./vec2(wS.x+.3,3.4);float lp=0.;
   if(t==tt.z){c=WST((p.x+.15)*us.x,(p.y+.3)*us.y,t,0.).rgb;c*=c;}

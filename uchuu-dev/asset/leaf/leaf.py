@@ -92,18 +92,31 @@ def pine(kind,seed):
     needles(sp,np.array(B),np.array(A),95,.115/M,.0030/M*1.5,['#3f5f30','#4d6f38','#35522a','#5b7d40','#688a48'],['#46653a','#557548'],(.25,1.25))
     needles(sp,np.array(B),np.array(A),14,.07/M,.0036/M*1.4,['#8a7a4a','#a08c58'],['#8a7a4a'],(.9,1.7));return sp
 def sugi(kind,seed):
-    """スギ：鎌の形の短い葉がびっしり付いた細い枝が、ふさになって垂れる。f は上から見た枝、s は横"""
-    sp=Sprig(seed);r=sp.r;M=1.5;m=curve((0,0,0),(r.normal(0,.05),1,0),.90,11,.05,r,0);sp.tube(m,np.linspace(.011,.004,len(m)),'#4b392a',6);S=[(m,.45)]
-    nb=30
-    for i in range(nb):
-        t=.05+.90*(i+r.rand()*.5)/nb;p,d=at(m,t);sg=1 if i%2 else -1;an=sp.U(.70,1.0)*(1-.35*t);L=(.50 if kind=='f' else .46)*(1.02-.80*t)*(.5+.5*min(1,t/.2))*sp.U(.85,1.15);v=np.array([sg*math.sin(an),math.cos(an),r.normal(0,.25)])
-        b=curve(p,v,L,7,.08,r,.05);sp.tube(b,np.linspace(.0055,.0022,len(b)),'#564a30',5);S.append((b,.10))
-        for j in range(int(6+L*30)):
-            u=sp.U(.10,.98);p2,d2=at(b,u);s2=1 if j%2 else -1;w=nz(d2*1.1+np.array([-d2[1],d2[0],0])*s2*sp.U(.45,1.0)+np.array([0,.12,r.normal(0,.45)]));c=curve(p2,w,sp.U(.07,.15)*(1-.3*u),5,.10,r,.04);S.append((c,0.))
-    B=[];A=[]
+    """スギ：鎌の形の短い葉がびっしり付いた、縄のような細い枝の集まり。f は枝先のふさを外から見た所（まるく盛り上がり、両はしが垂れる）、s は横へ伸びる枝"""
+    sp=Sprig(seed);r=sp.r;M=1.5;S=[]
+    if kind=='f':
+        sp.lim=outline(sp,'f');nb=56
+        def cut(P): o=~sp.lim(P[:,0],P[:,1],.03);o[:2]=False;k=int(np.argmax(o)) if o.any() else len(P);return P[:max(k,2)]
+        sag=lambda P:P-np.stack([P[:,0]*0,.55*P[:,0]**2-.03,P[:,0]*0],1)          # 両はしを垂らす
+        for i in range(nb):                                                        # 奥の 16 本は、すき間からのぞく暗い枝。手前の 40 本は、まん中ほどこちらを向く
+            k=i<16;n=16 if k else nb-16;h=i if k else i-16;a=h*2.39996+r.normal(0,.3);q=math.sqrt((h+.5)/n);c,s_=math.cos(a),math.sin(a);p=np.array([c*q*.20,.50+s_*q*.20,(-.52 if k else -.36)-.05*q]);v=np.array([c*q*(1.5 if k else 1.0),s_*q*(1.4 if k else .95),.5 if k else 1.-.62*q]);L=((.26 if k else .17)+.20*q)*sp.U(.78,1.15)
+            b=curve(p,v,L,8,.11,r,-.03);b=cut(b);sp.tube(sag(b),np.linspace(.0045,.0018,len(b)),'#4a4a2c',5);S.append((b,.0))
+            for j in range(12):
+                u=sp.U(.05,.97);p2,d2=at(b,u);w=nz(d2*1.0+r.normal(0,.60,3)+np.array([0,-.10,.15]));S.append((cut(curve(p2,w,sp.U(.08,.17)*(1-.25*u),5,.10,r,-.02)),0.))
+        S=[(sag(t),t0) for t,t0 in S]
+    else:
+        m=curve((0,0,0),(r.normal(0,.05),1,0),.90,11,.05,r,0);sp.tube(m,np.linspace(.011,.004,len(m)),'#4b392a',6);S=[(m,.45)];nb=30
+        for i in range(nb):
+            t=.05+.90*(i+r.rand()*.5)/nb;p,d=at(m,t);sg=1 if i%2 else -1;an=sp.U(.60,1.15)*(1-.35*t);L=.46*(1.02-.80*t)*(.5+.5*min(1,t/.2))*sp.U(.70,1.25);v=np.array([sg*math.sin(an),math.cos(an),r.normal(0,.45)])
+            b=curve(p,v,L,7,.10,r,.05);sp.tube(b,np.linspace(.0055,.0022,len(b)),'#564a30',5);S.append((b,.10))
+            for j in range(int(6+L*30)):
+                u=sp.U(.10,.98);p2,d2=at(b,u);s2=1 if j%2 else -1;w=nz(d2*1.1+np.array([-d2[1],d2[0],0])*s2*sp.U(.45,1.0)+np.array([0,.12,r.normal(0,.6)]));S.append((curve(p2,w,sp.U(.07,.17)*(1-.3*u),5,.10,r,.04),0.))
+    B=[];A=[];E=[]
     for t,t0 in S:
-        ln=np.linalg.norm(np.diff(t,axis=0),axis=1).sum()*(1-t0);k=max(3,int(ln/.0068));u=t0+(1-t0)*(np.arange(k)+.5)/k;p,d=at(t,u);B.append(p);A.append(d)
-    B=np.concatenate(B);A=np.concatenate(A);ok=(np.abs(B[:,0])<.47)&(B[:,1]<.965);needles(sp,B[ok],A[ok],7,.030/M*1.15,.0040/M*1.5,['#4a6236','#566f3c','#3e552d','#637c42','#737f42'],['#50663a','#5b7243'],(.35,.85))
+        ln=np.linalg.norm(np.diff(t,axis=0),axis=1).sum()*(1-t0);k=max(3,int(ln/.0062));u=t0+(1-t0)*(np.arange(k)+.5)/k;p,d=at(t,u);B.append(p);A.append(d);E.append(u if t0==0. else u*0)
+    B=np.concatenate(B);A=np.concatenate(A);E=np.concatenate(E);ok=(np.abs(B[:,0])<.47)&(B[:,1]<.965)&(B[:,1]>.02);B,A,E=B[ok],A[ok],E[ok];new=E>.62                       # 枝先の新しい葉は、明るい黄緑
+    needles(sp,B[~new],A[~new],7,.030/M*1.15,.0040/M*1.5,['#4a6236','#506838','#3e552d','#566f3c'],['#50663a','#5b7243'],(.35,.85))
+    needles(sp,B[new],A[new],7,.028/M*1.15,.0040/M*1.5,['#637c42','#6c8446','#737f42','#5a7440'],['#5f7844','#6a8048'],(.30,.80))
     return sp
 # ---------- 低い草木（lfc.webp）----------
 def hedge(kind,seed):

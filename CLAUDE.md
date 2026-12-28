@@ -46,6 +46,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_port.js`、`patch_port.py` | 港のコンテナ、倉庫、置き場の地面と線。絵の作り方は `asset/port/` |
 | `part_bld.js`、`patch_bld.py` | 遠くのビルの外壁と、近くのビルに足す柱・ひさし・玄関・屋上の設備。絵の作り方は `asset/town/fac.py` |
 | `part_rub.js`、`patch_rub.py` | こわれた建物のがれき、飛び散るかけら。絵の作り方は `asset/town/rubble.py` |
+| `part_petal.js`、`patch_petal.py` | 散る花びらと落ち葉、木の下に積もった分、街路樹をビルや店から離す計算（`trFit`）、歩道の植えこみの帯 |
+| `patch_wind.py`、`patch_tex.py`、`patch_car.py` | 風でゆれる木と草（頂点の計算だけ）、道の絵の重複をなくす、止まっている車の窓と遠くの形 |
 | `part_nat.js`、`patch_nat.py` | 森と渓谷の中（岩、地面、川、野営地、葦）。絵の作り方は `asset/nat/` |
 | `part_cave.js`、`patch_cave.py` | 地底（岩の壁、作業灯、水晶、巣。頂点ごとの光を先に計算する） |
 | `part_tank.js`、`part_veh.js`、`part_crew.js` | 戦車と機銃、ほかの車両 3 台（設定は `VKD`）、二人乗りと車両の視点 |
@@ -93,6 +95,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | スマホの計算時間の内わけ | `SEED=7 node wp.mjs 前の版.html index.html`（あとに書いた版が重く出やすいので、順番を入れかえてもう 1 回）|
 | スマホの重さの小さな差（2 つの版を交互に測る） | `M=作戦 N=5 node wab.mjs 前の版.html index.html`（計算だけ）。`DRAW=1` を付けると、描く側の時間（三角形と画素の重さの目安。比の誤差は ±3〜4%）|
 | スマホの重さの小さな差を、いくつかの街で平均する（1 つの街だけだと、同じ重さでも 1 割ずれることがある） | `python3 wabs.py 前の版.html index.html 作戦番号`（街 4 通り。「差」が「±」の 2 倍より小さければ同じ重さ） |
+| スマホの描く側の時間を、描く物ごとに比べる（どの物が重くなったか） | `M=1,5 N=2 node wdraw.mjs 前の版.html index.html`（版ごとに別のブラウザで開き、遠くの粗い形ができてから測る。くり返しのずれは 1〜2%。`wab.mjs` の `DRAW=1` は、同じ版どうしでも 3〜10% ずれることがある）|
 | 敵が 80 体いるときのスマホの重さ | `NE=80 node wt.mjs 前の版.html index.html`。小さな差は `NE=80 M=1 N=9 node wab.mjs 前の版.html index.html`（`DRAW=1` で描く側、`PROF=1` で関数ごと） |
 | 敵の見た目を、街の中で 1 匹ずつ撮る | `T=ant,spider V=front,side node eg.mjs 名前`（`PAGE=前の版.html` で前の版、`VR=1` で VR の光）|
 | 敵の動きの連続写真（攻撃、ひるみ、倒れ方） | `T=ant A=atk SEED=7 ML=7 AT=80,-25,1.2 CLR=48 node mv.mjs 名前`（`A=atk,hold,jump,stomp,hit,die,blast`、`PAGE=前の版.html`）。倒れ方の割合は `T=ant,spider N=12 V=1 node dv.mjs` |

@@ -16,3 +16,6 @@ r("  genShip(B);genRTG(B);\n}","  genShip(B);genRTG(B);ptMarks(B,Z0,Z1);\n}")
 r("function GB(){const sl=[];for(let i=0;i<8;i++)","function GB(){const sl=[];for(let i=0;i<9;i++)")
 i=s.index("    }else if(type==='shed'){\n");j=s.index("    }else{\n      const nIs=(f,n)=>",i);s=s[:i]+"    }else if(type==='shed'){ptShed(g,{SS,P_,fq,fbox},w,d,h);\n"+s[j:]
 r("type==='glass'||type==='office'?MW.trimG||MW.granite:MW.trim||MW.conc];","type==='glass'||type==='office'?MW.trimG||MW.granite:MW.trim||MW.conc];if(type==='shed')mats.push(ptShedMat());")
+# ヤードの照明塔：はしごの段 64 本が、かどを落とした箱（1 本 44 三角形）で、1 本 3552 三角形の塔 12 本を、いつも全部描いていた。段は前と上の面だけにし、見えている分だけを描く。遠くは粗い形
+r("g.cbox(0,-.18,y,.48-k*.0078,.18,y+.03,.52-k*.0078,.005,D);}g.tube(0,[[-.18,1.2,.5]","const z=.52-k*.0078;g.quad(0,[-.18,y,z],[.18,y,z],[.18,y+.03,z],[-.18,y+.03,z],D);g.quad(0,[-.18,y+.03,z],[.18,y+.03,z],[.18,y+.03,z-.04],[-.18,y+.03,z-.04],D);}g.tube(0,[[-.18,1.2,.5]")
+r("lim.setMatrixAt(i,_m);});worldGroup.add(shade(lim,true,false));","lim.setMatrixAt(i,_m);});shade(lim,true,false);if(twTake(lim,{name:'照明塔',d0:MOB?40:120,tr:.4,te:.012}))worldGroup.add(lim);")

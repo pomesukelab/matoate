@@ -21,6 +21,8 @@ const BFM=(()=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,roughn
   m.customProgramCacheKey=()=>'bfm';return m;})();
 // 壁の絵の平均の色（遠くの壁を、近くの壁と同じ色にする）
 const BFW=new Map();function bfWall(m){let r=BFW.get(m);if(r)return r;r=[.45,.44,.42];const im=m&&m.map&&m.map.image;if(im&&im.width){const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,8,8);const d=x.getImageData(0,0,8,8).data;r=[0,0,0];for(let i=0;i<256;i+=4)for(let k=0;k<3;k++)r[k]+=Math.pow(d[i+k]/255,2.2)/64;}BFW.set(m,r);return r;}
+// 階の高さ：前は 3.9m か 3.1m のままで、いちばん上の階の窓が屋上の手すりの壁で切れていた。残りの高さが階の数で割り切れるようにする
+const bdFH=(H,off)=>H/Math.max(1,Math.round(H/(off?3.9:3.1)));
 // 建物ごとの形の決め方
 function bdSty(w,d,h,type){const R=mulberry32(Math.round(w*977+d*613+h*89)+type.length*7),r=Array.from({length:14},R),S={r,seed:Math.floor(r[0]*61)+.5,pil:0,eave:0,fin:0,gl:r[1]<.6,tall:h>48};
   if(type==='office'){if(r[2]<.40)S.pil=4;else if(r[2]<.66)S.eave=.42;else if(r[2]<.88)S.fin=1;}
@@ -30,9 +32,12 @@ function bdSty(w,d,h,type){const R=mulberry32(Math.round(w*977+d*613+h*89)+type.
   S.corn=!(type==='office'||type==='glass')&&h<34&&r[6]<.6;                                                                              // 軒の出っぱり
   if(w>9&&d>9){const big=S.tall||(h>30&&r[7]<.5),pw=big?w*(.40+.14*r[8]):3.2,pd=big?d*(.42+.12*r[9]):4;S.ph=[(r[10]-.5)*Math.max(0,w-pw-(big?5:4)),(r[11]-.5)*Math.max(0,d-pd-(big?5:4)),pw,pd,big?3.6+2.2*r[12]:3,big];}
   S.vt=[[1,1,1],[.80,1,.96],[.92,.98,1.08],[1.12,1.0,.86],[1.25,1.28,1.3]][Math.floor(r[13]*5)];return S;}
+// となりの建物とくっついて見えない面（blank）、下の方だけ見えない面（low：[向き x, 向き z, 見えない高さ]）、すぐ後ろに別の建物がある面（tight：バルコニーや大きな出っぱりを付けない）。どれも realBlock で決める。前は、見えない面にも窓や柱を作っていて、出っぱりどうしがめり込んで、ちらついていた
+const bdBal=(type,si,L,tg)=>(type==='concrete'||type==='apart')&&si<2&&L>9&&!tg,bdCore=(S,L,si)=>S.core&&L>13&&si===(S.ce?2:0);
+function bdLow(low,f,H0,FH){const q=low&&low.find(n=>bdSide(n,f));return q?Math.max(0,H0+Math.floor((q[2]+.05-H0)/FH)*FH):0;}
 const bdSide=(n,f)=>n&&Math.abs(n[0]-f.n[0])<.01&&Math.abs(n[1]-f.n[2])<.01;
 // ---- 遠くの形
-function bdFar(w,d,h,type,shop,tint,MW,wk,blank,front,helo){const S=bdSty(w,d,h,type),P=[],N=[],U=[],C=[],A=[],I=[],sd=S.seed,hw=w/2,hd=d/2,y_=-h/2,glz=type==='glass',off=glz||type==='office',FH=off?3.9:3.1,H0=shop?4.4:0,ph=glz?1.6:1.05,wc=bfWall(MW[wk]).map((v,i)=>Math.min(1,v*tint[i])),tr=bfWall(off?MW.trimG||MW.granite:MW.trim||MW.conc);
+function bdFar(w,d,h,type,shop,tint,MW,wk,blank,front,helo,tight){const S=bdSty(w,d,h,type),P=[],N=[],U=[],C=[],A=[],I=[],sd=S.seed,hw=w/2,hd=d/2,y_=-h/2,glz=type==='glass',off=glz||type==='office',H0=shop?4.4:0,FH=bdFH(h-H0,off),ph=glz?1.6:1.05,wc=bfWall(MW[wk]).map((v,i)=>Math.min(1,v*tint[i])),tr=bfWall(off?MW.trimG||MW.granite:MW.trim||MW.conc);
   const SS=[{o:[-hw,hd],t:[1,0],n:[0,1],L:w},{o:[hw,-hd],t:[-1,0],n:[0,-1],L:w},{o:[hw,hd],t:[0,-1],n:[1,0],L:d},{o:[-hw,-hd],t:[0,1],n:[-1,0],L:d}];
   const Q=(p,n,uv,L,ce,me,col)=>{const b=P.length/3;for(let k=0;k<4;k++){P.push(p[k][0],p[k][1]+y_,p[k][2]);N.push(n[0],n[1],n[2]);U.push(uv[k*2],uv[k*2+1]);C.push(col[0],col[1],col[2]);A.push(L,ce,sd,me);}I.push(b,b+1,b+2,b,b+2,b+3);};
   const fq=(f,a0,a1,y0,y1,o,u0,v0,u1,v1,L,ce,me,col)=>{const p=(a,y)=>[f.o[0]+f.t[0]*a+f.n[0]*o,y,f.o[1]+f.t[1]*a+f.n[1]*o];Q([p(a0,y0),p(a1,y0),p(a1,y1),p(a0,y1)],[f.n[0],0,f.n[1]],[u0,v0,u1,v0,u1,v1,u0,v1],L,ce,me,col);};
@@ -46,17 +51,17 @@ function bdFar(w,d,h,type,shop,tint,MW,wk,blank,front,helo){const S=bdSty(w,d,h,
       row(f,.5,L-.5,h-1.65,h-.75,.03,4,[.85,.95,1]);row(f,.25,L-.25,yc-.1,yc+.24,2.6,5,[.40,.44,.48]);const e=(a,o)=>[f.o[0]+f.t[0]*a+f.n[0]*o,yc+.14,f.o[1]+f.t[1]*a+f.n[1]*o];Q([e(.25,2.6),e(L-.25,2.6),e(L-.25,0),e(.25,0)],[0,1,0],[0,.68,.5,.68,.5,.66,0,.66],6,0,0,[.36,.42,.47]);}
     const hx=(lx?w:d)/2+.12,hz=(lx?d:w)/2+.22,pt=(a,y,b)=>lx?[a,y,b]:[b,y,-a];for(const s of [1,-1])Q([pt(-hx*s,h+.05,hz*s),pt(hx*s,h+.05,hz*s),pt(hx*s,h+.61,0),pt(-hx*s,h+.61,0)],lx?[0,1,s*.06]:[s*.06,1,0],[0,.74,1,.74,1,.65,0,.65],6,0,0,[.78,.80,.82]);
     for(const f of GA){const L=f.L,m=[f.o[0]+f.t[0]*L/2,h+.61,f.o[1]+f.t[1]*L/2];Q([[f.o[0],h,f.o[1]],[f.o[0]+f.t[0]*L,h,f.o[1]+f.t[1]*L],m,m],[f.n[0],0,f.n[1]],[0,.70,.5,.70,.25,.66,.25,.66],6,0,0,wc);}return fin();}
-  SS.forEach((f,si)=>{const L=f.L,bk=blank&&blank.some(n=>bdSide(n,{n:[f.n[0],0,f.n[1]]})),fr=front?bdSide(front,{n:[f.n[0],0,f.n[1]]}):(si===0||si===2||L>14);let yb=0;
+  SS.forEach((f,si)=>{const L=f.L,bk=blank&&blank.some(n=>bdSide(n,{n:[f.n[0],0,f.n[1]]})),fr=front?bdSide(front,{n:[f.n[0],0,f.n[1]]}):(si===0||si===2||L>14),tg=tight&&tight.some(n=>bdSide(n,{n:[f.n[0],0,f.n[1]]}));let yb=0;
     if(shop&&!bk){yb=H0;const u=Math.floor(sd+si*3)%8/8,n=Math.floor(sd*3+si)%3;if(fr)fq(f,0,L,0,H0,.1,u,(n*64+63)/512,u+L/64,(n*64+1)/512,6,-1,0,[.8,.8,.8]);else row(f,0,L,0,H0,0,7,wc,0,u);}
     const top=S.lou&&!bk?h-FH:h;
     if(bk)row(f,0,L,0,h,0,5,wc);
-    else{let l,nb,B;if(off){l=glz?1:0;nb=Math.max(1,Math.round(L/1.6));B=64;}else if((type==='concrete'||type==='apart')&&si<2&&L>9){l=type==='concrete'&&S.gl?3:2;nb=Math.max(1,Math.round(L/3.6));B=16;}else{l=type==='apart'?5:4;nb=Math.max(1,Math.round(L/(type==='brick'?2.4:2.6)));B=32;}
+    else{let l,nb,B;if(off){l=glz?1:0;nb=Math.max(1,Math.round(L/1.6));B=64;}else if(bdBal(type,si,L,tg)){l=type==='concrete'&&S.gl?3:2;nb=Math.max(1,Math.round(L/3.6));B=16;}else{l=type==='apart'?5:4;nb=Math.max(1,Math.round(L/(type==='brick'?2.4:2.6)));B=32;}
       const u=Math.floor((sd*7+si*5)%B)/B,v=Math.floor(sd*3+si)%8/8,dp=l===2||l===3?1.1:0;fq(f,0,L,yb,top,0,u,v,u+nb/B,v-(top-yb)/(FH*8),l,B,glz?.45:0,glz?S.vt.map(q=>q*.8):wc);
       if(top<h)row(f,0,L,top,h,.05,4,tr.map(q=>q*1.1));}
     row(f,0,L,h,h+ph+.1,.03,5,wc);
     if(bk)return;const nb=Math.max(1,Math.round(L/1.6)),tc=tr.map(q=>Math.min(1,q*1.15));
     if(S.pil){const st=S.pil*(off?L/nb:L/Math.max(1,Math.round(L/(type==='brick'?2.4:2.6)))),q=off?.33:.24,o=off?.28:.16;for(let a=0;a<=L+.01;a+=st){const c=clamp(a,q,L-q);row(f,c-q,c+q,H0,h+.8,o,5,off?tc:wc);if(off&&L-a>.1){const p=[f.o[0]+f.t[0]*(c+q),f.o[1]+f.t[1]*(c+q)],e=[p[0]+f.n[0]*o,p[1]+f.n[1]*o];Q([[e[0],H0,e[1]],[p[0],H0,p[1]],[p[0],h,p[1]],[e[0],h,e[1]]],[f.t[0],0,f.t[1]],[0,.65,.01,.65,.01,.66,0,.66],6,0,0,tc);}}}
-    if(S.core&&L>13&&si===(S.ce?2:0)){const W=type==='apart'?3:4.2,a=S.r[5]<.5?0:L-W;fq(f,a,a+W,H0,h+ph+(type==='apart'?1.2:0),.34,.02,(6*64+63)/512,.02+W/64,(6*64+1)/512,6,0,0,tc);}});
+    if(bdCore(S,L,si)&&!tg){const W=type==='apart'?3:4.2,a=S.r[5]<.5?0:L-W;fq(f,a,a+W,H0,h+ph+(type==='apart'?1.2:0),.34,.02,(6*64+63)/512,.02+W/64,(6*64+1)/512,6,0,0,tc);}});
   const ro=S.r[9]<.62?0:.5;Q([[-hw,h+.02,hd],[hw,h+.02,hd],[hw,h+.02,-hd],[-hw,h+.02,-hd]],[0,1,0],[ro+.01,.02,ro+.01+w/64*.98,.02,ro+.01+w/64*.98,.02+d/32*.98,ro+.01,.02+d/32*.98],7,0,0,[.5,.5,.5]);
   if(S.ph&&!helo){const [x,z,pw,pd,H,big]=S.ph;box(x-pw/2,h,z-pd/2,x+pw/2,h+H,z+pd/2,big?4:5,big?tr:wc);}
   return fin();}
@@ -67,20 +72,20 @@ function bdTrim(g,T,w,d,h,type,o){const {SS,P_,fq,RB}=T,{H0,FH,shop}=o,S=bdSty(w
   const hb=(s,f,a0,a1,y0,y1,q,c)=>{fq(g,s,f,a0,a1,y0,y1,q,null,c);g.quad(s,P_(f,a0,y1,q),P_(f,a1,y1,q),P_(f,a1,y1,0),P_(f,a0,y1,0),0,1,0,null,c);g.quad(s,P_(f,a0,y0,0),P_(f,a1,y0,0),P_(f,a1,y0,q),P_(f,a0,y0,q),0,-1,0,null,c);};
   const win=(f,a0,a1,y0,y1,q,n)=>{g.aux=[R(),R(),0,0];fq(g,1,f,a0,a1,y0,y1,q,[0,0,n||1,0,n||1,1,0,1]);g.aux=[0,0,0,0];};let ac=MOB?7:14;
   SS.forEach((f,si)=>{const L=f.L;if(bdSide(RB.gap&&RB.gap.n,f)||(RB.blank&&RB.blank.some(n=>bdSide(n,f))))return;
-    const front=RB.front?bdSide(RB.front,f):(si===0||si===2||L>14),bal=(type==='concrete'||type==='apart')&&si<2&&L>9,nb=Math.max(1,Math.round(L/1.6)),nw=Math.max(1,Math.round(L/(type==='brick'?2.4:2.6))),y0=shop?H0:0,top=S.lou?h-FH:h;
-    if(S.pil&&!bal){const st=off?S.pil*L/nb:S.pil*L/nw,q=off?.33:.24;for(let a=0;a<=L+.01;a+=st){const c=clamp(a,q,L-q);vb(off?7:0,f,c-q,c+q,y0,h+.8,off?.28:.16,off?[1.08,1.08,1.08]:null,1);}}
-    if(S.fin){const e=glz?S.fin:1,q=glz?.07:.045,z=glz?.24:.30;for(let i=0;i<=nb;i+=e){const c=clamp(i*L/nb,q,L-q);vb(2,f,c-q,c+q,y0,top,z,glz?[.36,.38,.41]:[.86,.88,.90]);}}
-    if(S.eave)for(let y=y0;y<top-1;y+=FH)hb(7,f,-S.eave,L+S.eave,y+3.12,y+3.26,S.eave);
-    if(S.lou){fq(g,3,f,0,L,top,h,.05,null,[.8,.8,.8]);const n=MOB?5:10;for(let k=0;k<n;k++){const y=top+(k+.35)*FH/n;hb(2,f,0,L,y,y+.13,.17,[.62,.64,.66]);}hb(7,f,-.12,L+.12,top-.14,top+.06,.2);}
-    if(S.core&&L>13&&si===(S.ce?2:0)){const W=type==='apart'?3:4.2,a=S.r[5]<.5?0:L-W;vb(7,f,a,a+W,y0,h+ph+(type==='apart'?1.2:0),.34,[1.1,1.1,1.1],3);for(let y=y0;y<h-2;y+=FH)win(f,a+W/2-.32,a+W/2+.32,y+.95,y+3.0,.35);}
-    if(S.corn)hb(7,f,-.3,L+.3,h-.34,h+.02,.30);
+    const front=RB.front?bdSide(RB.front,f):(si===0||si===2||L>14),tg=RB.tight&&RB.tight.some(n=>bdSide(n,f)),lw=bdLow(RB.low,f,H0,FH),bal=bdBal(type,si,L,tg),core=bdCore(S,L,si)&&!tg,cW=type==='apart'?3:4.2,cA=S.r[5]<.5?0:L-cW,bl=k=>RB.blank&&RB.blank.some(n=>Math.abs(n[0]-k*f.t[0])<.01&&Math.abs(n[1]-k*f.t[2])<.01)?0:1,e0=bl(-1),e1=bl(1),nb=Math.max(1,Math.round(L/1.6)),nw=Math.max(1,Math.round(L/(type==='brick'?2.4:2.6))),y0=lw||(shop?H0:0),top=S.lou?h-FH:h;
+    if(S.pil&&!bal){const st=off?S.pil*L/nb:S.pil*L/nw,q=off?.33:.24;for(let a=0;a<=L+.01;a+=st){const c=clamp(a,q,L-q);if(core&&c-q>cA-.01&&c+q<cA+cW+.01)continue;vb(off?7:0,f,c-q,c+q,y0,h+.8,off?.28:.16,off?[1.08,1.08,1.08]:null,1);}}
+    if(S.fin&&!tg){const e=glz?S.fin:1,q=glz?.07:.045,z=glz?.24:.30;for(let i=0;i<=nb;i+=e){const c=clamp(i*L/nb,q,L-q);vb(2,f,c-q,c+q,y0,top,z,glz?[.36,.38,.41]:[.86,.88,.90]);}}
+    if(S.eave&&!tg)for(let y=y0,e=(FH-2.1)*.55+2.13;y<top-1;y+=FH)hb(7,f,-S.eave*e0,L+S.eave*e1,y+e,y+e+.14,S.eave);
+    if(S.lou){fq(g,3,f,0,L,top,h,.05,null,[.8,.8,.8]);const n=MOB?5:10;for(let k=0;k<n;k++){const y=top+(k+.35)*FH/n;hb(2,f,0,L,y,y+.13,.17,[.62,.64,.66]);}hb(7,f,-.12*e0,L+.12*e1,top-.14,top+.06,.2);}
+    if(core){const W=cW,a=cA;vb(7,f,a,a+W,y0,h+ph+(type==='apart'?1.2:0),.34,[1.1,1.1,1.1],3);for(let y=y0;y<h-2;y+=FH)win(f,a+W/2-.32,a+W/2+.32,y+.95,y+3.0,.35);}
+    if(S.corn&&!tg)hb(7,f,-.3*e0,L+.3*e1,h-.34,h+.02,.30);
     if(bal){for(const a of [0,L-.14])vb(0,f,a,a+.14,y0,h,1.25,null,3);hb(7,f,0,L,h-.18,h+.01,1.32);}
-    else if(!off)for(let y=y0+FH;y<h-2&&ac>0;y+=FH)for(let i=0;i<nw&&ac>0;i++)if(R()<.13){ac--;const bw=L/nw,ww=type==='apart'?1.6:1.3,a=Math.min(L-.9,(i+.5)*bw+ww/2+.10),b=y+.42,C=[.92,.92,.89];vb(7,f,a,a+.76,b,b+.56,.30,C,3);fq(g,3,f,a+.07,a+.50,b+.07,b+.49,.305,null,[.7,.7,.7]);}
+    else if(!off&&!tg)for(let y=y0+FH;y<h-2&&ac>0;y+=FH)for(let i=0;i<nw&&ac>0;i++)if(R()<.13){ac--;const bw=L/nw,ww=type==='apart'?1.6:1.3,a=Math.min(L-.9,(i+.5)*bw+ww/2+.10),b=y+.42,C=[.92,.92,.89];vb(7,f,a,a+.76,b,b+.56,.30,C,3);fq(g,3,f,a+.07,a+.50,b+.07,b+.49,.305,null,[.7,.7,.7]);}
     // 玄関（1 階が店ではないビル）
-    if(front&&!shop&&!bal&&L>6){const e=off?2.4:1.0,H=off?3.0:2.3,q=.30,c=off?Math.round(nb/2)*L/nb:L/2,z=off?.5:.25,m=off?7:7,k=off?[.8,.8,.8]:[.95,.93,.9];vb(m,f,c-e-z,c-e,0,H,q,k);vb(m,f,c+e,c+e+z,0,H,q,k);hb(m,f,c-e-z,c+e+z,H,H+(off?.55:.32),q,k);win(f,c-e,c+e,.02,H,.05,off?3:2);
-      const u=e+z+.35,yy=H+(off?.12:.0),t=.15;fq(g,2,f,c-u,c+u,yy,yy+t,off?1.9:1.1,null,DKM);vb(2,f,c-u,c+u,yy,yy+t,off?1.9:1.1,DKM,3);}
+    if(front&&!shop&&!bal&&!lw&&!tg&&L>6){const e=off?2.4:1.0,H=off?3.0:2.3,q=.30,c=off?Math.round(nb/2)*L/nb:L/2,z=off?.5:.25,m=off?7:7,k=off?[.8,.8,.8]:[.95,.93,.9];vb(m,f,c-e-z,c-e,0,H,q,k);vb(m,f,c+e,c+e+z,0,H,q,k);hb(m,f,c-e-z,c+e+z,H,H+(off?.55:.32),q,k);win(f,c-e,c+e,.02,H,.05,off?3:2);
+      const u=e+z+.35,yy=H+(off?.10:.02),t=.15;vb(2,f,c-u,c+u,yy,yy+t,off?1.9:1.1,DKM,3);}
     // 店の換気のダクト
-    if(shop&&!front&&!bal&&S.r[8]<.6&&L>5){const p=P_(f,.7,0,.30);g.cyl(7,p[0],2.6,p[2],.19,h+1.2-2.6,MOB?6:8,[.86,.88,.89]);const p2=P_(f,.7,0,.30);g.cyl(7,p2[0],h+1.2,p2[2],.27,.35,MOB?6:8,[.74,.76,.77],true);}});
+    if(shop&&!front&&!bal&&!lw&&S.r[8]<.6&&L>5){const p=P_(f,.7,0,.30);g.cyl(7,p[0],2.6,p[2],.19,h+1.2-2.6,MOB?6:8,[.86,.88,.89]);const p2=P_(f,.7,0,.30);g.cyl(7,p2[0],h+1.2,p2[2],.27,.35,MOB?6:8,[.74,.76,.77],true);}});
   // 屋上：室外機の列、受変電の箱、携帯電話の基地局、塔屋、冷却塔
   if(RB.helo)return;const hw=w/2,hd=d/2,B=(s,x0,y0,z0,x1,y1,z1,c)=>g.box(s,x0,y0,z0,x1,y1,z1,55,c);
   if(S.ph){const [x,z,pw,pd,H,big]=S.ph;if(big){B(7,x-pw/2,h,z-pd/2,x+pw/2,h+H,z+pd/2,[.96,.97,.98]);g.box(7,x-pw/2-.15,h+H,z-pd/2-.15,x+pw/2+.15,h+H+.18,z+pd/2+.15,63,[.9,.9,.9]);
