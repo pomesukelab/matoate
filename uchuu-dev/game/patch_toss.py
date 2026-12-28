@@ -26,10 +26,10 @@ r("VR.kick=big?1:.4;vrBuzz('gun',big?.9:.35,big?80:25);","VR.kick=big?1:.4;if(w.
 # ---- 点線、輪、尾を、出撃前に用意する
 r("show(VWU.g);show(VRvig);","show(VWU.g);show(VRvig);tossWarm(show);")
 # ---- 投げる武器では、まっすぐ先の白い点を出さない（弧をえがいて飛ぶので、そこには落ちない）
-r("&&!VRbar.visible&&(!VEH.cur||!!mg);VRdot.visible=show;","&&!VRbar.visible&&(!VEH.cur||!!mg)&&!tossW();VRdot.visible=show;")
-r("vrHud(dt);vrReticle();vrThreat(dt);}","vrHud(dt);vrReticle();vrThreat(dt);}tossFrame(dt);")
+r("&&!VEH.cur;VRdot.visible=show;","&&!VEH.cur&&!tossW();VRdot.visible=show;")
+r("vrHud(dt);vrReticle(dt);vrThreat(dt);}","vrHud(dt);vrReticle(dt);vrThreat(dt);}tossFrame(dt);")
 r("VRmk.m.visible=VRdot.visible=false;VRhR.m.visible=VRhL.m.visible=VRS.help;} // 一時停止中","VRmk.m.visible=VRdot.visible=false;TOSS.arm=false;TOSS.k=0;tossArc(0);VRhR.m.visible=VRhL.m.visible=VRS.help;} // 一時停止中")
-r("VR.rig.visible=VRdot.visible=VRbar.visible=VRmk.m.visible=false;if(VR.room)","VR.rig.visible=VRdot.visible=VRbar.visible=VRmk.m.visible=false;TOSS.arm=false;TOSS.k=0;tossArc(0);if(VR.room)")
+r("VR.rig.visible=VRdot.visible=VRmk.m.visible=false;sgOff();if(VR.room)","VR.rig.visible=VRdot.visible=VRmk.m.visible=false;sgOff();TOSS.arm=false;TOSS.k=0;tossArc(0);if(VR.room)")
 # ---- 手元の説明と、一時停止の画面の操作一覧
 r("  put(VRhR,'銃を持つ手',[['トリガー','射撃'],['グリップ','リロード'],","  const tw=!!tossW();put(VRhR,'銃を持つ手',[['トリガー',tw?'引いたまま振る':'射撃'],tw?['離す','投げる']:['グリップ','リロード'],")
 r("[[gh+'トリガー','射撃'],[gh+'グリップ','リロード'],","[[gh+'トリガー','射撃。手榴弾は、引いたまま振って離す'],['銃を目の前に','照準器をのぞいて狙う'],[gh+'グリップ','リロード'],")
