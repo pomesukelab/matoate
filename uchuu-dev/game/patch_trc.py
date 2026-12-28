@@ -23,3 +23,5 @@ r("RP.wk=h.wk;","RP.wk=h.wk;RP.ws=h.ws;RP.ad=h.ad;")
 r("NET.fireN=((NET.fireN||0)+1)&255;","NET.fireN=((NET.fireN||0)+1)&255;TRA.n=0;")
 r("      if(w.ex)armFire(w,m,d,hp,pi);if(w.ex==='rg');","      trAim(m,hp,pi);if(w.ex)armFire(w,m,d,hp,pi);if(w.ex==='rg');")
 r("  const d=new V3(Math.sin(RP.yaw)*Math.cos(RP.pitch),Math.sin(RP.pitch),Math.cos(RP.yaw)*Math.cos(RP.pitch));\n","  const d=new V3(Math.sin(RP.yaw)*Math.cos(RP.pitch),Math.sin(RP.pitch),Math.cos(RP.yaw)*Math.cos(RP.pitch));if((RP.wk==='gun'||RP.wk==='rail')&&Array.isArray(RP.ad)&&RP.ad.length===3)d.set(+RP.ad[0]||0,+RP.ad[1]||0,+RP.ad[2]||0).normalize();\n")
+# 撃った瞬間に、まわりの地面を照らす光：弾の色で地面が青や紫に染まりすぎるので、弱くする（ロケット砲などは前のまま）
+r("muzzleLight.intensity=w.kind==='gun'?(w.model==='sr'?3.6:2.2):4.5;","muzzleLight.intensity=w.kind==='gun'?(w.model==='sr'?1.9:1.7):4.5;")

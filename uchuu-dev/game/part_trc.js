@@ -3,7 +3,7 @@
 // 画面の中での大きさには、上と下の限りがある（遠くでも見えて、照準器をのぞいたときも的をかくさない）。
 // 線にはしない：弾 1 つを、明るい頭と、すぐ細く暗くなる短い尾で描く。真後ろから見ると、遠ざかる光の点になる。
 // 弾の速さ、当たる時刻、威力は shoot() のまま。ここは見た目だけ。全部を 1 つの形（板の集まり）にまとめて、描画は 1 回。スマホ、PC、VR で同じ物を使う
-const TRMAX=420,TRC={m:null,b:null,a:null,n:0,w:3,k:1,r:1,z:1,fi:0,sq:0,fx:[],end:[],s:7};
+const TRMAX=420,TRC={m:null,b:null,a:null,n:0,w:3,k:1,r:1,i:1,z:1,fi:0,sq:0,fx:[],end:[],s:7};
 const trR=()=>(TRC.s=TRC.s*16807%2147483647)/2147483647; // 見た目だけの乱数（ゲームの乱数の並びを変えない）
 // k 0：光る弾 2：燃える弾。r：光の半径 m、L：尾の長さ m、c：色（光の量）、h：まわりの光の強さ、i：芯の強さ、w：芯の白さ、tw：尾の先の太さ（頭を 1 として）
 // ev：何発に 1 発が明るい弾か（ほかは小さく暗い）。cl：飛ぶうちに冷めて赤くなる距離 m。fl：ちらつき
@@ -78,11 +78,13 @@ void main(){float K=vD.x,a;vec3 c;
   m.frustumCulled=false;m.visible=false;m.renderOrder=5;m.matrixAutoUpdate=false;scene.add(m);
   for(let i=0;i<170;i++)TRC.fx.push({k:0,t:1,T:0,x:0,y:0,z:0,dx:0,dy:0,dz:0,vx:0,vy:0,vz:0,r0:0,r1:0,c:null,a:0,l:null});}
 function trPut(ax,ay,az,ar,bx,by,bz,bw,r,g,b,cv,k,i,sd,w){if(TRC.n>=TRMAX)return;const a=TRC.a,o=TRC.n++*16;a[o]=ax;a[o+1]=ay;a[o+2]=az;a[o+3]=ar;a[o+4]=bx;a[o+5]=by;a[o+6]=bz;a[o+7]=bw;a[o+8]=r;a[o+9]=g;a[o+10]=b;a[o+11]=cv;a[o+12]=k;a[o+13]=i;a[o+14]=sd;a[o+15]=w;}
+// 全体の光り方（r：光の大きさ、h：まわりのにじむ光、i：芯、c：後ろの絵を隠す強さ、g：空気の輪）。銃ごとの違いは TRL、全部をまとめて変えるときはここ
+const TRP={r:.7,h:.18,i:.22,c:.45,g:.32},TRV={r:.9,h:.35,i:.5,c:.8,g:.55};let TRG=TRP; // TRP：スマホと PC（あとで、にじむ光が足されるので弱くする）　TRV：VR（足されない。照準の輪に重なるので、少し強くする）
 // 弾 1 つを描く。a から d の向きへ s m 進んだ所に頭、そこから尾。sc：大きさ、br：明るさ、n：何発目か、c：色（はねた弾は、もとの弾の色）
 function trOne(l,a,d,s,sc,br,n,c){c=c||l.c;
   const q=Math.max(0,s-l.L*sc),h=l.cl?Math.max(0,1-s/l.cl):1,sd=n%97*.137;if(l.ev&&n%l.ev){sc*=.62;br*=.34;}
-  br*=1-l.fl*(.5+.5*Math.sin(TRC.t*83+n*2.4));const H=l.h*br*TRC.k*(.35+.65*h),I=l.i*br*TRC.k*(.12+.88*h*h);
-  trPut(a.x+d.x*s,a.y+d.y*s,a.z+d.z*s,l.r*sc*TRC.r,a.x+d.x*q,a.y+d.y*q,a.z+d.z*q,l.tw,c[0]*H,c[1]*H*(.45+.55*h),c[2]*H*(.25+.75*h),.9*Math.min(1,br*1.4),l.k,I,sd,l.w*(.4+.6*h));}
+  br*=1-l.fl*(.5+.5*Math.sin(TRC.t*83+n*2.4));const H=l.h*TRG.h*br*TRC.k*(.35+.65*h),I=l.i*TRG.i*br*TRC.k*TRC.i*(.12+.88*h*h);
+  trPut(a.x+d.x*s,a.y+d.y*s,a.z+d.z*s,l.r*sc*TRC.r*TRG.r,a.x+d.x*q,a.y+d.y*q,a.z+d.z*q,l.tw,c[0]*H,c[1]*H*(.45+.55*h),c[2]*H*(.25+.75*h),.9*TRG.c*Math.min(1,br*1.4),l.k,I,sd,l.w*(.4+.6*h));}
 function trFx(k,x,y,z,T,r0,r1,c,a,l){const f=TRC.fx[TRC.fi=(TRC.fi+1)%TRC.fx.length];if(!f)return null;f.k=k;f.x=x;f.y=y;f.z=z;f.t=0;f.T=T;f.r0=r0;f.r1=r1;f.c=c;f.a=a;f.l=l;f.vx=f.vy=f.vz=0;return f;}
 // 弾が s0 から s1 m へ進む間に通った所へ、輪・煙・火花を残す。v：速さ（通ってからの時間を合わせる）
 const TRSM=[1,1,1];
@@ -109,14 +111,14 @@ function trHit(l,hit,p,d,own){if(!TRC.m||!hit.kind)return;if(l.ht!==0)trFx(0,p.x
 function trClear(){SNIPES.length=TRC.end.length=0;for(const f of TRC.fx)f.t=f.T+1;if(TRC.m)TRC.m.visible=false;}
 // 毎コマ、いまある弾と残った輪・煙を集めて描く（syncEnemyMeshes の終わりから）
 function trDraw(dt){if(!TRC.m)trInit();const m=TRC.m,U=m.material.uniforms;TRC.n=0;TRC.t=G.time||0;
-  TRC.k=1/Math.pow(Math.max(.4,VR.on?VLU.vrEx.y/.9:REALX.grade.ex/.6),.5);TRC.r=1+.28*REALU.night.x; // 夜と地下では、光を大きく、明るめに
+  TRG=VR.on?TRV:TRP;TRC.k=1/Math.pow(Math.max(.4,VR.on?VLU.vrEx.y/.9:REALX.grade.ex/.6),.5);TRC.r=1+.12*REALU.night.x;TRC.i=1+1.6*REALU.night.x; // 夜は、照明で明るい道の上でも見えるように、芯だけを明るくする（まわりのにじむ光は増やさない）
   U.uT.value=TRC.t%20;U.uM.value=VR.on?.0065:.026;U.uV.value=VR.on?1:0;const F=VR.on||FP.on;const Z=VR.on?ADS.on:FP.on&&G.zoom;if(Z)U.uF.value.set(4,15);else U.uF.value.set(.5,2.6);U.uR.value=Z?24:F?9:5;TRC.z=F?.65:1;U.uN.value=F?3.5:0; // 銃口が目に近い VR と一人称では、すぐ前を小さく、遠くを大きめに描く（遠ざかる光の点が、照準の輪に隠れない大きさ）。照準器をのぞいている間は、目の前の弾が的をかくすので、近くを消す
   for(const b of SNIPES)if(b.d&&b.s>.6)trOne(b.lk,b.a,b.d,b.s,b.z||1,1,b.n);
   for(const b of TRC.end)trOne(b.lk,b.a,b.d,b.L,b.z||1,.8,b.n);TRC.end.length=0; // 着いたコマも、着いた所に描く。近くを撃っても、1 回は見える
   for(let i=tracers.length-1;i>=0;i--){const r=tracers[i],v=r.l.v||380,s=1.2+r.t*v,L=r.l.L*r.z;if(r.e||r.t>.7){tracers.splice(i,1);continue;}const e=Math.min(s,r.L);trTrail(r.l,r.a,r.dir,r.s,e,v,r.z,r.n);r.s=e;if(s>=r.L)r.e=1;trOne(r.l,r.a,r.dir,e,r.z,1,r.n,r.c);}
   const A=REALU.fxA,S=REALU.fxS;for(const f of TRC.fx){if(f.t>=f.T)continue;f.t+=dt;const u=Math.min(1,f.t/f.T),e=1-u,q=f.r0+(f.r1-f.r0)*(f.k===3?Math.sqrt(u):1-e*e);
-    if(f.k===0){const h=5*e*TRC.k;trPut(f.x,f.y,f.z,f.r0*(.5+.5*e)*TRC.r,f.x,f.y,f.z,1,f.c[0]*h,f.c[1]*h,f.c[2]*h,.7*e,0,12*e*e*TRC.k,0,.8);}
-    else if(f.k===1){const h=f.a*e*e*TRC.k*(VR.on?.8:1),w=.55;trPut(f.x,f.y,f.z,q*TRC.z,f.dx,f.dy,f.dz,.10+.10*u,(f.c[0]*(1-w)+w)*2,(f.c[1]*(1-w)+w)*2,(f.c[2]*(1-w)+w)*2,h,1,0,0,.35);}
+    if(f.k===0){const h=5*TRG.h*e*TRC.k;trPut(f.x,f.y,f.z,f.r0*(.5+.5*e)*TRC.r*TRG.r,f.x,f.y,f.z,1,f.c[0]*h,f.c[1]*h,f.c[2]*h,.7*TRG.c*e,0,12*TRG.i*e*e*TRC.k,0,.8);}
+    else if(f.k===1){const h=f.a*TRG.g*e*e*TRC.k*(VR.on?.8:1),w=.55;trPut(f.x,f.y,f.z,q*TRC.z,f.dx,f.dy,f.dz,.10+.10*u,(f.c[0]*(1-w)+w)*2,(f.c[1]*(1-w)+w)*2,(f.c[2]*(1-w)+w)*2,h,1,0,0,.35);}
     else{const h=f.a*Math.min(1,f.t*30)*e;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;const g=1-dt*4;f.vx*=g;f.vy*=g;f.vz*=g;trPut(f.x,f.y,f.z,q,0,0,0,0,.42*(A.x+S.x*.45),.40*(A.y+S.y*.45),.38*(A.z+S.z*.45),h,3,0,0,0);}}
   if(!TRC.n&&(TRC.w>0||VR.warm>0)){if(TRC.w>0)TRC.w--;trPut(0,-999,0,0,0,-999,0,0,0,0,0,0,3,0,0,0);} // はじめに 1 回、見えない大きさで描いて、計算式を先に作る
   const n=TRC.n;m.visible=n>0;if(!n)return;m.geometry.instanceCount=n;TRC.b.updateRange.offset=0;TRC.b.updateRange.count=n*16;TRC.b.needsUpdate=true;}
