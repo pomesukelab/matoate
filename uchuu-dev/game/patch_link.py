@@ -75,7 +75,9 @@ r("function updateMateMark(){",
 r("el.style.setProperty('--a',(Math.atan2(dy,dx)*180/Math.PI+90).toFixed(0)+'deg');}","el.style.setProperty('--a',(Math.atan2(dy,dx)*180/Math.PI+90).toFixed(0)+'deg');mmIn(x,y,el.lastChild.textContent.length*10+8);x=_mm.x;y=_mm.y;}else MMK.q=0;")
 # 参加した側の画面でも、まだ合流していない分隊（待機中）を見分ける。隊員の数に入れず、レーダーでは緑にする（前は、最初から仲間に数えていた）
 r("n.fireCd<.3?n.tgt.nid||0:0,n.downT>0?1:0]),","n.fireCd<.3?n.tgt.nid||0:0,n.downT>0?1:0,n.wait?1:0]),")
-r("n.downT=a[7]?1:0;});","n.downT=a[7]?1:0;n.wait=!!a[8];});")
+r("n.downT=a[7]?1:0;});","n.downT=a[7]?1:0;n.nw=!!a[8];});") # 見せ方だけの印。n.wait にすると、線が切れてから題字へ戻るまでの間に、自分の画面で隊員を動かす計算が、待つ場所を探して止まる
+r("plot(n.pos.x,n.pos.z,n.wait?'#7dff9a':'#7fc4ff',n.wait?10:8,n.wait);","{const w=n.wait||n.nw;plot(n.pos.x,n.pos.z,w?'#7dff9a':'#7fc4ff',w?10:8,w);}")
+r("String(npcs.filter(n=>n.alive&&!n.wait).length));setT($('squadT'),'sqt','/'+npcs.filter(n=>!n.wait).length);","String(npcs.filter(n=>n.alive&&!n.wait&&!n.nw).length));setT($('squadT'),'sqt','/'+npcs.filter(n=>!n.wait&&!n.nw).length);")
 r("<li><kbd>追従/待機</kbd>隊員への指示</li>","") # 遊び方の説明：もう無い操作（隊員への指示）の行を消す
 # 部屋を作った側で生きている敵が、参加した側だけで倒れていることになっていたら（2.5 秒たっても合図が来るとき）、出し直す。倒した知らせのあと、少し前の合図が追いこして届くことはあるので、すぐには出さない
 r("let e=NET.emap&&NET.emap.get(id);\n      if(!e){","let e=NET.emap&&NET.emap.get(id);if(e&&e.dead&&e.dT0-e.deathT>2.5)e=null;\n      if(!e){")

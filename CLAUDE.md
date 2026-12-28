@@ -102,7 +102,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | スマホ同士の二人プレイ（部屋を作る側もスマホ） | 二人プレイの試験の前に `HOST=ph` を付ける（`HOST=ph node coop.mjs ./c3.mjs` など、どれでも）。通信や二人プレイの進行を変えたら、付けたものと付けないものの両方で動かす |
 | 二人プレイで、抜ける、読み直す、別のアプリへ切りかえる、一時停止中に入る、番号を送る | `HOST=ph EXB=1 node coop.mjs ./cobye.mjs`、`HOST=ph` で `./phbg.mjs`、`./phpau.mjs`、`./cosend.mjs`（「全部 OK」「全部 ○」なら通過）。前の版の相手との組み合わせは `PAGE=index.html PAGE2=前の版.html node coop.mjs ./c12.mjs`（`PAGE2` が参加する側。入れかえてもう 1 回）。three.js を変えたあとは、前の版の three を `t/前の版.three.js` に置く |
 | 二人プレイを、でたらめな操作で長く遊ぶ（歩く、撃つ、244 種の武器、乗り降り、倒れる、回線が切れる、抜けてまた入る）。2 台の戦場がそろっているか | `HOST=ph DRAW=none ML=1,7 SEC=120 SEED=1 node coop.mjs ./corand.mjs`（`ML` は作戦、`SEED` を変えると別の動き。「全部 OK」なら通過） |
-| マイクを許可しても家の中の住所が隠れたままの端末、相方の印とボタンの重なり、画面の中身（WebGL）が消えたとき | `HOST=ph DRAW=none` で `./cohold.mjs`、`./comark.mjs`、`./gllost.mjs`（「全部 ○」なら通過） |
+| マイクを許可しても家の中の住所が隠れたままの端末、相方の印とボタンの重なり、画面の中身（WebGL）が消えたとき、位置を送る速い線がこわれたとき | `HOST=ph DRAW=none` で `./cohold.mjs`、`./comark.mjs`、`./gllost.mjs`、`./coheal.mjs`（「全部 ○」なら通過） |
 | 何回も続けて出撃して、残る物が増えないか（街、隊員、敵の形や、形の控えを足したとき） | スマホ `HOST=ph DRAW=none K=6 MS=1,0,5 node coop.mjs ./many.mjs`（`DUO=1` で二人）、VR `W=480 H=320 K=4 node test2.mjs ./many.mjs`（「OK」なら通過） |
 | 離れた回線の二人プレイ（自宅と、外から VPN） | root で `ON=ab vpn/run.sh full vpn`（つながるか）、`ON=ab vpn/run.sh full cut`（作戦の途中で 5・15・25 秒切れて、もどるか）、`ON=ab LAT="60 25 1" vpn/run.sh full far`（悪い電波でなめらかか）。`SW=1` で外のスマホが部屋を作る |
 | 二人プレイの画面の絵、部屋を作る側のスマホの重さと通信の量 | `HOST=ph node coop.mjs ./coui.mjs`（`BW=390 BH=844` で縦）、VR の作戦室は `node coop.mjs ./uivr.mjs`、重さは `HOST=ph node coop.mjs ./cowt.mjs` |
