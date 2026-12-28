@@ -4,7 +4,7 @@
 // 時計、日なたの判定、地下の光は、敵のしぶき（part_spl.js）と同じ物を使う。見た目だけで、当たりと威力は変えない
 const DUP=13,DUN=MOB?48:80,DU={m:null,a:null,b:null,e:null,w:3,up:0,sf:null};
 // k：0 石（壁、道、岩）、1 土、2 鉄、3 木、4 水。d：粉の色、c：かけらの色（光が当たる前の色）、a：粉の濃さ、z：大きさ、t：消えるまでの秒
-const DUC={road:{k:0,d:[.27,.26,.25],c:[.09,.09,.095],a:.75,z:.9,t:.8},pave:{k:0,d:[.46,.44,.41],c:[.30,.29,.27],a:.85,z:1,t:.9},rock:{k:0,d:[.34,.30,.26],c:[.20,.18,.16],a:.8,z:1,t:.9},cave:{k:0,d:[.80,.62,.45],c:[.32,.24,.17],a:.72,z:1,t:.9},wall:{k:0,d:[.5,.47,.43],c:[.4,.38,.35],a:.95,z:1,t:.95},
+const DUC={road:{k:0,d:[.36,.345,.33],c:[.09,.09,.095],a:.75,z:.9,t:.8},pave:{k:0,d:[.46,.44,.41],c:[.30,.29,.27],a:.85,z:1,t:.9},rock:{k:0,d:[.34,.30,.26],c:[.20,.18,.16],a:.8,z:1,t:.9},cave:{k:0,d:[.80,.62,.45],c:[.32,.24,.17],a:.72,z:1,t:.9},wall:{k:0,d:[.5,.47,.43],c:[.4,.38,.35],a:.95,z:1,t:.95},
   yard:{k:1,d:[.20,.140,.090],c:[.085,.058,.036],a:.95,z:1.2,t:.9},soil:{k:1,d:[.135,.092,.058],c:[.055,.036,.022],a:.95,z:1.3,t:.95},turf:{k:1,d:[.125,.095,.055],c:[.045,.050,.018],a:.95,z:1.25,t:.9},sand:{k:1,d:[.40,.32,.23],c:[.15,.112,.074],a:.95,z:1.25,t:.95},
   iron:{k:2,d:[.22,.22,.22],c:[.16,.17,.17],a:.38,z:.75,t:.5},wood:{k:3,d:[.38,.28,.17],c:[.46,.31,.16],a:.6,z:.9,t:.75},leaf:{k:3,d:[.12,.17,.05],c:[.085,.17,.030],a:.18,z:.9,t:.8},cloth:{k:0,d:[.34,.33,.29],c:[.20,.20,.16],a:.35,z:.6,t:.5},wtr:{k:4,d:[.62,.68,.72],c:[.45,.52,.56],a:.9,z:1.35,t:.85}};
 const DU_VS=`attribute vec4 aR,iP,iD,iC,iE,iS;attribute float aK;uniform float uT,uM;uniform vec4 uLp,uLd;uniform vec3 uLc;varying vec4 vP,vQ;varying vec3 vC,vX,vY,vS,vU,vH;
@@ -19,7 +19,7 @@ void main(){vec4 mvPosition=vec4(0.,0.,1.,1.);vP=vQ=vec4(0.);vC=vH=vec3(0.);vX=v
    else{Y=normalize(A-V*f+1e-5);X=cross(Y,V);p=iP.xyz-A*.03*S+(X*q.x*fl*.5+Y*(q.y*.5+.5)*mix(1.,.72,f*f))*Q;}
    p+=vec3(.42,k>3.5?-1.6:up?-.35:.12,.20)*u*u*S;
    vec4 c=viewMatrix*vec4(p,1.);if(c.z<-.3){c.xyz*=1.-min(.6,(top?.5:.10)*S/L);mvPosition=c;}
-   vP=vec4(q.x*.5+.5,q.y*.5+.5,7.*pow(u,.42),up?4.+b:b*2.+(top?1.:0.));vQ=vec4(0.,iE.y,iS.w*(1.-u)*(1.-u*u)*smoothstep(.5,1.8,L),k);vX=mat3(viewMatrix)*X*fl;vY=mat3(viewMatrix)*Y;vC=iC.rgb;
+   vP=vec4(q.x*.5+.5,q.y*.5+.5,7.*pow(u,.42),up?4.+b:b*2.+(top?1.:0.));vQ=vec4(0.,iE.y,iS.w*(1.-u)*(1.-u*u)*smoothstep(.5,1.8,L)*(1.+1.5*smoothstep(10.,42.,L)),k);vX=mat3(viewMatrix)*X*fl;vY=mat3(viewMatrix)*Y;vC=iC.rgb;
   }else{ // 粒：0 かけら、1 土のかたまり、2 火花、3 木くず、4 しずく
    float n=aK,ph=r.x*6.2832,g=k>1.5&&k<2.5?(n<8.5?2.:0.):k>2.5&&k<3.5?3.:k>3.5?4.:k>.5?1.:0.,th=g==1.?mix(.05,.75,r.y):g==4.?mix(.04,.6,r.y):mix(.15,1.35,pow(r.y,.8)),v=S*(g==2.?mix(5.,22.,r.z):g==1.?mix(2.2,7.4,r.z):g==4.?mix(2.6,8.,r.z):mix(1.8,8.5,r.z*r.z)),dr=g==2.?3.5:1.3,e=(1.-exp(-dr*t))/dr,lf=g==2.?life*(.25+.5*r.w):life;
    vec3 X=normalize(abs(A.y)<.9?vec3(-A.z,0.,A.x):vec3(0.,A.z,-A.y)),d=A*cos(th)+(X*cos(ph)+cross(A,X)*sin(ph))*sin(th);p=iP.xyz+d*v*e-vec3(0.,4.9*t*t*(g==2.?.6:1.),0.);
@@ -37,9 +37,9 @@ void main(){vec4 mvPosition=vec4(0.,0.,1.,1.);vP=vQ=vec4(0.);vC=vH=vec3(0.);vX=v
 }`,DU_FS=`${FAR_LIT}uniform sampler2D uJ;varying vec4 vP,vQ;varying vec3 vC,vX,vY,vS,vU,vH;
 #include <fog_pars_fragment>
 void main(){float al=vQ.z,ad=1.;vec3 c;
- if(vQ.x<.5){float f=min(floor(vP.z),7.),b=vP.z-f,h=min(f+1.,7.);vec2 u=vec2(clamp(vP.x,.02,.98),vP.w+clamp(1.-vP.y,.02,.98)),K=vec2(.125,1./6.);vec3 a=mix(texture2D(uJ,(u+vec2(f,0.))*K).rgb,texture2D(uJ,(u+vec2(h,0.))*K).rgb,b);al*=smoothstep(.02,vP.w>3.5?.62:.9,a.r);if(al<.008)discard;
+ if(vQ.x<.5){float f=min(floor(vP.z),7.),b=vP.z-f,h=min(f+1.,7.);vec2 u=vec2(clamp(vP.x,.02,.98),vP.w+clamp(1.-vP.y,.02,.98)),K=vec2(.125,1./6.);vec3 a=mix(texture2D(uJ,(u+vec2(f,0.))*K).rgb,texture2D(uJ,(u+vec2(h,0.))*K).rgb,b);al=min(al*smoothstep(.02,vP.w>3.5?.62:.9,a.r),.96);if(al<.008)discard;
   vec2 n=(a.gb-.5)*2.6;float z=sqrt(max(.08,1.-dot(n,n)));vec3 N=normalize(vX*n.x+vY*n.y+vec3(0.,0.,z));float nl=dot(N,vS),up=dot(N,vU)*.5+.5;
-  c=vC*(mix(F_GD,F_SK,up)*(.72+.36*up)+F_SC*vQ.y*(vQ.w>3.5?.55+.45*nl:max(0.,nl*.62+.38)*(1.-.18*a.r))+vH*(.07+.17*z));if(vQ.w>3.5)c=mix(c,F_SK*.7+F_SC*vQ.y*.35,.25);
+  c=vC*(mix(F_GD,F_SK,up)*(1.02+.45*up)+F_SC*vQ.y*(vQ.w>3.5?.55+.45*nl:max(0.,nl*.62+.38)*(1.-.18*a.r))+vH*(.07+.17*z));if(vQ.w>3.5)c=mix(c,F_SK*.7+F_SC*vQ.y*.35,.25);
  }else if(vQ.x<1.5){vec2 p=vP.xy;float d=max(max(p.x*.8+p.y*(.35+vP.z*.5),-p.x*(.5+.5*vP.w)+p.y*.75),-p.y*.95-p.x*.25)-.62;al*=clamp(.5-d/max(fwidth(d),.02),0.,1.);c=vC;
  }else if(vQ.x<2.5){float r=dot(vP.xy,vP.xy),z=sqrt(max(0.,1.-r));if(r>1.)discard;vec3 N=vec3(vP.xy,z);al*=clamp((1.-r)/max(fwidth(r),.02),0.,1.)*(.35+.5*r);c=mix(F_GD,F_SK,dot(N,vU)*.5+.5)*.8+F_SC*vQ.y*(.25+pow(max(dot(N,normalize(vS+vec3(0.,0.,1.))),0.),24.)*.9)+vH*(.1+.5*pow(z,12.));
  }else if(vQ.x<3.5){float x=vP.x;al*=(1.-vP.y*vP.y)*mix(.05,1.,x*x);c=mix(vec3(1.,.20,.03),vec3(1.,.70,.34),clamp(vP.z*1.2+x*.4-.5,0.,1.))*2.0;ad=.35;
@@ -75,8 +75,8 @@ const _dun=new V3(),_dup=new V3();
 function duHit(hit,p,d,S){if(!DU.m||!hit.kind||hit.kind==='enemy'||hit.kind==='corpse')return;const c=duSurf(hit,p);if(!c)return;const L=Math.hypot(p.x-camera.position.x,p.y-camera.position.y,p.z-camera.position.z);if(L>220)return;let n=_dun;const q=_dup.copy(p);
   if(hit.kind==='slab'){const s=hit.obj;n.set(0,Math.abs(p.y-s.top)<Math.abs(p.y-s.y0)?1:-1,0);}else if(hit.kind==='bk'||hit.kind==='prop'||hit.kind==='wall'||!hitNormal(hit,p,n))n.set(-d.x,Math.max(-.2,-d.y*.6+.15),-d.z);
   if(hit.kind==='ground'){if(c.k===4){const t=(p.y-.07)/(d.y||-1);q.addScaledVector(d,-Math.max(0,Math.min(30,t)));q.y=.08;}else if(TERR.on||CAVE){const h=.8;n.set(groundY(p.x-h,p.z)-groundY(p.x+h,p.z),2*h,groundY(p.x,p.z-h)-groundY(p.x,p.z+h)).normalize();}}
-  const k=2*(d.x*n.x+d.y*n.y+d.z*n.z),r=.22;S*=clamp(L/8,.5,1)*(1+clamp((L-12)/45,0,1.2));duAdd(q.x+n.x*.02,q.y+n.y*.02,q.z+n.z*.02,n.x+(d.x-k*n.x)*r,n.y+(d.y-k*n.y)*r,n.z+(d.z-k*n.z)*r,S,c,L>90?.8:1);}
+  const k=2*(d.x*n.x+d.y*n.y+d.z*n.z),r=.22;S*=clamp(L/8,.5,1)*(1+clamp((L-10)/40,0,1.4));duAdd(q.x+n.x*.02,q.y+n.y*.02,q.z+n.z*.02,n.x+(d.x-k*n.x)*r,n.y+(d.y-k*n.y)*r,n.z+(d.z-k*n.z)*r,S,c,L>90?.8:1);}
 // 当たった瞬間の小さな光（part_trc.js の trHit）は、鉄だけに残す
 const duFlash=(hit,p)=>{const c=hit.kind==='enemy'||hit.kind==='corpse'?null:duSurf(hit,p);return !c?1:c.k===2?.8:c.k===0?.35:0;};
 // 銃ごとの大きさ
-const duS=(w,pel)=>pel>1?.5:w.model==='sr'?1.35:w.model==='hmg'?1.05:w.ex==='xr'?.6:.85;
+const duS=(w,pel)=>pel>1?.5:w.model==='sr'?1.35:w.model==='hmg'?1.2:w.ex==='xr'?.6:.85;

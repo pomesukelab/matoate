@@ -12,7 +12,7 @@ r("bkShot(hit.obj,hp,d,dmg);sparks.emit(hp.x,hp.y,hp.z,rand(-3,3),rand(1,4),rand
 r("if(hit.kind==='bld')objShot(hit.obj,dmg);sparks.emit(hp.x,hp.y,hp.z,rand(-3,3),rand(1,4),rand(-3,3),.2,1,.75,.35);}}","if(hit.kind==='bld')objShot(hit.obj,dmg);duHit(hit,hp,d,wp==='sr'?1:wp==='sg'?.5:.65);}}")
 # 二人プレイの相方の弾と、相方が撃つ車両の機銃
 r("if(hit.kind==='enemy'&&!hit.obj.dead)bleed(hit.obj,o.clone().addScaledVector(d,hit.t),d,10,false);","if(hit.kind==='enemy'){if(!hit.obj.dead)bleed(hit.obj,o.clone().addScaledVector(d,hit.t),d,10,false);}else duHit(hit,o.clone().addScaledVector(d,hit.t),d,.75);")
-r("if(hit.kind==='enemy'&&!hit.obj.dead)bleed(hit.obj,o.clone().addScaledVector(d,hit.t),d,20,false);mgKick(T,m);","if(hit.kind==='enemy'){if(!hit.obj.dead)bleed(hit.obj,o.clone().addScaledVector(d,hit.t),d,20,false);}else duHit(hit,o.clone().addScaledVector(d,hit.t),d,1.05);mgKick(T,m);")
+r("if(hit.kind==='enemy'&&!hit.obj.dead)bleed(hit.obj,o.clone().addScaledVector(d,hit.t),d,20,false);mgKick(T,m);","if(hit.kind==='enemy'){if(!hit.obj.dead)bleed(hit.obj,o.clone().addScaledVector(d,hit.t),d,20,false);}else duHit(hit,o.clone().addScaledVector(d,hit.t),d,1.2);mgKick(T,m);")
 # 自動の銃とガンシップ
 r("if(T.own&&h.kind==='enemy'){hurtEnemy(h.obj,w.dmg,q,3);","if(h.kind&&h.kind!=='enemy')duHit(h,p,q,.6);if(T.own&&h.kind==='enemy'){hurtEnemy(h.obj,w.dmg,q,3);")
 r("else if(h.kind){for(let j=0;j<3;j++)sparks.emit(b.x,b.y,b.z,rand(-5,5),rand(2,8),rand(-5,5),rand(.12,.3),1,.75,.4);if(RND$()<.5)puff.emit(b.x,b.y,b.z,rand(-1,1),rand(1,3),rand(-1,1),.5,.5,.46,.4);}","else if(h.kind)duHit(h,b,d,.95);")
