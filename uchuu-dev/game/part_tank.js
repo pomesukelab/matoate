@@ -134,7 +134,7 @@ function mgPose1(T,m,i,dt,own){const v=T.v,S=m.S,p=TK.M.meta.part.piv,mt=own?nul
   else if(!own){wy=S.s;wp=.10;sp=1.8;k=5;} // 使わないときは、じゃまにならない向きへよけておく
   const e=1-Math.exp(-dt*k);m.y=wrapPi(m.y+clamp(wrapPi(wy-m.y)*e,-sp*dt,sp*dt));m.p+=clamp((clamp(wp,-.52,.87)-m.p)*e,-sp*dt,sp*dt);
   m.rc*=Math.exp(-dt*24);const q=Math.exp(-dt*20);m.jy*=q;m.jp*=q;m.bf=Math.max(0,m.bf-dt*11);m.Y.rotation.y=m.y+m.jy;m.P.rotation.x=-(m.p+m.jp);m.B.position.z=-p[2]-.026*m.rc;m.L.position.x=-p[0]+.0245*m.bf;
-  const R=own?v.mgR||0:mt?mt.r:0,A=own?v.mgA===undefined||v.mgA>0||R>0:!mt||mt.a>0||R>0,h=R>0&&R<1.25?Math.max(0,Math.sin((1.25-R)/1.25*2*Math.PI*1.999-Math.PI/2)*.5+.5):0;m.H.position.z=-p[2]-.125*h;m.L.visible=!(R>1.7&&R<MGR-.35)&&A;}
+  const R=own?v.mgR||0:mt?mt.r:0,A=own?v.mgA===undefined||v.mgA>0||R>0:!mt||mt.a>0||R>0,h=R>0&&R<1.25?Math.max(0,Math.sin((1.25-R)/1.25*2*Math.PI*1.999-Math.PI/2)*.5+.5):0;m.H.position.z=-p[2]-.125*h;m.L.visible=!(R>1.7&&R<MGR-.35)&&A;if(m.hot)mgWisp(m,dt);}
 // 銃身が、ほかの人の体や砲塔に当たる向き（c を中心に ±cw）では、その手前で止める
 function mgClear(y,S){const d=wrapPi(y-S.c);return Math.abs(d)<S.cw?S.c+(d<0?-S.cw:S.cw):y;}
 // 主砲と機銃を替える。二人で乗っているときは、相方と席を替わる
@@ -147,7 +147,7 @@ function mgTick(dt){const v=VEH.cur,T=VTanks.get(v);if(!T)return;v.mgC=(v.mgC||0
   if(v.mgA<=0){mgReload();return;}if(!input.fire||v.mgC>0)return;v.mgC=Math.max(v.mgC,-.03)+1/MGW.rof;
   // いまの車体の場所から撃つ（1 コマ前の場所だと、走っているとき炎が遅れて見える）
   T.root.position.copy(v.pos);T.root.updateMatrixWorld(true);MGW.dmg=45*(1+.05*Math.max(0,...W.st.map(w=>w.lv||0)));const c=W.cur,a=W.ammo[c];W.ammo[c]=99;MGF=true;shoot(MGW);MGF=false;W.ammo[c]=a;VR.fireN=FPR.shotN=NET.fireN;v.mgA--;mgKick(T,T.my);vrBuzz('gun',.6,45);vrBuzz('sup',.6,45);}
-function mgKick(T,m){m.rc=1;m.bf=1;m.jy+=rand(-.0045,.0045);m.jp+=rand(.001,.0065);T.pv-=.012*Math.cos(m.y+T.mgW()-T.v.yaw);if(VR.on)mgCase(T,m);}
+function mgKick(T,m){m.rc=1;m.bf=1;m.jy+=rand(-.0045,.0045);m.jp+=rand(.001,.0065);T.pv-=.012*Math.cos(m.y+T.mgW()-T.v.yaw);if(VR.on)mgCase(T,m);mgSmoke(m);}
 // 薬きょう：右の口から飛び出し、屋根で一度はねて落ちる
 function mgCase(T,m){if(!VS.m)vsInit();const M=TK.M.meta,p=M.part.piv,o={p:new V3(M.ej[0]-p[0],M.ej[1]-p[1],M.ej[2]-p[2]).applyMatrix4(m.P.matrixWorld),v:_mA.set(-rand(1.5,2.4),rand(.5,1.3),rand(-.5,.4)).transformDirection(m.Y.matrixWorld).multiplyScalar(rand(1.9,2.6)).clone().add(P.vel),q:m.P.getWorldQuaternion(new THREE.Quaternion()).multiply(_vsq2.setFromAxisAngle(_vsw.set(1,0,0),Math.PI/2)),a:new V3(rand(-1,1),rand(-1,1),rand(-1,1)).normalize(),w:rand(12,24),t:4.6,b:0,s:1.75*m.S.k,f:null,rf:T.v};if(VS.L.length>=30)VS.L.shift();VS.L.push(o);}
 function mgSound(){if(!playS('ar'+(RND$()*4|0),{rate:rand(.60,.64),gain:1.35}))sfx.shot();playS('boom0',{rate:2.05,gain:.30,lp:3600});nz({f:2900,f2:1100,vol:.07,dur:.045});}

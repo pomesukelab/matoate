@@ -38,12 +38,12 @@ function sgPaint(x,S,k,o){const u=S/100,w=o.b||2.3;x.setTransform(1,0,0,1,0,0);x
   else if(k==='mlrs'){ // ロケット弾：落ちる所の上に立てる、下向きの三角と距離
     x.globalAlpha=bz||o.w?.55:1;x.beginPath();M(0,-1);L(-10,-17);L(10,-17);x.closePath();x.lineWidth=3;x.strokeStyle='rgba(6,8,6,.7)';x.stroke();x.fillStyle=o.w?'rgba(6,8,6,.45)':o.c;x.fill();if(o.w){x.lineWidth=1.8;x.strokeStyle=o.c;x.stroke();}x.globalAlpha=1;
     x.font='900 16px "Zen Kaku Gothic New",sans-serif';x.textAlign='right';x.lineWidth=4;x.lineJoin='round';x.strokeStyle='rgba(6,8,6,.72)';x.strokeText(o.t,-13,-4);x.fillStyle=o.c;x.fillText(o.t,-13,-4);} // 距離は左に書く（右上は、弾の数の文字と重なる）
-  else{ // 画面の外：砲がまだ向いている側を指す矢
+  else if(k!=='hit'){ // 画面の外：砲がまだ向いている側を指す矢
     x.rotate(o.a);ln(()=>{M(-9,-13);L(5,0);L(-9,13);},.9,1.5);x.rotate(-o.a);return;}
   if(o.r<1){const r=k==='mlrs'?0:45;if(r){x.globalAlpha=.35;x.strokeStyle='#000';x.lineWidth=4.6;x.beginPath();x.arc(0,0,r,0,7);x.stroke();x.globalAlpha=1;x.strokeStyle=o.c;x.lineWidth=2.8;x.beginPath();x.arc(0,0,r,-H,-H+6.2832*o.r);x.stroke();}
     else{x.fillStyle='rgba(6,8,6,.7)';x.fillRect(-47,3,36,6);x.fillStyle=o.c;x.fillRect(-46,4,34*o.r,4);}} // 装填の進み
-  if(o.h&&k!=='mlrs')ln(()=>{for(const a of [-1,1])for(const b of [-1,1]){M(a*29,b*29);L(a*36,b*36);}},1,1.3);}
-const sgLook=()=>({c:SG.h>0&&SG.k!=='mlrs'?SGH:SG.e?SGN:SGC,r:SG.r,e:SG.e,w:SG.w,h:SG.h>0,t:SG.e?'弾切れ':SG.r<1?'装填':Math.round(SG.d/5)*5+'m'});
+  if(o.h&&k!=='mlrs'){const c=o.c;o.c=o.hc||SGH;ln(()=>{for(const a of [-1,1])for(const b of [-1,1]){M(a*28,b*28);L(a*38,b*38);}},1,1.5);o.c=c;}}
+const sgLook=()=>({c:SG.e?SGN:SGC,r:SG.r,e:SG.e,w:SG.w,h:SG.h>0,t:SG.e?'弾切れ':SG.r<1?'装填':Math.round(SG.d/5)*5+'m'});
 // ---- ロケット弾が落ちる範囲：地面に置いた輪と、低い目線からでも分かる柱。輪の線の太さは、遠くでも画面の上で同じ
 function sgMake(){if(SG.ring)return;const g=new THREE.PlaneGeometry(2.3,2.3);g.rotateX(-Math.PI/2);const m=SG.ring=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{c:{value:new THREE.Color(SGC)},a:{value:1},s:{value:0}},transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,extensions:{derivatives:true},
     vertexShader:'varying vec2 u;void main(){u=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -65,10 +65,10 @@ function sgFrame(dt){if(VR.on)return;const v=VEH.cur,T=!!v&&VTanks.has(v);if(T!=
   SG.cv.hidden=false;SG.cv.style.transform=`translate3d(${((x*.5+.5)*W-SG.S/2).toFixed(1)}px,${((.5-y*.5)*Hh-SG.S/2).toFixed(1)}px,0)`;}
 // ---- Quest：同じ絵を板に貼って、当たる所に置く。装填の輪だけは別の形にして、途中で絵を送り直さない
 function sgvMake(){if(SG.v)return SG.v;const V=SG.v={m:{},g:new THREE.Group(),tx:null,key:''},pl=(k,cw,ch,w,h)=>{const [c,x]=cv(cw,ch),t=new THREE.CanvasTexture(c);t.anisotropy=2;const m=vrFlat(new THREE.PlaneGeometry(w,h),0xffffff,1,51);m.material.map=t;V.g.add(m);V.m[k]=m;return {c,x,t,m};};
-  for(const k of ['tank','apc','mg']){const q=pl(k,256,256,2,2);sgPaint(q.x,256,k,{c:'#ffffff',r:1,b:3.3});}V.tx=pl('mlrs',256,256,2,2);
+  for(const k of ['tank','apc','mg']){const q=pl(k,256,256,2,2);sgPaint(q.x,256,k,{c:'#ffffff',r:1,b:3.3});}V.tx=pl('mlrs',256,256,2,2);{const q=pl('hit',128,128,2,2);sgPaint(q.x,128,'hit',{c:'#ffffff',hc:'#ffffff',r:1,b:3.6,h:1});q.m.material.color.set(SGH);}
   V.arc=vrFlat(new THREE.RingGeometry(.86,.94,60,1),0xffc21a,.95,52);V.arc.geometry.scale(-1,1,1);V.arc.geometry.rotateZ(-Math.PI/2);V.g.add(V.arc);scene.add(V.g);V.g.traverse(o=>{if(o.material)o.material.toneMapped=false;});return V;}
 function sgVr(dt){const on=VEH.cur?sgState(dt):(SG.k='',SG.on=false),V=SG.v;if(!on){sgZone(1);if(V)V.g.visible=false;return;}sgvMake();sgZone(.62);const g=SG.v.g,mk=SG.k==='mlrs',o=sgLook(),d=Math.max(.5,SG.p.distanceTo(camera.position));g.visible=true;
-  for(const k in SG.v.m)SG.v.m[k].visible=k===SG.k;const m=SG.v.m[SG.k];g.position.copy(mk?_g3:SG.p);g.quaternion.copy(camera.quaternion);g.scale.setScalar(d*(mk?.078:SG.k==='mg'?.050:.056));
+  for(const k in SG.v.m)SG.v.m[k].visible=k===SG.k||k==='hit'&&!mk&&SG.h>0;const m=SG.v.m[SG.k];g.position.copy(mk?_g3:SG.p);g.quaternion.copy(camera.quaternion);g.scale.setScalar(d*(mk?.078:SG.k==='mg'?.050:.056));
   if(mk){const X=SG.v.tx,key=[o.t,o.w|0,o.e|0,Math.round(o.r*12)].join();if(key!==SG.v.key){SG.v.key=key;sgPaint(X.x,256,'mlrs',Object.assign(o,{c:SGC}));X.t.needsUpdate=true;}m.material.color.set(0xffffff);m.material.opacity=1;}
   else{m.material.color.set(o.c);m.material.opacity=o.r<1||o.e?.5:1;}
   const a=SG.v.arc;a.visible=!mk&&o.r<1;if(a.visible)a.geometry.setDrawRange(0,Math.ceil(60*o.r)*6);}
