@@ -73,3 +73,6 @@ r("function updateMateMark(){",
   "  MMK.q+=(q-MMK.q)*.3;_mm.x=x+ux*MMK.q;_mm.y=y+uy*MMK.q;}\n"
   "function updateMateMark(){")
 r("el.style.setProperty('--a',(Math.atan2(dy,dx)*180/Math.PI+90).toFixed(0)+'deg');}","el.style.setProperty('--a',(Math.atan2(dy,dx)*180/Math.PI+90).toFixed(0)+'deg');mmIn(x,y,el.lastChild.textContent.length*10+8);x=_mm.x;y=_mm.y;}else MMK.q=0;")
+# 参加した側の画面でも、まだ合流していない分隊（待機中）を見分ける。隊員の数に入れず、レーダーでは緑にする（前は、最初から仲間に数えていた）
+r("n.fireCd<.3?n.tgt.nid||0:0,n.downT>0?1:0]),","n.fireCd<.3?n.tgt.nid||0:0,n.downT>0?1:0,n.wait?1:0]),")
+r("n.downT=a[7]?1:0;});","n.downT=a[7]?1:0;n.wait=!!a[8];});")

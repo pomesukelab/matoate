@@ -1,7 +1,7 @@
 // ================= 2 台をつなぐ通信（二人プレイ） =================
 // 公開ページには Claude の部屋の機能が無いので、WebRTC で 2 台を直接つなぐ。はじめの引き合わせだけ、PeerJS の無料の共有サーバーを使う。
 // 中継は無い（PeerJS の無料の中継サーバーは無くなった。2026-12-28 に確かめた）。直接つながらない回線どうしでは遊べない。呼び方は元の room 機能にそろえてある。
-var P2P={id:'uchuu-bouei-coop-',lib:null,me:null,err:'',taken:false,vpn:false,mic:false,step:0,a:{},b:{},rec:'',miss:false,wait:false,ask:false};
+var P2P={id:'uchuu-bouei-coop-',lib:null,me:null,err:'',taken:false,vpn:false,mic:false,step:0,a:{},b:{},rec:'',miss:false,wait:false,ask:false,ms:null,hn:0,re:false};
 try{P2P.vpn=localStorage.getItem('hf.vpn')==='1';}catch(e){}
 function p2pOpt(){return Object.assign({debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}],sdpSemantics:'unified-plan'}},window.P2POPT||{});}
 // ---- 自宅の Wi‑Fi の 1 台と、外から自宅へ VPN でつないだ 1 台で遊ぶとき
@@ -10,7 +10,10 @@ function p2pOpt(){return Object.assign({debug:0,config:{iceServers:[{urls:'stun:
 async function p2pMic(){if(P2P.mic)return true;const M=navigator.mediaDevices;if(!M||!M.getUserMedia)return false;
   try{const m=await M.getUserMedia({audio:true});for(const t of m.getTracks())t.stop();P2P.mic=true;P2P.mng='';}catch(e){P2P.mng=String(e&&e.name);P2P.mic=/NotReadable|Abort/.test(P2P.mng);} // 通話中などでマイクを使えなくても、「許可」を選んでいれば住所は隠されない
   if(AC&&AC.state!=='running')try{AC.resume();}catch(e){}return P2P.mic;}
-const vpnNg=()=>P2P.mng==='NotFoundError'?'マイクが見つからないので、VPN ごしにはつなげません（音は使いませんが、許可をもらうのにマイクが要ります）。マイクのある機械で試してください。':'マイクが許可されなかったので、VPN ごしにはつなげません（音は使いません）。ページを開き直して、もう一度「VPN ごしに遊ぶ」を押し、「許可」を選んでください。';
+// 許可のあとも家の中の住所が隠れたままの端末のため（マイクを使っている間だけ見せる、という作りかもしれない。iPhone では確かめられていない）：つながるまでマイクを開いたままにして、呼び直す。音は使わず、つながったら閉じる
+async function p2pHold(){if(P2P.ms||P2P.hn>1)return false;P2P.hn++;try{const m=P2P.ms=await navigator.mediaDevices.getUserMedia({audio:true});setTimeout(()=>{if(P2P.ms===m)p2pDrop();},60000);return true;}catch(e){return false;}}
+function p2pDrop(){const m=P2P.ms;P2P.ms=null;P2P.hn=0;if(!m)return;for(const t of m.getTracks())t.stop();if(AC&&AC.state!=='running')try{AC.resume();}catch(e){}}
+const vpnNg=()=>/\bLine\/|FBA[NV]|Instagram|Twitter|MicroMessenger/i.test(navigator.userAgent)?'アプリの中の画面では、マイクの許可をもらえないことがあります。このページを Safari か Chrome で開き直してから、「VPN ごしに遊ぶ」を押してください（音は使いません）。':P2P.mng==='NotFoundError'?'マイクが見つからないので、VPN ごしにはつなげません（音は使いませんが、許可をもらうのにマイクが要ります）。マイクのある機械で試してください。':'マイクが許可されなかったので、VPN ごしにはつなげません（音は使いません）。ページを開き直して、もう一度「VPN ごしに遊ぶ」を押し、「許可」を選んでください。';
 async function coVpn(){if(P2P.vpn){P2P.vpn=false;}else{P2P.vpn=await p2pMic();if(!NET.role||NET.role==='host'&&!NET.matePeer)coopMsg(!P2P.vpn?vpnNg():NET.role?`部屋番号は ${NET.code} です。相手のスマホでも「VPN ごしに遊ぶ」を ON にしてから、この番号を入れてもらってください。`:'ON にしました。相手のスマホでも ON にしてから、部屋を作るか、番号で参加してください。');}
   vpnKeep();}
 function vpnKeep(){P2P.ask=false;try{localStorage.setItem('hf.vpn',P2P.vpn?'1':'0');}catch(e){}renderCoop();}
@@ -19,7 +22,8 @@ const P2PS=['','引き合わせのサーバーにつないでいます','相手�
 function p2pStep(n){if(NET.role!=='guest'||NET.room)return;P2P.step=n;if(P2P.wait&&n<3)return;coopMsg(`部屋 ${NET.code} につないでいます…（${n}/3　${P2PS[n]}）`);}
 // 通り道の候補の種類だけを数える（住所そのものは残さない）：内＝家の中の住所、隠＝隠された名前、外＝外から見た住所
 function p2pCand(o,s){const m=/ (\S+) \d+ typ (\w+)/.exec(String(s||''));if(!m)return;const v=m[1].includes(':')?6:4;o[m[2]==='host'?(/\.local$/i.test(m[1])?'隠':'内'+v):m[2]==='relay'?'中継':'外'+v]=1;}
-function p2pWatch(k,ans){const p=k&&k.peerConnection;P2P.a={};P2P.b={};if(!p)return;const a=P2P.a,b=P2P.b;p.addEventListener('icecandidate',e=>p2pCand(a,e.candidate&&e.candidate.candidate));
+function p2pWatch(k,ans,re){const p=k&&k.peerConnection;P2P.a={};P2P.b={};if(!p)return;const a=P2P.a,b=P2P.b;let hk=0;p.addEventListener('icecandidate',e=>{p2pCand(a,e.candidate&&e.candidate.candidate);
+    if(!hk&&P2P.vpn&&P2P.mic&&!P2P.mng&&a.隠&&!a.内4&&!a.内6){hk=1;setTimeout(()=>{if(!a.内4&&!a.内6&&!k.open)p2pHold().then(ok=>{if(ok&&re)setTimeout(re,1500);});},700);}});
   const sdp=()=>{const d=p.remoteDescription;if(!d||!d.sdp)return;for(const l of d.sdp.split('\n'))p2pCand(b,l);if(ans){ans();ans=null;}};p.addEventListener('signalingstatechange',sdp);sdp();
   const add=p.addIceCandidate;p.addIceCandidate=function(c){p2pCand(b,c&&c.candidate);return add.apply(p,arguments);};}
 function p2pPath(){const l=o=>Object.keys(o).sort().join('・')||'なし',on=P2P.vpn&&P2P.mic;P2P.rec=`記録 3　自分 ${l(P2P.a)}／相手 ${l(P2P.b)}`;
@@ -32,7 +36,7 @@ function p2pFast(k,got){const p=k.peerConnection;if(k.fq||!p)return;try{const q=
 function p2pLib(){return P2P.lib||(P2P.lib=new Promise((ok,ng)=>{if(window.Peer)return ok();const s=document.createElement('script');s.src='peerjs.min.js';s.onload=()=>ok();s.onerror=()=>{P2P.lib=null;ng(new Error('lib'));};document.head.appendChild(s);}));}
 function p2pLobby(){return {p2p:true,peers:()=>[],onPeers(f){setTimeout(()=>f({peers:[],joined:[],left:[],updated:[]}),0);return()=>{};},presence(){return Promise.resolve();},join:p2pJoin};}
 // 番号を送るためにアプリを切りかえたときなど、相手の画面が閉じている間は部屋が見つからない。2 分までは、開くのを待ってつなぎ直す
-async function p2pFind(name,n){const t=performance.now();P2P.wait=false;for(;;){const o=await NET.R.join(name).catch(()=>null);if(o||n!==NET.jn||!P2P.miss||performance.now()-t>120000)return o;
+async function p2pFind(name,n){const t=performance.now();P2P.wait=false;for(;;){P2P.re=false;const o=await NET.R.join(name).catch(()=>null);if(!o&&P2P.re&&n===NET.jn)continue;if(o||n!==NET.jn||!P2P.miss||performance.now()-t>120000)return o;
     P2P.wait=true;coopMsg(`部屋 ${NET.code} がまだ見つかりません。番号が合っているか確かめてください。相手の画面が開くのを待っています…`);await new Promise(f=>setTimeout(f,1500));if(n!==NET.jn)return null;}}
 function p2pStop(t){P2P.miss=t==='peer-unavailable'||t==='time'&&P2P.step===2;P2P.rec=`記録 ${P2P.step}　${t}`;return t==='peer-unavailable'?'その番号の部屋が見つかりません（2/3 で停止）。番号と、相手が部屋の画面を開いたままかを確かめてください。':t==='browser-incompatible'?'このブラウザでは通信が使えません。':
   t!=='time'||P2P.step<2?'引き合わせのサーバー（PeerJS）に届きませんでした（1/3 で停止）。電波や VPN のつながりを確かめて、もう一度押してください。':P2P.step<3?'部屋はありますが、相手のスマホから返事がありません（2/3 で停止）。相手の画面が消えているか、別のアプリになっていないかを確かめてください。':p2pPath();}
@@ -51,7 +55,7 @@ async function p2pJoin(name){const code=String(name).replace(/\D/g,''),host=NET.
     else if(m.k==='p'){if(m.u&&!k.fx)k.fu=true;const was=others.has(m.p);if(!was)others.clear();const o={peer:String(m.p),isMe:false,sameTab:false,presence:m.v&&typeof m.v==='object'?m.v:{}};others.set(m.p,o);fire(was?[]:[o],[]);}
     else if(m.k==='full'){P2P.err='その部屋には、もう相方がいます。';shut=true;}
     else if(m.k==='bye'){k.bye=1;NET.away=0;const w=others.size;gone();if(w&&NET.goneT)NET.goneT=m.q?-2e9:-1e9;setTimeout(()=>{try{k.close();}catch(e){}lost(k);},50);}else if(m.k==='i'&&m.r===0&&k.fu&&k.fn>40){k.fu=false;k.fx=true;}};
-  const attach=k=>new Promise((ok,ng)=>{k.on('open',()=>{const o=c;c=k;seen=performance.now();if(o&&o!==k)try{o.close();}catch(e){}p2pFast(k,got);send({k:'p',p:me,v:pres,u:k.fq?1:0});stop();tries=0;ok();});k.on('data',d=>got(d,k));k.on('close',()=>{lost(k);ng();});k.on('error',()=>{lost(k);ng();});});
+  const attach=k=>new Promise((ok,ng)=>{k.on('open',()=>{const o=c;c=k;seen=performance.now();setTimeout(p2pDrop,1500);if(o&&o!==k)try{o.close();}catch(e){}p2pFast(k,got);send({k:'p',p:me,v:pres,u:k.fq?1:0});stop();tries=0;ok();});k.on('data',d=>got(d,k));k.on('close',()=>{lost(k);ng();});k.on('error',()=>{lost(k);ng();});});
   // つなぎ直し。電波や VPN が切れたあとは、引き合わせのサーバーへの線も固まっている（切れたと気づくまで何十秒もかかる）ので、線を作り直してから相手を呼ぶ（sig）
   // サーバーは、前の線がまだ残っている端末が戻ったときは「open」を返さない。線が開いて 1.2 秒たっていれば、もう使える（up）
   // 古い線がまだあるうちから試し、先に生きかえった方を使う。相手の返事が 3.5 秒で来なければ、次を試す。相手がいなくなっても 5 分は待つ
@@ -80,7 +84,7 @@ async function p2pJoin(name){const code=String(name).replace(/\D/g,''),host=NET.
     onPeers(f){fns.push(f);setTimeout(()=>f({peers:list(),joined:[...others.values()],left:[],updated:[]}),0);return()=>{};},connected:()=>!!(c&&c.open),
     leave(){shut=true;vis();clearInterval(hb);clearTimeout(tm);send({k:'bye',q:1});const p=peer;setTimeout(()=>{try{p.destroy();}catch(e){}},250);return Promise.resolve();}};
   return new Promise((ok,ng)=>{const t=setTimeout(()=>{if(first){P2P.err=p2pStop('time');first=null;room.leave();ng(new Error('time'));}},host?15000:25000);first={ok,ng:e=>{clearTimeout(t);room.leave();ng(e);}};mk();const done=()=>{clearTimeout(t);first=null;ok(room);};
-    peer.on('open',()=>{if(!first)return;if(host){done();return;}p2pStep(2);const k=peer.connect(P2P.id+code,{reliable:true,serialization:'json',metadata:{me}});p2pWatch(k,()=>p2pStep(3));
+    peer.on('open',()=>{if(!first)return;if(host){done();return;}p2pStep(2);const k=peer.connect(P2P.id+code,{reliable:true,serialization:'json',metadata:{me}});p2pWatch(k,()=>p2pStep(3),()=>{if(!first||k.open)return;P2P.re=true;const f=first;first=null;f.ng(new Error('re'));});
       const stop=()=>{if(!first)return;P2P.err=p2pStop('time');const f=first;first=null;f.ng(new Error('path'));};setTimeout(()=>{if(P2P.step===2)stop();},11000); // 部屋を開いている相手なら、返事は 1〜2 秒で来る
       attach(k).then(()=>{if(first)done();},()=>{if(P2P.step>=3)stop();});});});}
 // ---- 二人プレイの進行：途中からの参加、抜ける、入り直す
