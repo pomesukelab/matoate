@@ -14,6 +14,8 @@ r("if(ric)sparks.emit(hp.x,hp.y,hp.z,rand(-4,4),rand(2,5),rand(-4,4),.2,1,.95,.7
 # 飛んでいく脚から、体液が糸を引いて落ちる
 r("    if(g.trail>0){g.trail-=dt;if(RND$()<.5&&b.velocity.norm2()>9)blood.emit(b.position.x,b.position.y,b.position.z,rand(-1,1),rand(0,1),rand(-1,1),rand(.3,.6),g.blood[0],g.blood[1],g.blood[2]);}\n","")
 r("gb.blood=bc;if(dry)gb.trail=0;}","if(!dry){const v=gb.body.velocity;sbAdd(_v1.x,_v1.y,_v1.z,v.x,v.y,v.z,.9*e.s**.5,SBC[e.type]||SBC.ant,1,1.1,2);}}")
+# たおしたとき：弾の強さで量を変える
+r("bleed(e,c,dir,e.type==='queen'?90:40,true);","bleed(e,c,dir,e.type==='queen'?90:Math.min(64,34+force*2.4),true);")
 # ---- 地面と壁のしみ：前の平らな円の絵をやめて、part_spl.js の stFloor と stWall にする（こげ跡の splat はそのまま）
 i=s.index("// fluid thrown from a wound onto whatever is behind the bug\n");j=s.index("let decT=0;",i);assert j-i<900;s=s[:i]+s[j:]
 r("const DECH=decalMesh('hole'),DECF=decalMesh('fluid');","const DECH=decalMesh('hole');");r("for(const D of [DECH,DECF])","for(const D of [DECH])",2)

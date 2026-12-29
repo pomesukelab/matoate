@@ -29,6 +29,9 @@ r("if(e.body){const b=e.body;e.cp.set(b.position.x,b.position.y,b.position.z);e.
 r("if(e.cq){e.cp.y-=dt*2.5*e.s;","if(e.cq){e.cp.y-=dt*2.5*e.s;if(e.sl&&e.sl.p)e.sl.p.y-=dt*2.5*e.s;")
 r("const t=raySphere(o,d,e.cp,e.r*.85);","const t=raySphere(o,d,e.body.position,e.r*.85);")
 r("  if(e.hp<=0)killEnemy(e,dir,force);\n  return ric;","  if(e.hp<=0){e.kb=!!blast;killEnemy(e,dir,force);}\n  return ric;")
+# 倒した瞬間の手ごたえ：散弾銃は強めに跳ねさせ（ひるむ長さと押される量は前と同じ。押すのは 6 より強い弾だけ）、脚が 1 本とれることもある。跳ね方は part_act.js の actHop、しぶきは part_spl.js の bleed
+r("hurtEnemy(hit.obj,w.dmg*fall,d,w.pierce?12:4);","hurtEnemy(hit.obj,w.dmg*fall,d,w.pierce?12:pel>1?6:4);")
+r("else if(!e.def.mech&&force>10){const k=1+(RND$()*2|0);for(let j=0;j<k;j++)loseLeg(e,dir,force);}","else if(!e.def.mech&&(force>10||force>=6&&RND$()<.5)){const k=force>10?1+(RND$()*2|0):1;for(let j=0;j<k;j++)loseLeg(e,dir,force);}")
 r("hostEv('k',e.nid,+dir.x.toFixed(2),+dir.z.toFixed(2),Math.round(force*10)/10);","hostEv('k',e.nid,+dir.x.toFixed(2),+dir.z.toFixed(2),Math.round(force*10)/10,e.kb?1:0);")
 r("if(en&&!en.dead){en.hidden=false;killEnemy(","if(en&&!en.dead){en.hidden=false;en.kb=e[6]==null?+e[5]>=8:!!e[6];killEnemy(")
 r("const J=b.mass*clamp(imp*1.1,2,9)*(e.type==='queen'?.12:e.type==='robot'?.25:1);","const J=b.mass*clamp(imp*1.1,2,9)*(e.type==='queen'?.12:e.type==='robot'?.25:1)*(e.sl&&e.sl.t<e.sl.T?.35:1);")
