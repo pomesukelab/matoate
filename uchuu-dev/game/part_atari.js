@@ -81,7 +81,9 @@ function atRay(o,d,t0,t1){let best=t1;for(const q of AT.R){const top=q.mx*.01*q.
 // がれきの山の上に乗せる：vrPairs と vrPlaneBox（part_phys.js）が使う。箱 A の近くの、がれきのいちばん高い所
 function atTopB(A){if(!AT.R.length)return 0;let f=0;const l=A.lowerBound,u=A.upperBound;for(const q of AT.R){if(l.x>q.x1||u.x<q.x0||l.z>q.z1||u.z<q.z0)continue;const y=q.mx*.01*q.k;if(y>f)f=y;}return f;}
 // 山が大きくなる前からそこにあって、埋まった物は、埋まったままにする（動きだしたときの深さ bu までは、押し上げない）
-function atBury(b){const n=Math.max(0,atRough(b.position.x,b.position.z)-b.aabb.lowerBound.y);b.bu=b._aw?Math.min(b.bu,n):n;b._aw=1;}
+function atBury(b){if(b._aw&&b.bu===0)return;const n=b.vk===1?atDeep(b):Math.max(0,atRough(b.position.x,b.position.z)-b.aabb.lowerBound.y);b.bu=b._aw?Math.min(b.bu,n):n;b._aw=1;}
+// 倒れた敵は大きく、山のてっぺんをまたいで乗るので、体のまん中ではなく、下側の角のうち、いちばん浅い所の深さで決める
+function atDeep(b){const p=b.position,h=b.shapes[0].halfExtents,R=atRot(b.quaternion);let m=1e9;for(let i=0;i<8;i++){const x=i&1?h.x:-h.x,y=i&2?h.y:-h.y,z=i&4?h.z:-h.z,v=R[3]*x+R[4]*y+R[5]*z;if(v>0)continue;m=Math.min(m,atRough(p.x+R[0]*x+R[1]*y+R[2]*z,p.z+R[6]*x+R[7]*y+R[8]*z)-p.y-v);}return Math.max(0,m);}
 const _aR=[1,0,0,0,1,0,0,0,1];
 function atRot(q){const x=q.x,y=q.y,z=q.z,w=q.w,R=_aR;R[0]=1-2*(y*y+z*z);R[1]=2*(x*y-z*w);R[2]=2*(x*z+y*w);R[3]=2*(x*y+z*w);R[4]=1-2*(x*x+z*z);R[5]=2*(y*z-x*w);R[6]=2*(x*z-y*w);R[7]=2*(y*z+x*w);R[8]=1-2*(x*x+y*y);return R;} // 列が、箱の軸の向き
 // 高さ y のすぐ下の床（地面、がれき、建物の屋上）

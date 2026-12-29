@@ -40,6 +40,8 @@ r("  if(!VRB.bp)vrPhysOn();vrPhys(dt);\n","  if(!VRB.bp)vrPhysOn();vrPhys(dt);at
 r("PHYS=new CANNON.World();","PHYS=new CANNON.World();{const f=PHYS.addBody;PHYS.addBody=b=>{if(b.at===undefined){b.at=null;b.bu=b._q=1e-9;b._aw=0;}f.call(PHYS,b);};}") # 箱に覚える値は、はじめに全部作る（あとから足すと、箱ごとに形が変わって、物理の計算が遅くなる）
 r("const reach=p.r+r+.4;\n    if(dx0*dx0+dz0*dz0>reach*reach)continue;","const reach=p.r+r+.4;\n    if(dx0*dx0+dz0*dz0>reach*reach||strength===1.5&&(p.kind==='scrap'||p.body&&p.body.at))continue;")
 r("const t=rayProp(o,d,p);if(t>tmin&&t<best){best=t;kind='prop';obj=p;}","let t=rayProp(o,d,p);if(t>=0&&p.body&&p.body.at)t=atRayQ(p.body.at,o,d,t);if(t>tmin&&t<best){best=t;kind='prop';obj=p;}")
+# 地下道のある街は、地面が平面ではなく箱なので、がれきの山を受けもつ面を足す（part_phys.js の vrRub）
+r("if(PHYS){PHYS.remove(PGROUND);const add=","if(PHYS){PHYS.remove(PGROUND);vrRub();const add=")
 # 街に置いた飾り（庭、畑、公園、生け垣、神社、給水塔、照明塔、車止め、校庭）
 r("function twTake(im,o){if(!twOn()","function twTake(im,o){atDeco(im,o);if(!twOn()")
 r("{name:'庭',d1:MOB?80:150,cast:false}","{name:'庭',at:k,d1:MOB?80:150,cast:false}")

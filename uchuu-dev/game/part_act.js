@@ -155,7 +155,7 @@ function actDie(e,dir,force){const live=enemies.filter(x=>x.body);if(live.length
   else if(e.kb||ran){V.set(dir.x*force*m*1.3+e.vel.x*.4,(3+force*.75)*m,dir.z*force*m*1.3+e.vel.z*.4);if(e.type!=='queen'&&e.type!=='robot'&&e.kb&&R_()<(force>10?.3:.12)){V.y=rr(20,32);V.x+=dir.x*rr(4,10);V.z+=dir.z*rr(4,10);}
     const g=26,T=clamp(2*V.y/g+(fly?Math.sqrt(2*Math.max(0,e.pos.y-e.floor)/g):0),.28,2.6),n=Math.max(0,Math.round((3.3*T/Math.PI-1)/2)),a=(e.def.mech?rr(.3,1.1):Math.PI*(2*n+1)+rr(-.7,.7))*(R_()<.2?.45:1);spin(Math.min(a/T,5.5),1.2);}
   else if(fly){{const q=e.def.mech?.7:1.05;V.set(e.vel.x*.6+dir.x*force*m*q,Math.max(-2,e.vel.y*.5)+(e.def.mech?1.5:3.4),e.vel.z*.6+dir.z*force*m*q);}const w=(R_()<.5?1:-1)*(e.def.mech?rr(5,11):rr(4,9));spin(.8,1.2);W.y+=w*.4;e.sl={t:0,fl:1,T:e.def.mech?rr(.5,1.3):rr(.35,1.15),w};}
-  else if(e.climb){const d=Math.max(0,dir.x*fx+dir.z*fz),k=force*m*.6,h=Math.max(1,e.pos.y-floorAt(e.pos.x-fx*2,e.pos.z-fz*2)),q=rr(1.5,2.6)/((3+Math.sqrt(9+52*h))/26); // 壁を登っている：壁から離れ、頭が壁の反対へ倒れながら落ちる（まっすぐ落ちると、壁にもたれて立ったまま止まる）
+  else if(e.climb){const d=Math.max(0,dir.x*fx+dir.z*fz),k=force*m*.6,h=Math.max(1,e.pos.y-atFloorE(e.pos.x-fx*2,e.pos.z-fz*2)),q=rr(1.5,2.6)/((3+Math.sqrt(9+52*h))/26); // 壁を登っている：壁から離れ、頭が壁の反対へ倒れながら落ちる（まっすぐ落ちると、壁にもたれて立ったまま止まる）
     V.set(e.vel.x*.5+(dir.x-fx*d)*k-fx*5.5,3,e.vel.z*.5+(dir.z-fz*d)*k-fz*5.5);spin(0,.7);W.x-=fz*q;W.z+=fx*q;e.sl={t:1,T:0,fl:1,w:0};}
   else if(!e.onGround){V.set(e.vel.x*.8+dir.x*force*m*.6,e.vel.y*.8+2,e.vel.z*.8+dir.z*force*m*.6);spin(.9,1.6);e.sl={t:1,T:0,fl:1,w:0};}
   else{ // 地面に立っている：撃たれた向きへ軽く跳ね上がり、落ちた所でくずれる（女王とロボットは重いので、跳ねずにくずれる）
@@ -168,15 +168,15 @@ function actDie(e,dir,force){const live=enemies.filter(x=>x.body);if(live.length
 // 跳ね上がる速さと回り方。強い弾ほど高く、重い敵ほど低い。上を向いた面が撃った人から遠ざかる向きに少し傾き、横へ倒れるときは、その向きにも回る
 function actHop(e,b,dir,force,rr,ro,f){const L=e.sl,V=b.velocity,W=b.angularVelocity,s=e.s,h=HOP.h*(.62+.062*Math.min(12,force))*Math.sqrt(s/1.65)*(e.type==='beetle'?.8:1)*rr(.85,1.2),k=HOP.k*(.8+.05*Math.min(12,force))*(e.type==='beetle'?.6:1),q=HOP.q*rr(.7,1.3),w=ro*HOP.w*rr(.7,1.3);
   V.x=V.x*.6+dir.x*k;V.z=V.z*.6+dir.z*k;V.y=Math.sqrt(52*h);W.set(dir.z*q+f.x*w,rr(-.8,.8),-dir.x*q+f.z*w);L.hp=1;L.ha=0;for(let i=0;i<4;i++)L.f[i]*=HOP.f;L.fd*=.4;L.T*=.8;}
-// 胴のいちばん低い所の、床からの高さ（箱の角は、丸い腹より先に床へ届くので、内側で測る）
-const actLow=(b,B,s)=>{const q=b.quaternion;return b.position.y-floorAt(b.position.x,b.position.z)-s*(Math.abs(2*(q.x*q.y+q.z*q.w))*B[0]*.7+Math.abs(1-2*(q.x*q.x+q.z*q.z))*B[1]+Math.abs(2*(q.y*q.z-q.x*q.w))*B[2]*.45);};
+// 胴のいちばん低い所の、床（地面、がれきの山、屋上）からの高さ（箱の角は、丸い腹より先に床へ届くので、内側で測る）
+const actLow=(b,B,s)=>{const q=b.quaternion;return b.position.y-atFloorE(b.position.x,b.position.z)-s*(Math.abs(2*(q.x*q.y+q.z*q.w))*B[0]*.7+Math.abs(1-2*(q.x*q.x+q.z*q.z))*B[1]+Math.abs(2*(q.y*q.z-q.x*q.w))*B[2]*.45);};
 const HOP={h:1.05,k:2.4,q:.45,w:1.2,f:.1};
 // 脚の力で支える：箱の四すみを、立っていた高さまで押し上げる。力は脚ごとに別の時に抜ける
 function actPush(b,rx,rz,j){b.velocity.y+=j*b.invMass;_acv.set(-rz*j,0,rx*j);b.invInertiaWorld.vmult(_acv,_acv);b.angularVelocity.vadd(_acv,b.angularVelocity);}
 const _acv=window.CANNON?CV(0,0,0):null;
 function actFall(e,b,dt){const A=e.A,L=e.sl,s=e.s,B=CBX[e.type],aw=b.sleepState!==2,V=b.velocity,W=b.angularVelocity;if(aw)A.zz=0;else if((A.zz+=dt)>1.5)return;
   if(aw&&A.td>.7&&(!L||L.t>=L.T)){const v=V.norm2()+W.norm2();if(v<4){b.linearDamping=.55;b.angularDamping=.7;b.sleepSpeedLimit=.7;b.sleepTimeLimit=.4;}else if(v>16){b.linearDamping=.08;b.angularDamping=.3;}} // 転がり終えたら、早く落ち着かせて、物理計算を休ませる
-  if(L&&L.hp&&aw&&dt>0){if(L.t>50)L.hp=0;else{L.ha+=dt;A.sw=Math.max(0,A.sw-dt/.10);const g=floorAt(b.position.x,b.position.z); // 跳ねている間は、足を地面から離す。落ちてきたら、その場所に足を付け直して、くずれ始める
+  if(L&&L.hp&&aw&&dt>0){if(L.t>50)L.hp=0;else{L.ha+=dt;A.sw=Math.max(0,A.sw-dt/.10);const g=atFloorE(b.position.x,b.position.z); // 跳ねている間は、足を地面から離す。落ちてきたら、その場所に足を付け直して、くずれ始める
     if(V.y<0&&b.position.y-g-L.h<.22*s&&A.sw<.01){L.hp=0;L.t=0;L.ld=1;_adv.set(0,0,1).applyQuaternion(e.cq);const y=Math.atan2(_adv.x,_adv.z);_adv.set(0,0,1).applyQuaternion(L.q);const a=(y-Math.atan2(_adv.x,_adv.z))/2;L.q.premultiply(_adq.set(0,Math.sin(a),0,Math.cos(a)));L.qi.copy(L.q).conjugate();L.p.set(e.cp.x,g+1.2*s,e.cp.z);L.y0=g;}
     else if(L.ha>1.6){L.hp=0;L.t=L.T;}}} // 車や段の上に乗った、屋上から落ちている：脚では支えず、そのまま転がる
   if(L&&!L.hp&&aw&&L.t<L.T&&dt>0){L.t+=dt;const t=L.t,Q_=b.quaternion;
@@ -192,8 +192,8 @@ function actFall(e,b,dt){const A=e.A,L=e.sl,s=e.s,B=CBX[e.type],aw=b.sleepState!
   // 地面に落ちた：土ぼこりと音。大きな敵は、画面も少し揺れる
   const vy=V.y;if((e.lv||0)<-3.2&&vy>e.lv*.45){const q=clamp(-e.lv/14,.25,1)*Math.min(2.4,s/1.65),d=Math.hypot(e.cp.x-P.pos.x,e.cp.z-P.pos.z);
     if(L&&(L.hp===0||L.fl)&&!L.bn&&e.lv<-3.6&&actLow(b,B,s)<.2*s){L.bn=1;V.y=Math.max(V.y,Math.min(L.fl?4.6:3.2,-e.lv*.5)); // 落ちた瞬間：1 回だけ小さくはずみ、体液が少しはね、体のまわりへ土ぼこりが広がる
-      if(d<70&&!e.def.mech)sbLand(e,b.position,floorAt(b.position.x,b.position.z));
-      if(d<70&&!(G.time-hopT<.05&&G.time>=hopT)){hopT=G.time;const k=Math.sqrt(s/1.65);const g=floorAt(b.position.x,b.position.z)+.1;for(let i=0;i<4;i++){_adv.set((i&1?1:-1)*1.5*s,0,(i&2?1:-1)*2.1*s).applyQuaternion(e.cq);evDust(b.position.x+_adv.x,g,b.position.z+_adv.z,[MOB?2:3,2.6*k,.8*k,2.6*k,.8],WETU.value>0);}}}
+      if(d<70&&!e.def.mech)sbLand(e,b.position,atFloorE(b.position.x,b.position.z));
+      if(d<70&&!(G.time-hopT<.05&&G.time>=hopT)){hopT=G.time;const k=Math.sqrt(s/1.65);const g=atFloorE(b.position.x,b.position.z)+.1;for(let i=0;i<4;i++){_adv.set((i&1?1:-1)*1.5*s,0,(i&2?1:-1)*2.1*s).applyQuaternion(e.cq);evDust(b.position.x+_adv.x,g,b.position.z+_adv.z,[MOB?2:3,2.6*k,.8*k,2.6*k,.8],WETU.value>0);}}}
     if(d<90&&!(e.nl>2)){e.nl=(e.nl||0)+1;const n=Math.round((MOB?5:9)*Math.min(1.6,q)),y=b.position.y-B[1]*s*.8;for(let i=0;i<n;i++){const a=rand(0,6.283),r=s*rand(.8,2.2);smoke.emit(b.position.x+Math.cos(a)*r,Math.max(y,.1),b.position.z+Math.sin(a)*r,Math.cos(a)*rand(1.5,4)*q,rand(.3,1.3),Math.sin(a)*rand(1.5,4)*q,rand(.5,1.0),.46,.42,.36);}
       if(thudT<G.time-.07||thudT>G.time){thudT=G.time;if(!evBody(e,q))playAt('boom1',e.cp,{gain:.16*q,ref:18,rate:clamp(2.3-s*.28,.7,2)});}
       if(s>2.7&&d<70)G.shake=Math.max(G.shake||0,(e.type==='robot'?.42:.34)*(1-d/70));}}e.lv=aw?vy:0;
