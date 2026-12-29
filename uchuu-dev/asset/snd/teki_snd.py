@@ -224,8 +224,20 @@ def gear(i): # 装具と布のすれる音（転がる、着地する）
 def skitL(): # 群れの足音：かたい足先が、たくさん地面をたたく
     d=2.5; o=np.zeros(N(d)); [lay(o,tap(R.uniform(.8,1.5),R.uniform(.12,.62)**1.3),R.uniform(0,d)) for _ in range(430)]; return o*.5+cn(d,lambda f:pk(f,2600,.7)*.7+pk(f,700,.7)*.5)*.05+cn(d,lambda f:pk(f,95,.5))*.05
 def spidL(): d=2.5; o=np.zeros(N(d)); [lay(o,tick(0,R.uniform(.7,1.2))*R.uniform(.2,.8),R.uniform(0,d)) for _ in range(620)]; return o*.6+cn(d,lambda f:pk(f,5200,.6)*.8+pk(f,1500,.6)*.4)*.05
+# ================= 車両に噛みつく、ぶつかる =================
+# 厚い鉄の板：たたくと、いくつもの高さが同時に鳴って、すぐ止まる（うすい板 metal より低く、短い）。k=響きの長さ
+def plate(d,f,k=1.,g=1.): return res(d,[(f*m*R.uniform(.985,1.015),q*k,a) for m,q,a in ((1,.115,1.),(1.59,.095,.85),(2.14,.080,.8),(2.65,.062,.6),(3.16,.050,.55),(4.15,.034,.45),(5.4,.022,.35),(7.1,.013,.25))])*g
+def iron_bite(i): # かたいあごが、鉄の板をはさむ：「ガキン」と、すべって引っかく音
+    d=.62; o=np.zeros(N(d)); f=(262,304,231)[i]; put(o,plate(.5,f,.85),.004,.62); put(o,thump(.2,150,74,.032,.5),.002,.75); put(o,clack(f=(.95,1.08,.86)[i]),.0,1.); put(o,clack(f=1.2),(.030,.041,.034)[i],.55); put(o,plate(.3,f*1.9,.5),(.031,.042,.035)[i],.26)
+    s=.30; put(o,rasp(s,cv(s,(0,(150,118,135)[i]),(1,46)),(f*5.3,f*8.9,f*14.),.0045,.35)*cv(s,(0,0),(.12,1),(.5,.55),(1,0)),.075,.62); return air(fade(o,.0006,.05),d+.1,.18)
+def iron_gnaw(i): # くわえたまま、ぎりぎりとかじる：甲と鉄がこすれる、きしみ
+    d=(.46,.52,.42)[i]; f=(415,372,468)[i]; a=cv(d,(0,0),(.10,1),(.45,.6),(.7,.95),(1,0)); c=cv(d,(0,58),(.4,(92,80,104)[i]),(.65,64),(1,38)); o=rasp(d,c,(f*2.65,f*5.1,f*8.3),.0085,.35)*a*.9
+    w=cv(d,(0,f*1.9),(.45,f*2.25),(1,f*1.7))*(1+.022*lfo(d,18,60)); o=o+voc(saw(phase(w),w)*np.clip(.4+.6*lfo(d,26,70),0,1.6),[(f*2.1,.22,1.),(f*5.4,.2,.7),(f*9.,.2,.35)])*a*.34; put(o,plate(.3,f*.62,.6),.012,.20); return air(fade(o,.004,.05),d+.12,.15)
+def iron_ram(i): # 大きな体が、車体にぶつかる：重い一撃、板がへこむ音、ゆすられた部品の鳴る音
+    d=1.35; f=(96,82)[i]; o=np.zeros(N(d)); put(o,thump(.7,(118,104)[i],36,.12,1.),0,1.15); put(o,plate(1.,f,2.1),.002,.62); put(o,plate(.6,f*2.9,1.),.006,.46); put(o,bp(nz(.35),260,3600)*np.exp(-T(.35)/.045),0,.85); s=.42; put(o,rasp(s,cv(s,(0,130),(1,20)),(620,1500,2900),.006,.5)*cv(s,(0,1),(.3,.5),(1,0)),.03,.42)
+    [put(o,metal(.22,R.uniform(620,1900),R.uniform(.10,.30)),.07+min(R.exponential(.13),.34),.55) for _ in range(9)]; return air(fade(sat(o,1.25),.0008,.1),d+.35,.28,1900,.9)
 # ================= 歩行兵器：弾が装甲に当たる、装甲が割れて落ちる、爆発 =================
-def plate(d,f,q=.10,b=0.): # 厚い鉄の板をたたいた音：わずかにずれた 2 つの高さを重ねて、うなりを入れる。b=高い音を足す
+def aplate(d,f,q=.10,b=0.): # 厚い鉄の板をたたいた音：わずかにずれた 2 つの高さを重ねて、うなりを入れる。b=高い音を足す
     m=[]
     for k,(r,a) in enumerate(((1,.9),(1.52,1.),(2.17,.85),(2.94,.7),(3.83,.55),(5.1,.42),(6.9,.26))): a*=1+b*k/6; m+=[(f*r*R.uniform(.985,1.015),q/(1+k*.42),a),(f*r*R.uniform(1.006,1.016),q/(1+k*.5),a*.55)]
     return res(d,m)/2.4
@@ -234,26 +246,26 @@ def chips(o,n,a,b,g): # 飛び散った鉄のかけらが、落ちて鳴る
     for _ in range(n): f=R.uniform(1700,5200); put(o,res(.06,[(f,.010,1),(f*1.61,.007,.7),(f*2.4,.004,.4)]),R.uniform(a,b),g*R.uniform(.3,1))
     return o
 def robot_hit(i): # ふつうの弾：「ガンッ」
-    d=.34; f=(430,520,375,610)[i]; o=np.zeros(N(d)); put(o,plate(.3,f,.060,1.4),0,1.); put(o,crk(.05,.0040,1500,11000),0,2.6); put(o,crk(.1,.016,260,2600),0,.8); put(o,thump(.14,210,78,.030,.3),0,.75); chips(o,3,.04,.20,.18); return air(fade(sat(o,1.15),.0003,.05),d+.10,.16,2400,.4)
+    d=.34; f=(430,520,375,610)[i]; o=np.zeros(N(d)); put(o,aplate(.3,f,.060,1.4),0,1.); put(o,crk(.05,.0040,1500,11000),0,2.6); put(o,crk(.1,.016,260,2600),0,.8); put(o,thump(.14,210,78,.030,.3),0,.75); chips(o,3,.04,.20,.18); return air(fade(sat(o,1.15),.0003,.05),d+.10,.16,2400,.4)
 def robot_hvy(i): # 強い弾：「ゴガァンッ」
-    d=.95; f=(196,232)[i]; o=np.zeros(N(d)); put(o,plate(.9,f,.20,.8),0,1.); put(o,plate(.5,f*2.7,.07,1.),.004,.9); put(o,crk(.06,.0045,1000,11000),0,2.6); put(o,crk(.4,.05,160,2400),0,1.); put(o,thump(.5,150,42,.085,.5),0,1.2); put(o,zap(.35)*np.exp(-T(.35)/.09),.03,.22); chips(o,8,.06,.6,.18); return air(fade(sat(o,1.5),.0003,.12),d+.35,.28,1900,.9)
+    d=.95; f=(196,232)[i]; o=np.zeros(N(d)); put(o,aplate(.9,f,.20,.8),0,1.); put(o,aplate(.5,f*2.7,.07,1.),.004,.9); put(o,crk(.06,.0045,1000,11000),0,2.6); put(o,crk(.4,.05,160,2400),0,1.); put(o,thump(.5,150,42,.085,.5),0,1.2); put(o,zap(.35)*np.exp(-T(.35)/.09),.03,.22); chips(o,8,.06,.6,.18); return air(fade(sat(o,1.5),.0003,.12),d+.35,.28,1900,.9)
 def robot_plate(i): # 装甲が割れて外れる：「バキンッ、ギャリッ」
-    d=1.05; f=(300,262)[i]; o=np.zeros(N(d)); put(o,crk(.05,.0035,1200,12000),0,2.6); put(o,crk(.3,.035,300,5200),0,1.3); put(o,plate(.9,f,.17,.8),0,.9); put(o,plate(.6,f*1.9,.10,1.),.03,.8); put(o,rasp(.32,cv(.32,(0,210),(1,60)),(760,1850,3900),.004,.6)*cv(.32,(0,1),(1,.2)),.03,.42); put(o,thump(.4,170,50,.07,.5),0,1.); chips(o,9,.08,.8,.2); return air(fade(sat(o,1.4),.0003,.12),d+.35,.26,2000,.9)
+    d=1.05; f=(300,262)[i]; o=np.zeros(N(d)); put(o,crk(.05,.0035,1200,12000),0,2.6); put(o,crk(.3,.035,300,5200),0,1.3); put(o,aplate(.9,f,.17,.8),0,.9); put(o,aplate(.6,f*1.9,.10,1.),.03,.8); put(o,rasp(.32,cv(.32,(0,210),(1,60)),(760,1850,3900),.004,.6)*cv(.32,(0,1),(1,.2)),.03,.42); put(o,thump(.4,170,50,.07,.5),0,1.); chips(o,9,.08,.8,.2); return air(fade(sat(o,1.4),.0003,.12),d+.35,.26,2000,.9)
 def robot_clank(i): # 外れた装甲が、地面に落ちて鳴る：「ガラン、カラン」
     d=.95; f=(318,268,372)[i]; o=np.zeros(N(d)); g=1.
-    for k,u in enumerate((0,(.19,.23,.16)[i],(.31,.37,.27)[i],.385+.05*(i==1),.43+.06*(i==1))): put(o,plate(.45,f*R.uniform(.93,1.08),.11*.8**k),u,g); put(o,crk(.05,.003,600,7000),u,g*1.); put(o,thump(.12,160,80,.022,.4),u,g*.7); g*=.6
+    for k,u in enumerate((0,(.19,.23,.16)[i],(.31,.37,.27)[i],.385+.05*(i==1),.43+.06*(i==1))): put(o,aplate(.45,f*R.uniform(.93,1.08),.11*.8**k),u,g); put(o,crk(.05,.003,600,7000),u,g*1.); put(o,thump(.12,160,80,.022,.4),u,g*.7); g*=.6
     return air(fade(o,.0003,.12),d+.2,.2,2000,.7)
 def gou(d,q,m=.35): # 爆発の雑音：高い音ほど早く消える。q=低い所の消える秒数
     t=T(d); w=lambda lo,hi:1+m*np.clip(lfo(d,lo,hi),-1.5,2.2); return bp(nz(d),2400,9000)*np.exp(-t/(q*.09))*.9+bp(nz(d),700,2600)*np.exp(-t/(q*.26))*1.*w(9,30)+bp(nz(d),190,760)*np.exp(-t/(q*.55))*1.35*w(6,20)+bp(nz(d),42,200)*np.exp(-t/q)*2.*w(4,12)
 def robot_pop(i): # 体の中で起きる、小さな爆発：「ボンッ」
-    d=1.25; o=gou(d,(.30,.36)[i]); put(o,crk(.04,.002,700,11000),0,1.2); put(o,thump(.6,(142,122)[i],38,.11,.6),0,1.6); put(o,plate(.5,(240,205)[i],.12),.006,.55); chips(o,6,.10,.8,.10); return air(fade(sat(o*.8,1.8),.0004,.15),d+.5,.34,1700,1.2)
+    d=1.25; o=gou(d,(.30,.36)[i]); put(o,crk(.04,.002,700,11000),0,1.2); put(o,thump(.6,(142,122)[i],38,.11,.6),0,1.6); put(o,aplate(.5,(240,205)[i],.12),.006,.55); chips(o,6,.10,.8,.10); return air(fade(sat(o*.8,1.8),.0004,.15),d+.5,.34,1700,1.2)
 def robot_boom(): # 大爆発：はじめの衝撃、すぐあとの 2 度目、地ひびき、火の玉のうなり、降ってくる鉄くず
     d=4.6; t=T(d); o=gou(d,1.15,.45); put(o,crk(.06,.003,600,12000),0,1.6); o+=np.sin(2*pi*np.cumsum(27+92*np.exp(-t/.085))/SR)*np.exp(-t/.62)*np.minimum(1,t/.0015)*2.2
-    put(o,gou(2.6,.75,.4),.135,.85); put(o,thump(1.4,104,31,.34,.5),.135,1.5); o+=bp(nz(d),160,1100)*cv(d,(0,0),(.06,.2),(.17,1),(.42,.55),(.8,.12),(1,0))*.42*(1+.5*np.clip(lfo(d,5,18),-1,2)); put(o,plate(1.2,118,.36),.0,.8)
-    for _ in range(15): u=.75+R.beta(1.5,2.6)*3.2; g=R.uniform(.10,.34)*(1.2-u/5); put(o,plate(.5,R.uniform(210,520),R.uniform(.05,.12)),u,g); put(o,thump(.2,R.uniform(120,180),R.uniform(50,80),.03,.5),u,g*1.1)
+    put(o,gou(2.6,.75,.4),.135,.85); put(o,thump(1.4,104,31,.34,.5),.135,1.5); o+=bp(nz(d),160,1100)*cv(d,(0,0),(.06,.2),(.17,1),(.42,.55),(.8,.12),(1,0))*.42*(1+.5*np.clip(lfo(d,5,18),-1,2)); put(o,aplate(1.2,118,.36),.0,.8)
+    for _ in range(15): u=.75+R.beta(1.5,2.6)*3.2; g=R.uniform(.10,.34)*(1.2-u/5); put(o,aplate(.5,R.uniform(210,520),R.uniform(.05,.12)),u,g); put(o,thump(.2,R.uniform(120,180),R.uniform(50,80),.03,.5),u,g*1.1)
     chips(o,44,.6,3.9,.07); return air(fade(sat(o*.62,2.1),.0004,.6),5.4,.42,1500,1.7)
 L_=lambda f,n:[(f.__name__+str(i),(lambda i=i:f(i))) for i in range(n)]
-ALL=[*L_(ant_idle,3),*L_(ant_hurt,3),*L_(ant_die,2),*L_(queen_hurt,2),*L_(spider_idle,2),*L_(spider_hurt,2),*L_(spider_die,2),*L_(wasp_hurt,2),*L_(beetle_idle,2),*L_(beetle_hurt,2),*L_(drone_hurt,2),*L_(robot_step,2),*L_(robot_servo,2),*L_(robot_hurt,2),*L_(step_s,4),*L_(step_m,3),*L_(step_l,2),*L_(body,3),*L_(twitch,2)]+[(f.__name__,f) for f in (ant_alert,ant_wind,ant_snap,ant_shake,acid_wind,acid_spit,queen_roar,queen_idle,queen_die,queen_spew,spider_rise,spider_throw,spider_crouch,spider_leap,spider_land,wasp_wind,wasp_sting,wasp_die,waspL,beetle_scrape,beetle_snort,beetle_roar,beetleL,beetle_horn,beetle_die,droneL,drone_aim,drone_die,robot_lift,robot_charge,robot_horn,robot_die,skitL,spidL)]+[*L_(sol_fall,3),*L_(sol_mag,3)]+[*L_(hit_c,4),*L_(hit_a,3),*L_(hit_m,3),*L_(burst,3),*L_(sol_hit,3),*L_(foot_h,4),*L_(foot_g,4),*L_(gear,2)]+[*L_(robot_hit,4),*L_(robot_hvy,2),*L_(robot_plate,2),*L_(robot_clank,3),*L_(robot_pop,2),('robot_boom',robot_boom)]
+ALL=[*L_(ant_idle,3),*L_(ant_hurt,3),*L_(ant_die,2),*L_(queen_hurt,2),*L_(spider_idle,2),*L_(spider_hurt,2),*L_(spider_die,2),*L_(wasp_hurt,2),*L_(beetle_idle,2),*L_(beetle_hurt,2),*L_(drone_hurt,2),*L_(robot_step,2),*L_(robot_servo,2),*L_(robot_hurt,2),*L_(step_s,4),*L_(step_m,3),*L_(step_l,2),*L_(body,3),*L_(twitch,2)]+[(f.__name__,f) for f in (ant_alert,ant_wind,ant_snap,ant_shake,acid_wind,acid_spit,queen_roar,queen_idle,queen_die,queen_spew,spider_rise,spider_throw,spider_crouch,spider_leap,spider_land,wasp_wind,wasp_sting,wasp_die,waspL,beetle_scrape,beetle_snort,beetle_roar,beetleL,beetle_horn,beetle_die,droneL,drone_aim,drone_die,robot_lift,robot_charge,robot_horn,robot_die,skitL,spidL)]+[*L_(sol_fall,3),*L_(sol_mag,3)]+[*L_(hit_c,4),*L_(hit_a,3),*L_(hit_m,3),*L_(burst,3),*L_(sol_hit,3),*L_(foot_h,4),*L_(foot_g,4),*L_(gear,2)]+[*L_(iron_bite,3),*L_(iron_gnaw,3),*L_(iron_ram,2)]+[*L_(robot_hit,4),*L_(robot_hvy,2),*L_(robot_plate,2),*L_(robot_clank,3),*L_(robot_pop,2),('robot_boom',robot_boom)] # 音を足すときは、いつもこの後ろへ（乱数を順に使うので、前からの音が変わらない）
 # 大きさ：耳の感じ方に近い重み（低い音を割り引く）で測った、いちばん大きい 60ms の強さをそろえる
 def loud(x): f=np.fft.rfftfreq(len(x),1/SR); w=1/(1+(170/np.maximum(f,1))**2.2)*(1+.6*pk(np.maximum(f,1),3000,.8)); y=np.fft.irfft(np.fft.rfft(x)*w,len(x)); n=N(.06); e=np.convolve(y*y,np.ones(n)/n,'same') if len(y)>n else np.array([np.mean(y*y)]); return np.sqrt(e.max())
 def make(nm,f):
