@@ -44,15 +44,18 @@ def build(k,seed=0):
     np.savez(O+f'men_{k}.npz',P=out.astype(np.float32),N=N.astype(np.float32),I=I.astype(np.float32)); print(k,'マスク おかしな点',bad,b2,'動いた量',np.abs(P-st).max().round(4),round(time.time()-t0,1),flush=True)
 def collar(): # 上着のえりの内側の面までの遠さ（向き, 高さ）。えりが無い所は、大きな値
     j=trimesh.Trimesh(np.load(O+'p_jacket.npz')['P'].astype(float),X.tri(np.load(O+'h_jacket.npz')['F']),process=False); a=np.linspace(0,2*np.pi,96,endpoint=False); y=np.linspace(1.455,1.535,33); A,Y=np.meshgrid(a,y); o=np.stack([0*A,Y,zc(Y)],2).reshape(-1,3); d=np.stack([np.sin(A),0*A,np.cos(A)],2).reshape(-1,3); l,i,_=j.ray.intersects_location(o,d,multiple_hits=True); R=np.full(len(o),9.); q=np.linalg.norm(l-o[i],axis=1); ok=q>.03; np.minimum.at(R,i[ok],q[ok]); R=R.reshape(A.shape); return a,y,np.where(R>.10,9.,R)
+def inner(q): # えりの内側までの遠さ（2mm 手前）。えりが無い所は、大きな値
+    a,yy,R=_c.setdefault('c',None) or _c.update(c=collar()) or _c['c']; th=angle(q); fa=th/(2*np.pi)*len(a); i0=np.floor(fa).astype(int)%len(a); i1=(i0+1)%len(a); fy=np.clip((q[:,1]-yy[0])/(yy[1]-yy[0]),0,len(yy)-1.001); k=fy.astype(int); return np.minimum.reduce([R[k,i0],R[k,i1],R[k+1,i0],R[k+1,i1]])-.0020
+_c={}
 def tidy(P,ey,ms):
     y=P[...,1]-ey; w=np.clip((-.050-y)/.012,0,1)*np.clip((P[...,1]-1.500)/.010,0,1); S=P.copy()
     for a in range(3): S[...,a]=gaussian_filter1d(P[...,a],6.,axis=1,mode='wrap')
     P=P+(S-P)*w[...,None]; q=P.reshape(-1,3); m=np.nonzero(w.reshape(-1)>0)[0]; c,_,f=ms.nearest.on_surface(q[m]); n=ms.face_normals[f]; h=((q[m]-c)*n).sum(1); q[m]+=n*np.clip(.0014-h,0,.004)[:,None]; P=q.reshape(P.shape)
-    a,yy,R=collar(); th=angle(P.reshape(-1,3)); q=P.reshape(-1,3); c=np.stack([0*th,q[:,1],zc(q[:,1])],1); r=np.linalg.norm(q-c,axis=1); fa=th/(2*np.pi)*len(a); i0=np.floor(fa).astype(int)%len(a); i1=(i0+1)%len(a); fy=np.clip((q[:,1]-yy[0])/(yy[1]-yy[0]),0,len(yy)-1.001); k=fy.astype(int); lim=np.minimum.reduce([R[k,i0],R[k,i1],R[k+1,i0],R[k+1,i1]])-.0020
+    q=P.reshape(-1,3); th=angle(q); c=np.stack([0*th,q[:,1],zc(q[:,1])],1); r=np.linalg.norm(q-c,axis=1); lim=inner(q)
     d=np.degrees(th); d=np.minimum(d,360-d); row=np.repeat(np.arange(P.shape[0]),P.shape[1])/(P.shape[0]-1); m=(lim<1)&((d>70)|(row>.93)); r2=np.where(m,np.minimum(r,lim),r); q=c+(q-c)*(r2/np.maximum(r,1e-6))[:,None]; P2=q.reshape(P.shape)
     D=P2-P # えりの上の 1cm でなめらかにつなぐ
     for _ in range(6): D=np.where((np.abs(P2-P).max(2)>1e-6)[...,None],P2-P,(np.pad(D,((1,1),(0,0),(0,0)),'edge')[:-2]+np.pad(D,((1,1),(0,0),(0,0)),'edge')[2:]+D)/3)
-    D[:3]=0; return P+D
+    D[:3]=0; P=P+D; q=P[-1]; c=np.stack([0*q[:,0],q[:,1],zc(q[:,1])],1); l2=lim.reshape(P.shape[:2])[-1]; rr=np.linalg.norm(q-c,axis=1); m=l2<1; P[-1]=np.where(m[:,None],c+(q-c)*((l2+.0004)/np.maximum(rr,1e-6))[:,None],q); return P # いちばん下は、えりの内側に付ける（下からのぞいても、すき間から空が見えない）
 def grid(nu,nv): return np.array([[a*nu+j,(a+1)*nu+j,(a+1)*nu+(j+1)%nu,a*nu+(j+1)%nu] for a in range(nv) for j in range(nu)])
 if __name__=='__main__':
     for i,k in enumerate(sys.argv[1:]): build(k,sum(map(ord,k)))

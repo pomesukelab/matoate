@@ -1,11 +1,12 @@
 // ================= 人（自分・隊員・相方）の体、服、装備、顔 =================
 // 骨組みと動きは前からの物（soldier_glb.wasm と part_sq.js）のまま、着せる形と絵だけを替える。作り方は asset/hito/README.md
+// 本人の希望：顔は布のマスクで、目はサングラスかゴーグルで隠す（「顔はある程度覆ってください」「サングラスなどで目が見えないように」）
 // 体と装備（fuku）は全員で同じ 1 つ、頭（kao）は 8 人分の点の場所を同じ面の並びで持つ。描画は 1 人 2 回（体、頭）で、前と同じ
 const HT={ok:0,ld:null,B:{},H:{},t:0,ix:{}};
 // 名前 → [顔の形, 顔の絵, 体つき（n ふつう、s 細め、b がっしり）, 背の高さ, ゴーグル]
-const HTW={'佐伯':['saeki','saeki','n',1,0],'マルコ':['marco','marco','b',1.035,1],'東':['azuma','azuma','n',.975,1],'リン':['lin','lin','s',.945,0],me:['me','me','n',1,1],mate:['marco','me','b',1.01,0]},
-// ほかの分隊と増援：形と絵を組み合わせて、同じ顔が並ばないようにする
-HTN=[['g1','g1','b',.98,1],['g2','g2','b',1.03,0],['g3','g3','s',.95,1],['saeki','me','n',1.015,1],['g1','saeki','n',.97,0],['me','g2','n',1,1],['lin','g3','s',.96,0],['g2','me','n',1.02,1],['me','g1','n',.985,0],['azuma','g2','n',.98,1]],
+const HTW={'佐伯':['saeki','saeki','n',1,0],'マルコ':['marco','marco','b',1.035,1],'東':['azuma','azuma','n',.975,0],'リン':['lin','lin','s',.945,0],me:['me','me','n',1,1],mate:['marco','me','b',1.01,0]},
+// ほかの分隊と増援：形と絵を組み合わせて、同じ顔が並ばないようにする（目のゴーグルは azuma と g1 だけ。ゴーグルの形にはゴーグルの絵を組む。ヘルメットの上のゴーグルは付けない）
+HTN=[['g1','g1','b',.98,0],['g2','g2','b',1.03,1],['g3','g3','s',.95,1],['saeki','g3','n',1.015,1],['g1','azuma','n',.97,0],['me','g2','n',1,1],['lin','g3','s',.96,0],['g2','me','n',1.02,0],['me','marco','n',.985,1],['azuma','g1','n',.98,0]],
 // 色：[赤, 緑, 青, 色の濃さ]。自分は灰色がかった迷彩、相方は青みの灰色（前からの見分け方のまま）
 HTC={player:[1.12,1.12,1.10,.42],squad:[1,1,1,1],mate:[.84,.99,1.22,.26],skin:[1,1,1,1]},
 // 体つき：骨のまわりの太さ
@@ -30,7 +31,7 @@ function htMat(t,c,o){const m=new THREE.MeshStandardMaterial({map:t[0],normalMap
     sh.fragmentShader='uniform vec4 htT;varying vec2 vH;vec3 htQ;\n'+sh.fragmentShader.replace('#include <map_fragment>','{vec3 c=mapTexelToLinear(texture2D(map,vUv)).rgb;diffuseColor.rgb*=mix(vec3(dot(c,vec3(.21,.72,.07))),c,htT.a)*htT.rgb;}')
       .replace('#include <roughnessmap_fragment>','htQ=texture2D(normalMap,vUv).rgb;float roughnessFactor=max(.08,htQ.b);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vH.y;')
       .replace('#include <normal_fragment_maps>','{vec3 q=vec3(htQ.rg*2.-1.004,0.);q.z=sqrt(max(.04,1.-dot(q.xy,q.xy)));normal=perturbNormal2Arb(-vViewPosition,normal,q,faceDirection);}')
-      .replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n#ifdef VRLIT\nreflectedLight.directDiffuse*=mix(1.,vH.x,.75);reflectedLight.directSpecular*=vH.x;\n#else\nreflectedLight.directDiffuse*=mix(1.,vH.x,.30);\n#endif\n')
+      .replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n#ifdef VRLIT\nreflectedLight.directDiffuse*=mix(1.,vH.x,.75);reflectedLight.directSpecular*=vH.x;\n#else\nreflectedLight.directDiffuse*=mix(1.,vH.x,.30);reflectedLight.directSpecular*=vH.x;\n#endif\n')
       .replace('#include <aomap_fragment>','#include <aomap_fragment>\n#ifndef VRLIT\nreflectedLight.indirectDiffuse*=vH.x;reflectedLight.indirectSpecular*=vH.x*vH.x;\n#endif\n');};
   m.customProgramCacheKey=()=>'hito';return m;}
 // 読みこみ。読めないときは null（前の兵士のまま遊べる）
@@ -38,25 +39,16 @@ function htLoad(){return HT.ld||(HT.ld=(async()=>{const B='fp/hito/',p=QUEST||!P
   const [f,k,tf,tk]=await Promise.all([enBin(B+'fuku.bin').then(htGeo),enBin(B+'kao.bin').then(htGeo),T('fuku'),T('kao')]);HT.F=f;HT.K=k;HT.T=[...tf,...tk];HT.mk=htMat(tk,HTC.skin,.32);HT.m={};for(const q of ['player','squad','mate'])HT.m[q]=htMat(tf,HTC[q]);for(const t of HT.T)renderer.initTexture(t);HT.ok=1;return HT;})().catch(e=>{console.warn('人の模型を読めませんでした。前の形で続けます',e);return null;}));}
 // 骨ごとの線（体つきを変えるため）。骨組みを読んだあとに 1 回
 function htAxes(G){const w=o=>new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);HT.ax=G.bones.map(b=>{const k=b.name.replace(/_[lr]$/,''),h=/^(thumb|index|middle|ring|pinky)/.test(k)?null:w(b),c=b.children.find(x=>x.isBone&&!/twist|thumb/.test(x.name));if(!h||!c)return null;const d=w(c).sub(h).normalize();return {k,x:h.x,y:h.y,z:h.z,dx:d.x,dy:d.y,dz:d.z,t:/^spine|clavicle/.test(k)};});}
-// 1 人分：体、頭、骨（あご、まぶた、両目を頭の骨に足す）
-function htDress(T,kind,bones,inv){const w=kind==='player'?HTW.me:kind==='mate'?HTW.mate:HTW[T.who]||HTN[(T.who|0)%HTN.length],hi=bones.findIndex(b=>b.name==='Head'),I=inv[hi],q=new THREE.Quaternion().setFromRotationMatrix(I),K=HT.K.h,e=K.eye[K.names.indexOf(w[0])],mid=[0,(e[0][1]+e[1][1])/2,(e[0][2]+e[1][2])/2],V=new THREE.Vector3(),fb={q,qi:q.clone().conjugate(),m:new THREE.Vector3(...mid).applyMatrix4(I),bt:Math.random()*4,bk:9,b2:false,gx:0,gy:0,tx:0,ty:0,gt:0,lk:0,lt:0,j:0,on:0,p:Math.random()*9};
-  for(const [n,p] of [['jaw',K.jaw],['lids',mid],['eye_l',e[0]],['eye_r',e[1]]]){const b=new THREE.Bone();b.name=n;b.position.copy(V.set(...p)).applyMatrix4(I);b.quaternion.copy(q);bones[hi].add(b);b.updateMatrixWorld(true);fb[n]=b;bones.push(b);inv.push(new THREE.Matrix4().makeTranslation(-p[0],-p[1],-p[2]));}
-  return {g:htBody(w[2],w[4]),h:htHead(w[0],w[1]),mb:HT.m[kind]||HT.m.squad,mh:HT.mk,s:w[3],fb};}
-// ---- 顔の動き：まばたき、目の向き、話すときの口。近くの人だけ
-const _htq=new THREE.Quaternion(),_hte=new THREE.Euler(),_htm=new THREE.Matrix4(),_htv=new THREE.Vector3(),_htw=new THREE.Vector3(),htSet=(b,q,x,y)=>b.quaternion.copy(q).multiply(_htq.setFromEuler(_hte.set(x,y,0)));
-function htPose(f,bl,gx,gy,j){htSet(f.lids,f.q,Math.max(-.14,Math.min(1,bl)*HT.K.h.lid+gy*.55*(1-Math.min(1,bl))),0);htSet(f.eye_l,f.q,gy,gx);htSet(f.eye_r,f.q,gy,gx);htSet(f.jaw,f.q,j*.194,0);}
-function htFace(sk,dt,near,o){const f=sk.fb;if(!f)return;if(!near){if(f.on){f.on=0;htPose(f,o.dead?1:0,0,0,o.dead?.25:0);}return;}
-  if(o.dead){if(f.on!==2){f.on=2;htPose(f,1,0,0,.25);}return;}f.on=1;f.p+=dt;
-  // まばたき：2〜6 秒に 1 回。ときどき 2 回つづける
-  if((f.bt-=dt)<0){f.b2=!f.b2&&Math.random()<.17;f.bt=f.b2?.26:1.7+Math.random()*4.2;f.bk=0;}f.bk+=dt;const k=f.bk,q=sk.sq,aim=q&&q.on&&q.I.aim;let bl=k<.06?k/.06:k<.09?1:k<.21?1-(k-.09)/.12:0;bl=Math.max(bl,o.down?.55:aim?.14:0);
-  // 目：話す相手 → 近くにいる自分 → ときどき別の所
-  let L=null;if(q&&q.gL&&q.gLw>.3){const g=q.gL,p=g.pos||g;L=_htw.set(p.x,p.y+(g.pos?g.s?g.s*.9:1.6:0),p.z);}
-  else{if((f.lt-=dt)<0){f.lk=!f.lk&&Math.random()<.75?1:0;f.lt=f.lk?1.6+Math.random()*2.6:1.2+Math.random()*3;}if(f.lk&&!aim&&!o.me)L=VR.on?_htw.copy(camera.position):_htw.set(P.pos.x,P.pos.y+1.62*SOLDIER_S,P.pos.z);}
-  let seen=false;if(L){_htv.copy(L).applyMatrix4(_htm.copy(sk.head.matrixWorld).invert()).sub(f.m).applyQuaternion(f.qi);const y=Math.atan2(_htv.x,_htv.z),p=-Math.atan2(_htv.y,Math.hypot(_htv.x,_htv.z));if(Math.abs(y)<.75&&Math.abs(p)<.6){f.tx=Math.max(-.45,Math.min(.45,y));f.ty=Math.max(-.28,Math.min(.34,p));seen=true;}}
-  if((f.gt-=dt)<0){f.gt=.35+Math.random()*(aim?2.4:1.7);f.rx=(Math.random()-.5)*(seen?.03:aim?.08:.44);f.ry=(Math.random()-.5)*(seen?.02:aim?.04:.16)+(seen?0:.02);}
-  const gx=seen?f.tx+f.rx:f.rx||0,gy=seen?f.ty+f.ry:f.ry||0,e=1-Math.exp(-dt*34);f.gx+=(gx-f.gx)*e;f.gy+=(gy-f.gy)*e;
-  // 口：声が出ている間、音節の速さで開け閉めする
-  const w=q?q.gTw||0:0,t=f.p,a=w>.02?w*(.10+.62*Math.abs(Math.sin(t*9.7+Math.sin(t*3.1)*1.4))*(.55+.45*Math.sin(t*2.3+1))):0,j=Math.max(a,o.down?.22:0);f.j+=(j-f.j)*(1-Math.exp(-dt*26));htPose(f,bl,f.gx,f.gy,f.j);}
+// 1 人分：体、頭、骨（あごを、頭の骨に足す）
+function htDress(T,kind,bones,inv){const w=kind==='player'?HTW.me:kind==='mate'?HTW.mate:HTW[T.who]||HTN[(T.who|0)%HTN.length],hi=bones.findIndex(b=>b.name==='Head'),I=inv[hi],q=new THREE.Quaternion().setFromRotationMatrix(I),p=HT.K.h.jaw,b=new THREE.Bone();
+  b.name='jaw';b.position.set(...p).applyMatrix4(I);b.quaternion.copy(q);bones[hi].add(b);b.updateMatrixWorld(true);bones.push(b);inv.push(new THREE.Matrix4().makeTranslation(-p[0],-p[1],-p[2]));
+  return {g:htBody(w[2],w[4]),h:htHead(w[0],w[1]),mb:HT.m[kind]||HT.m.squad,mh:HT.mk,s:w[3],fb:{q,jaw:b,j:0,on:0,p:Math.random()*9}};}
+// ---- 話すとき、マスクの下であごが動く。近くの人だけ（目は、めがねで隠れているので動かさない）
+const _htq=new THREE.Quaternion(),_hte=new THREE.Euler(),_htw=new THREE.Vector3();
+function htJaw(f,j){f.j=j;f.jaw.quaternion.copy(f.q).multiply(_htq.setFromEuler(_hte.set(j*.194,0,0)));}
+function htFace(sk,dt,near,o){const f=sk.fb;if(!f)return;const z=o.dead?2:near?1:0;if(z!==1){if(f.on!==z){f.on=z;htJaw(f,z?.25:0);}return;}
+  // 声が出ている間、音節の速さで開け閉めする
+  f.on=1;f.p+=dt;const q=sk.sq,w=q?q.gTw||0:0,t=f.p,a=w>.02?w*(.10+.62*Math.abs(Math.sin(t*9.7+Math.sin(t*3.1)*1.4))*(.55+.45*Math.sin(t*2.3+1))):0,j=Math.max(a,o.down?.22:0);if(Math.abs(j-f.j)>.002)htJaw(f,f.j+(j-f.j)*(1-Math.exp(-dt*26)));}
 function htTick(dt){if(!HT.ok||LITE2||G.state==='title'||G.state==='paused')return;const c=camera.position,R2=VR.on?64:PHONE?49:144;_htw.set(0,0,-1).applyQuaternion(camera.quaternion);const fx=_htw.x,fz=_htw.z;
   const on=p=>{const x=p.x-c.x,z=p.z-c.z;return x*x+z*z<R2&&x*fx+z*fz>-.5;};
   for(const n of npcs){const sk=n.m&&n.m.T&&n.m.T.sk;if(sk&&sk.fb)htFace(sk,dt,n.m.root.visible&&on(n.m.root.position),{dead:!n.alive,down:n.downT>0});}

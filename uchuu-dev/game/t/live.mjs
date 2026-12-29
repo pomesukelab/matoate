@@ -1,7 +1,6 @@
-// ゲームを開いたままにして、命令を送って撮る（人の模型の下見用。hv.mjs と同じ場面づくり）
-// 元は sq.mjs：撃つ・弾を入れかえる・走る・飛ばされる・倒れる動きを、ゲームの時間を少しずつ進めながら撮る（mv.mjs の隊員版。WHO=me なら A=roll も）
-// A=fire WP=ar node sq.mjs 出力名（PAGE=ページ、WHO=npc|me で隊員か自分、I=0〜3 で何人目の隊員、A=idle|look|run|walk|strafe|fire|reload|turn|hurt|grab（かまれる）|knock|die|jump|runjump、WP=ar|sr|sg|rl、N=枚数、DT=間隔（秒）、
-//   PRE=撮り始める前に進める秒数、D=撃つ相手までの距離、CAM=角度,高さの角度,距離,見る高さ,画角、FW=1 で隊員を追う、DIR=front|back|left|right、F=力、KS=倒れ方の乱数、SG=0 で必ずひざ立ち・1 で必ず立つ、LOG=1）
+// ゲームを開いたままにして、動きと場所を送りながら、人を何枚でも撮る（人の形や絵を変えたとき）。送る側は uchuu-dev/asset/hito/toru.py（使い方も、そこ）
+// BW=560 BH=720 ML=7 AT=0,5,3.6 node live.mjs   READY と出たら使える。PAGE=ページ、ML=作戦、AT=x,z,向き、CLR=片づける広さ、DSF=細かさ、LIFE=秒（ほうっておくと終わる）
+// 送り先は http://127.0.0.1:8123：/pose（動き。中身は JSON）、/shot?f=絵&cam=…、/ev（ゲームの中で動かす式）、/size?w=&h=、/err、/quit。場面づくりは sq.mjs と同じ
 import {createRequire} from 'module';import fs from 'fs';
 const {chromium}=createRequire('/opt/npm-tools/node_modules/')('playwright');const R='/home/claude/uvr2/t/',rd=f=>fs.readFileSync(R+f),E=process.env,OUT=process.argv[2]||'sq';
 const three=fs.readFileSync('/home/claude/uvr2/tv/three-vr.min.js'),cannon=rd('node_modules/cannon/build/cannon.min.js');
