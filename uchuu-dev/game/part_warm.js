@@ -18,7 +18,7 @@ function vwmOn(){const B=VWU.b;B.length=0;if(!VWU.g)vwmExtra();if(!VS.m)vsInit()
   VWU.g.position.copy(camera.position);show(VWU.g);show(VRvig);VWU.g.updateMatrixWorld(true);
   for(const L of VE.L)for(const m of L)inst(m);for(const m of VE.sh)inst(m);inst(VE.wing);for(const L of EN.L)L.forEach(inst);EN.S.forEach(inst);EN.W.forEach(inst);inst(VS.m);inst(VKR.m);inst(VKR.f);inst(debrisMesh);inst(rebarMesh);inst(VH.c);igeo(VH.g,['ip','iq','ib']);igeo(XF.m,['A','B','C'].map(k=>'i'+k));
   for(const s of VW.sets)for(const q of s.ims)if(q!==s.im)inst(q);for(const S of VP.by.values())S.ims.forEach(inst);
-  airWarm(inst,B);for(const c of FPR.cache.values())if(c.ok&&c.g&&!c.g.visible){B.push([c.g,false,undefined,null,0,c.g.scale.x]);c.g.visible=true;c.g.scale.setScalar(1e-5);}
+  inst(REALP.carFloorM());airWarm(inst,B);for(const c of FPR.cache.values())if(c.ok&&c.g&&!c.g.visible){B.push([c.g,false,undefined,null,0,c.g.scale.x]);c.g.visible=true;c.g.scale.setScalar(1e-5);}
   scene.updateMatrixWorld();}
 function vwmOff(){for(const [o,c,v] of VWU.f){o.frustumCulled=c;o.visible=v;}VWU.f.length=0;for(const [o,v,n,g,k,s] of VWU.b){o.visible=!!v;if(n!==undefined)o.count=n;if(g)g.instanceCount=k;if(s!==null)o.scale.setScalar(s);}VWU.b.length=0;
   if(VR.warm===1&&performance.now()<VWU.t&&!W.st.every(w=>{const k=fpKey(w);return !k||(FPR.cache.get(k)||{}).ok;}))return; // 持っていく武器がそろうまで、少しだけ待つ

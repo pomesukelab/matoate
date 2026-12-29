@@ -49,7 +49,7 @@
   // 町ごとの、車体に映る建物の高さ（スマホ）
   RP.carSky=()=>{CBS.value={city:.40,highrise:.62,suburb:.15,port:.20}[MAPTYPE]||0;};
   // 車の下の暗さ：近くの車を 1 回の描画でまとめて描く。止まっていて、横に倒れていない車だけ（空からの光が届かない所。日ざしの影とは別）
-  let CBF=null;
+  let CBF=null;RP.carFloorM=()=>CBF&&CBF.im; // VR の出撃前の用意（vwmOn）で使う
   RP.carFloor=(L,c,dt)=>{const N=64;if(!CBF){const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);const im=new THREE.InstancedMesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-8,
       vertexShader:'varying vec4 v;void main(){vec2 s=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz));v=vec4(position.xz*s,s*.5-.55);vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;}',
       fragmentShader:'varying vec4 v;void main(){vec2 q=abs(v.xy)-v.zw;float d=length(max(q,0.))+min(max(q.x,q.y),0.);gl_FragColor=vec4(0.,0.,0.,.82*pow(1.-smoothstep(-.42,.52,d),1.6));}'}),N);
