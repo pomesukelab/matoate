@@ -2,8 +2,8 @@
 // 「火炎系の武器も炎が小さいです。地面など非常に大きな炎に包まれるようにしてください。」と言われて作った。火炎放射器、インフェルノ、ドラゴン、衛星レーザーと、燃えている敵が使う
 // 流れの計算で作った、すすの混じった大きな炎の絵（自作。asset/fx/kaen.c → pack_k.py → uchuu/fp/x/kaen.webp）を、目のほうを向く板に貼り、まとめて 1 回で描く。小さい炎（燃える車など）は part_flame.js
 // 種類 k：0＝その場で燃え続ける炎（同じ板を燃やし続けるので、粒を出し続けるより、ずっと軽い）、1＝飛んでいく火の雲（広がって、ちぎれて消える）
-// 見た目だけ。敵が燃える広さと傷は、もとの計算（flameShot、zoneStep、armHit）のまま
-const FG={t:0,ok:false,max:84,list:[],ord:[],m:null,A:null,B:null,C:null,w:0,on:[null,null],gt:[0,0],lp:new V3(),li:0,st:0,oc:new Uint8Array(1024),ar:0};
+// 傷：火炎放射器の直撃（flameShot）、火の海（zoneStep）、ドラゴン（armHit）は前からの計算。火炎放射器で燃えた地面は、ここの fgHot が敵を焼く（12/30 に「燃える広さも広げる」と決まった。インフェルノの火の海も、半径 6m → 10m）
+const FG={t:0,ok:false,max:84,list:[],ord:[],m:null,A:null,B:null,C:null,w:0,on:[null,null],gt:[0,0],lp:new V3(),li:0,st:0,ht:0,hot:[],oc:new Uint8Array(1024),ar:0};
 const fgUses=w=>!!w&&(w.kind==='flame'||w.ex==='np'||w.ex==='db'||w.sup==='el');
 // 描くときに絵を読む回数を 1 回ですませるため、同じ所にとなりのコマも入れた絵を、はじめに 1 回だけ GPU で作る（赤緑＝このコマ、青と濃さ＝次のコマ。地面の炎は、1 コマで上へ流れる分だけずらしておく）
 function fgBake(src){const rt=new THREE.WebGLRenderTarget(2048,2048,{depthBuffer:false,stencilBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),sc=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{t:{value:src}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -61,20 +61,25 @@ function fgGround(x,y,z,S,T,o){o=o||{};if(!o.new)for(const f of FG.list)if(!f.k&
 const _fgm=new V3(),fgFloor=(x,z,y)=>{const f=floorAt(x,z);return f>y+2?null:Math.max(f,atRough(x,z));}; // その場所の地面の高さ。y より 2m 以上高いとき（建物の中）は null
 // 焼けた跡：ふちのぼけた黒いすす（爆発のこげ跡 splat の、もう 1 つの絵）
 function fgScorch(x,y,z,w,T){splat.k=1;splat(x,y,z,w,[.055,.05,.046],T);splat.k=0;}
-// ---- 火炎放射器の 1 発ごと（自分 k=0、相方 k=1）。口から太い筋、その先に大きな火の雲。通り道の下の地面と、当たった所は、しばらく燃え続ける
-function fgJet(m,d,k,R){R=R||24;const h=rayWorld(_fgm.copy(m),d,.2,R+1.5),hard=h.kind&&h.kind!=='enemy'&&h.kind!=='corpse',L=hard?h.t:R;
+// ---- 火炎放射器の 1 発ごと（自分 k=0、相方 k=1）。hd：武器の威力（自分の弾だけ。燃えた地面が敵を焼く強さになる）。口から太い筋、その先に大きな火の雲。通り道の下の地面と、当たった所は、しばらく燃え続ける
+function fgJet(m,d,k,R,hd){R=R||24;const h=rayWorld(_fgm.copy(m),d,.2,R+1.5),hard=h.kind&&h.kind!=='enemy'&&h.kind!=='corpse',L=hard?h.t:R;
   {const j=FL.jet[k]=FL.jet[k]||{};j.x=m.x;j.y=m.y;j.z=m.z;j.t=.09;j.cd=0;j.L=Math.min(L,6);let a=Math.atan2(d.x,d.z);if(a<0)a+=6.2831853;j.d=Math.floor(a*651.8986)%4096+clamp(Math.asin(clamp(d.y,-1,1))/Math.PI+.5,.001,.998);}
   {const j=FG.on[k]=FG.on[k]||{m:new V3(),d:new V3(),e:.9,c:.9,t:0};j.m.copy(m);j.d.copy(d);j.t=.08;j.L=L;j.v=R/24;j.w=hard&&h.kind!=='ground'&&d.y>-.35;}
   if((FG.gt[k]-=.05)>0)return;FG.gt[k]=flR(.06,.13);const u=hard&&Math.random()<.62?L:L*flR(.42,1),x=m.x+d.x*u+flR(-1.5,1.5),z=m.z+d.z*u+flR(-1.5,1.5),y=m.y+d.y*u;
-  if(hard&&u===L&&h.kind!=='ground'&&y-floorAt(m.x+d.x*(L-1),m.z+d.z*(L-1))>3.2){fgGround(m.x+d.x*(L-1.1)+flR(-1,1),y-1.6+flR(-1,.6),m.z+d.z*(L-1.1)+flR(-1,1),flR(6,9),flR(1.5,2.3));return;} // 高い壁
-  const g=fgFloor(x,z,y);if(g===null||y-g>5+u*.12)return;const n=FG.list.length,S=flR(7,10.5)*(u<9?.68:1),T=flR(2.9,4.1);fgGround(x,g,z,S,T);if(FG.list.length>n)fgScorch(x,g,z,S*.95,T+11);}
+  if(hard&&u===L&&h.kind!=='ground'&&y-floorAt(m.x+d.x*(L-1),m.z+d.z*(L-1))>3.2){const f=fgGround(m.x+d.x*(L-1.1)+flR(-1,1),y-1.6+flR(-1,.6),m.z+d.z*(L-1.1)+flR(-1,1),flR(6,9),flR(1.5,2.3));f.hd=Math.max(f.hd||0,hd||0);return;} // 高い壁
+  const g=fgFloor(x,z,y);if(g===null||y-g>5+u*.12)return;const n=FG.list.length,S=flR(7,10.5)*(u<9?.68:1),T=flR(2.9,4.1),f=fgGround(x,g,z,S,T);f.hd=Math.max(f.hd||0,hd||0);if(FG.list.length>n)fgScorch(x,g,z,S*.95,T+11);}
 // 噴いている間、毎コマ：口もとから細い筋（1 秒に 42 個。粒の大きさより短い間隔なので、つながって見える）と、先まで飛ぶ大きな火の雲（1 秒に 10 個）。コマの途中で出た分は、その分だけ先へ進めておく
 function fgStream(dt){for(const j of FG.on){if(!j||j.t<=0)continue;const T=Math.min(dt,j.t),m=j.m,d=j.d;j.t-=dt;
   const put=(a,u,v,w,o)=>{const x=u+v*a,f=fgPut(Object.assign({k:1,x:m.x+d.x*x,y:m.y+d.y*x,z:m.z+d.z*x,vx:d.x*v+flR(-w,w),vy:d.y*v+flR(-w*.4,w*.8),vz:d.z*v+flR(-w,w),roll:flR(-3,3),wall:j.w},o));f.L-=x;f.age=a;};
   j.e+=T*42;while(j.e>=1){j.e--;put(j.e/42,.3,flR(31,35),1,{drag:.8,rise:2.4,s0:.34,s1:flR(3.4,4.4),life:flR(.27,.33),L:Math.max(.6,j.L-.6),so:.35,cx:15});}
   j.c+=T*10;while(j.c>=1){j.c--;put(j.c/10,.9,flR(33,41)*j.v,1.3,{drag:1.15,rise:3.4,s0:.8,s1:flR(11.5,15),life:flR(.9,1.1),L:Math.max(1,j.L-.7),so:.55});}}}
-// ---- 火の海（インフェルノ）。まん中ほど高く、外へ広がりながら燃え上がる。R：燃える半径
-function fgSea(x,y,z,R,T){const put=(r,a,S,dl)=>{const c=Math.cos(a)*R,q=Math.sin(a)*R,px=x+c*r,pz=z+q*r,g=fgFloor(px,pz,y+.5);if(g===null||r>.6&&fgFloor(x+c*r*.5,z+q*r*.5,y+.5)===null)return;fgGround(px,g,pz,S*R,Math.max(.5,T-flR(0,.7)),{new:1,zn:1,dl,g:flR(3.6,5.4)});},o=flR(0,6.28);
+// 自分の火炎放射器で燃えた地面：入った敵を、.25 秒ごとに焼く（出てからも 1.3 秒は燃える）。炎が重なっていても、1 つ分だけ。強さは、直撃しつづけたときの約 4 分の 1。撃った側だけが計算し、二人プレイでは前からの傷の知らせで伝わる
+const _fgd=new V3();
+function fgHot(dt){if((FG.ht-=dt)>0)return;FG.ht=.25;const H=FG.hot;H.length=0;for(const f of FG.list)if(f.hd>0&&!(f.dl>0))H.push(f);if(!H.length)return;
+  for(const e of enemies){if(e.dead||e.hidden)continue;let b=null;for(const f of H){const dx=e.pos.x-f.x,dz=e.pos.z-f.z,r=f.s*.36+e.r*.45;if(dx*dx+dz*dz<r*r&&Math.abs(e.pos.y-f.y)<4&&(!b||f.hd>b.hd))b=f;}
+    if(b){_fgd.set(e.pos.x-b.x,0,e.pos.z-b.z);if(_fgd.lengthSq()<.01)_fgd.set(0,0,1);hurtEnemy(e,b.hd*.55,_fgd.normalize(),.5);armBurn(e,b.hd*2.5,1.3);}}}
+// ---- 火の海（インフェルノ）。まん中ほど高く、外へ広がりながら燃え上がる。R：燃える半径（炎の大きさは、半径ほどには大きくしない）
+function fgSea(x,y,z,R,T){const put=(r,a,S,dl)=>{const c=Math.cos(a)*R,q=Math.sin(a)*R,px=x+c*r,pz=z+q*r,g=fgFloor(px,pz,y+.5);if(g===null||r>.6&&fgFloor(x+c*r*.5,z+q*r*.5,y+.5)===null)return;fgGround(px,g,pz,S*Q,Math.max(.5,T-flR(0,.7)),{new:1,zn:1,dl,g:flR(3.6,5.4)});},o=flR(0,6.28),Q=R>6?6+(R-6)*.45:R;
   put(0,0,2.8,0);for(let i=0;i<6;i++)put(.47,o+i*1.0472+flR(-.2,.2),flR(1.95,2.4),.08);for(let i=0;i<10;i++)put(.92,o+i*.62832+flR(-.16,.16),flR(1.3,1.7),.2);}
 // 落ちた瞬間の、巻き上がる火の玉と、地面を走る火
 function fgNapalm(p,R){const gy=floorAt(p.x,p.z);
@@ -113,7 +118,7 @@ function fgHide(O,dt){const E=camera.matrixWorld.elements,M=camera.projectionMat
     f.h+=(s-f.h)*q;}
   for(let i=0;i<O.length;i++){const f=O[i];if(f.o2>0&&f.h>.03){f.n*=f.h;O[w++]=f;}}O.length=w;FG.ar=S;}
 function fgUpdate(dt){if(!FG.t){if(G.state==='playing'&&(NET.on||W.st.some(fgUses)))fgLoad();return;}if(!FG.ok)return;
-  fgStream(dt);const L=FG.list,m=FG.m,O=FG.ord,U=m.material.uniforms,H=U.xH.value;if(!L.length&&!(FG.w>0||VR.warm>0)){m.visible=false;return;}H.copy(camera.position);O.length=0;U.xS.value.set(0,0,0);
+  fgStream(dt);fgHot(dt);const L=FG.list,m=FG.m,O=FG.ord,U=m.material.uniforms,H=U.xH.value;if(!L.length&&!(FG.w>0||VR.warm>0)){m.visible=false;return;}H.copy(camera.position);O.length=0;U.xS.value.set(0,0,0);
   U.xG.value=1/Math.max(.6,Math.pow((VR.on?VLU.vrEx.y/.9:REALX.grade.ex/.6),.7));let gw=0,gb=0,gf=null;
   for(let i=L.length-1;i>=0;i--){const f=L[i];if(f.dl>0){f.dl-=dt;continue;}f.age+=dt;
     if(f.k){const t=f.age/f.life;if(t>=1){L.splice(i,1);continue;}const q=Math.exp(-f.drag*dt);f.vx*=q;f.vz*=q;f.vy=f.vy*q+f.rise*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;
