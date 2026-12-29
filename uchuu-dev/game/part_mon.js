@@ -29,10 +29,14 @@ function monMake(){const g=MON.g=new THREE.Group(),W=MON.w,H=MON.h,G_=[],C=(q,c)
 function monWarm(tiny){if(!MON.g)monMake();MON.k='';scene.add(MON.pv);MON.pv.position.copy(camera.position);tiny(MON.g);tiny(MON.st);}
 const monF=n=>`700 ${n}px "Zen Kaku Gothic New",sans-serif`;
 function monT(x,s,X,Y,n,al,c){x.font=monF(n);x.textAlign=al;x.lineWidth=n*.2;x.lineJoin='round';x.strokeStyle='rgba(0,0,0,.75)';x.strokeText(s,X,Y);x.fillStyle=c;x.fillText(s,X,Y);}
+// 光る数字（7 本の棒）。h＝高さ
+const GN7={0:63,1:6,2:91,3:79,4:102,5:109,6:125,7:7,8:127,9:111,'-':64};
+function gnrNum(x,s,X,Y,h,c){const w=h*.50,p=h*.76,t=h*.068,g=h*.022,K=y=>(h/2-y)*.10;x.fillStyle=c;x.beginPath();for(const ch of s){const b=GN7[ch]|0;[[0,0,w,0],[w,0,w,h/2],[w,h/2,w,h],[0,h,w,h],[0,h/2,0,h],[0,0,0,h/2],[0,h/2,w,h/2]].forEach((q,i)=>{if(!(b>>i&1))return;const v=q[0]===q[2],a=v?q[1]:q[0],z=v?q[3]:q[2];
+  [[a+g,0],[a+g+t,-t],[z-g-t,-t],[z-g,0],[z-g-t,t],[a+g+t,t]].forEach(([l,n],k)=>{const u=v?q[0]+n:l,y=v?l:q[1]+n;x[k?'lineTo':'moveTo'](X+u+K(y),Y-h/2+y);});x.closePath();});X+=p;}x.fill();return X;}
 // 動かない印（席に着いたときに 1 回だけ描く）：砲手の照準器（part_gnr.js の gnrMarks）と同じ目盛り。小さな画面なので、明るい線に暗い縁どりで描く
 const MONL={l:'#eaffdc',h:'rgba(4,10,4,.72)'};
 function monMark(k,v){const x=MON.a.x,D=MONP[k];x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,768,512);const q=x.createRadialGradient(384,256,250,384,256,470);q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(1,'rgba(0,0,0,.6)');x.fillStyle=q;x.fillRect(0,0,768,512);
-  const f=D.w*Math.PI/360,S=2.45;x.save();x.translate(384,256);x.scale(S,S);gnrMarks(x,k,384/S/(Math.tan(f)*1000)*(k==='mlrs'?1:.5),MONL,1);x.restore();
+  const f=D.w*Math.PI/360,S=1.31;x.save();x.translate(384,256);x.scale(S,S);gnrMarks(x,k,384/S/(Math.tan(f)*1000)*(k==='mlrs'?1:.5),MONL.l);x.restore();
   monT(x,vkD(v).wn||'戦車砲',20,40,32,'left','#eaffdc');monT(x,D.n,748,40,32,'right','#eaffdc');MON.a.t.needsUpdate=true;}
 // 下の帯：距離、残りの弾、装填の進み（1 秒に 9 回まで）
 function monBar(k,v){const A=vkAmmo(v),o=sgLook(),R=k==='mlrs'?Math.round(SG.d):SG.d>159?0:Math.round(SG.d),r=Math.round(o.r*30),rd=o.r>=1&&!o.e&&!o.w,key=[k,A.a,R,r,o.e|0,rd|0].join();if(key===MON.key)return;MON.key=key;
