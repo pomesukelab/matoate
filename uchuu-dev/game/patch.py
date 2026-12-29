@@ -293,5 +293,6 @@ exec(open('patch_lock.py',encoding='utf-8').read()) # 誘導ミサイルのロ�
 exec(open('patch_atari.py',encoding='utf-8').read()) # 当たり判定を見た目に合わせる
 exec(open('patch_full.py',encoding='utf-8').read()) # 画面いっぱい（iPhone のバーを消す、「全画面」のボタン）
 exec(open('patch_range.py',encoding='utf-8').read()) # 武器ごとの射程
+exec(open('patch_cw.py',encoding='utf-8').read()) # 地下ステージを、作戦ごとに奥へ進む形に
 exec(open('patch_post.py',encoding='utf-8').read()) # 画面の仕上げを軽くする（いつもいちばん後。山の主の直しと同じ計算式を書き直すため）
 open('t/index.html','w',encoding='utf-8').write(s)
