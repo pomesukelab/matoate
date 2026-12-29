@@ -4,9 +4,10 @@ import {go,calm} from './go.mjs';const {A,B,S}=C,J=(p,s)=>p.evaluate(s=>{const r
 const ks=(process.env.K||'HR0,LS0,DB0,BS0,HV0,LG0,MX0').split(',');
 await go(1);await calm();for(const p of [A,B])await J(p,'(()=>{P.invuln=1e9;for(const n of npcs)n.fireCd=1e9;return 1;})()');await S(1500);
 const hold=(p,k)=>J(p,`(()=>{if(!save.owned.includes('${k}'))save.owned.push('${k}');W.slots[0]='${k}';W.st[0]=wstat('${k}');W.ammo[0]=W.st[0].mag;W.reloadT[0]=0;W.fireCd=0;W.cur=0;showWeaponModel(W.st[0]);return 1;})()`);
-// 撃った側：弾の向き。見る側：相方の場所の近くから出た、見た目だけの弾の種類と向き
-const watch=(p,own)=>J(p,`(()=>{window.TWL=[];const M=new Set();clearInterval(window.TWT);window.TWT=setInterval(()=>{const L=${own}?SNIPES.concat(tracers):tracers,o=${own}?P.pos:RP.pos;for(const r of L){if(M.has(r))continue;M.add(r);const d=r.dir||r.b.clone().sub(r.a).normalize(),l=r.l||r.lk;if(!l||Math.hypot(r.a.x-o.x,r.a.z-o.z)>5)continue;TWL.push([l.id,+d.x.toFixed(3),+d.y.toFixed(3),+d.z.toFixed(3)]);}},4);return 1;})()`);
-const seen=p=>J(p,'(()=>{clearInterval(TWT);return TWL;})()');
+// 弾の一覧に足された瞬間に書きとめる（4 ミリ秒ごとに見に行くと、すぐ壁に当たる弾を見のがす）。撃った側：弾の向き。見る側：相方の場所の近くから出た、見た目だけの弾の種類と向き
+const watch=(p,own)=>J(p,`(()=>{window.TWL=[];const M=new Set(),rec=r=>{const o=${own}?P.pos:RP.pos;if(M.has(r))return;M.add(r);const d=r.dir||r.b.clone().sub(r.a).normalize(),l=r.l||r.lk;if(!l||Math.hypot(r.a.x-o.x,r.a.z-o.z)>5)return;TWL.push([l.id,+d.x.toFixed(3),+d.y.toFixed(3),+d.z.toFixed(3)]);};
+  const L=${own}?[SNIPES,tracers]:[tracers];for(const a of L)a.push=function(...q){q.forEach(rec);return Array.prototype.push.apply(this,q);};window.TWX=()=>{for(const a of L)delete a.push;};return 1;})()`);
+const seen=p=>J(p,'(()=>{TWX();return TWL;})()');
 const fire={A:v=>A.evaluate(v=>dev.controllers.right.updateButtonValue('trigger',v),v),B:v=>J(B,`(()=>{input.fire=${!!v};return 1;})()`)};
 const mean=L=>{const m=[0,0,0];for(const q of L)for(let i=0;i<3;i++)m[i]+=q[i+1];const n=Math.hypot(...m)||1;return m.map(v=>v/n);};
 for(const k of ks)for(const [nm,p,q,f] of [['Quest が撃つ',A,B,'A'],['スマホが撃つ',B,A,'B']]){await hold(p,k);await S(1500);await watch(p,true);await watch(q,false);await fire[f](1);await S(700);await fire[f](0);await S(900);const o=await seen(p),m=await seen(q),id=k.replace(/\d+$/,''),kd=await J(p,'W.st[0].kind');
