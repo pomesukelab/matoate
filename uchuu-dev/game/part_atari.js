@@ -272,11 +272,11 @@ function atMz(w,o,m,d){if(VR.on||w.up&&armSky(m))return m;
 function atCaveT(o,d,a,L){const C=t=>caveOut(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t);if(C(a))return a+.01;let p=a;
   for(let t=a+.6;t<=L;t+=t-a<12?.6:2){if(C(t)){let u=p,v=t;for(let k=0;k<6;k++){const m=(u+v)/2;if(C(m))v=m;else u=m;}return Math.max(u,a+.01);}p=t;}return Infinity;}
 // 照準（画面のまん中）の前を、カメラと自分の間にある岩の出っぱりや屋根のはしがふさぐときは、ふさがない所までカメラを寄せる。前は、照準には壁が見えているのに、弾はその壁の先へ飛んでいた。
-// p＝カメラが見る人の頭の上、d＝そこからカメラへの向き、f＝見ている向き、t＝カメラまでの長さ（L＝壁がないとき）。寄せるのは .1 秒ほど、もどすのは .4 秒ほどかける
-function atCamT(p,d,f,t,L,dt){if(VR.on||VEH.cur||G.state==='title')return t;
+// p＝カメラが見る人の頭の上、d＝そこからカメラへの向き、f＝見ている向き、t＝壁にぶつからない長さ、L＝壁がないときの長さ。壁にはすぐに押され（めりこまない）、照準をあけるときは .15 秒ほどで寄り、もどるときは .4 秒ほどかける（前は、壁のはしを通りすぎるたびに、カメラが 1 コマで行ったり来たりしていた）
+function atCamT(p,d,f,t,L,dt){if(VR.on||VEH.cur||G.state==='title'){camOff.v=t/L;return t;}
   const ok=q=>{const s=_mzP.copy(p).addScaledVector(d,q),n=.9*camOff.w*q/L+.25;if(n<.5)return true;atHitB(s,f,0,n);if(AH.b)return false;if(CAVE)for(let k=.2;k<n;k+=.5)if(caveOut(s.x+f.x*k,s.y+f.y*k,s.z+f.z*k))return false;return true;};
   let u=t;if(!ok(t)){let a=t-.7,b=t;while(a>.4&&!ok(a)){b=a;a-=.7;}if(a<.4)a=.4;for(let i=0;i<4;i++){const m=(a+b)/2;if(ok(m))a=m;else b=m;}u=a;}
-  const r=u/t,v=camOff.v===undefined?1:camOff.v;camOff.v=v+(r-v)*Math.min(1,dt*(r<v?14:4));if(camOff.v>.999)camOff.v=1;return t*camOff.v;}
+  const h=t/L,r=u/L;let v=Math.min(h,camOff.v===undefined?h:camOff.v);v+=(r-v)*Math.min(1,dt*(r<v?10:4));if(Math.abs(r-v)<.002)v=r;camOff.v=v;return L*v;}
 // カメラが壁に押されて自分に近づいたら、狙いの計算を始める所（camOff.dist）も近づける。前は、いつも 8.2m うしろにいるつもりで計算していたので、壁を背にすると、目の前の敵と壁を、弾が素通りしていた。
 // 離れたい距離は camOff.w に覚える。ほかの所が camOff.dist を書きかえたら（一人称、車両、VR から戻ったとき）、そこから始める。p＝カメラが見る人の頭の上、f＝向き、u＝カメラを上げる分
 const atCamW=()=>{if(camOff.dist!==camOff.a)camOff.w=camOff.dist;return camOff;};

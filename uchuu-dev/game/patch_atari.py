@@ -116,6 +116,9 @@ r("  if(CAVE){const t=caveRayLimit(o,d,best);if(t>tmin&&t<best)","  if(CAVE){con
 # ---- カメラが壁に押されて近づいたら、狙いの計算を始める所も近づける（atCam）
 r("  camOff.dist+=(tgtDist-camOff.dist)*Math.min(1,dt*10);\n","  atCamW().w+=(tgtDist-camOff.w)*Math.min(1,dt*10);\n")
 r("const desired=tmpB.copy(pivot).addScaledVector(f,-camOff.dist).addScaledVector(tmpR,side);desired.y+=lift;","const desired=tmpB.copy(pivot).addScaledVector(f,-camOff.w).addScaledVector(tmpR,side);desired.y+=lift;")
+r("  if(CAVE){const h=caveRayLimit(pivot,dir,t+2);if(h<t+1.2)","  if(CAVE){const h=atCaveT(pivot,dir,0,t+2);if(h<t+1.2)") # 前は 2m おきに調べていて、うすい出っぱりがあったりなかったりして、カメラが行き来していた
 r("  camera.position.copy(pivot).addScaledVector(dir,t);if(VEH.cur&&t<8)","  t=atCamT(pivot,dir,f,t,L,dt);\n  camera.position.copy(pivot).addScaledVector(dir,t);if(VEH.cur&&t<8)")
 i=s.index("// keep the camera inside the perimeter wall\n"); j=s.index("  const sh=reduceMotion?",i); assert j-i<330,j-i
 s=s[:j]+"  atCam(pivot,f,lift);\n"+s[j:]
+# ---- 待ちぶせの場所決め：近くに合う場所がないとき、別の出方に変える行が const への代入で止まり、そのコマが飛んでいた（写実版からの間違い）
+r("const kind=opts[RND$()*opts.length|0],back=","let kind=opts[RND$()*opts.length|0],back=")
