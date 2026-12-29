@@ -169,7 +169,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 3. `uchuu/` と `uchuu-dev/` をいっしょにコミットして `main` に入れる
 4. `gh api "repos/pomesukelab/matoate/actions/runs?per_page=1"` で、公開の成功を確かめる
 
-実機での確認は、公開したページをユーザーが Quest 3 と iPhone で開いて行う。
+実機での確認は、公開したページをユーザーが Quest 3 と iPhone で開いて行う。スマホと PC では、前の作戦をクリアするまで次が選べないので、見てほしい作戦があるときは `…/uchuu/#m26` のように番号を付けたリンクを渡す（その回だけ選べる。VR の作戦室では、どの作戦も選べる）。
 
 ## 守ること
 

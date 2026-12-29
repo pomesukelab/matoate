@@ -18,6 +18,10 @@ r("t=stageIdx/Math.max(1,MISSIONS.length-1);","t=Math.min(1,stageIdx/24);")
 # ---- 作戦を選ぶ画面：26 番には「時間で次の波」「全滅後に来る群れ」を付けない。一覧の小さな絵は 5 列 x 7 行（thumbs2.jpg、33 番まで。作り方は asset/nushi/art26.py）
 r("if(gi>0&&g.t>0&&(si+gi+wi)%3===0)g.after='clear';}); // waits until the field is clear\n}));","if(gi>0&&g.t>0&&(si+gi+wi)%3===0)g.after='clear';}); // waits until the field is clear\n  if(si===25){delete w.timed;for(const g of w.groups){delete g.amb;delete g.after;}}\n}));")
 r("url(art/thumbs.jpg) 0 0/500% 500% no-repeat;background-position:calc(var(--c)*25%) calc(var(--r)*25%)","url(art/thumbs2.jpg) 0 0/500% 700% no-repeat;background-position:calc(var(--c)*25%) calc(var(--r)*100%/6)")
+# ---- 実機で見るためのリンク：…/uchuu/#m26 で開くと、まだ選べない作戦でも、その回だけ選べる（記録は書きかえない）。VR の作戦室では、前からどの作戦も選べる
+r("let selMission=0;\n","const TRYM=+(/^#m(\\d+)$/.exec(location.hash)||[])[1]-1;let selMission=0;\n")
+r("function unlocked(i){return unlockedRaw(i);}","function unlocked(i){return unlockedRaw(i)||i===TRYM;}")
+r("{for(let i=0;i<MISSIONS.length;i++){if(unlockedRaw(i))selMission=i;}}","{for(let i=0;i<MISSIONS.length;i++){if(unlockedRaw(i))selMission=i;}if(MISSIONS[TRYM])selMission=TRYM;}")
 # ---- 逃げる虫：目あての所まで走りぬける（part_m26.js の m26Flee）
 r("    if(!e.aggro){ // idle: wander around the spot it appeared","    if(e.flee&&!e.aggro){const w=m26Flee(e,dt);want=w[0];face=w[1];mvx=w[2];mvz=w[3];}else if(!e.aggro){ // idle: wander around the spot it appeared")
 r("else if(k==='wv'){G.wave=e[2]|0;","else if(k==='nu')m26Ev(e);\n  else if(k==='wv'){G.wave=e[2]|0;")
