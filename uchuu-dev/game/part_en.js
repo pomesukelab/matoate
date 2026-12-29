@@ -107,7 +107,7 @@ async function enLoad(){if(EN.ld)return;EN.ld=1;const B='fp/en/',P_=B+(QUEST||VR
       EN.L[i]=lod.map((g,l)=>{const m=enInst(g,l<lo?A.m:A2.m,l<3?Math.min(n,Math.max(ENM.p[l],ENM.v[l])):n);m.receiveShadow=true;m.customDepthMaterial=A.dm;return m;});
       const s=EN.S[i]=enInst(lod[2],EN.sm,Math.min(n,ENH.p));s.customDepthMaterial=A.dm;s.onBeforeRender=()=>{s.userData.n=s.count;s.count=0;};s.onAfterRender=()=>{s.count=s.userData.n;}; // 影だけを落とす形。画面には描かない
       for(const x of [O.t?null:q.t,q.l])if(x)EN.tex.push(x.c,x.n,x.m);if(i===5)mchMesh(A);});
-    EN.W=enWings(await wt);EN.tex.push(EN.W[0].material.map);enLegs();EN.ld=2;if(VR.on){VKA.q.push(...EN.tex);enOn();}else{EN.wq=EN.tex.map(t=>()=>renderer.initTexture(t));for(let i=0;i<ENS.length;i++)EN.wq.push(()=>enPeek([...EN.L[i],EN.S[i],...(i===2?EN.W:[])]));EN.wq.push(enOn);}
+    EN.W=enWings(await wt);EN.tex.push(EN.W[0].material.map);enLegs();EN.ld=2;if(VR.on){VKA.q.push(...EN.tex);enOn();}else{EN.wq=EN.tex.map(t=>()=>renderer.initTexture(t));for(let i=0;i<ENS.length;i++)EN.wq.push(()=>{enPeek([...EN.L[i],EN.S[i],...(i===2?EN.W:[])]);hmGeo(i);});EN.wq.push(enOn);}
   }catch(e){EN.ld=3;console.warn('敵の模型を読めませんでした。前の形で続けます',e);}}
 function enInst(g,mt,n){const h=new THREE.BufferGeometry(),dy=(a,k)=>new THREE.InstancedBufferAttribute(a,k).setUsage(THREE.DynamicDrawUsage);for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);h.setIndex(g.index);h.boundingSphere=g.boundingSphere;h.userData.keep=true;if(g.attributes.aW)h.setAttribute('aAnim',dy(new Float32Array(n*4),4)); // 羽
   else{const ib=h.userData.ib=new THREE.InstancedInterleavedBuffer(new Float32Array(n*16),16).setUsage(THREE.DynamicDrawUsage);['aAnim','aBody','aHead','aMisc'].forEach((k,i)=>h.setAttribute(k,new THREE.InterleavedBufferAttribute(ib,4,i*4)));}
@@ -115,7 +115,7 @@ function enInst(g,mt,n){const h=new THREE.BufferGeometry(),dy=(a,k)=>new THREE.I
 // 遊んでいる途中で初めて描くと、計算式と絵の用意で一瞬止まる。読み終えたら、1 コマに 1 つずつ、大きさ 0 で描いておく
 function enPeek(L){for(const m of L){m.setMatrixAt(0,EN.z);m.instanceMatrix.needsUpdate=true;m.count=1;m.visible=true;if(m.material===EN.sm)m.castShadow=true;}EN.pk=L;}
 function enWarm(){if(EN.pk){for(const m of EN.pk){m.count=0;m.visible=false;}EN.pk=null;}for(let i=G.state==='title'?1:4;i-->0&&EN.wq&&EN.wq.length&&!EN.pk;)EN.wq.shift()();} // 出撃したあとは急いで、敵が近づく前に切り替える
-function enOn(){EN.ok=true;EN.wq=null;enHide();ENR.length=0;_lsOK=false;}
+function enOn(){for(let i=0;i<ENS.length;i++)hmGeo(i);EN.ok=true;EN.wq=null;enHide();ENR.length=0;_lsOK=false;}
 function enHide(){for(const m of [...meshes.flat(),...LODM,...VE.L.flat(),VE.wing])if(m){m.count=0;m.visible=false;}}
 const SPHQ=[[0,2.15,1.45,1.35],[0,2.2,-2.45,2.15]],enSph=e=>e.type==='queen'&&EN.ok?SPHQ:SPH[e.def.mesh];
 // 脚の付け根・ひざ・足先を、脚の当たり判定と、脚が取れる計算に渡す
@@ -158,7 +158,7 @@ function enSync(time){const cp=camera.position,vr=VR.on,C=EN.c,H=EN.n,D=vr?END.v
       _e.set(e.pitch,e.yaw,e.roll+rz,'YXZ');_q.setFromEuler(_e);_p.set(e.pos.x+e.vo.a,e.pos.y+e.vo.b+1.2*s+(e.def.fly?0:tumLift(e)*s)+by*s,e.pos.z+e.vo.c);}
     _s.setScalar(s);if(!e.dead&&e.jst>.02){const t=e.jst;_s.x*=1-.035*t;_s.y*=1-.035*t;_s.z*=1+.09*t;}
     _m.compose(_p,_q,_s);_m2.copy(_m).multiply(TL);
-    EP[0]=a0;EP[1]=a1;EP[2]=e.dead?A.td:time+ph*9;EP[3]=Math.round((clamp(o[11],-.9,3)+1)*100)+clamp(o[10],0,.98);EP[4]=A.q.x;EP[5]=A.q.y;EP[6]=A.q.z;EP[7]=A.T.y;EP[8]=o[6];EP[9]=o[7];EP[10]=o[8];EP[11]=A.T.z;EP[12]=e.gone||0;EP[13]=A.T.x;EP[14]=o[9];EP[15]=e.dead&&k!==5?A.sw>.01?A.sw:-A.bk:o[12];if(k===5){EP[2]=A.dm;mchKeep(A);}
+    EP[0]=a0;EP[1]=a1;EP[2]=e.dead?A.td:time+ph*9;EP[3]=Math.round((clamp(o[11],-.9,3)+1)*100)+clamp(o[10],0,.98);EP[4]=A.q.x;EP[5]=A.q.y;EP[6]=A.q.z;EP[7]=A.T.y;EP[8]=o[6];EP[9]=o[7];EP[10]=o[8];EP[11]=A.T.z;EP[12]=e.gone||0;EP[13]=A.T.x;EP[14]=o[9];EP[15]=e.dead&&k!==5?A.sw>.01?A.sw:-A.bk:o[12];if(!e.dead)hmKeep(A,k);if(k===5){EP[2]=A.dm;mchKeep(A);}
     const t=e.tint||e.def.tint,z=(e.dead?A.bn?.7:k===5?.9:.55:1)*(.93+.14*((ph*7.31)%1)),r=t[0]*z,g=t[1]*z,b=t[2]*z;
     if(inS)enSet(S,H[k]++,1,1,1);
     if(vis){const L=EN.L[k],c=C[k],dd=d*zf/Math.max(1,s*.8)*(e.dead?1.35:1);let l=dd<D[0]*q*kd[0]?0:dd<D[1]*q*kd[1]?1:dd<D[2]*q*kd[2]?2:3;while(l<3&&c[l]>=Math.min(cap[l],L[l].instanceMatrix.count)){EN.ov[l]=1;l++;}const m=L[l],i=c[l];if(i<m.instanceMatrix.count){c[l]++;enSet(m,i,r,g,b);

@@ -41,7 +41,7 @@ function supSmoke(S,dt){const c=SUP[S.k].s;if(!c||!((S.sa=(S.sa||0)-dt)<=0))retu
 // ---- 要請する。使えないときは弾を減らさない
 function airCan(w){const no=(t,v)=>{if(AIR.no<=G.time){AIR.no=G.time+2.6;toastSafe(t);if(v)airSay(['ng0'],true);else sfx.click();}return false;};
   if(CAVE)return no('地下には届かない。空の見える場所で使おう',true);if(w.kind!=='call')return true;
-  const c0=VR.on?0:camOff.dist,o=VR.on?muzzle(new V3()):camera.position.clone(),d=aimDir(new V3()),h=rayWorld(o,d,c0*.9,c0+w.range);if(!h.kind)return no('届く場所に照準を合わせよう');AIR.tg=o.addScaledVector(d,h.t);AIR.ty=Math.atan2(d.x,d.z);return true;}
+  const c0=VR.on?0:camOff.dist,o=VR.on?muzzle(new V3()):camera.position.clone(),d=aimDir(new V3()),h=rayAim(o,d,c0*.9,c0+w.range);if(!h.kind)return no('届く場所に照準を合わせよう');AIR.tg=o.addScaledVector(d,h.t);AIR.ty=Math.atan2(d.x,d.z);return true;}
 function airPoint(w,m){const p=AIR.tg;if(!p)return;AIR.pt={t:.7,b:p.clone(),c:SUP[w.sup].c};aPlay('call',{gain:.6});airCall(w,p.x,p.y,p.z,AIR.ty,true);}
 function airCall(w,x,y,z,yaw,own,seed){const k=w.sup,D=SUP[k];if(!D||CAVE)return;seed=seed||1+(RND$()*1e6|0);airLoad(k);const f=groundY(x,z);if(y<f)y=f;
   if(own){airEv('sc',w.id,rd2(x),rd2(y),rd2(z),rd2(yaw),seed);if(w.kind==='throw')aPlayAt('smk',{x,y,z},{gain:.7,ref:20});}
@@ -83,7 +83,7 @@ const supStep={
   return T;},
  el(S,dt){const w=S.w,T=S.T0,b=S.t-T,R=w.radius;if(!S.s0){S.s0=1;aPlayAt('satC',{x:S.x,y:S.y+3,z:S.z},{gain:1,ref:60});}
   // 照準器を持っている間、光はねらった所へゆっくり動く
-  if(S.own&&(S.at=(S.at||0)-dt)<=0){S.at=.15;const c=W.st[W.cur];if(c&&c.id===w.id&&!VEH.cur&&P.downT<=0&&!P.downed){const c0=VR.on?0:camOff.dist,o=VR.on?muzzle(_am3):camera.position,d=aimDir(_am4),h=rayWorld(o,d,c0*.9,c0+w.range);if(h.kind){S.ax=o.x+d.x*h.t;S.az=o.z+d.z*h.t;if(NET.on&&(S.et=(S.et||0)-1)<0){S.et=1;airEv('em',S.seed,rd2(S.ax),rd2(S.az));}}}}
+  if(S.own&&(S.at=(S.at||0)-dt)<=0){S.at=.15;const c=W.st[W.cur];if(c&&c.id===w.id&&!VEH.cur&&P.downT<=0&&!P.downed){const c0=VR.on?0:camOff.dist,o=VR.on?muzzle(_am3):camera.position,d=aimDir(_am4),h=rayAim(o,d,c0*.9,c0+w.range);if(h.kind){S.ax=o.x+d.x*h.t;S.az=o.z+d.z*h.t;if(NET.on&&(S.et=(S.et||0)-1)<0){S.et=1;airEv('em',S.seed,rd2(S.ax),rd2(S.az));}}}}
   const mv=b<0?3:9,dx=S.ax-S.x,dz=S.az-S.z,L=Math.hypot(dx,dz),k=L>.05?Math.min(1,mv*dt/L):0;S.x+=dx*k;S.z+=dz*k;const y=S.y=floorAt(S.x,S.z);_am3.set(S.x,y-.2,S.z);_am4.set(S.x-34,y+330,S.z-52);
   if(b<0){const u=1+b/T;S.mk=mkRing(S.x,y,S.z,(R+1.5)*(2.4-1.4*u),28);adLine(_am3,_am4,.16+.3*u,.16+.3*u,1,.25,.12,(.6+1.6*u*u)*(.7+.3*Math.sin(S.t*60)),.6*u);return T;}
   if(b>w.dur){const e=1-(b-w.dur)/.5;if(e>0)adLine(_am3,_am4,2.4*e,2.4*e,1,.4,.2,2*e,e);return T+w.dur;}

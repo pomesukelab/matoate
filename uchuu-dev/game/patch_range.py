@@ -56,11 +56,9 @@ r("vel:dir.clone().multiplyScalar(TANK.speed),life:4,","vel:dir.clone().multiply
 r("+(dir.z*TANK.speed).toFixed(2),'rl',.6];","+(dir.z*TANK.speed).toFixed(2),'rl',.6,0,0,+(RGV.tank/TANK.speed).toFixed(2)];")
 # 高い屋上の酸アリ：自分がビルの足もとにいると、酸の届かない高さで止まったまま、攻めても降りても来なかった。射程が短くなると、下から撃てない。高さが離れすぎているときは、近づき続ける（端から降りてくる）
 r("if(dist<26)want=0;else if(dist<44)want=e.spd*.45;","if(Math.abs(tp.y-e.pos.y)>=24);else if(dist<26)want=0;else if(dist<44)want=e.spd*.45;")
-# 印：照準の先の敵が射程の外なら、照準を薄くする。車両の照準器の距離の数字も、届かない所では暗くする。VR の印は、届く敵に重なったときだけ黄色
+# 印：照準の先の敵が射程の外なら、照準を薄くする。車両の照準器の数字も、届かない所では暗くし、「射程外」と出す（part_gnr.js の gnrBar）。VR の印は、届く敵に重なったときだけ黄色
 r("#cross.zoom .l{","#cross.far span,#cross.far .h,#cross.far .v{opacity:.26}\n#cross.zoom .l{")
 r("H.cross.classList.toggle('zoom',G.zoom);}","H.cross.classList.toggle('zoom',G.zoom);}rgAim(dt);")
-_a,_b=("gnrNum(x,n,X,87,9.5,A);","gnrNum(x,n,X,87,9.5,%s);") if 'gnrNum(x,n,X' in s else ("gnTx(x,n,-2,0,27,C,'right',0,700);","gnTx(x,n,-2,0,27,%s,'right',0,700);") # のぞく照準の形が 2 通りある
-r(_a,_b%(("R>(RGV[v.kind]||999)?'rgba(255,122,52,.36)':A") if 'gnrNum' in _a else "R>(RGV[v.kind]||999)?'rgba(255,196,120,.5)':C"))
 r("h.kind==='enemy'?0xffc21a:0xffffff);}","h.kind==='enemy'&&h.t<=(W.st[W.cur].range||999)?0xffc21a:0xffffff);}")
 # ---- 気づいているのに止まってしまう敵（前からあった。弾が遠くまで届いたので、目立たなかった）
 # 自分の真上の屋上：いちばん近いふちから飛び下りる（part_range.js の rgEdge）
