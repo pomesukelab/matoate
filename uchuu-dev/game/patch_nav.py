@@ -1,0 +1,12 @@
+# 誘導ミサイルが、壁をよけて飛ぶ（part_nav.js）をつなぐ。patch.py から、射程（patch_range.py）のあとで読み込む
+# ---- 歩くときの誘導ミサイル：撃ったときに、敵が壁の向こうなら道を探す。相方へは、道の向きと、もとの速さ（16 番目）を送る
+r("up,ap:up?lkAp(hit,hp):null});\n      if(NET.on){","up,ap:up?lkAp(hit,hp):null});const rk=rockets[rockets.length-1];if(tgt&&!up)nvGo(rk,d0);\n      if(NET.on){")
+r("...lkNet(tgt,up,rockets[rockets.length-1].ap,rgLife(w,tgt))];","...lkNet(tgt,up,rk.ap,rk.life,rk.rt?rk.spd:0)];")
+r("const lkNet=(e,up,ap,t)=>[0,0,rd2(t),e&&e.nid||0,...(up?[1,rd2(ap.x),rd2(ap.y),rd2(ap.z)]:[])];","const lkNet=(e,up,ap,t,v)=>[0,0,rd2(t),e&&e.nid||0,...(up?[1,rd2(ap.x),rd2(ap.y),rd2(ap.z)]:v?[0,0,0,0,v]:[])];")
+r("if(+a[12]){r.up=true;r.ap=new V3(+a[13]||0,+a[14]||0,+a[15]||0);}return r;}","if(+a[12]){r.up=true;r.ap=new V3(+a[13]||0,+a[14]||0,+a[15]||0);}else if(e&&+a[16]){r.spd=+a[16];r.hl=1e9;r.nk=1;r.nc=0;}return r;}") # 相方の画面では、同じ道を自分で探す
+r("1,rand(-.13,.13)+d0.z*.16).normalize();","1,rand(-.13,.13)+d0.z*.16).normalize();if(up)nvUp(mz,dir);") # 真上に上がる物は、壁ぎわでは、当たらない向きへ傾ける
+# ---- 飛んでいる間
+r("function lkFly(r,dt){const e=r.tgt;if(e.dead||e.hidden){r.tgt=null;return;}","function lkFly(r,dt){const e=r.tgt;if(e.dead||e.hidden){r.tgt=null;return;}if(nvFly(r,dt))return;")
+r("return;}\n  lkUp(r,_am1).sub(r.pos).normalize()","return;}\n  if(r.tgt&&!r.tgt.dead&&!r.tgt.hidden&&nvFly(r,dt)){r.ap.copy(_nv0);return;}lkUp(r,_am1).sub(r.pos).normalize()") # 真上に上がる物も、下りる道に高いビルがあれば、よける
+# ---- ロケット砲車：いつもの弧が建物に当たるときだけ
+r("function vkFly(r,dt){if(r.lo)lkPath(r,dt);","function vkFly(r,dt){if(r.lo){if(nvCar(r,dt))return false;lkPath(r,dt);}")
