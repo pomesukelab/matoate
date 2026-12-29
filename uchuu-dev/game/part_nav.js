@@ -71,8 +71,10 @@ const _nvq={pos:new V3(),vel:new V3(),rt:null,ri:0,spd:0,g:0},_nvs=[],nvNear=p=>
 function nvSim(r,T,n,h,f){const q=_nvq;q.pos.copy(r.pos);q.vel.copy(r.vel);q.rt=f?null:r.rt;q.ri=r.ri;q.spd=r.spd;q.g=0;for(let i=0;i<n;i++){if(f)f(q,T,h,i*h);else nvSteer(q,T,h);q.pos.addScaledVector(q.vel,h);if(q.pos.distanceToSquared(T)<9)return n;if(atRkt(q.pos,q.vel,h,_nvs))return i;if(i*h>.07&&nvTight(q.pos))q.g++;}return n;}
 // ---- 撃ったとき。敵が見えていれば、何もしない（これまでと同じ）。見えていなければ、道を探して、はじめの向きと速さと、飛んでいられる秒数を決める
 // d0：筒の向き。できるだけ筒の向きへ出てから曲がる。それで近くの壁に当たるか、遠まわりになるときは、道の向きへ寄せて、ゆっくり出す（[筒の向きの割合、速さの割合、上へ足す分] を、半秒先までためして、いちばん先へ進めた物にする）
+// 壁のすぐ手前に立っているとき、筒の先が壁に付いているか、中に入っていることがある。体のまん中から見て、壁の 90cm 手前まで、撃つ場所を引っこめる
+function nvBack(r){const c=VR.on?camera.position:P.pos,o=_nv1.set(c.x,r.pos.y,c.z),d=_nv2.subVectors(r.pos,o),L=d.length();if(L<.05||L>4)return;d.divideScalar(L);let h=atHitB(o,d,0,L+.9);for(const b of SLABS){const t=rayBox(o,d,b);if(t>=0&&t<h)h=t;}if(h<L+.9)r.pos.copy(o).addScaledVector(d,Math.max(0,h-.9));}
 const NVD=[[1,.5,0],[.6,.45,0],[.3,.4,0],[0,.5,0],[0,.3,0],[0,.4,.8],[0,.35,2.5]];
-function nvGo(r,d0){const e=r.tgt;if(!e)return false;const T=lkAt(e,_nv0),d=d0.clone().normalize();r.nc=.1;r.nk=0;if(nvClr(r.pos,T,1.6*e.s))return false;const R=nvPlan(r.pos,T);if(!R)return false;r.rt=R;r.ri=0;r.nk=1;nvNear(r.pos);
+function nvGo(r,d0){const e=r.tgt;if(!e)return false;const T=lkAt(e,_nv0),d=d0.clone().normalize();r.nc=.1;r.nk=0;if(nvClr(r.pos,T,1.6*e.s))return false;if(!r.path)nvBack(r);const R=nvPlan(r.pos,T);if(!R)return false;r.rt=R;r.ri=0;r.nk=1;nvNear(r.pos);
   const w=new V3().subVectors(R[0],r.pos).normalize(),bv=w.clone(),all=nvLen(r.pos,R);let bs=-1e9;for(const [k,sp,u] of NVD){const v=r.vel.copy(d).multiplyScalar(k).addScaledVector(w,1-k);if(v.lengthSq()<.02)v.copy(w);v.normalize();v.y+=u;v.setLength(r.spd*sp);
     const n=nvSim(r,T,44,.0125),q=_nvq;let S=n*2-q.g;if(n===44){let L=0;if(q.pos.distanceToSquared(T)>9){let a=q.pos;for(let i=q.ri;i<R.length;i++){L+=a.distanceTo(R[i]);a=R[i];}}S=1000+all-L-(1-k)*7-q.g*1.5;if(k===1&&!q.g&&L<all-9)n9=1;}
     if(S>bs){bs=S;bv.copy(v);}if(n9){n9=0;break;}}
@@ -90,7 +92,7 @@ function nvRise(r,dt){if(r.nk||r.bw)return nvFly(r,dt);const e=r.tgt,T=lkAt(e,_n
   if(nvClr(r.pos,T,1.6*e.s,.8)&&(end||nvSim(r,T,40,.025,nvBow)===40)){r.bw=1;return false;}
   const R=nvPlan(r.pos,T);if(R){r.rt=R;r.ri=0;if(end||nvSim(r,T,40,.015)===40){r.nk=1;r.life=Math.max(r.life,nvLife(r));return true;}r.rt=null;}if(end)r.bw=1;return !r.bw;}
 // ---- 真上に上がるミサイル：上がる道が、近くの壁や、のき先に当たるときは、当たらない向きへ傾ける。d を書きかえる
-function nvUp(m,d){const ok=()=>nvClr(m,_nv1.copy(m).addScaledVector(d,42),0,.8);if(ok())return;const y=Math.atan2(d.x,d.z);for(let i=0;i<9;i++){const a=i*.785+y,k=i?.16:0;d.set(Math.sin(a)*k,1,Math.cos(a)*k).normalize();if(ok())return;}d.set(0,1,0);}
+function nvUp(m,d){nvBack({pos:m});const ok=()=>nvClr(m,_nv1.copy(m).addScaledVector(d,42),0,.8);if(ok())return;const y=Math.atan2(d.x,d.z);for(let i=0;i<9;i++){const a=i*.785+y,k=i?.16:0;d.set(Math.sin(a)*k,1,Math.cos(a)*k).normalize();if(ok())return;}d.set(0,1,0);}
 // ---- ロケット砲車：いつもの弧が建物に当たるときだけ、道を探して飛ぶ（VKD の弾は path で描くので、path は残しておく）
 function nvArc(r){const [a,b,c,d]=r.path,e=r.tgt,p=_nv3.copy(r.pos),s=e?1.6*e.s:1,n=18;for(let i=1;i<=n;i++){const t=r.pu+(1-r.pu)*i/n,u=Math.pow(t,1.12),q=1-u,k0=q*q*q,k1=3*q*q*u,k2=3*q*u*u,k3=u*u*u;_nv2.set(a.x*k0+b.x*k1+c.x*k2+d.x*k3,a.y*k0+b.y*k1+c.y*k2+d.y*k3,a.z*k0+b.z*k1+c.z*k2+d.z*k3);if(!nvClr(p,_nv2,i===n?s:0))return false;p.copy(_nv2);}return true;}
 function nvCar(r,dt){if(!r.nv){if(!r.tgt||r.tgt.dead||r.tgt.hidden||(r.nc=(r.nc||0)-dt)>0)return false;r.nc=.12;if(nvArc(r))return false;if(!(r.pu>0?nvLate(r):nvGo(r,r.vel))){if((r.nn=(r.nn||0)+1)>3)r.nc=1e9;return false;}r.nv=1;r.nn=0;r.nc=.07;}
