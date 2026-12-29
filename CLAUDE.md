@@ -39,7 +39,14 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_fx.js` | 爆発の炎と煙（`XP`、`xfBoom`）、建物が崩れるときの砂ぼこり（`xfFall`）。どちらも VR とスマホの両方。絵の作り方は、流れの計算 `asset/fx/boom.c` → `pack.py`（VR）、`pack_p.py`（スマホ） |
 | `part_world.js`、`part_cull.js`、`part_win.js`、`part_grass.js`、`part_hole.js`、`part_hangar.js` | 街の描画、間引き、窓、草、弾の跡、格納庫の作戦室 |
 | `part_stair.js`、`patch_stair.py` | 登れる階段。建物の非常階段（VR でもスマホでも同じ鉄の階段。屋上の壁に出口が開く）、高架道路、歩道橋、神社の石段 |
-| `part_far.js`、`patch_far.py` | 遊べる範囲の外の景色（街の続き、山、海、渓谷のがけ、煙、地平線）。絵の作り方は `asset/far/` |
+| `part_far.js`、`patch_far.py` | 遊べる範囲の外の景色（街の続き、山、海、渓谷のがけ、煙、地平線）。絵の作り方は `asset/far/`。山の森は、斜面を横から見た絵（`fp/x/mori.webp`）を、見る人のまわりの円に立てて貼る（`farHillMat`）。**sRGB の絵は、読むだけで線形の色になる（three の改造）。`fLin` を重ねると真っ黒に近くなる**。**`FAR_LIT` は、しぶきや粉じんの頂点の計算にも入るので、`texture2DLodEXT` など画素だけで使える物は入れない（塀の外の影は `FAR_SH` に分けてある）** |
+| `part_sea.js`、`patch_sea.py` | 港の海と渓谷の川の波。形は動かさず、波の絵（計算で作る。つなぎ目なし）で面の傾きだけを変える。映りは、スマホと PC はひとつ前のコマの画面、VR は空の色。港の海の上は `seaAt(x)`（弾は水面でしぶきを上げ、弾の跡・こげ跡・しみは残さない） |
+| `part_cld.js`、`patch_cld.py` | 流れる雲の影。街・森・遠い景色・VR が同じ式（`cldS`）を読む。計算側の同じ式は `cldAt`（光のすじと鳥が使う） |
+| `part_refl.js`、`patch_refl.py` | スマホと PC の近くの窓に、向かいのビルや家が映る（上から見た街の地図の上で、折り返した視線をたどる） |
+| `part_sig.js` | 色が変わる信号（車用と歩行者用。46 秒で一回り。時計の時刻から決める） |
+| `part_bird.js` | 鳥。近づくか銃声で飛び立つハト、空を回るカラス・ウミネコ・トビ、木から飛び出すスズメ。描画は全部で 1 回。二人プレイでも自分の画面だけの物 |
+| `part_amb.js`、`patch_amb.py` | 地図と天気ごとの環境音（風、川、波、葉ずれ、雨、鳥、虫、遠くの音）。音は `fp/x/amb.bin`（全部、計算で作った音。作り方は `asset/snd/kankyo_snd.py`）。撃つと鳥の声がやみ、しばらくすると戻る。作戦 26 は、群れが来ると虫もふくろうも黙る。**作戦を足したら、その地図と天気の組の音を `ambPlan` で確かめる** |
+| `patch_post.py` | スマホと PC の画面の仕上げ（すき間の影、にじみ、光のすじ）を軽くする直し。`patch.py` のいちばん後で動かす |
 | `part_town.js`、`patch_town.py` | スマホと PC の街の描き方（動かない形をまとめる、同じ形の物を見えている分だけ描く）、電柱 |
 | `part_sign.js`、`patch_sign.py` | 街の看板、標識、バス停、検問所など、スマホと PC の窓と店の奥。看板の絵の作り方は `asset/town/signs.mjs` |
 | `part_house.js`、`part_yard.js`、`patch_house.py` | 住宅地の家 9 種類、庭 5 種類と畑、学校の校庭。絵の作り方は `asset/town/house.py`・`yard.py` |

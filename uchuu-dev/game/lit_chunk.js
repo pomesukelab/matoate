@@ -71,7 +71,14 @@ W('lights_fragment_begin',`
  {vec4 r=vrR*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);vec2 ab=vec2(-1.04,1.04)*(min(r.x*r.x,exp2(-9.28*vrNV))*r.x+r.y)+r.zw;
 #ifdef VRWTR
  // 海と川：町の中で撮った映りの絵ではなく、空の色を映す（地平線はかすみの色、上は空の色）
- vec3 vrWr=reflect(-vrV,vrN);vrS+=mix(vrFogB.rgb*.9,vrSkyC*.42,sqrt(clamp(vrWr.y,0.,1.)))*(vrF*ab.x+ab.y)*envMapIntensity;
+ vec3 vrWr=reflect(-vrV,vrN);
+#ifdef VRRIV
+ // 渓谷の川：出撃の場所で撮った映りの絵（がけ、木、空）を、318m 四方のがけの箱に貼ったつもりで、場所のずれを直して映す
+ {vec2 e=mix(vec2(1e-4),vrWr.xz,step(1e-4,abs(vrWr.xz)));e=(sign(e)*318.-vVR.xz)/e;vrWr.y=max(abs(vrWr.y),.012);vrWr=vVR+vrWr*min(e.x,e.y)-vec3(0.,3.,0.);}
+ vrS+=vrEnv(vrWr,.07)*(vrF*ab.x+ab.y)*envMapIntensity;
+#else
+ vrS+=mix(vrFogB.rgb*.9,vrSkyC*.42,sqrt(clamp(vrWr.y,0.,1.)))*(vrF*ab.x+ab.y)*envMapIntensity;
+#endif
 #elif !defined( VRWET ) // ぬれた道は、part_wet.js があとで映りを足す
  vrS+=vrEnv(reflect(-vrV,vrN),vrR)*(vrF*ab.x+ab.y)*(envMapIntensity*mix(vrO,1.,.25));
 #endif
