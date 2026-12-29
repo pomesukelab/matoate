@@ -33,8 +33,12 @@ def build(names):
     def limit(P): 
         q=P.copy(); f=np.concatenate([F[se['main']],F[se['neck']],F[se['sock']]]); vv,Fh=X.used(f); _,S1=X.cc(Fh,len(vv)); q[vv]=(S1@P[vv])[:len(vv)]; return q
     PL={k:limit(PE[k].P) for k in names}; NL={}
+    # くちびるの合わせ目：下くちびるを、上くちびるに付くまで上げる（人によって 0.7mm ほど開いていた）
+    fm_=F[se['main']]; ed_=np.sort(np.stack([fm_,np.roll(fm_,-1,1)],2).reshape(-1,2),1); e_,c_=np.unique(ed_,axis=0,return_counts=True); rim_e=e_[c_==1]; bv=np.unique(rim_e); q_=A.P[bv]; lips=bv[(np.abs(q_[:,0])<.03)&(q_[:,1]>1.50)&(q_[:,1]<1.58)&(q_[:,2]>.09)]; lipu=np.array([H.UV[FU[se['main']][(fm_==x)]].mean(0)[0] for x in lips]); uv0=np.zeros(len(A.P)); uv0[fm_.reshape(-1)]=H.UV[FU[se['main']].reshape(-1)][:,0]; Lu,Ll=lips[lipu<.9087],lips[lipu>=.9087]
+    for k in names:
+        P=PL[k]; a=P[Lu]; a=a[np.argsort(a[:,0])]; w=np.nonzero((uv0>=.9087)&(np.abs(P[:,0])<.032)&(P[:,2]>.085)&(P[:,1]>1.51)&(P[:,1]<1.56))[0]; d=cKDTree(P[Ll]).query(P[w])[0]; b=P[Ll]; b=b[np.argsort(b[:,0])]; gp=np.clip(np.interp(P[w,0],a[:,0],a[:,1])-np.interp(P[w,0],b[:,0],b[:,1])+.0001,0,.003); P[w,1]+=gp*np.exp(-(d/.005)**2)
     for k in names: f=np.concatenate([F[se['main']],F[se['neck']]]); NL[k]=X.vnorm(PL[k],f)
-    sv=H.UV[ui]; at=np.concatenate([PL[k][vi]-PL['azuma'][vi] for k in names if k!='azuma']+[NL['azuma'][vi]*.0035,sv*.010],1); fm_=F[se['main']]; ed_=np.sort(np.stack([fm_,np.roll(fm_,-1,1)],2).reshape(-1,2),1); e_,c_=np.unique(ed_,axis=0,return_counts=True); bv=np.unique(e_[c_==1]); q_=A.P[bv]; lips=bv[(np.abs(q_[:,0])<.03)&(q_[:,1]>1.50)&(q_[:,1]<1.58)&(q_[:,2]>.09)]; lipu=np.array([H.UV[FU[se['main']][(fm_==x)]].mean(0)[0] for x in lips]); lock=np.isin(vi,np.r_[rimv,lips]).astype(np.uint8); y=PL['azuma'][vi]
+    sv=H.UV[ui]; at=np.concatenate([PL[k][vi]-PL['azuma'][vi] for k in names if k!='azuma']+[NL['azuma'][vi]*.0035,sv*.010],1);  lock=np.isin(vi,np.r_[rimv,lips]).astype(np.uint8); y=PL['azuma'][vi]
     lo,e=LW.simp(y,Tr,int(os.environ.get('NT','2250')),.004,at,np.ones(at.shape[1]),lock); print('顔の面',len(Tr),'→',len(lo),'誤差 %.2fmm'%(e*1000),round(time.time()-t0,1),flush=True)
     u,t=np.unique(lo,return_inverse=True); t=t.reshape(-1,3); L=dict(v=vi[u],isn=isn[u],sv=sv[u],T=t); uv=np.where(L['isn'][:,None]==0,lay_main(L['sv']),lay_neck(L['sv']))
     # ---- まばたき：閉じた形との差から、まぶたの骨の重さを決める
@@ -43,7 +47,7 @@ def build(names):
     for q,sg in(('l',1),('r',-1)): e_=A.ey[q]; m=(np.sign(A.P[:,0])==sg)&(np.linalg.norm(PL['azuma']-e_,axis=1)<A.er*2.2); d=ang(PL['azuma'],e_)-ang(PCz,e_); d=np.where(m,d,0); mx=np.percentile(d[rimv][d[rimv]>.05],80) if (d[rimv]>.05).any() else .6; mxa=max(mxa,mx); wl=np.maximum(wl,np.clip(d/mx,0,1.15)*m)
     wl[wl<.04]=0; print('まぶたの回る角度',round(np.degrees(mxa),1),'まぶたの点',int((wl>.5).sum()))
     # ---- あごの骨（話すとき）
-    jc=np.array([0,1.5831,.0468]); ja=np.radians(11.13); PJ=limit(A.place(A.ex(A.v,'mouth-open',1.)))-PL['azuma']; r0=PL['azuma']-jc; fr=np.stack([0*r0[:,0],r0[:,1]*np.cos(ja)-r0[:,2]*np.sin(ja),r0[:,1]*np.sin(ja)+r0[:,2]*np.cos(ja)],1)-r0; wj=np.clip((PJ*fr).sum(1)/np.maximum(1e-9,(fr**2).sum(1)),0,1); uv0=np.zeros(len(A.P)); uv0[fm_.reshape(-1)]=H.UV[FU[se['main']].reshape(-1)][:,0]; wj[(uv0<.9087)&(A.P[:,2]>.095)&(np.abs(A.P[:,0])<.034)]=0; wj[wj<.04]=0
+    jc=np.array([0,1.5831,.0468]); ja=np.radians(11.13); PJ=limit(A.place(A.ex(A.v,'mouth-open',1.)))-PL['azuma']; r0=PL['azuma']-jc; fr=np.stack([0*r0[:,0],r0[:,1]*np.cos(ja)-r0[:,2]*np.sin(ja),r0[:,1]*np.sin(ja)+r0[:,2]*np.cos(ja)],1)-r0; wj=np.clip((PJ*fr).sum(1)/np.maximum(1e-9,(fr**2).sum(1)),0,1); wj[(uv0<.9087)&(A.P[:,2]>.095)&(np.abs(A.P[:,0])<.034)]=0; wj[wj<.04]=0
     W0=np.c_[A.W,np.zeros((len(A.W),4))]; W0=W0*(1-wl[:,None])*(1-wj[:,None]); W0[:,66]=wl; W0[:,65]=wj*(1-wl)
     parts=dict(P={k:[PL[k][L['v']]] for k in names},N={k:[NL[k][L['v']]] for k in names},uv=[uv],W=[W0[L['v']]],T=[L['T']],kd=[L['isn'].copy()],sv=[L['sv']]); n=len(uv)
     def add(Pk,Nk,uv_,W_,T_,kd): 
@@ -66,12 +70,20 @@ def build(names):
         for j in range(ns): j2=(j+1)%ns; te+=([[a+j,b+j,b+j2],[a+j,b+j2,a+j2]] if i%2==0 else [[a+j,b+j,a+j2],[b+j,b+j2,a+j2]])
     te=np.array(te); e1=np.cross(d[te[:,1]]-d[te[:,0]],d[te[:,2]]-d[te[:,0]]); te=np.where(((e1*d[te].mean(1)).sum(1)<0)[:,None],te[:,::-1],te)
     for q in 'lr': add({k:PE[k].ey[q]+d*PE[k].er for k in names},{k:d.copy() for k in names},ue,one(len(d),JX['eye_'+q]),te,3)
-    # ---- 口の中：上の歯と、暗い奥（話すときだけ見える）
-    up_,lo_=lips[lipu<.9087],lips[lipu>=.9087]; xs=np.linspace(-.92,.92,9)*np.abs(A.P[lips,0]).max(); iu=up_[np.argmin(np.abs(A.P[up_,0][:,None]-xs),0)]; il=lo_[np.argmin(np.abs(A.P[lo_,0][:,None]-xs),0)]; tq=np.array([[[i,i+1,i+10],[i,i+10,i+9]] for i in range(8)]).reshape(-1,3); xw=1-.5*np.abs(xs/xs.max())[:,None]**3
-    nz=np.tile([0,0,1.],(18,1)); g_=lambda a,b,x0,y0,w,h:np.concatenate([np.stack([np.linspace(x0,x0+w,9),np.full(9,y0+h)],1),np.stack([np.linspace(x0,x0+w,9),np.full(9,y0)],1)]); jw=np.r_[np.zeros(9),np.ones(9)]; wm=one(18,R.IX['Head']); wm[9:]=0; wm[9:,65]=1
-    fx=lambda P_,T_:T_ if np.cross(P_[T_[0,1]]-P_[T_[0,0]],P_[T_[0,2]]-P_[T_[0,0]])[2]>0 else T_[:,::-1]
-    pt={k:np.concatenate([PL[k][iu]*[.90,1,1]+[0,.0020,-.0045],PL[k][iu]*[.90,1,1]+[0,-.0058,-.0052]]) for k in names}; add(pt,{k:nz for k in names},g_(0,0,.20,.255,.07,.04),one(18,R.IX['Head']),fx(pt['azuma'],tq),6)
-    pt={k:np.concatenate([PL[k][iu]*[.96,1,1]+[0,.0030,-.0078],PL[k][il]*[.96,1,1]+[0,-.0040,-.0068]]) for k in names}; add(pt,{k:nz for k in names},g_(0,0,.30,.255,.07,.04),wm,fx(pt['azuma'],tq),7)
+    # ---- 口の中：くちびるのふちから奥へつづく袋（すき間から外が見えない）と、上の歯（口を閉じると、上くちびるのうらに隠れる）
+    be=rim_e[np.isin(rim_e,lips).all(1)]; nb={}
+    for p_,q_ in be: nb.setdefault(p_,[]).append(q_); nb.setdefault(q_,[]).append(p_)
+    s0=lips[np.argmin(A.P[lips,0])]; lp=[s0,nb[s0][0]]
+    while True:
+        nx=[x for x in nb[lp[-1]] if x!=lp[-2]][0]
+        if nx==s0: break
+        lp.append(nx)
+    lp=np.array(lp); m=len(lp); lw=dict(zip(lips,lipu>=.9087)); lwr=np.array([lw[x] for x in lp]); print('口のふち',m,'下くちびる',int(lwr.sum()))
+    bg={k:np.concatenate([PL[k][lp],PL[k][lp]*[.86,1,1]+np.stack([0*lwr,np.where(lwr,-.0012,.0012),-.0135+.10*np.abs(PL[k][lp,0])],1)]) for k in names}; i=np.arange(m); j=(i+1)%m; Tb=np.concatenate([np.stack([i,j,j+m],1),np.stack([i,j+m,i+m],1),np.stack([np.full(m-2,m),m+1+np.arange(m-2),m+2+np.arange(m-2)],1)]); P0=bg['azuma'].copy(); P0[:,1]-=.012*np.r_[lwr,lwr]*(1-(P0[:,0]/np.abs(P0[:,0]).max())**2); nf=np.cross(P0[Tb[:,1]]-P0[Tb[:,0]],P0[Tb[:,2]]-P0[Tb[:,0]]); c0=np.array([0,P0[:,1].mean(),.18]); 
+    if (nf*(c0-P0[Tb].mean(1))).sum()<0: Tb=Tb[:,::-1]
+    lu=np.arange(m)/m; add(bg,{k:np.concatenate([NL[k][lp],np.tile([0,0,1.],(m,1))]) for k in names},np.concatenate([np.stack([.30+.07*lu,np.full(m,.295)],1),np.stack([.30+.07*lu,np.full(m,.255)],1)]),np.concatenate([W0[lp],W0[lp]]),Tb,7)
+    up_=lips[lipu<.9087]; xs=np.linspace(-.80,.80,9)*np.abs(A.P[lips,0]).max(); iu=up_[np.argmin(np.abs(A.P[up_,0][:,None]-xs),0)]; tq=np.array([[[i,i+1,i+10],[i,i+10,i+9]] for i in range(8)]).reshape(-1,3); nz=np.tile([0,0,1.],(18,1)); g_=lambda x0,y0,w,h:np.concatenate([np.stack([np.linspace(x0,x0+w,9),np.full(9,y0+h)],1),np.stack([np.linspace(x0,x0+w,9),np.full(9,y0)],1)]); wm=one(18,R.IX['Head'])*.55; wm[:,65]=.45
+    pt={k:np.concatenate([PL[k][iu]*[.92,1,1]+[0,.0100,-.0062],PL[k][iu]*[.92,1,1]+[0,.0005,-.0050]]) for k in names}; P0=pt['azuma']; tq=tq if np.cross(P0[1]-P0[0],P0[10]-P0[0])[2]>0 else tq[:,::-1]; add(pt,{k:nz for k in names},g_(.20,.255,.07,.04),wm,tq,6)
     # ---- あごひも：東の顔の面の上に道を引き、面に結び付けて、ほかの人へ写す
     fa=np.concatenate([F[se['main']],F[se['neck']]]); Ta=X.tri(fa); ms=trimesh.Trimesh(PL['azuma'],Ta,process=False)
     def strap(pts,wd,ns_,off=.0014,puff=.0012):
@@ -109,9 +121,10 @@ def build(names):
     for z,k in enumerate(names):
         d_=D[k]; c=H.WHO[k]; P,N=M['P'][z],M['N'][z]; Nl=nrm(it(N)); Nh=Nl.copy(); col=np.full((len(ii),3),.02); ro=np.full(len(ii),.6); ao=np.ones(len(ii)); hc=lin(np.array(c.get('hair',(30,25,22)))/255.)
         for g,bx,p_ in((0,'main','m'),(1,'neck','n')):
-            m=np.nonzero(kd==g)[0]; bb=FC.BX[bx]; x=(S_[m]-[bb[0],bb[2]])/[bb[1]-bb[0],bb[3]-bb[2]]; I=Is[bx]; sm=lambda im:samp(im if im.ndim==3 else im[...,None],x[:,0],x[:,1]); mk_=np.maximum(sm(d_[p_+'m'].astype(float)),1e-3); col[m]=sm(d_[p_+'c'].astype(float)); ro[m]=sm(d_[p_+'r'].astype(float))[:,0]; nh=sm(d_[p_+'n'].astype(float))/mk_; Nh[m]=np.where(mk_>.6,nrm(nh),Nl[m]); a=np.clip(sm(I['ao'])[:,0]/mk_[:,0],0,1); st=sm(I['st'])[:,0]; a=a*(1-.55*st); ao[m]=a; col[m]=col[m]*np.clip(a,.05,1)[:,None]**(np.array([.55,.85,.95])*.75)
+            m=np.nonzero(kd==g)[0]; bb=FC.BX[bx]; x=(S_[m]-[bb[0],bb[2]])/[bb[1]-bb[0],bb[3]-bb[2]]; I=Is[bx]; sm=lambda im:samp(im if im.ndim==3 else im[...,None],x[:,0],x[:,1]); mk_=np.maximum(sm(d_[p_+'m'].astype(float)),1e-3); col[m]=sm(d_[p_+'c'].astype(float)); ro[m]=sm(d_[p_+'r'].astype(float))[:,0]; nh=sm(d_[p_+'n'].astype(float))/mk_; Nh[m]=np.where(mk_>.6,nrm(nh),Nl[m]); a=np.clip(sm(I['ao'])[:,0]/mk_[:,0],.30 if g else .12,1); st=sm(I['st'])[:,0]; a=a*(1-.55*st); ao[m]=np.maximum(a,.42) if g else a; col[m]=col[m]*np.clip(a,.05,1)[:,None]**(np.array([.55,.85,.95])*(.30 if g else .75))
+            if g==0: ld=cKDTree(np.concatenate([PL[k][lp]*(1-t_)+PL[k][np.roll(lp,-1)]*t_ for t_ in(0,.33,.66)])).query(it(P)[m])[0]; lf=np.exp(-(ld/.0020)**2); ao[m]*=1-.75*lf; ro[m]+=(.85-ro[m])*lf; col[m]*=(1-.55*lf)[:,None]
         e_=eyeimg(256,{'brown':(84,50,30),'brownlight':(112,78,48)}.get(c['eye'],(84,50,30))); m=np.nonzero(kd==3)[0]; q=np.stack([ii[m]%T,ii[m]//T],1); w_=(np.stack([(q[:,0]+.5)/T,(q[:,1]+.5)/T],1)-[EYE[0],EYE[1]])/EYE[2]*.5+.5; col[m]=samp(e_[::-1],np.clip(w_[:,0],0,1),np.clip(w_[:,1],0,1)); ro[m]=.20; ao[m]=.60
-        w_=it(np.c_[M['uv'],0*M['uv'][:,:1]])[:,:2]; m=np.nonzero(kd==6)[0]; s=(w_[m,0]-.20)/.07; l=(w_[m,1]-.255)/.04; col[m]=lin(np.array([188,176,156])/255.)*(.35+.55*np.clip(np.abs(np.sin(s*np.pi*8))*3,0,1)*np.clip(l*4,0,1))[:,None]; ro[m]=.35; ao[m]=.5; m=np.nonzero(kd==7)[0]; col[m]=np.array([.020,.006,.005]); ro[m]=.7; ao[m]=.2; m=np.nonzero(kd==4)[0]; s=(w_[m,0]-STR[0])/(STR[2]-STR[0]); l=(w_[m,1]-STR[1])/(STR[3]-STR[1])*.30; rb=np.abs(np.sin(l*np.pi/.0032)); ed=np.exp(-((np.minimum(s,1-s))/.07)**2); col[m]=lin(np.array([62,58,48])/255.)*(1+.25*(rb-.5)-.45*ed)[:,None]; ro[m]=.86
+        w_=it(np.c_[M['uv'],0*M['uv'][:,:1]])[:,:2]; m=np.nonzero(kd==6)[0]; s=(w_[m,0]-.20)/.07; l=(w_[m,1]-.255)/.04; gm=np.clip((l-.68-.10*np.abs(np.sin(s*np.pi*8)))*14,0,1)[:,None]; col[m]=(lin(np.array([190,180,160])/255.)*(.40+.50*np.clip(np.abs(np.sin(s*np.pi*8))*3,0,1)*np.clip(l*6,0,1))[:,None])*(1-gm)+np.array([.16,.045,.040])*gm; ro[m]=.35; ao[m]=.45; m=np.nonzero(kd==7)[0]; l=np.clip((w_[m,1]-.255)/.04,0,1)[:,None]; col[m]=np.array([.010,.003,.003])*(1-l)+np.array([.085,.022,.020])*l*l; ro[m]=.55; ao[m]=.15+.3*l[:,0]*l[:,0]; m=np.nonzero(kd==4)[0]; s=(w_[m,0]-STR[0])/(STR[2]-STR[0]); l=(w_[m,1]-STR[1])/(STR[3]-STR[1])*.30; rb=np.abs(np.sin(l*np.pi/.0032)); ed=np.exp(-((np.minimum(s,1-s))/.07)**2); col[m]=lin(np.array([62,58,48])/255.)*(1+.25*(rb-.5)-.45*ed)[:,None]; ro[m]=.86
         m=np.nonzero(kd==5)[0]; s=(w_[m,0]-HRB[0])/(HRB[2]-HRB[0]); l=(w_[m,1]-HRB[1])/(HRB[3]-HRB[1]); f=fbm(np.stack([s*0+l*46+s*9,s*2.2,0*s],1),1.,3,31)-.5; col[m]=hc*(1+2.0*f)[:,None]; ro[m]=.46
         nn=enc(P,N,M['uv'],Tr,tt,Nl,Nh); m=np.nonzero(kd==5)[0]; nn[m]=nrm(nn[m]+np.stack([0*f,1.2*(f-np.roll(f,1))*0,0*f],1))
         C3=np.zeros((T*T,3),np.float32); N3=C3.copy(); M3=C3.copy(); C3[ii]=srgb(np.clip(col,0,1)); N3[ii]=nn*.5+.5; M3[ii]=np.stack([ao,np.clip(ro,0,1),0*ro],1); m8=np.zeros(T*T,np.uint8); m8[ii]=1
