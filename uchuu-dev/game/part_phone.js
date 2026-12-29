@@ -32,7 +32,7 @@ function phWorld(W){W.updateMatrix();const w=W.matrixWorld.elements,k0=PH.wm||(P
 // 部品の場所を使う所（弾の出る所など）は、その場で計算し直してから読んでいるので、ずれない。入れ物ごと隠れているとき（倒れた隊員）は、今までどおり全部
 function phScene(S){const C=S.children;S.updateMatrix();S.matrixWorld.copy(S.matrix);S.matrixWorldNeedsUpdate=false;for(let i=0,n=C.length;i<n;i++){const c=C[i];if(c.isGroup&&c.visible&&(c===player||c!==worldGroup&&c.updateMatrixWorld===_wgu)&&(PH.nu+i&15)!==0)phAll(c);else c.updateMatrixWorld(false);}}
 const phAll=o=>{o.updateMatrix();o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix);o.matrixWorldNeedsUpdate=false;const C=o.children;for(let i=0,n=C.length;i<n;i++)if(C[i].visible)phUp(C[i]);};
-if(PH.on){PH.vis=[];PH.ep=0;PH.wn=0;renderer.getContext().vrV=true;
+var phSeen;if(PH.on){PH.vis=phSeen=[];PH.ep=0;PH.wn=0;renderer.getContext().vrV=true;
   scene.updateMatrixWorld=function(f){PH.in=!f&&!VR.on&&!!VW.mok&&G.state!=='title'&&G.time>2.5;if(PH.in)phScene(this);else{PH.ep++;PH.fast=false;_wgu.call(this,f);}PH.in=false;PH.nu=(PH.nu|0)+1;};
   const ren=renderer.render;renderer.render=function(s,c){PH.ren=s===scene;try{ren.call(this,s,c);}finally{PH.ren=false;if(PH.all){worldGroup.children=PH.all;PH.all=null;}}};
   // 画面に入るか：動いていない物の球（世界での中心と半径）は、おぼえておく。形の球が変わったら計算し直す

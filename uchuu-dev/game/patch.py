@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','save','sync','ally','sq','evo','full','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','save','sync','ally','sq','hito','evo','full','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -281,6 +281,7 @@ exec(open('patch_link.py',encoding='utf-8').read()) # 二人プレイのつな�
 exec(open('patch_won.py',encoding='utf-8').read()) # 勝ったあとに力尽きても、作戦は成功のまま
 exec(open('patch_free.py',encoding='utf-8').read()) # 出撃をくり返しても、前の街と隊員が残らないように
 exec(open('patch_nushi.py',encoding='utf-8').read()) # 山の主と作戦 26
+exec(open('patch_hito.py',encoding='utf-8').read()) # 人の体、服、装備、顔
 exec(open('patch_spl.py',encoding='utf-8').read()) # 敵に当たったときのしぶき
 exec(open('patch_dust.py',encoding='utf-8').read()) # 壁・道・土・鉄・木・水に当たった所
 exec(open('patch_acid.py',encoding='utf-8').read()) # 敵が飛ばす酸・針・光線・砲弾
