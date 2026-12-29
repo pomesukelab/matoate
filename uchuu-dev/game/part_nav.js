@@ -99,8 +99,11 @@ const nvBow=(q,T,h,t)=>{const V=q.vel.length();q.vel.lerp(_nv1.subVectors(T,q.po
 function nvRise(r,dt){if(r.nk||r.bw)return nvFly(r,dt);const e=r.tgt,T=lkAt(e,_nv0);if(r.nc===undefined)r.nc=(rockets.indexOf(r)%6)*.017;if((r.nc-=dt)>0)return true;r.nc=.05;nvNear(r.pos);const end=r.ut>1.6;
   if(nvClr(r.pos,T,1.6*e.s,.8)&&(end||nvSim(r,T,40,.025,nvBow)===40)){r.bw=1;return false;}
   const R=nvPlan(r.pos,T,r.tgt);if(R){nvSet(r,R);if(end||nvSim(r,T,40,.015)===40){r.life=Math.max(r.life,nvLife(r));return true;}r.rt=null;r.nk=0;}if(end)r.bw=1;return !r.bw;}
-// ---- 真上に上がるミサイル：上がる道が、近くの壁や、のき先に当たるときは、当たらない向きへ傾ける。d を書きかえる
-function nvUp(m,d){nvBack({pos:m});const ok=()=>nvClr(m,_nv1.copy(m).addScaledVector(d,42),0,.8);if(ok())return;const y=Math.atan2(d.x,d.z);for(let i=0;i<9;i++){const a=i*.785+y,k=i?.16:0;d.set(Math.sin(a)*k,1,Math.cos(a)*k).normalize();if(ok())return;}d.set(0,1,0);}
+// ---- 真上に上がるミサイル：上がる向き（少しばらす）を d に入れる。近くの壁や、頭の上の屋根（店の前のひさし、橋）に当たるときは、当たらない向きへ傾ける（45 度まで）。1 回の発射では、2 発目からも同じ向き。上がれない所では false（ふつうのミサイルとして飛ぶ）
+const NVU={t:-1,k:0,a:0},_nvu=new V3();function nvUp(m,d,d0){nvBack({pos:m});if(NVU.t!==time){NVU.t=time;NVU.k=0;}if(NVU.k<0)return false;
+  const go=(k,a,s)=>{_nvu.set(Math.sin(a)*k+rand(-s,s),1,Math.cos(a)*k+rand(-s,s)).normalize();if(!nvClr(m,_nv1.copy(m).addScaledVector(_nvu,42),0,.8))return false;d.copy(_nvu);return true;},y=Math.atan2(d0.x,d0.z);
+  if(NVU.k?go(NVU.k,NVU.a,.04):go(.16*Math.hypot(d0.x,d0.z),y,.13)||go(0,0,0))return true;
+  for(const k of [.16,.35,.6,1])for(let i=0;i<8;i++){const a=y+(i&1?-.785:.785)*Math.ceil(i/2);if(go(k,a,0)){NVU.k=k;NVU.a=a;return true;}}NVU.k=-1;return false;}
 // ---- ロケット砲車：いつもの弧が建物に当たるときだけ、道を探して飛ぶ（VKD の弾は path で描くので、path は残しておく）
 function nvArc(r){const [a,b,c,d]=r.path,e=r.tgt,p=_nv3.copy(r.pos),s=e?1.6*e.s:1,n=18;for(let i=1;i<=n;i++){const t=r.pu+(1-r.pu)*i/n,u=Math.pow(t,1.12),q=1-u,k0=q*q*q,k1=3*q*q*u,k2=3*q*u*u,k3=u*u*u;_nv2.set(a.x*k0+b.x*k1+c.x*k2+d.x*k3,a.y*k0+b.y*k1+c.y*k2+d.y*k3,a.z*k0+b.z*k1+c.z*k2+d.z*k3);if(!nvClr(p,_nv2,i===n?s:0))return false;p.copy(_nv2);}return true;}
 function nvCar(r,dt){if(!r.nv){if(!r.tgt||r.tgt.dead||r.tgt.hidden||(r.nc=(r.nc||0)-dt)>0)return false;r.nc=.12;if(nvArc(r))return false;if(!(r.pu>0?nvLate(r):nvGo(r,r.vel))){if((r.nn=(r.nn||0)+1)>3)r.nc=1e9;return false;}r.nv=1;r.nn=0;r.nc=.07;}

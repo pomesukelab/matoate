@@ -32,7 +32,7 @@ function lkFrame(dt){const D=lkSpec();if(!D){if(LK.on)lkOff();return;}LK.on=true
   let b=null,bs=1e9,n=0;const H=LK.H,full=D.n>1&&LK.L.length>=D.n;H.length=0;for(const e of enemies){if(e.dead||e.hidden)continue;const q=lkAng(e,o,d);if(q.L>R||q.a>LKH&&q.o>a)continue;const c=LKC[n]||(LKC[n]={e:null,a:0,o:0});n++;c.e=e;c.a=q.a;c.o=q.o;}
   if(!full)for(let i=0;i<n;i++){const c=LKC[i];if(c.o>a||lkHas(c.e))continue;const s=c.o/a+c.a*1.5-(c.e===LK.c?.8:0)+(lkVs(c.e)?0:.9);if(s<bs){bs=s;b=c.e;}}
   for(let i=0;i<n;i++){const c=LKC[i];if(lkVs(c.e))continue;let j=H.length;while(j>0&&H[j-1].a>c.a)j--;if(j<LKM){H.splice(j,0,c);if(H.length>LKM)H.length=LKM;}}
-  if(b&&D.n<2&&LK.L.length&&(LK.L[0].on||bs>LK.L[0].o-.2))b=null;
+  if(b&&D.n<2&&LK.L.length&&(LK.L[0].on||bs>LK.L[0].o+(lkVs(LK.L[0].e)?0:.9)-.2))b=null; // 移るのは、いまの敵から照準が外れていて、次の敵のほうがはっきり近いとき（見えない敵の分の .9 は、両方に足して比べる）
   if(b&&b===LK.c){LK.g=0;LK.t+=dt/D.t;if(LK.t>=1){if(D.n<2)LK.L.length=0;LK.L.push({e:b,s:0,o:0,x:0,on:true});LK.c=null;lkSnd(LK.L.length);}}
   else if(b||!LK.c||LK.c.dead||LK.c.hidden||(LK.g+=dt)>.15){LK.c=b;LK.t=LK.g=0;} // 指や手がふるえて一瞬外れても、はじめからにはしない
   lkDraw(dt);}
@@ -69,14 +69,14 @@ function lkDraw(dt){const O=LKO;O.length=0;for(const l of LK.L)O.push([l.e,1,1,1
   // ◇：壁の向こうの敵。照準から離れるほど、うすくする。ロックした敵は赤
   for(let i=0;i<Math.max(LK.H.length,LK.hl.length);i++){const q=LK.H[i];let m=LK.hl[i];if(!q){if(!m.c.hidden)m.c.hidden=true;continue;}const p=lkAt(q.e,_lk2).applyMatrix4(camera.matrixWorldInverse),z=-p.z,x=p.x/z/(tg*camera.aspect),y=p.y/z/tg;if(z<.3||Math.abs(x)>1||Math.abs(y)>1){if(m)m.c.hidden=true;continue;}
     if(!m){const c=document.createElement('i');c.className='hud lkh';c.style.cssText='left:0;top:0;width:7px;height:7px;margin:-5px 0 0 -5px;border:1.5px solid;box-shadow:0 0 0 1px rgba(6,8,6,.5);will-change:transform';H.cross.parentNode.insertBefore(c,H.cross);m=LK.hl[i]={c,k:-1};}
-    const k=lkHas(q.e)?1:0;if(k!==m.k){m.k=k;m.c.style.borderColor=k?SGH:SGC;}m.c.hidden=false;m.c.style.opacity=k?.95:clamp(1.05-q.a/LKH*.75,.3,.85).toFixed(2);m.c.style.transform=`translate3d(${((x*.5+.5)*W).toFixed(1)}px,${((.5-y*.5)*Hh).toFixed(1)}px,0) rotate(45deg)`;}}
+    const k=lkHas(q.e)?1:0;if(k!==m.k){m.k=k;m.c.style.borderColor=k?SGH:SGC;}m.c.hidden=false;m.c.style.opacity=k?.95:clamp(1.1-q.a/LKH*.65,.45,.9).toFixed(2);m.c.style.transform=`translate3d(${((x*.5+.5)*W).toFixed(1)}px,${((.5-y*.5)*Hh).toFixed(1)}px,0) rotate(45deg)`;}}
 // ---- Quest：同じ絵を板に貼り、敵のいる所に置く（大きさは、見た目で 2〜4 度）。照準器の中にも写る
 // 奥行きだけを 1.4m にして描く：木や車やほかの敵ごしには見え、手もとの銃と照準器には隠れる（隠さないと、照準器の中の印と二重に見える）
 const lkNear=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=gl_Position.w*(projectionMatrix[3][2]/1.4-projectionMatrix[2][2]);');};
 function lkMake(){if(LK.v)return LK.v;const V=LK.v={g:new THREE.Group(),m:[],h:[],T:[]};for(const k of [0,1]){const [c,x]=cv(128,128),t=new THREE.CanvasTexture(c);t.anisotropy=2;lkPaint(x,128,52,1,k,k?8:6);const m=vrFlat(new THREE.PlaneGeometry(1,1),0xffffff,1,51);m.material.map=t;m.material.toneMapped=false;m.material.depthTest=true;m.material.onBeforeCompile=lkNear;V.T.push(m.material);if(!k)V.geo=m.geometry;}
   {const [c,x]=cv(64,64),t=new THREE.CanvasTexture(c);x.translate(32,32);x.rotate(Math.PI/4);x.strokeStyle='rgba(6,8,6,.55)';x.lineWidth=11;x.strokeRect(-14,-14,28,28);x.strokeStyle=SGC;x.lineWidth=6;x.strokeRect(-14,-14,28,28);const m=V.T[0].clone();m.map=t;m.toneMapped=false;m.depthTest=true;m.opacity=.8;m.onBeforeCompile=lkNear;V.T.push(m);} // ◇
   for(let i=0;i<10+LKM;i++){const m=new THREE.Mesh(V.geo,V.T[i<10?i&1:2]);m.renderOrder=51;m.frustumCulled=false;m.visible=false;m.layers.mask=7;(i<10?V.m:V.h).push(m);V.g.add(m);}V.g.visible=false;scene.add(V.g);return V;}
-function lkVr(O){const V=LK.v,Q=LK.H;if(!O.length&&!Q.length){if(V)V.g.visible=false;return;}lkMake().g.visible=true;const M=LK.v.m;LK.v.h.forEach((m,i)=>{const q=Q[i];if(m.visible=!!q){const L=Math.max(.5,lkAt(q.e,m.position).distanceTo(camera.position));m.quaternion.copy(camera.quaternion);m.scale.setScalar(L*.019);}});for(let i=0;i<M.length;i++){const m=M[i],q=O[i];m.visible=!!q;if(!q)continue;const e=q[0],L=Math.max(.5,lkAt(e,m.position).distanceTo(camera.position)),h=clamp(lkBody(e)[2]*e.s*.8/L,.018,.034);
+function lkVr(O){const V=LK.v,Q=LK.H;if(!O.length&&!Q.length){if(V)V.g.visible=false;return;}lkMake().g.visible=true;const M=LK.v.m;LK.v.h.forEach((m,i)=>{const q=Q[i];if(m.visible=!!q){const L=Math.max(.5,lkAt(q.e,m.position).distanceTo(camera.position));m.quaternion.copy(camera.quaternion);m.scale.setScalar(L*.024);}});for(let i=0;i<M.length;i++){const m=M[i],q=O[i];m.visible=!!q;if(!q)continue;const e=q[0],L=Math.max(.5,lkAt(e,m.position).distanceTo(camera.position)),h=clamp(lkBody(e)[2]*e.s*.8/L,.018,.034);
     m.material=LK.v.T[q[2]];m.quaternion.copy(camera.quaternion);m.scale.setScalar(h*L*2.46*(1+(1-q[1])*.9)*(q[4]?1+Math.max(0,.12-q[4].s)*2.5:1));}}
 function lkWarm(show,tiny){const g=lkMake().g;tiny(g);show(g.children[0]);show(g.children[1]);show(g.children[10]);} // 初めて出たときに止まらないよう、出撃の読み込みの終わりに 1 回描いておく
 // ---- 武器の説明の数字
