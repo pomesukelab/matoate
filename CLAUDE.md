@@ -97,6 +97,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `patch_free.py` | 出撃と帰還をくり返しても、前の街と隊員の形が残らないようにする。**街の形を控え（`Map` など）に入れるときは、街を捨てたら控えも消えるようにする** |
 | `part_sync.js`、`patch_sync.py` | 記録とセーブをほかの端末へ引き継ぐ（4 桁の番号で 2 台をつなぎ、記録を合わせる。通信は二人プレイと同じ PeerJS） |
 | `part_nushi.js`、`part_nufx.js`、`part_nuwire.js`、`part_heli.js`、`part_m26.js`、`part_story.js`、`patch_nushi.py` | 作戦 26「山の灯り」と山の主（ヌシ）：体と動き、見せ場（鳥、岩、足あと）、送電鉄塔と電線、回収ヘリ、作戦の流れ、話のつながり（15・21・25 番のあとの地震、9 番の無線の言いかえ `op_8_1.mp3`）。模型・声・音の作り方と、変えるときの決まりは `asset/nushi/README.md`。**26 番の途中で変わる物を足したら `m26Save`・`m26Load` にも足す（途中から加わる相方にも、同じ物で伝わる）。作戦は必ず後ろに足す**（クリア記録は作戦の番号で残る） |
+| `part_atari.js`、`patch_atari.py` | 当たり判定を、見えている形に合わせる。人（自分、隊員、相方）は、がれき、飛び散ったかけら、倒れた木、車、庭、公園、生け垣、道ばたの物、岩、家と目印の建物の足もとに、「高さの地図」（`AtP`。形を真上から見た、ます目ごとの高さ）で乗り、ぶつかる（`atMan`）。弾、ロケット、手榴弾、カメラは、がれきの面と、家・岩・目印の建物・クレーン・歩道橋・地底の岩の三角形（`AtS`）に当たる。敵と車両は、前からの箱と、ならしたがれきの高さ（`atRough`）のまま。**街に物を足したら：こわれる物（`BK`）は、形から自動で付く。まとめて置く飾りは、`AT_DE` に名前とますの大きさを足す（無い物は素通りになる）。地底は `atCv`。`buildings` の並びの順番は変えない（二人プレイとセーブが番号で使う）。建物の `b.sp` は店の印** |
 | `part_phys.js`、`part_enemy.js`、`part_tumble.js`、`part_warm.js`、`part_phone.js` | 物理計算、敵の前の描画（`part_en.js` の模型を読めないときに使う）、飛ばされた敵の動き、出撃前の用意、スマホを軽くする |
 | `tv/three-vr.js` | three.js r128 を VR 用に改造した物。`patch_three2.py` で作り、esbuild で `three-vr.min.js` にする（`node_modules/.bin/esbuild tv/three-vr.js --minify > tv/three-vr.min.js`）。使われなくなった形と束の、描くための控えを自分で捨てる（`lostGeometries`、`lostInstances`） |
 
@@ -150,6 +151,12 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | セーブと「続きから」（保存 → 開き直し → 再開で、敵も街も元どおりか） | スマホ `ML=1 node sv_rt.mjs`（`RIDE=scout` で車両に乗る）、VR `node sv_vr.mjs`、二人 `DRAW=none node coop.mjs ./sv_co.mjs`、VR で再開してから構える・投げる `node sv_hold.mjs`、困る場面 `node sv_edge.mjs`、街を全部こわした `ML=1 node sv_all.mjs`。最後が「全部 ○」なら通過 |
 | ほかの端末への引き継ぎ | 2 台の記録がそろうか、切れたとき、おかしなデータ `node sv_sync.mjs`。Quest の途中からスマホで続け、また戻す `ML=1 node sv_move.mjs`（`FROM=ph` でスマホから）。画面の絵は `V=phl node sv_syui.mjs` |
 | 街の階段を全部、下から歩いて登り、屋上や床に入れるか、下りられるか、通り道に物がないか（街の作り方、ビル、階段、木を変えたとき） | スマホ `ML=0,1 SEEDS=1,2 NODRAW=1 node soloph_run.mjs ./stairs.mjs`（地図は `0` 住宅地、`1` 都市、`5` 高層、`7` 港）、PC は `UA=pc` を付ける、VR `ML=0,5 SEED=3 W=480 H=320 node test2.mjs ./stairs.mjs`。「NG 0」なら通過 |
+| 体が物に埋もれないか、足もとの高さ、見えない壁（街の作り方、物の形、建物、がれき、岩を変えたとき） | `ML=0,1,5,7,9,10,12 NODRAW=1 LAZY=1 node soloph_run.mjs ./atari.mjs`（地図の全部を測る。`BOX=-150,10,-150,10` で一部だけ、`BROKE=1` で建物を全部こわしてから、`UA=pc` で PC、VR は `W=480 H=320 NODRAW=1 ML=0 node test2.mjs ./atari.mjs`）。「体 合計」の目安は、種 1 で、住宅地 630、都市 130、高層 110、港 90、森 20、渓谷 15、地底 11m² |
+| はさまって出られない所がないか（同じとき） | `ML=0,1,5,7,9,10,12 N=3000 NODRAW=1 LAZY=1 node soloph_run.mjs ./atout.mjs`（`BROKE=.5` で建物の半分をこわしてから。「出られない」が 0 なら通過。港の種 1 に 1 か所だけ、前からのすきまがある） |
+| がれきの上を走って、引っかからないか（がれき、かけら、人の動きを変えたとき） | `ML=0,1,7 NODRAW=1 LAZY=1 node soloph_run.mjs ./atrun.mjs`（「止めた物」に、がれきがほとんど無ければ通過） |
+| 隊員が、物に引っかからずについて来られるか、強さが前の版と同じか（隊員の動き、当たり判定、街に置く物を変えたとき） | `ML=0,1,5,7 node follow.mjs`、`ML=0,7 SEEDS=1,2,3 node fight.mjs`（どちらも `PAGE=前の版.html` と比べる） |
+| 二人プレイで、がれきの上の相方と隊員の足もとが合っているか | `HOST=ph DRAW=none node coop.mjs ./atnet.mjs`（`HOST=ph` なしも。「全部 OK」なら通過） |
+| がれきや庭の物の上に立った所、がれきの上の敵を撮る | `LAZY=1 ML=1 K=rub,foe node soloph_run.mjs ./atshot.mjs`（`K=pt PT="x,z,0,0"` で好きな所。`PAGE=前の版.html O=o` で前の版。使い方はファイルの頭） |
 | 前の版で作った途中のセーブを、新しい版で再開できるか（街の作り方を変えたとき） | `ML=0,1,5,7 node sv_old.mjs 前の版.html index.html`。最後が「全部 ○」なら通過 |
 | 同じ種から、どの端末でも同じ街ができるか（街の作り方を変えたとき） | `node sv_seed.mjs`、`MAPS=city,port node sv_dev.mjs`（引き継ぎの「違い」が「なし」なら通過） |
 | 公開する一式で起動するか（`pub.sh` のあと） | `node pubtest.mjs`（`FLAT=1` でスマホ表示）|
