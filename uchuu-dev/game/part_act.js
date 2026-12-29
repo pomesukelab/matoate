@@ -155,7 +155,9 @@ function actDie(e,dir,force){const live=enemies.filter(x=>x.body);if(live.length
   else if(e.kb||ran){V.set(dir.x*force*m*1.3+e.vel.x*.4,(3+force*.75)*m,dir.z*force*m*1.3+e.vel.z*.4);if(e.type!=='queen'&&e.type!=='robot'&&e.kb&&R_()<(force>10?.3:.12)){V.y=rr(20,32);V.x+=dir.x*rr(4,10);V.z+=dir.z*rr(4,10);}
     const g=26,T=clamp(2*V.y/g+(fly?Math.sqrt(2*Math.max(0,e.pos.y-e.floor)/g):0),.28,2.6),n=Math.max(0,Math.round((3.3*T/Math.PI-1)/2)),a=(e.def.mech?rr(.3,1.1):Math.PI*(2*n+1)+rr(-.7,.7))*(R_()<.2?.45:1);spin(Math.min(a/T,5.5),1.2);}
   else if(fly){{const q=e.def.mech?.7:1.05;V.set(e.vel.x*.6+dir.x*force*m*q,Math.max(-2,e.vel.y*.5)+(e.def.mech?1.5:3.4),e.vel.z*.6+dir.z*force*m*q);}const w=(R_()<.5?1:-1)*(e.def.mech?rr(5,11):rr(4,9));spin(.8,1.2);W.y+=w*.4;e.sl={t:0,fl:1,T:e.def.mech?rr(.5,1.3):rr(.35,1.15),w};}
-  else if(!e.onGround||e.climb){V.set(e.vel.x*.8+dir.x*force*m*.6-(e.climb?fx*4.5:0),e.vel.y*.8+(e.climb?2.5:2),e.vel.z*.8+dir.z*force*m*.6-(e.climb?fz*4.5:0));spin(.9,1.6);e.sl={t:1,T:0,fl:1,w:0};}
+  else if(e.climb){const d=Math.max(0,dir.x*fx+dir.z*fz),k=force*m*.6,h=Math.max(1,e.pos.y-floorAt(e.pos.x-fx*2,e.pos.z-fz*2)),q=rr(1.5,2.6)/((3+Math.sqrt(9+52*h))/26); // 壁を登っている：壁から離れ、頭が壁の反対へ倒れながら落ちる（まっすぐ落ちると、壁にもたれて立ったまま止まる）
+    V.set(e.vel.x*.5+(dir.x-fx*d)*k-fx*5.5,3,e.vel.z*.5+(dir.z-fz*d)*k-fz*5.5);spin(0,.7);W.x-=fz*q;W.z+=fx*q;e.sl={t:1,T:0,fl:1,w:0};}
+  else if(!e.onGround){V.set(e.vel.x*.8+dir.x*force*m*.6,e.vel.y*.8+2,e.vel.z*.8+dir.z*force*m*.6);spin(.9,1.6);e.sl={t:1,T:0,fl:1,w:0};}
   else{ // 地面に立っている：撃たれた向きへ軽く跳ね上がり、落ちた所でくずれる（女王とロボットは重いので、跳ねずにくずれる）
     const k=Math.min(3.2,force*m*.75)*(e.type==='robot'||e.type==='queen'?.4:1);V.set(e.vel.x*.55+dir.x*k,0,e.vel.z*.55+dir.z*k);
     const sd=Math.abs(lx)>.35?Math.sign(lx):R_()<.5?1:-1,fr=R_()<(lz>.4?.45:.72)?1:-1,r=R_(),C=ACT.lie[e.type]||[.3,.2],back=r<C[1],side=back||r<C[0]+C[1],f=[],w=[];
@@ -175,7 +177,8 @@ const _acv=window.CANNON?CV(0,0,0):null;
 function actFall(e,b,dt){const A=e.A,L=e.sl,s=e.s,B=CBX[e.type],aw=b.sleepState!==2,V=b.velocity,W=b.angularVelocity;if(aw)A.zz=0;else if((A.zz+=dt)>1.5)return;
   if(aw&&A.td>.7&&(!L||L.t>=L.T)){const v=V.norm2()+W.norm2();if(v<4){b.linearDamping=.55;b.angularDamping=.7;b.sleepSpeedLimit=.7;b.sleepTimeLimit=.4;}else if(v>16){b.linearDamping=.08;b.angularDamping=.3;}} // 転がり終えたら、早く落ち着かせて、物理計算を休ませる
   if(L&&L.hp&&aw&&dt>0){if(L.t>50)L.hp=0;else{L.ha+=dt;A.sw=Math.max(0,A.sw-dt/.10);const g=floorAt(b.position.x,b.position.z); // 跳ねている間は、足を地面から離す。落ちてきたら、その場所に足を付け直して、くずれ始める
-    if(V.y<0&&b.position.y-g-L.h<.22*s&&A.sw<.01){L.hp=0;L.t=0;L.ld=1;_adv.set(0,0,1).applyQuaternion(e.cq);const y=Math.atan2(_adv.x,_adv.z);_adv.set(0,0,1).applyQuaternion(L.q);const a=(y-Math.atan2(_adv.x,_adv.z))/2;L.q.premultiply(_adq.set(0,Math.sin(a),0,Math.cos(a)));L.qi.copy(L.q).conjugate();L.p.set(e.cp.x,g+1.2*s,e.cp.z);L.y0=g;}}}
+    if(V.y<0&&b.position.y-g-L.h<.22*s&&A.sw<.01){L.hp=0;L.t=0;L.ld=1;_adv.set(0,0,1).applyQuaternion(e.cq);const y=Math.atan2(_adv.x,_adv.z);_adv.set(0,0,1).applyQuaternion(L.q);const a=(y-Math.atan2(_adv.x,_adv.z))/2;L.q.premultiply(_adq.set(0,Math.sin(a),0,Math.cos(a)));L.qi.copy(L.q).conjugate();L.p.set(e.cp.x,g+1.2*s,e.cp.z);L.y0=g;}
+    else if(L.ha>1.6){L.hp=0;L.t=L.T;}}} // 車や段の上に乗った、屋上から落ちている：脚では支えず、そのまま転がる
   if(L&&!L.hp&&aw&&L.t<L.T&&dt>0){L.t+=dt;const t=L.t,Q_=b.quaternion;
     if(L.fl){const u=1-t/L.T;V.y+=26*(e.def.mech?.72:.62)*Math.max(0,u)*dt;W.y+=(L.w-W.y)*Math.min(1,dt*3);const c=Math.cos(L.w*dt*.55),n=Math.sin(L.w*dt*.55),x=V.x;V.x=x*c+V.z*n;V.z=V.z*c-x*n;if(b.position.y-e.floor<1.6*s)L.t=L.T;} // 片方の羽だけがきいて、回りながら落ちる
     else{let sup=0;_adq.set(Q_.x,Q_.y,Q_.z,Q_.w);const hy=e.type==='robot'?L.h-Math.min(1,t/(.85*L.tk))*1.5*s:L.h; // ロボットは、ひざが少しずつ折れる

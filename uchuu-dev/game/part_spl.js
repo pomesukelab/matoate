@@ -163,7 +163,7 @@ function bleed(e,p,dir,n,big){const M=e.def&&e.def.mech,c=SBC[M?'mech':e.type]||
       sbAdd(a?fx:b?gx:p.x-Z*v*R,a?fy:b?gy:p.y+(.6+.4*sbR()+(k===4?.5:0))*s,a?fz:b?gz:p.z+X*v*R,-Z*v+X*(a?-.45:b?.8:-.15),up,X*v+Z*(a?-.45:b?.8:-.15),K*(.75+.3*sbR()),SBK[e.type]||SBK.ant,am,(Q?1.5:.95)+.35*sbR(),4);}
     if(Q)for(let k=0;k<6;k++){const a=sbR()*6.283,l=(k%3-1)*2.1*s,u=Math.sin(e.yaw)*l,v=Math.cos(e.yaw)*l;sbAdd(p.x+u+Math.cos(a)*s,p.y+(.4+.7*sbR())*s,p.z+v+Math.sin(a)*s,Math.cos(a),.9,Math.sin(a),K*(.6+.35*sbR()),SBK.queen,am,1.6,4,.3+k*.26);} // 女王は、倒れるあいだ、何度も噴き出す
 
-    if(d<90){const a0=sbR()*6.283;for(let i=0;i<4;i++){const a=a0+i*1.571+(sbR()-.5)*.9,X=Math.sin(a),Z=Math.cos(a),l=(1.2+1.7*sbR())*s,x=p.x+X*l,z=p.z+Z*l,y=floorAt(x,z),w=Math.min(9,(1.9+1.5*sbR())*s);if(y<p.y+.5&&!stFull(x,y,z,w*.4,2))stFloor(x,z,X,Z,w,2+(sbR()*2|0),SBG[e.type]||SBG.ant,.45+.3*sbR(),.05,30+8*sbR());}} // まわりの地面に、外へのびるしみ
+    if(d<90){const a0=sbR()*6.283;const n=MOB?3:4;for(let i=0;i<n;i++){const a=a0+i*6.283/n+(sbR()-.5)*.9,X=Math.sin(a),Z=Math.cos(a),l=(1.2+1.7*sbR())*s,x=p.x+X*l,z=p.z+Z*l,y=floorAt(x,z),w=Math.min(9,(1.9+1.5*sbR())*s);if(y<p.y+.5&&!stFull(x,y,z,w*.4,2))stFloor(x,z,X,Z,w,2+(sbR()*2|0),SBG[e.type]||SBG.ant,.45+.3*sbR(),.05,30+8*sbR());}} // まわりの地面に、外へのびるしみ
     return;}
   _sbn.set(p.x-e.pos.x,p.y-e.pos.y-1.1*s,p.z-e.pos.z).normalize();sbAdd(p.x,p.y,p.z,-dir.x*.55+_sbn.x*.6,-dir.y*.55+_sbn.y*.6+.35,-dir.z*.55+_sbn.z*.6,S,c,M?am*.6:am,M?.32:.42+.12*sbR(),M?1:0);
   if(!M&&d<80){if(sbR()<(n>=10?.2:.06))stDrop(p,_sbn.x-dir.x*.5,_sbn.z-dir.z*.5,Math.min(4,(1.1+.8*sbR())*(.6+.3*s)),c,22);if(n>4&&sbR()<(n>=10?.3:.12))stWall(e,p,dir,Math.min(4.5,(1.6+1.2*sbR())*(.6+.3*s)*(n>20?1.4:1)),c);}}
