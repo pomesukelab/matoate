@@ -71,4 +71,14 @@ WHO={
     t={'head/head-oval':.3,'eyes/eye-scale-incr':.18,'chin/chin-width-decr':.2,'eyebrows/eyebrows-angle-up':.15,'nose/nose-scale-horiz-decr':.1,'mouth/mouth-upperlip-volume-decr':.2}),
  'lin':dict(ja='リン',race={'asian':.88,'caucasian':.12},sex=0,age=.52,mus=.56,wei=.42,hei=.50,pro=.8,skin='young_lightskinned_female_diffuse2',eye='brown',brow='eyebrow003',tone=(216,168,136),stub=0.,wr=0.,bag=.06,hair=(24,20,20),long=1.,vol=.0045,bs=1.5,ruddy=.7,lip=[.98,.66,.66],lash=1.,dirt=.12,
     t={'cheek/cheek-bones-incr':.40,'chin/chin-width-decr':.30,'eyes/eye-corner2-up':.30,'nose/nose-scale-horiz-decr':.2,'head/head-oval':.35,'head/head-fat-decr':.25},ex={'eyebrows-left-down':.12,'eyebrows-right-down':.12}),
+ # 自分（顔は、うしろ姿とのぞき穴から少し見えるだけ）
+ 'me':dict(ja='自分',race={'asian':.80,'caucasian':.20},sex=1,age=.54,mus=.66,wei=.44,hei=.55,pro=.8,skin='young_lightskinned_male_diffuse2',eye='brown',brow='eyebrow012',tone=(204,154,120),stub=.26,wr=.25,bag=.10,hair=(28,24,22),bs=1.4,ruddy=1.1,
+    t={'chin/chin-width-incr':.20,'cheek/cheek-bones-incr':.30,'nose/nose-scale-depth-incr':.20,'nose/nose-hump-incr':.10,'eyebrows/eyebrows-trans-down':.30,'head/head-fat-decr':.30,'eyes/eye-height2-decr':.10}),
+ # ほかの分隊と増援
+ 'g1':dict(ja='隊員 1',race={'asian':.90,'caucasian':.10},sex=1,age=.66,mus=.60,wei=.60,hei=.50,pro=.6,skin='middleage_lightskinned_male_diffuse2',eye='brown',brow='eyebrow010',tone=(190,140,106),stub=.30,mous=.95,wr=.8,bag=.18,hair=(44,41,40),bs=1.5,ruddy=1.2,
+    t={'head/head-round':.45,'nose/nose-scale-horiz-incr':.35,'chin/chin-width-incr':.30,'cheek/cheek-volume-incr':.30,'mouth/mouth-scale-horiz-incr':.20,'eyebrows/eyebrows-trans-down':.25}),
+ 'g2':dict(ja='隊員 2',race={'african':.86,'caucasian':.14},sex=1,age=.53,mus=.74,wei=.46,hei=.60,pro=.8,skin='young_darkskinned_male_diffuse',eye='brown',brow='eyebrow012',tone=(128,88,64),stub=.22,wr=.15,bag=.06,hair=(18,15,14),bs=1.2,ruddy=.5,lip=[1.,.90,.88],
+    t={'chin/chin-width-incr':.25,'cheek/cheek-bones-incr':.30,'head/head-rectangular':.25,'eyebrows/eyebrows-trans-down':.15}),
+ 'g3':dict(ja='隊員 3',race={'caucasian':.80,'asian':.20},sex=0,age=.54,mus=.58,wei=.46,hei=.55,pro=.8,skin='young_lightskinned_female_diffuse',eye='brownlight',brow='eyebrow004',tone=(212,160,130),stub=0.,wr=.05,bag=.08,hair=(70,46,30),long=1.,vol=.0045,bs=1.3,ruddy=1.0,lip=[.98,.70,.68],lash=.95,dirt=.15,
+    t={'cheek/cheek-bones-incr':.25,'chin/chin-prominent-incr':.20,'nose/nose-scale-vert-incr':.10,'eyes/eye-scale-incr':.10,'head/head-rectangular':.20}),
 }

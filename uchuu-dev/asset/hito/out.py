@@ -34,13 +34,13 @@ def run(D,S):
     q4=np.c_[q,d['opt'][od]].astype(np.int16); n8=np.c_[np.round(N[od]*127),np.zeros(len(od))].astype(np.int8); u16=np.round(np.clip(d['uv'][od],0,1)*65535).astype(np.uint16); write(D+'fuku.bin',h,[('p',q4),('n',n8),('u',u16),('j',i4[od]),('w',w4[od]),('i',np.concatenate([T.reshape(-1) for T in L]).astype(np.uint16))])
     # ---- 頭（人ごとに点の場所だけ違う）
     k=dict(np.load(O+'kao.npz',allow_pickle=True)); names=[str(x) for x in k['names']]; W=k['W'].copy(); hd=R.IX['Head']; W65=W[:,:65].copy(); W65[:,hd]+=W[:,65:].sum(1); PP=np.stack([R.unskin(p.astype(float),W65,M) for p in k['P']]); NN=np.stack([R.unskinN(n.astype(float),W65,M) for n in k['N']]); i4,w4=top4(W); lk=np.isin(k['kd'],[3]).astype(np.uint8)*0; ex=np.concatenate([PP[z]-PP[0] for z in range(1,len(names))]+[(k['kd']==3)[:,None]*.02],1) if len(names)>1 else (k['kd']==3)[:,None]*.02
-    L=lodsets(PP[0],NN[0],k['uv'],k['T'],(.46,.20,.085,.035),(.004,.008,.02,.05),ex); od,L=order(L,len(W)); L=[cache(T,len(od)) for T in L]; c,s,q=quant(PP[:,od]); Mh=np.linalg.inv(M[hd]); eye=[[(Mh@np.append(e,1))[:3].tolist() for e in ee] for ee in k['eye']]; h=dict(v=len(od),c=c.tolist(),s=float(s),lod=[],per=len(names),names=names,eye=eye,er=k['er'].tolist(),lid=float(k['lid'])); o=0
+    L=lodsets(PP[0],NN[0],k['uv'],k['T'],(.46,.20,.085,.035),(.004,.008,.02,.05),ex); od,L=order(L,len(W)); L=[cache(T,len(od)) for T in L]; c,s,q=quant(PP[:,od]); Mh=np.linalg.inv(M[hd]); eye=[[(Mh@np.append(e,1))[:3].tolist() for e in ee] for ee in k['eye']]; h=dict(v=len(od),c=c.tolist(),s=float(s),lod=[],per=len(names),names=names,eye=eye,er=k['er'].tolist(),lid=float(k['lid']),jaw=(Mh@np.append(k['jaw'],1))[:3].tolist()); o=0
     for T in L: h['lod'].append([o,T.size]); o+=T.size
     write(D+'kao.bin',h,[('p',np.concatenate([q,np.zeros(q.shape[:2]+(1,),np.int16)],2).astype(np.int16)),('n',np.concatenate([np.round(NN[:,od]*127),np.zeros((len(names),len(od),1))],2).astype(np.int8)),('u',np.round(np.clip(k['uv'][od],0,1)*65535).astype(np.uint16)),('j',i4[od]),('w',w4[od]),('i',np.concatenate([T.reshape(-1) for T in L]).astype(np.uint16))])
     # ---- 絵。頭は 4 人（2×2）で 1 枚
     def put(im,f,q): im.save(D+f,quality=q,method=6) if f.endswith('webp') else im.save(D+f,quality=q,subsampling=0); print(f,im.size,os.path.getsize(D+f))
     for a,q in(('c',88),('n',90),('m',84)): put(Image.open(O+f'fuku_{a}.png').resize((S,S),Image.LANCZOS) if Image.open(O+f'fuku_{a}.png').size[0]!=S else Image.open(O+f'fuku_{a}.png'),f'fuku_{a}.jpg',q)
-    s=S//2; co=2; 
+    co=4; s=S//4; 
     for a,q in(('c',90),('n',90),('m',84)):
         I=Image.new('RGB',(s*co,s*((len(names)+co-1)//co)))
         for z,n in enumerate(names): I.paste(Image.open(O+f'kao_{n}_{a}.png').resize((s,s),Image.LANCZOS),((z%co)*s,(z//co)*s))

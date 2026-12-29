@@ -15,12 +15,12 @@ function htMat(t,skin){const m=new THREE.MeshStandardMaterial({map:t.c,normalMap
     if(skin)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n'+(HT.sss||''));};
   m.customProgramCacheKey=()=>'hito'+(skin?1:0)+(HT.sss?HT.sss.length:0);return m;}
 async function htLoad(B){if(HT.ld)return HT;HT.ld=1;const T=async n=>({c:await htTex(B+n+'_c.jpg',1,8),n:await htTex(B+n+'_n.jpg',0,4),m:await htTex(B+n+'_m.jpg',0,2)});
-  const [a,b,ta,tb]=await Promise.all([htBin(B+'fuku.bin').then(htGeo),htBin(B+'kao.bin').then(htGeo),T('fuku'),T('kao')]);Object.assign(HT,{F:a,K:b,tf:ta,tk:tb,mf:htMat(ta,0),mk:b.h.names.map((n,k)=>{const m=htMat(tb,1);m.userData.off=new THREE.Vector4((k%2)*.5,(k>>1)*.5,.5,.5);return m;}),ld:2});return HT;}
+  const [a,b,ta,tb]=await Promise.all([htBin(B+'fuku.bin').then(htGeo),htBin(B+'kao.bin').then(htGeo),T('fuku'),T('kao')]);Object.assign(HT,{F:a,K:b,tf:ta,tk:tb,mf:htMat(ta,0),mk:b.h.names.map((n,k)=>{const m=htMat(tb,1);m.userData.off=new THREE.Vector4((k%4)*.25,(k>>2)*.5,.25,.5);return m;}),ld:2});return HT;}
 // 顔の骨：あご、まぶた、両目。頭の骨の子で、向きは体の向きにそろえる
 function htBones(sk,k){const S=sk.body.skeleton,hi=S.bones.indexOf(sk.head),inv=S.boneInverses[hi],q=new THREE.Quaternion().setFromRotationMatrix(inv),e=HT.K.h.eye[k],mid=[0,(e[0][1]+e[1][1])/2,(e[0][2]+e[1][2])/2],B=S.bones.slice(0,65),V=S.boneInverses.slice(0,65);sk.fb={};
-  for(const [n,p] of [['jaw',[0,1.60,.005]],['lids',mid],['eye_l',e[0]],['eye_r',e[1]]]){const b=new THREE.Bone(),v=new THREE.Vector3(...p);b.name=n;b.position.copy(v).applyMatrix4(inv);b.quaternion.copy(q);sk.head.add(b);sk.fb[n]=b;b.userData.q=q.clone();B.push(b);V.push(new THREE.Matrix4().makeTranslation(-p[0],-p[1],-p[2]));}
+  for(const [n,p] of [['jaw',HT.K.h.jaw],['lids',mid],['eye_l',e[0]],['eye_r',e[1]]]){const b=new THREE.Bone(),v=new THREE.Vector3(...p);b.name=n;b.position.copy(v).applyMatrix4(inv);b.quaternion.copy(q);sk.head.add(b);sk.fb[n]=b;b.userData.q=q.clone();B.push(b);V.push(new THREE.Matrix4().makeTranslation(-p[0],-p[1],-p[2]));}
   return new THREE.Skeleton(B,V);}
 function htWear(sk,who){const k=Math.max(0,HT.K.h.names.indexOf(who)),S=htBones(sk,k),L=(m,G,mt)=>{const g=G[0];g.userData.lods=[G[0],G[2]];m.geometry=g;m.userData.g0=g;m.material=mt;m.bind(S,m.bindMatrix);};
   L(sk.body,HT.F.g[0],HT.mf);L(sk.gear,HT.K.g[k],HT.mk[k]);sk.phK=undefined;sk.who=who;return sk;}
 const _hq=new THREE.Quaternion(),_he=new THREE.Euler();
-function htFace(sk,o){const f=sk.fb;if(!f)return;const R=(b,x,y)=>b.quaternion.copy(b.userData.q).multiply(_hq.setFromEuler(_he.set(x,y,0)));R(f.lids,(o.blink||0)*HT.K.h.lid+Math.max(-.12,(o.gy||0)*.5),0);R(f.eye_l,o.gy||0,o.gx||0);R(f.eye_r,o.gy||0,o.gx||0);}
+function htFace(sk,o){const f=sk.fb;if(!f)return;const R=(b,x,y)=>b.quaternion.copy(b.userData.q).multiply(_hq.setFromEuler(_he.set(x,y,0)));R(f.lids,(o.blink||0)*HT.K.h.lid+Math.max(-.12,(o.gy||0)*.5),0);R(f.eye_l,o.gy||0,o.gx||0);R(f.eye_r,o.gy||0,o.gx||0);R(f.jaw,(o.jaw||0)*.194,0);}

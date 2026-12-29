@@ -45,8 +45,8 @@ if __name__=='__main__':
         ya=Ps[0][:,1]; keep=(fc(ya)>.868)|(fc(arm)>.4); keep&=(fc(hand)<.35)&(fc(along)<.97)&~((fc(neck)>.5)&(fc(y)>1.535)); hip=(y<1.0)
         ease=np.where(arm<.5,np.interp(y,[.84,.95,1.02,1.12,1.3,1.42,1.47,1.53],[.030,.022,.012,.014,.013,.010,.008,.008]),.015); ease=np.where(fore>.5,np.interp(along,[0,.6,.86,.93,1],[.014,.016,.013,.008,.004]),ease)
     else:
-        keep=(fc(y)<1.045)&(fc(leg+W[:,ix['pelvis']]+W[:,ix['spine_01']])>.6)&(fc(y)>.17)&(fc(arm)<.2)
-        ease=np.interp(y,[.16,.21,.25,.32,.5,.62,.8,.95,1.0,1.05],[.015,.018,.028,.028,.020,.018,.016,.012,.008,.006])
+        keep=(fc(y)<1.045)&(fc(leg+W[:,ix['pelvis']]+W[:,ix['spine_01']])>.6)&(fc(y)>.198)&(fc(arm)<.2)
+        ease=np.interp(y,[.19,.228,.250,.285,.34,.5,.62,.8,.95,1.0,1.05],[.002,.003,.016,.030,.028,.020,.018,.016,.012,.008,.006]) # すそは、くつの口の中でしぼって、その上にたるませる
     Fk=F0[keep]; uu,Fk=X.used(Fk); Ps=[p[uu] for p in Ps]; cur=dict(W=W[uu],ease=ease[uu],y=y[uu],along=along[uu],fore=fore[uu],arm=arm[uu],neck=neck[uu],leg=leg[uu],ya=Ps[0][:,1])
     Ps=[X.smooth(p,Fk,6,.5) for p in Ps]; Ns=[X.vnorm(p,Fk) for p in Ps]; Ps=[p+X.smooth(nn,Fk,3)*cur['ease'][:,None] for p,nn in zip(Ps,Ns)]
     # 布の目の向き（最初の姿勢で、手足に沿った向き）
@@ -59,13 +59,15 @@ if __name__=='__main__':
         if kind=='jacket': # 留める所（1 で体に付いたまま）と、布の余り
             pin=np.maximum(np.clip((y-1.475)/.02,0,1)*(arm<.3),np.clip((along-.90)/.05,0,1)*(fore>.4)); pin=np.maximum(pin,np.exp(-((y-1.005)/.016)**2)*(arm<.3)*.8)
             gl=1+np.where(arm>.5,.115,.05); gc=1+np.where(arm>.5,.03,.02)
-        else: pin=np.maximum(np.clip((y-1.0)/.02,0,1),np.clip((.205-y)/.02,0,1)); gl=1+np.interp(y,[.2,.4,.6,.9,1],[.15,.15,.12,.07,.02]); gc=1+np.interp(y,[.2,.3,.6,1],[.03,.03,.03,.01])
+        else: pin=np.maximum(np.clip((y-1.0)/.02,0,1),np.clip((.240-y)/.012,0,1)); gl=1+np.interp(y,[.2,.32,.42,.6,.9,1],[.42,.42,.20,.12,.07,.02]); gc=1+np.interp(y,[.2,.3,.6,1],[.03,.03,.03,.01])
         return pin,(q['D'],gl,gc)
     # 当たりの相手：体（指とつま先は除く）
     bs=(H.GR==0); cen=(fits[0][1][H.FV]).mean(1); k=cen[:,[ix[q] for q in ix if any(q.startswith(f) for f in('index','middle','ring','pinky','thumb','ball','Head'))]].sum(1); Fb=H.FV[bs&(k<.5)]; ub,Fb=X.used(Fb); Pb=[f[0][ub] for f in fits]
     Fb,Sb=X.sub(Fb,len(ub),0); Pb=[X.smooth(Sb@p,Fb,2) for p in Pb]
     if kind=='jacket': # すそは、ズボンの上
         yb=Pb[-1][:,1]; a=np.interp(yb,[.80,.86,.98,1.01],[.016,.016,.010,0]); a*=(Wt[ub][:,[ix[q] for q in('pelvis','spine_01','thigh_l','thigh_r')]].sum(1)>.6); Pb=[p+X.vnorm(p,Fb)*a[:,None] for p in Pb]
+    if kind=='pants': # くつの厚み
+        for i,p in enumerate(Pb): a=.0085*np.clip((.262-p[:,1])/.012,0,1); Pb[i]=p+X.vnorm(p,Fb)*a[:,None]
     Tb=X.tri(Fb); n0=len(uu); F1,S1=X.sub(Fk,n0,1); st=None
     for l in range(1,lv+1): # 粗い布で大きなしわを作り、細かくして、小さなしわを足す
         if l==1: F,S=F1,S1

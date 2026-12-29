@@ -9,13 +9,16 @@ def build():
     gt=H.GN.index('helper-tights')
     for s,sg in(('l',1),): # 右は、あとで左右を返して作る
         # ---- くつ
-        w=W[:,ix['foot_'+s]]+W[:,ix['ball_'+s]]; F=H.FV[H.GR==gt]; an=pw['foot_'+s]; gy=an[1]-R.BP[ix['foot_l']][1]; sel=((w[F].mean(1)>.35)|((W[F][:,:,ix['calf_'+s]].mean(1)>.5)&(P[F][:,:,1].mean(1)<an[1]+.115))); u,f=X.used(F[sel]); p=P[u]; wf=W[u]
+        w=W[:,ix['foot_'+s]]+W[:,ix['ball_'+s]]; F=H.FV[H.GR==gt]; an=pw['foot_'+s]; gy=an[1]-R.BP[ix['foot_l']][1]; sel=((w[F].mean(1)>.35)|((W[F][:,:,ix['calf_'+s]].mean(1)>.5)&(P[F][:,:,1].mean(1)<gy+.250))); u,f=X.used(F[sel]); p=P[u]; wf=W[u]
         f,S=X.cc(f,len(u)); p=X.smooth(S@p,f,3); wf=S@wf; n=X.vnorm(p,f); fw=fr['foot_'+s]@[0,0,1.]; rt=np.cross([0,1.,0],fw); L=np.stack([(p-an)@rt*sg,p[:,1]-gy,(p-an)@fw],1) # くつの座標：x は外、y は底から、z はつま先
-        e=.0065+.004*np.clip((L[:,2]-.10)/.06,0,1)-.012*np.clip((L[:,1]-.13)/.05,0,1); p=p+n*e[:,None]; L=np.stack([(p-an)@rt*sg,p[:,1]-gy,(p-an)@fw],1)
+        e=.0065+.004*np.clip((L[:,2]-.10)/.06,0,1)+.0025*np.clip((L[:,1]-.10)/.05,0,1)+.0025*np.clip((L[:,1]-.225)/.012,0,1); p=p+n*e[:,None]; L=np.stack([(p-an)@rt*sg,p[:,1]-gy,(p-an)@fw],1)
         # つま先を丸く、すねは前へ少し、底は平ら
         z0,z1=L[:,2].min(),L[:,2].max(); t=np.clip((L[:,2]-(z1-.07))/.07,0,1); cap=.052+.0*t; L[:,1]=np.where((t>0)&(L[:,1]<.055)&(L[:,1]>.016),L[:,1]+(cap-L[:,1])*.35*t*np.clip((L[:,1]-.016)/.02,0,1),L[:,1]); L[:,1]=np.maximum(L[:,1],.014)
-        shaft=np.clip((L[:,1]-.10)/.03,0,1); L[:,[0,2]]*=1; back=lambda L:an+rt*(L[:,:1]*sg)+np.array([0,1.,0])*(L[:,1:2])+[0,gy-an[1],0]+fw*L[:,2:3]
-        q=back(L); q=X.smooth(q,f,2); q[:,1]=np.maximum(q[:,1],gy+.014); g.add(q,f,'suede',('W',wf),st=np.stack([L[:,2],L[:,1]],1),name='boot_'+s,flip=vol_out(q,f),dens=.9)
+        zt=np.linspace(z1-.105,z1-.002,16); lo_=L[:,1]<.075; mid=np.array([np.interp(z_,[z1-.105,z1],[0,0]) for z_ in zt]); xx=[]; hw=[]
+        for z_ in zt: i=lo_&(np.abs(L[:,2]-z_)<.008); xx.append((L[i,0].max()+L[i,0].min())/2 if i.sum()>2 else (xx[-1] if xx else 0)); hw.append((L[i,0].max()-L[i,0].min())/2 if i.sum()>2 else .012)
+        xx=np.array(xx); hw=np.maximum(np.array(hw),.006); xc=xx[0]+(xx-xx[0])*.62; u_=(zt-zt[0])/(z1-zt[0]); wt=np.maximum(hw,hw[0]*(1-u_**2.9)**(1/2.5)*(1-.04*u_)); i=(L[:,2]>zt[0])&(L[:,1]<.12); k_=np.clip((L[i,2]-zt[0])/.03,0,1); r_=np.interp(L[i,2],zt,wt/hw); c0,c1=np.interp(L[i,2],zt,xx),np.interp(L[i,2],zt,xc); L[i,0]=L[i,0]*(1-k_)+(c1+(L[i,0]-c0)*r_)*k_
+        back=lambda L:an+rt*(L[:,:1]*sg)+np.array([0,1.,0])*(L[:,1:2])+[0,gy-an[1],0]+fw*L[:,2:3]
+        q=back(L); q=X.smooth(q,f,2); q[:,1]=np.maximum(q[:,1],gy+.014); tb=np.clip((L[:,2]-.115)/.05,0,1)*np.clip((.13-L[:,1])/.03,0,1); cf=np.clip(wf[:,ix['calf_'+s]],0,1)*np.clip((L[:,1]-.085)/.05,0,1); cf=np.maximum(cf,np.clip((L[:,1]-.125)/.05,0,1)); wf=np.zeros_like(wf); wf[:,ix['calf_'+s]]=cf; wf[:,ix['ball_'+s]]=(1-cf)*tb; wf[:,ix['foot_'+s]]=(1-cf)*(1-tb); g.add(q,f,'suede',('W',wf),st=np.stack([L[:,2],L[:,1]],1),name='boot_'+s,flip=vol_out(q,f),dens=.9)
         # 底：足の裏の形を外へ 4mm 広げ、厚さ 3cm。かかとは少し高い
         b=L[L[:,1]<.045][:,[0,2]]; h=b[ConvexHull(b).vertices]; c=h.mean(0); a=np.linspace(0,2*np.pi,56,endpoint=False); d=np.stack([np.sin(a),np.cos(a)],1); r=(d@(h-c).T).max(1); rd=np.gradient(np.r_[r[-2:],r,r[:2]],a[1])[2:-2]; rim=c+d*r[:,None]+np.stack([np.cos(a),-np.sin(a)],1)*rd[:,None]
         # 土踏まずで細くする
@@ -30,7 +33,7 @@ def build():
             if np.isnan(h[0]): h=an+rt*x*sg+fw*.05; h[1]=gy+y_
             return h+fw*out
         def inst(x,z_,out=.003): o=an+rt*(x*sg)+fw*z_; o=np.array([o[0],gy+.3,o[2]]); h=wp.cast(o,[0,-1.,0])[0]; h=h if not np.isnan(h[0]) else o-[0,.22,0]; return h+np.array([0,out,0])
-        rows=[('i',.128),('i',.105),('i',.082),('s',.120),('s',.140),('s',.160),('s',.180)]; pt=lambda r,x,o:(inst(x,r[1],o) if r[0]=='i' else on(x,r[1],o)); wl=('W',None)
+        rows=[('i',.128),('i',.105),('i',.082),('s',.118),('s',.137),('s',.156),('s',.175),('s',.194),('s',.213)]; pt=lambda r,x,o:(inst(x,r[1],o) if r[0]=='i' else on(x,r[1],o)); wl=('W',None)
         for k,r in enumerate(rows):
             hw=.017 if r[0]=='i' else .019; q=np.array([pt(r,x,.0035+.0035*np.cos(x/hw*1.4)) for x in np.linspace(-hw,hw,7)]); g.tube(q,.0021,'lace',('near',s),seg=6,ns=14,lo=0,name='lace')
             if k+1<len(rows): r2=rows[k+1]; [g.tube(np.array([pt(r,-hw*sd,.004),(pt(r,-hw*.3*sd,.007)+pt(r2,hw*.3*sd,.007))/2+(sd>0)*fw*.002,pt(r2,hw*sd,.004)]),.0021,'lace',('near',s),seg=6,ns=14,lo=0,name='lace') for sd in(1,-1)]

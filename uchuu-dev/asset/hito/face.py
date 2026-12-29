@@ -47,8 +47,12 @@ def island(P,fs,bx): # 1 段なめらかにして、絵の画素ごとの場所�
     b=BX[bx]; w,h=SZ[bx]; vv,Fh=X.used(H.FV[fs]); uu,FUh=X.used(H.FU[fs]); Fh,S1=X.cc(Fh,len(vv)); FUh,Su=UV_.lin(FUh,len(uu)); Ph=S1@P[vv]; UVh=Su@H.UV[uu]; Nh=X.vnorm(Ph,Fh); T=X.tri(Fh); TU=X.tri(FUh); px=(UVh-[b[0],b[2]])/[b[1]-b[0],b[3]-b[2]]; px[:,1]=1-px[:,1]
     tri,bc=raster(px[TU].astype(np.float32),w,h); ii=np.nonzero(tri>=0)[0]; tt=tri[ii]; bb=np.c_[1-bc[ii].sum(1),bc[ii]].astype(float); V=T[tt]; it=lambda a:(a[V]*(bb[:,:,None] if a.ndim>1 else bb)).sum(1); full=lambda a:(lambda z:(z.__setitem__(ii,a),z.reshape((h,w)+a.shape[1:]))[1])(np.zeros((w*h,)+a.shape[1:]))
     return dict(w=w,h=h,ii=ii,it=it,full=full,p=it(Ph),n=nrm(it(Nh)),Ph=Ph,Fh=Fh,vv=vv,Nh=Nh,b=b)
+_ck={}
+def cheek(n):
+    if n not in _ck: b=BX['main']; im=np.asarray(Image.open(H.D+'skins/textures/'+n+'.png').convert('RGB'))/255.; x0=int(round(b[0]*NT)); y0=int(round((1-b[3])*NT)); q=lin(np.concatenate([im[y0+712+s*145-26:y0+712+s*145+26,x0+480:x0+535].reshape(-1,3) for s in(1,-1)])); _ck[n]=np.median(q,0)
+    return _ck[n]
 def base(c,I): # 肌の色あい、日焼け、むら、毛穴、汚れ（顔と首で同じ式。場所で決まるので、境目でつながる）
-    w,h=I['w'],I['h']; im=np.asarray(Image.open(H.D+'skins/textures/'+c['skin']+'.png').convert('RGB'))/255.; x0=int(round(I['b'][0]*NT)); y0=int(round((1-I['b'][3])*NT)); sk=lin(im[y0:y0+h,x0:x0+w]); tone=lin(np.array(c['tone'])/255.); mean=lin(np.array([226,178,146])/255.); sk=sk*(tone/mean)*SKB; q=I['p']; f=I['full']
+    w,h=I['w'],I['h']; im=np.asarray(Image.open(H.D+'skins/textures/'+c['skin']+'.png').convert('RGB'))/255.; x0=int(round(I['b'][0]*NT)); y0=int(round((1-I['b'][3])*NT)); sk=lin(im[y0:y0+h,x0:x0+w]); tone=lin(np.array(c['tone'])/255.); sk=sk*(tone/cheek(c['skin']))*SKB; q=I['p']; f=I['full']
     n1=f(fbm(q,34,4,11)-.5); n2=f(fbm(q,150,3,12)-.5); por=f(np.clip(.55-worley(q,900,5)[0],0,1)); sk=sk*(1+.10*n1+.10*n2)[...,None]; sun=np.clip(f(I['n'])[...,1]*.5+.35,0,1); sk=sk*(1-.10*sun[...,None]*np.array([.6,1.,1.2])*c.get('tan',1.)); sk=sk*(1-.09*por[...,None]); dt=c.get('dirt',.22)*np.clip((f(fbm(q,20,4,55))-.52)*5,0,1)
     return sk,n1,n2,-.00020*por+.00010*n2,dt
 def bump(I,hh): # 細かい高さ（m）→ 絵の画素ごとの向き
@@ -72,6 +76,8 @@ def build(k):
     if a: m=np.clip(st_+mu*.6,0,1)*np.clip(.62+1.5*grain,0,1)*a; sk=sk*(1-m[...,None])+(hc*.8+sk*.25)*m[...,None]
     a=c.get('beard',0.)
     if a: b_=np.clip(st_*.80+mu*.9+go*.9,0,1); d_=np.clip(b_*1.75-.42+(1.7*gr2+1.0*gr3)*np.clip(b_*3,0,1),0,1)*np.clip(b_*8,0,1)*a; sk=sk*(1-d_[...,None])+hc*(1+1.6*gr2+.8*n1)[...,None]*d_[...,None]; H_=H_+d_*(.0008+.0022*gr2)
+    a=c.get('mous',0.)
+    if a: b_=mu; d_=np.clip(b_*2.0-.45+(1.7*gr2+1.0*gr3)*np.clip(b_*3,0,1),0,1)*np.clip(b_*8,0,1)*a; sk=sk*(1-d_[...,None])+hc*(1+1.6*gr2+.8*n1)[...,None]*d_[...,None]; H_=H_+d_*(.0008+.0022*gr2)
     # 髪：短い毛の流れ。リンは、後ろへとかしてまとめた髪
     lg=c.get('long',0.); gh=g_(.85,.10,24)*1.2 if lg else gr2; hm=np.clip(mask('HAIR',5)*2.0-.5+(.7 if lg else 1.3)*gr2,0,1)*c.get('side',.90); sk=sk*(1-hm[...,None])+hc*(1+(1.5 if lg else 1.0)*gh+.4*n2)[...,None]*hm[...,None]; H_=H_+hm*(.0008+(.0034 if lg else .0020)*gh)
     # まゆ：MakeHuman のまゆの板を、肌へ写す

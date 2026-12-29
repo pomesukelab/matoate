@@ -32,7 +32,14 @@ def mat_gear(m,st,P,N,name): # 装備の材質 → 色（線形）、ざらつ�
     elif M in('webt','webo','webk'): col=C_({'webt':'96825d','webo':'5d6343','webk':'24241f'}[M],.10,.12); rib=np.abs(np.sin(s*np.pi/.0030)); H=.00018*rib+(fine-.5)*.00012; col=col*(.86+.14*rib)[:,None]; r=np.full(n,.82)
     elif M=='plas': col=C_('1d1e1f',.10,.10); r=.50+.10*(no-.5)+.06*(fine-.5); H=(fine-.5)*.00006
     elif M=='rubb': col=C_('1f1f1e',.14,.12); r=.72+.12*(no-.5); H=(fine-.5)*.00016
-    elif M=='suede': col=C_('7d6446',.16,.14); r=.93+0*no; H=(fbm(P,260,3,8)-.5)*.0005
+    elif M=='suede':
+        col=C_('665039',.16,.14); r=.93+0*no; H=(fbm(P,260,3,8)-.5)*.0005
+        if name.startswith('boot'): # くつ：つま先とかかとの革、横の布、縫い目、口のふち。s は前後、t は底からの高さ
+            fab=sst(.0015,-.0015,rrect(s-.022-.10*(t-.10),t-.112,.040,.040,.018)); up=sst(.147,.151,t)*sst(.030,.022,s-(t-.15)*.10); fab=np.maximum(fab,up*sst(.240,.236,t)); fc_=C_('564c34',.10,.18); wv=np.abs(np.sin(s*np.pi/.0024))*np.abs(np.sin(t*np.pi/.0024)); col=col*(1-fab[:,None])+fc_*(.82+.3*wv)[:,None]*fab[:,None]; H=H*(1-fab)+(-.0009+.0003*wv)*fab; dk=np.zeros(n)
+            def ln(d,al): 
+                nonlocal H,dk,col
+                H=H-.0009*gs(d,.0011); dk=np.maximum(dk,.6*gs(d,.0014)); a=stitch(np.abs(d)-.0032,al,.0036,.0008); H=H+.0003*a; col=col*(1-.5*a[:,None])+hexc('a08a63')*.5*a[:,None]
+            ln(s-.128-.35*np.clip(t-.03,0,1),t); ln(s+.030-.25*(t-.05),t); ln(t-.236,s); ln(rrect(s-.022-.10*(t-.10),t-.112,.040,.040,.018),s+t); dk=np.maximum(dk,.7*sst(.040,.030,t)); col=col*(1-.75*dk)[:,None]
     elif M=='sole': col=C_('2a2723',.14,.12); r=.88+0*no; H=(fine-.5)*.0002
     elif M=='glove': col=C_('3a3a34',.12,.18); r=.88+0*no; H=(fine-.5)*.00030
     elif M=='metal': col=C_('5a5b5c',.10,.10); r=.42+.1*(no-.5); met=np.full(n,.9)
