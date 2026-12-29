@@ -135,7 +135,7 @@ function held(q,O,ps,dt,on){if(on){const x=_hb.x,y=_hb.y,z=_hb.z,S=O.scale.x;if(
 // ---- 身ぶり：声を出すのに合わせて、左手で合図をし、話す相手や敵へ顔を向ける（右手は銃を持ったまま）。見た目だけで、撃つ数も場所も変えない
 // 手の形：[左, 上, 前（左の肩から。基準が 1 なら頭、2 なら胸、3 なら銃）, 指の向き 3, 手のひらの向き 3, ひじの向き 3, 人さし指, ほかの指（1 のばす、0 銃を持つ形、-1 にぎる）, 基準]
 const GP={stop:[.20,.25,.12,.05,1,.05,0,0,1,1,-.5,-.2,-1,-1],flat:[.09,.30,.10,.05,1,.12,-1,0,.1,1,-.6,-.2,1,1],chop:[0,.05,.49,0,.1,1,-1,-.1,0,.6,-1,0,1,1],
-  come0:[.12,.0,.45,0,.2,1,0,1,-.2,.6,-1,0,1,1],come1:[.12,.10,.27,0,1,-.1,0,.1,-1,.8,-1,0,.6,.5],thumb:[.09,.05,.40,0,.15,1,-1,0,0,.6,-1,0,-1,-1],
+  come0:[.12,.0,.45,0,.2,1,0,1,-.2,.6,-1,0,1,1],come1:[.12,.10,.27,0,1,-.1,0,.1,-1,.8,-1,0,.6,.5],thumb:[.12,.05,.40,0,.15,1,-.85,.53,0,.6,-1,0,-1,-1],
   pump0:[.05,-.10,.27,-.1,1,.25,-.2,0,-1,.8,-1,0,-1,-1],pump1:[.12,.25,.17,0,1,.1,-.2,0,-1,1,-.6,0,-1,-1],low0:[.16,.10,.40,-.1,.1,1,0,-1,.1,.9,-.6,0,1,1],low1:[.16,-.09,.40,-.1,-.12,1,0,-1,-.12,.9,-.6,0,1,1],
   circ:[.03,.47,.05,0,1,.05,-1,0,0,1,-.4,-.1,1,-1],see:[-.10,-.08,.31,-.6,.45,.45,0,.4,-1,.7,-1,0,.9,.8],away0:[.02,-.06,.28,-.4,.4,.8,0,.6,-1,.8,-1,0,.6,.5],away:[.30,.03,.30,.6,.1,.8,-.1,1,0,.5,-1,-.1,.9,.7],
   ear:[.155,-.03,.02,-.22,1,-.12,-1,-.1,-.05,.8,-1,.1,.8,.6,1],helm:[.165,.12,.05,-.42,.9,-.12,-.9,-.35,-.25,1,-.8,.1,.8,.7,1],pat0:[.13,1.16,.26,-.8,-.35,-.2,-.1,-.1,-1,1,-.6,-.1,.8,.8,2],pat1:[.12,1.14,.20,-.8,-.35,-.15,-.1,-.1,-1,1,-.6,-.1,.8,.8,2],
@@ -149,13 +149,18 @@ const GM={start:{S:'go low circ go',M:'pump - tap here',A:'pt',R:'pt'},spot:{S:'
   clear:{S:'low tap circ ear',M:'away pump belly pump',A:'- pat see pump',R:'- - low'},final:{S:'pump go',M:'pump go'},mclear:{S:'ok ok',M:'pump pump',A:'pump',R:'ok'},phurt:{S:'- here'},despair:{S:'stop stop',M:'away away',R:'- low'},hq:{S:'ear ear',M:'away ear',A:'ear',R:'ear'},reinf:{S:'here here',M:'here',A:'here'},
   idle:{M:'- belly',A:'- - see'},cave:{S:'helm'},revive:{S:'here',M:'ok',A:'ok'},pickup:{M:'ok',A:'ok'},retreat:{S:'here here'}},GMP={ant:'ant',biter:'ant',acid:'acid',spider:'spider',wasp:'wasp',beetle:'beetle',queen:'queen',pbitten:'ant',pwebbed:'spider',spot:'',hold:'',engage:''};
 const GTX=[[/震え|すみません/,'see'],[/へいへい|損だろ|違いねえ/,'away'],[/気を抜くな|警戒/,'circ'],[/パン|腹|飯/,'belly'],[/景色|空/,'sky']];let _sp=null;
+// 作戦 26 の話の台詞（M26L の 組_行）：身ぶりと、見る先（n 山の主、e いちばん近い虫、P 自分）
+const GMN={'1_1':'low e','1_2':'pt e','2_1':'- P','3_0':'pt n','3_2':'pt n','4_2':'go','6_0':'- n','12_0':'pt n','12_1':'- n'},GMW=[.3,.25,.95,.1,.45],_np={pos:new V3(),s:.1};
+function nuAt(){const o=M26.o;if(o&&M26.ld===2){const h=o.R.p[o.R.ix.head],a=Math.sin(o.yaw),c=Math.cos(o.yaw);_np.pos.set(o.pos.x+h.x*c+h.z*a,h.y,o.pos.z-h.x*a+h.z*c);if(M26.ph<3&&h.y<62){const u=h.y<0?0:h.y/62;_np.pos.set(mix(o.pos.x,_np.pos.x,u),62,mix(o.pos.z,_np.pos.z,u));}}else _np.pos.set(M26C.S[0],62,M26C.S[1]);return _np;} // 眠っている間は頭が低いので、山の上（鳥居と鉄塔）を見る
 const sqOf=n=>{const T=n&&n.m&&n.m.T;return T&&T.sk&&T.sk.sq||null;},gesOk=n=>{const q=n&&n.alive&&!(n.downT>0)&&!n.heldBy&&sqOf(n);return q&&q.on&&!q.rd&&q.gu<0&&!(q.hw>0)?q:null;};
 function gesOn(n,k,T,o){const q=gesOk(n);if(!q||q.ge||n.rlT>0)return false;const s=GQS[k];if(!s)return false;const e=s[s.length-1][0],x=T?Math.max(0,T-e-.3):0;q.ge={s,k,t:0,x,e:e+x,o:o||null,a:0};return true;}
 function look(q,o,t){q.gL=o;q.gLt=t;}
+function tale(n,q,m,T){const c=/^cm_25_(\d+_\d+)$/.exec(m.key||''),[g,w]=(c&&GMN[c[1]]||'- P').split(' ');let o=w==='P'?P:w==='n'?nuAt():null;if(w==='e'){let bd=2e4;for(const e of enemies){if(e.dead||e.hidden)continue;const d=(e.pos.x-n.pos.x)**2+(e.pos.z-n.pos.z)**2;if(d<bd){bd=d;o=e;}}}
+  if(o&&(g==='pt'||!q.I.aim))look(q,o,T);if(g==='-'||g==='pt'&&(!o||q.sp>1&&Math.abs(wr(Math.atan2(o.pos.x-n.pos.x,o.pos.z-n.pos.z)-n.yaw))>2))return;gesOn(n,g,g==='pt'?Math.min(T,2.6):0,o);}
 // 声が出る瞬間に呼ぶ（無線の列から 1 つ取り出したとき。参加した人の画面でも同じ）
 function say(m){if(!ok||G.state!=='playing')return;const by=nm=>{for(const n of npcs)if(n.alive&&n.name===nm)return n;return null;},T=Math.min(5,Math.max(1.4,m.t.length*.13+.3));
-  if(m.hq){let b=null,bd=700;for(const n of npcs){const q=gesOk(n);if(!q||q.ge||q.I.aim||Math.random()<.3)continue;const d=(n.pos.x-P.pos.x)**2+(n.pos.z-P.pos.z)**2;if(d<bd){bd=d;b=n;}}if(b)gesOn(b,'ear',Math.min(4,T));_sp=null;return;}
-  const n=by(m.sp),q=gesOk(n),a=/^q_(t?)([a-zA-Z]+)_([SMAR])_(\d+)/.exec(m.key||'');if(!q||!a){_sp=null;return;}q.gT=T;
+  if(m.hq&&!(m.story&&by(m.sp))){let b=null,bd=700;for(const n of npcs){const q=gesOk(n);if(!q||q.ge||q.I.aim||Math.random()<.3)continue;const d=(n.pos.x-P.pos.x)**2+(n.pos.z-P.pos.z)**2;if(d<bd){bd=d;b=n;}}if(b)gesOn(b,'ear',Math.min(4,T));_sp=null;return;}
+  const n=by(m.sp),q=gesOk(n),a=/^q_(t?)([a-zA-Z]+)_([SMAR])_(\d+)/.exec(m.key||'');if(!q){_sp=null;return;}q.gT=T;if(!a){_sp=null;tale(n,q,m,T);return;}
   if(a[1]||a[2]==='idleR'){const nx=radioQ[0]&&/^q_t/.test(radioQ[0].key)?radioQ[0].sp:null,o=by(_sp&&_sp!==m.sp?_sp:nx||'');if(o&&!q.I.aim){look(q,o,T+1.6);const r=gesOk(o);if(r&&!r.I.aim)look(r,n,T+1.8);}const x=GTX.find(x=>x[0].test(m.t));if(x)x[1]==='sky'?look(q,{x:n.pos.x+Math.sin(n.yaw)*9,y:n.pos.y+7,z:n.pos.z+Math.cos(n.yaw)*9},T):gesOn(n,x[1]);_sp=m.sp;return;}
   _sp=m.sp;const k=a[2],ty=GMP[k];let g=((GM[k]&&GM[k][a[3]]||'').split(' ')[+a[4]])||(ty&&k!=='spot'?'pt':'-'),o=null;
   if(ty!==undefined){let bd=2e4;for(const e of enemies){if(e.dead||e.hidden||ty&&e.type!==ty)continue;let d=(e.pos.x-n.pos.x)**2+(e.pos.z-n.pos.z)**2;if(k==='pbitten'&&!e.grab&&!(e.A&&e.A.c===3))d+=1e4;if(d<bd){bd=d;o=e;}}if(o&&(g==='pt'||!q.I.aim))look(q,o,1.7);else if(!o&&g==='pt')g='-';}
@@ -169,7 +174,7 @@ function face(n,dt){if(G.song)return P.yaw;const q=sqOf(n);if(n.fo===undefined){
   const w=P.yaw+n.fo;n.ft=Math.abs(wr(w-n.fy))>.9?n.ft+dt:0;if(n.ft>.8||(n.fw-=dt)<0){n.ft=0;n.fw=6+Math.random()*10;n.fy=w+(Math.random()-.5)*.7;}return n.fy;}
 // 毎コマ：顔を向ける先、話すときの頭の動き、ひまなときのしぐさ
 function gesUp(q,O,ps,dt,busy){if(q.gT>0)q.gT-=dt;const tk=q.gT>0&&!busy?1:0;if(tk||q.gTw>.002)q.gTw+=(tk-q.gTw)*(1-Math.exp(-dt*6));else q.gTw=0;
-  if(q.gL&&(q.gLt-=dt)>0&&!busy){const p=q.gL.pos||q.gL,s=q.gL.s,x=p.x-O.position.x,z=p.z-O.position.z,y=p.y+(q.gL.pos?s?s*.9:q.gL.alive===false?.3:1.55:0)-O.position.y-1.6,a=wr(Math.atan2(x,z)-ps),f=q.gLw>.02?1-Math.exp(-dt*9):1;q.gLy+=(a-q.gLy)*f;q.gLp+=(-Math.atan2(y,Math.sqrt(x*x+z*z)||1)-q.gLp)*f;q.gLw+=((Math.abs(a)>2.4?0:1)-q.gLw)*(1-Math.exp(-dt*6));}
+  if(q.gL&&(q.gLt-=dt)>0&&!busy){if(q.gL===_np)nuAt();const p=q.gL.pos||q.gL,s=q.gL.s,x=p.x-O.position.x,z=p.z-O.position.z,y=p.y+(q.gL.pos?s?s*.9:q.gL.alive===false?.3:1.55:0)-O.position.y-1.6,a=wr(Math.atan2(x,z)-ps),f=q.gLw>.02?1-Math.exp(-dt*9):1;q.gLy+=(a-q.gLy)*f;q.gLp+=(-Math.atan2(y,Math.sqrt(x*x+z*z)||1)-q.gLp)*f;q.gLw+=((Math.abs(a)>2.4?0:1)-q.gLw)*(1-Math.exp(-dt*6));}
   else{if(q.gLt<=0)q.gL=null;if(q.gLw>.004)q.gLw*=Math.exp(-dt*4.5);else q.gLw=0;}
   const g=q.ge;if(g){g.t+=dt;if(busy||q.I.rl>=0)g.c=1;q.gW+=((g.c||g.t>g.e?0:1)-q.gW)*(1-Math.exp(-dt*9));}else{if(q.gW>.002)q.gW*=Math.exp(-dt*9);else q.gW=0;
     if(q.I.T&&q.I.T!==P&&q.I.T.alive||NET.guest&&!q.I.me){if(q.I.aim||busy||q.sp>.6)q.gI=3+Math.random()*9;else if((q.gI-=dt)<=0){q.gI=8+Math.random()*14;q.gN=['shake','tap','helm','ear','pat','shake'][Math.random()*6|0];}}}}
@@ -215,7 +220,7 @@ function pose(sk,q,dt,st){
   // 撃たれた揺れ
   if(I.hp<q.hp-.5&&q.T>q.ft){const f=cl((q.hp-I.hp)/I.mhp*6,.3,1);q.ft=q.T+.22;hit(q,O.position,ps,f);}q.hp=I.hp;spr(q,'fx','vx',9,dt);spr(q,'fz','vz',9,dt);spr(q,'dk','dv',8,dt);q.px=q.fx*.34;q.pz=q.fz*.34;
   // 見まわす（敵がいないとき）
-  if((q.lkT-=dt)<=0){q.lkT=1.2+Math.random()*3;const s=Math.random();q.lkY=ai>.5||s<.3?0:(Math.random()-.5)*2;q.lkP=(Math.random()-.6)*.25;}q.ly+=((1-ai)*q.lkY*(on?1:.5)-q.ly)*(1-Math.exp(-dt*4.5));q.lp+=((1-ai)*q.lkP-q.lp)*(1-Math.exp(-dt*4));
+  if((q.lkT-=dt)<=0){q.lkT=1.2+Math.random()*3;const s=Math.random();q.lkY=ai>.5||s<.3?0:(Math.random()-.5)*2;q.lkP=(Math.random()-.6)*.25;if(M26.on&&st.n&&ai<.5&&!q.gL&&Math.random()<GMW[M26.ph])look(q,nuAt(),q.lkT+.8);}q.ly+=((1-ai)*q.lkY*(on?1:.5)-q.ly)*(1-Math.exp(-dt*4.5));q.lp+=((1-ai)*q.lkP-q.lp)*(1-Math.exp(-dt*4));
   gesUp(q,O,ps,dt,roll||hw>0||q.gu>=0);const gw=q.gW||0,gl=q.gLw*(1-ro);
   // 腰
   const br=P3[(LO+PE)*3+2]-C.m,pit=I.pit,rl=I.rl>=0&&I.rl<1?I.rl:-1,ra_=rl>=0?step(0,.12,rl)*(1-step(.84,.98,rl)):0;fk(PE);eul(A0,q.tw,0,0);mul(A0,PE,PE);
