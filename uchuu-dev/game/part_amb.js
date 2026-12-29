@@ -6,7 +6,7 @@ function ambLoud(n,g){if(g>.13&&AC&&(n[0]==='a'?n[1]==='r'||n[1]==='_':n.startsW
 // つづけて鳴る音 [名前, 大きさ, 速さ, 場所, 遠さの半分]　ときどき鳴る音 [名前（どれか）, 大きさ, 平均の間（秒）, 近さ, 遠さ, 高さ, 静かなときだけ, 届く遠さ]
 function ambPlan(m,w){const nt=w==='night',dk=w==='dusk',B=[],E=[],cry=(n,g,t,a,b,h,r)=>E.push([n,g,t,a,b,h,1,r||40]),far=(n,g,t,a,b)=>E.push([n,g,t,a,b,20,0,90]);
   const sea=()=>[BX_+5,0,clamp(P.pos.z,ORG,BX_)],riv=()=>[riverX(P.pos.z),groundY(riverX(P.pos.z),P.pos.z),P.pos.z];
-  if(m==='underground'){B.push(['caveL',.17,1]);for(const [n,t] of [['dr1',4],['dr2',7],['dr3',5.5]])E.push([n,.34,t,4,26,5,0,16]);return {B,E};}
+  if(m==='underground'&&CAVE&&CAVE.cw)return cwAmb(B,E);if(m==='underground'){B.push(['caveL',.17,1]);for(const [n,t] of [['dr1',4],['dr2',7],['dr3',5.5]])E.push([n,.34,t,4,26,5,0,16]);return {B,E};}
   if(w==='rain')B.push(['rainL',.21,1]);
   if(m==='suburb'){B.push(['windL',nt?.07:.10,1]);if(nt||dk)B.push(['frogL',nt?.17:.09,1]);if(nt)B.push(['bugL',.05,1]);else B.push(['leafL',.13,1]);
     if(nt)cry(['owl'],.5,30,40,110,12);else if(dk){cry(['ka1','ka2'],.6,15,50,130,18);cry(['hyo'],.4,34,25,60,8);}else{cry(['sz1','sz2'],.42,6.5,9,34,6);cry(['ug1','ug2'],.62,27,40,95,7);cry(['hyo'],.45,24,22,60,8);cry(['ka2'],.5,48,60,130,20);}}
@@ -17,7 +17,7 @@ function ambPlan(m,w){const nt=w==='night',dk=w==='dusk',B=[],E=[],cry=(n,g,t,a,
   return {B,E,sir:!!GRIDMAP[m]&&!nt,wng:!nt&&w!=='rain'};}
 async function ambLoad(){if(AMB.ld||!AC)return;AMB.ld=1;try{const b=await fetch('fp/x/amb.bin').then(r=>{if(!r.ok)throw new Error('amb');return r.arrayBuffer();}),n=new DataView(b).getUint32(0,true);AMB.h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));AMB.o=4+n;AMB.b=b;}catch(e){console.warn('環境音',e);setTimeout(()=>{AMB.ld=0;},20000);}}
 function ambGet(k){const b=SFX.buf['m_'+k];if(b)return b;const h=AMB.h[k];if(!h||AMB.dec.has(k))return null;AMB.dec.add(k);const key=AMB.key;
-  AC.decodeAudioData(AMB.b.slice(AMB.o+h[0],AMB.o+h[0]+h[1]),q=>{AMB.dec.delete(k);if(AMB.key!==key&&!ambUses(k))return;SFX.buf['m_'+k]=q;const c=q.getChannelData(0);let i=0;for(;i<Math.min(c.length,6000);i++)if(Math.abs(c[i])>.004)break;SFX.off['m_'+k]=Math.max(0,i-6)/q.sampleRate;},()=>{});return null;}
+  AC.decodeAudioData(h[3]?h[3].slice(h[0],h[0]+h[1]):AMB.b.slice(AMB.o+h[0],AMB.o+h[0]+h[1]),q=>{AMB.dec.delete(k);if(AMB.key!==key&&!ambUses(k))return;SFX.buf['m_'+k]=q;const c=q.getChannelData(0);let i=0;for(;i<Math.min(c.length,6000);i++)if(Math.abs(c[i])>.004)break;SFX.off['m_'+k]=Math.max(0,i-6)/q.sampleRate;},()=>{});return null;}
 const ambUses=k=>!!AMB.P&&(AMB.P.B.some(b=>b[0]===k)||AMB.P.E.some(e=>e[0].includes(k))||k==='siren'&&AMB.P.sir||k==='wng'&&AMB.P.wng);
 function ambStop(k,t){const q=AMB.L[k];if(!q)return;q.g.gain.setTargetAtTime(0,AC.currentTime,t);try{q.s.stop(AC.currentTime+t*6);}catch(e){}delete AMB.L[k];}
 function ambSet(key){AMB.key=key;const [m,w]=key.split('/');AMB.P=key?ambPlan(m,w):null;for(const k in AMB.L)ambStop(k,.4);for(const k in SFX.buf)if(k.startsWith('m_')&&!ambUses(k.slice(2)))delete SFX.buf[k];

@@ -46,8 +46,8 @@ function cwWatMake(D){const m=D.mats.find(q=>q.m===6&&q.nv);if(!m)return null;co
 function cwWat(x,z){const w=CW.S&&CW.S.w;if(!w)return -1e9;const i=Math.floor((x-w.x0)*2),j=Math.floor((z-w.z0)*2);return i<0||j<0||i>=w.nx||j>=w.nz?-1e9:w.F[j*w.nx+i];}
 // ---- 置いた物（岩、柱、水晶、卵、灯り）。人は高さの地図（atMan）、弾とカメラは三角形（atRock3）に当たる
 function cwProps(D){const [T,nx,nz,x0,z0,s,n]=D.dm,W=T*s;for(let i=0;i<n;i++){const a=D.dI[i]%nx,b=D.dI[i]/nx|0,q=new AtP(D.dH[i],T,T,s,x0+a*W,z0+b*W,.0125);q.r=.32;q.gr=true;atAdd(q);}
-  const M=new Map(),S=16,{sc,c0,egg:G}=D,add=(m,s,e)=>{const p=m.p,I=m.i;for(let t=s;t<e;t+=3){const a=I[t]*4,b=I[t+1]*4,c=I[t+2]*4,k=Math.floor(((p[a]+p[b]+p[c])/3*sc+c0[0])/S)*8192+Math.floor(((p[a+2]+p[b+2]+p[c+2])/3*sc+c0[2])/S);let L=M.get(k);if(!L)M.set(k,L=[]);for(const v of [a,b,c])L.push(p[v]*sc+c0[0],p[v+1]*sc+c0[1],p[v+2]*sc+c0[2]);}};
-  for(const m of D.mats){if(!m.nv||m.m===6)continue;for(const [,s,e] of m.dk)add(m,s,e);if(m.m===2&&G.n)for(let c=0;c<D.nc;c++)add(m,m.l1[c+1]-(G.c[c+1]-G.c[c])*G.i1,m.l1[c+1]);}
+  const M=new Map(),S=16,{sc,c0}=D,add=(m,s,e)=>{const p=m.p,I=m.i;for(let t=s;t<e;t+=3){const a=I[t]*4,b=I[t+1]*4,c=I[t+2]*4,k=Math.floor(((p[a]+p[b]+p[c])/3*sc+c0[0])/S)*8192+Math.floor(((p[a+2]+p[b+2]+p[c+2])/3*sc+c0[2])/S);let L=M.get(k);if(!L)M.set(k,L=[]);for(const v of [a,b,c])L.push(p[v]*sc+c0[0],p[v+1]*sc+c0[1],p[v+2]*sc+c0[2]);}};
+  for(const m of D.mats){if(!m.nv||m.m===6)continue;for(const [,s,e] of m.dk)add(m,s,e);if(m.eg)add(m,m.eg.s[1],m.eg.s[2]);}
   for(const L of M.values())atRock3(new Float32Array(L),L.length/9);}
 // ---- 物理計算：倒れた敵、ちぎれた体、かけらを、見えている床と壁に当てる（箱の角ごとに調べる）
 var CWP;function cwFloor(){if(!PHYS)return;if(PGROUND&&PGROUND.world)PHYS.remove(PGROUND);CWP=new CANNON.Body({mass:0});CWP.addShape(new CANNON.Plane());CWP.quaternion.setFromAxisAngle(CV(1,0,0),-Math.PI/2);CWP.position.set(0,-900,0);PHYS.addBody(CWP);worldBodies.push(CWP);}

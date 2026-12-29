@@ -56,3 +56,15 @@ static void distMap(void){gx0=x0;gy0b=gy0;gz0=z0;gbx=(int)((nx-1)*VX/(8*GV))+1;g
   for(int b=0;b<nb;b++){int bi=b%gbx,bj=b/gbx%gby,bk=b/gbx/gby;int s=0;{int u=0;for(int e=0;e<27;e++){float d=field(V(gx0+(bi*8+e%3*4)*GV,gy0b+(bj*8+e/3%3*4)*GV,gz0+(bk*8+e/9*4)*GV));u|=fabsf(d)<8?4:d>0?1:2;if(u!=1&&u!=2)break;}if(u==1||u==2){S[b]=u;continue;}} // 岩の面から遠い箱は、27 か所だけで決める
     for(int k=0;k<9;k++)for(int i=0;i<9;i++){float x=gx0+(bi*8+i)*GV,z=gz0+(bk*8+k)*GV;nea n=nearP(x,z);for(int j=0;j<9;j++){v3 p=V(x,gy0b+(bj*8+j)*GV,z);float d=fieldN(p,&n);if(fabsf(d)<9){float e=.3f,g=len(V(field(V(x+e,p.y,z))-field(V(x-e,p.y,z)),fieldN(V(x,p.y+e,z),&n)-fieldN(V(x,p.y-e,z),&n),field(V(x,p.y,z+e))-field(V(x,p.y,z-e))))/(2*e);d/=clampf(g,.6f,3);}int q=(int)clampf(roundf(d*20),-127,127);T[(size_t)729*b+i+9*(j+9*k)]=q;if(q>-127)s|=1;if(q<127)s|=2;}}S[b]=s;}
   for(int b=0;b<nb;b++){if(S[b]==2)BI[b]=-1;else if(S[b]==1)BI[b]=-2;else{BI[b]=cnt;memcpy(BT+(size_t)729*cnt++,T+(size_t)729*b,729);}}gbn=cnt;free(T);free(S);fprintf(stderr,"距離の箱 %d / %d\n",cnt,nb);}
+// ---- 見える区画：人が立てる所（目の高さと、後ろから見るカメラの高さ）から、四方八方へ線を飛ばし、どの区画の岩まで見えるかを区画ごとに調べる。
+// ゲームは、いまの区画から見える所（VLO〜VHI）だけを描く。区画の分け方は pack.mjs と同じ（およそ 40m ごと）
+static int VLO[64],VHI[64],VNC;
+static void visMap(void){VNC=(int)lroundf(PL/(getenv("CL")?atof(getenv("CL")):20));if(VNC<1)VNC=1;if(VNC>64)VNC=64;static int M[64][64];memset(M,0,sizeof M);int n=0,st=6;long rays=0;
+  #pragma omp parallel for schedule(dynamic,4) reduction(+:n,rays)
+  for(int j=0;j<wh;j+=st)for(int i=0;i<ww;i+=st){if(WG[(size_t)j*ww+i]<=2)continue;float x=wx0+i*.5f,z=wz0+j*.5f,y=gy(x,z);nea q=nearP(x,z);int c=(int)(q.s/PL*VNC);if(c>=VNC)c=VNC-1;rng R={(uint32_t)(j*7919+i+1)};static const float H[4]={1.5f,3.6f,6.5f,11.f};
+    for(int h=0;h<4;h++){v3 o=V(x,y+H[h],z);if(h&&field(o)<.35f)break;int N=h<2?520:260;n++;for(int k=0;k<N;k++){float u=rnr(&R,-1,1),a=rnf(&R)*6.2831853f,r=sqrtf(fmaxf(0,1-u*u));v3 d=V(r*cosf(a),u*.8f,r*sinf(a));d=nrm(d);float T=400,U,W_;int t=bvhHit(&BV,o,d,&T,&U,&W_,0);rays++;if(t<0)continue;v3 p=mad(o,d,T);float e=nearP(p.x,p.z).s;for(int g=-1;g<2;g++){int m=(int)((e+g*4)/PL*VNC);if(m>=0&&m<VNC){
+      #pragma omp atomic
+      M[c][m]++;}}}}}
+  double all=0;for(int c=0;c<VNC;c++){int a=c,b=c;for(int m=0;m<VNC;m++)if(M[c][m]){if(m<a)a=m;if(m>b)b=m;}VLO[c]=a;VHI[c]=b;}
+  {int a[64],b[64];memcpy(a,VLO,sizeof a);memcpy(b,VHI,sizeof b);for(int c=0;c<VNC;c++){for(int d=-1;d<2;d+=2)if(c+d>=0&&c+d<VNC){if(a[c+d]<VLO[c])VLO[c]=a[c+d];if(b[c+d]>VHI[c])VHI[c]=b[c+d];}all+=VHI[c]-VLO[c]+1;}} // となりの区画から見える所も足す（調べた線のすき間の分のゆとり）
+  fprintf(stderr,"見える区画 平均 %.1f / %d（立つ所 %d、線 %ld 本）",all/VNC,VNC,n,rays);for(int c=0;c<VNC;c++)fprintf(stderr," %d-%d",VLO[c],VHI[c]);fprintf(stderr,"\n");if(getenv("VISM"))for(int c=0;c<VNC;c++){long t=0;for(int m=0;m<VNC;m++)t+=M[c][m];for(int m=0;m<VNC;m++)fprintf(stderr,"%7.0f",1e6*M[c][m]/fmax(1,t));fprintf(stderr,"\n");}}

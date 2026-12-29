@@ -136,7 +136,7 @@ static void dump(const char*f){fallLit();{int k=0;for(int i=0;i<NL;i++)if(!LT[i]
   fwrite(&NFALL,4,1,F);fwrite(FALL,4,10*NFALL,F);fwrite(SUN,sizeof(sunT),NSUN,F);
   int g[2]={hx,hz};float g0[2]={hx0,hz0};fwrite(g,4,2,F);fwrite(g0,4,2,F);fwrite(HV,4,(size_t)hx*hz,F);
   int g2[2]={ww,wh};float g3[2]={wx0,wz0};fwrite(g2,4,2,F);fwrite(g3,4,2,F);fwrite(WG,1,(size_t)ww*wh,F);while(ftell(F)&3)fputc(0,F);fwrite(WE,1,(size_t)ww*wh,F);while(ftell(F)&3)fputc(0,F);{int g6[2]={dw,dh};fwrite(g6,4,2,F);fwrite(DM,1,(size_t)dw*dh,F);while(ftell(F)&3)fputc(0,F);}
-  int g4[4]={gbx,gby,gbz,gbn};float g5[4]={gx0,gy0b,gz0,GV};fwrite(g4,4,4,F);fwrite(g5,4,4,F);fwrite(BI,2,gbx*gby*gbz,F);while(ftell(F)&3)fputc(0,F);fwrite(BT,1,(size_t)729*gbn,F);while(ftell(F)&3)fputc(0,F);eggOut(F);wayOut(F);fwrite(&NWM,4,1,F);fwrite(WM,4,4*NWM,F);fclose(F);free(b);free(s);}
+  int g4[4]={gbx,gby,gbz,gbn};float g5[4]={gx0,gy0b,gz0,GV};fwrite(g4,4,4,F);fwrite(g5,4,4,F);fwrite(BI,2,gbx*gby*gbz,F);while(ftell(F)&3)fputc(0,F);fwrite(BT,1,(size_t)729*gbn,F);while(ftell(F)&3)fputc(0,F);eggOut(F);wayOut(F);fwrite(&NWM,4,1,F);fwrite(WM,4,4*NWM,F);fwrite(&VNC,4,1,F);fwrite(VLO,4,VNC,F);fwrite(VHI,4,VNC,F);fclose(F);free(b);free(s);}
 static void sideMap(const char*f){int w=(int)PL,h=300,y0=-180;unsigned char*B=calloc(w*h,1);
   #pragma omp parallel for schedule(dynamic,4)
   for(int i=0;i<w;i++)for(int o=-90;o<=90;o+=3){v3 q=off(i+.5f,o,0);nea n=nearP(q.x,q.z);if(fabsf(n.s-i)>9)continue;for(int j=0;j<h;j++){float d=fieldN(V(q.x,y0+j,q.z),&n);if(d>0&&B[j*w+i]<250)B[j*w+i]+=4;}}
@@ -150,4 +150,4 @@ int main(int c,char**a){int st=atoi(a[1]);VX=atof(a[2]);double t0=omp_get_wtime(
   // 下見：名前:s,左右,高さ,見る先の s,左右,高さ[,画角]（CI=1 なら、s は道の点の番号）　　FULL=1 なら、写っていない所も細かく計算する（書き出すとき）
   if(!getenv("FULL"))SEE=calloc(W.nv,1);
   for(int k=0;k<2;k++){if(k){bake(BN,R);T_("明かり");}for(int i=4;i<c;i++){char n[64];float v[7]={0,0,2.2f,0,0,3,75};if(sscanf(a[i],"%63[^:]:%f,%f,%f,%f,%f,%f,%f",n,v,v+1,v+2,v+3,v+4,v+5,v+6)<4)continue;if(getenv("CI")){v[0]=sC(v[0]);v[3]=sC(v[3]);}v3 e=off(v[0],v[1],0),t=off(v[3],v[4],0);e.y=gy(e.x,e.z)+v[2];t.y=gy(t.x,t.z)+v[5];if(!k){if(SEE)see(e,t,v[6],w,h);continue;}char f[200];snprintf(f,200,"%s_%s.ppm",a[3],n);view(f,e,t,v[6],w,h);}}
-  T_("下見");if(getenv("FULL")){walkMap();seenFloor(&B0,n0);decoMap(n0,W.ni/3);distMap();T_("当たり");dump(a[3]);T_("書き出し");}return 0;}
+  T_("下見");if(getenv("FULL")){walkMap();seenFloor(&B0,n0);decoMap(n0,W.ni/3);distMap();T_("当たり");visMap();T_("見える所");dump(a[3]);T_("書き出し");}return 0;}
