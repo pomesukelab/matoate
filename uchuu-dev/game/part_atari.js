@@ -261,7 +261,7 @@ function atClr(s,v,L){{const t=atHitB(s,v,0,L);if(AH.b&&t<L)L=t;}for(const p of 
 // 筒の先 9m までがふさがっているときだけ、撃つ場所を少しずつ（左右は 70cm、上は 1m まで）ずらして、的まで通る所から飛ばす。通る所がなければ、前と同じ
 const AT_PR=[],AT_SH=[[.35,0],[-.35,0],[0,.35],[.35,.35],[-.35,.35],[0,.7],[.7,0],[-.7,0],[.7,.35],[-.7,.35],[.35,.7],[-.35,.7],[0,1.05],[.35,1.05],[-.35,1.05]];
 function atMz(w,o,m,d,nt){if(VR.on||w.up&&armSky(m))return m;
-  const hit=rayWorld(o,d,camOff.dist*.9,w.range+camOff.dist),T=_mzT.copy(o).addScaledVector(d,hit.t);
+  const hit=rayAim(o,d,camOff.dist*.9,w.range+camOff.dist),T=_mzT.copy(o).addScaledVector(d,hit.t);
   const go=s=>{const v=_mzV.subVectors(T,s),D=v.length()||1;v.divideScalar(D);if(w.grav)v.y+=.08-6*w.grav/((w.speed||78)**2);if(w.multi&&nt)v.y+=.25;v.normalize();return D-1.2;}; // 飛び出す向き（shoot と同じ。落ちる弾は、12m 先までの弧を、まっすぐな線で近似する）と、的の手前までの長さ
   AT_PR.length=0;for(const p of props){const c=propPos(p);if(Math.abs(c.x-m.x)<14+p.r&&Math.abs(c.z-m.z)<14+p.r)AT_PR.push(p);}
   const L=Math.min(go(m),9);let bl=atClr(m,_mzV,L),best=m;if(bl>=L)return m;

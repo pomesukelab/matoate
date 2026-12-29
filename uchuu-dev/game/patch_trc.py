@@ -12,7 +12,7 @@ r("run(()=>{const hit=H,hp=HP;if(w.ex)armHit(w,hit,hp,d);","run(()=>{const hit=H
 # ---- 味方、相方、車両、自動の銃
 r("if(k<2)addTracer(o,hp);","if(k<(wp==='sg'?5:2))addTracer(o,hp,TRL[wp]);")
 r("if(RP.wk==='gun'){const hit=rayWorld(o,d,.3,220);addTracer(o,o.clone().addScaledVector(d,hit.t));","if(RP.wk==='gun'){const hit=rayWorld(o,d,.3,220);trMate(RP.ws,o,d,hit.t);")
-r("const hit=rayWorld(o,d,.3,220);addTracer(o,o.clone().addScaledVector(d,hit.t));mgKick(T,m);","const hit=rayWorld(o,d,.3,220);addTracer(o,o.clone().addScaledVector(d,hit.t),TRL.MG);mgKick(T,m);")
+r("const hit=rayAim(o,d,.3,220);addTracer(o,o.clone().addScaledVector(d,hit.t));mgKick(T,m);","const hit=rayAim(o,d,.3,220);addTracer(o,o.clone().addScaledVector(d,hit.t),TRL.MG);mgKick(T,m);")
 r("L:h.t,col:0xffb84a,big:true,acts:","L:h.t,lk:TRL.APC,acts:")
 r("    addTracer(m,p);addFX(GLOW,m.x,m.y,m.z,0,0,0,.5,.9,.05,'ex');","    addTracer(m,p,TRL.TG);addFX(GLOW,m.x,m.y,m.z,0,0,0,.5,.9,.05,'ex');")
 # 相方の画面でも同じ見え方にするため、持っている銃の種類（2 文字）を位置といっしょに送る。古い版とつないだときは、ふつうの光る弾になる

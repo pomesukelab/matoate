@@ -8,7 +8,7 @@ const R=JSON.parse(await X(`JSON.stringify((()=>{if(EN.ld===2)enOn();NET.seed=nu
  // 平らな地面だけにする
  buildings.length=0;SLABS.length=0;props.length=0;BKGRID.clear();BG.clear();if(typeof bridges!=='undefined'&&bridges.length)bridges.length=0;VEH.list.length=0;npcs.length=0;groundY=()=>0;outB=()=>false;pickups.length=0;G.pending=[];
  for(const e of enemies)e.dead=true;enemies=[];spawnEnemy('ant',0,80);const e=enemies[0];enemies=[];P.pos.set(0,0,0);P.vel.set(0,0,0);P.yaw=0;P.pitch=.5;step(30);const NEW=typeof rgLife==='function',out=[],o=camera.position,d=new V3(),c=new V3(),q=new V3();
- e.s=1;e.hp=e.maxhp=1e9;const fresh=()=>{if(e.A)e.A.sf=-1;};const put=t=>{aimDir(d);c.copy(o).addScaledVector(d,camOff.dist+t);e.pos.set(0,0,0);fresh();enemySpheres(e,sphBuf);e.pos.copy(c).sub(q.copy(sphBuf[0].c));fresh();e.dead=false;enemies=[e];const h=rayWorld(o,d,0,1e5);return h.kind==='enemy'?h.t-camOff.dist:-1;};
+ e.s=1;e.hp=e.maxhp=1e9;const fresh=()=>{if(e.A){e.A.sf=-1;e.A.hm=null;}};const put=t=>{aimDir(d);c.copy(o).addScaledVector(d,camOff.dist+t);e.pos.set(0,0,0);fresh();enemySpheres(e,sphBuf);e.pos.copy(c).sub(q.copy(sphBuf[0].c));fresh();e.dead=false;enemies=[e];const h=rayWorld(o,d,0,1e5);return h.kind==='enemy'?h.t-camOff.dist:-1;};
  const give=(id,keep)=>{const w=wstat(id);if(!keep)w.spread=0;W.st[0]=w;W.slots[0]=id;W.cur=0;W.ammo[0]=99;W.reloadT[0]=0;W.fireCd=0;return w;};
  const run=()=>{for(const s of SNIPES)for(const f of s.acts||[])f();SNIPES.length=0;tracers.length=0;};
  const hit=(w,t)=>{const f=put(t);if(f<0)return [f,0];W.ammo[0]=99;W.reloadT[0]=0;e.hp=1e9;e.vel.set(0,0,0);shoot(w);run();return [f,1e9-e.hp];};
