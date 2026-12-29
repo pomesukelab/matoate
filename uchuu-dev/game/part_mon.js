@@ -29,22 +29,16 @@ function monMake(){const g=MON.g=new THREE.Group(),W=MON.w,H=MON.h,G_=[],C=(q,c)
 function monWarm(tiny){if(!MON.g)monMake();MON.k='';scene.add(MON.pv);MON.pv.position.copy(camera.position);tiny(MON.g);tiny(MON.st);}
 const monF=n=>`700 ${n}px "Zen Kaku Gothic New",sans-serif`;
 function monT(x,s,X,Y,n,al,c){x.font=monF(n);x.textAlign=al;x.lineWidth=n*.2;x.lineJoin='round';x.strokeStyle='rgba(0,0,0,.75)';x.strokeText(s,X,Y);x.fillStyle=c;x.fillText(s,X,Y);}
-// 動かない印（席に着いたときに 1 回だけ描く）。白で描いて、色は材質で付ける
-function monMark(k,v){const x=MON.a.x,L=(a,b,c,d)=>{x.moveTo(a,b);x.lineTo(c,d);};x.clearRect(0,0,768,512);const q=x.createRadialGradient(384,256,250,384,256,470);q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(1,'rgba(0,0,0,.6)');x.fillStyle=q;x.fillRect(0,0,768,512);
-  monT(x,vkD(v).wn||'戦車砲',20,44,36,'left','#fff');monT(x,MONP[k].n,748,44,36,'right','#fff');x.lineCap='butt';
-  for(const [w,c] of [[12,'rgba(0,0,0,.62)'],[5.5,'#fff']]){x.lineWidth=w;x.strokeStyle=c;x.beginPath();
-    if(k==='mlrs'){L(384,196,384,232);L(384,280,384,316);L(324,256,360,256);L(408,256,444,256);}
-    else if(k==='tank'){L(70,256,316,256);L(452,256,698,256);L(384,330,384,430);L(384,256,358,294);L(384,256,410,294);for(let i=0;i<3;i++){const s=30-i*7;L(384-s,330+i*36,384+s,330+i*36);}for(const s of [-1,1])for(let i=1;i<4;i++)L(384+s*(68+i*74),242,384+s*(68+i*74),270);} // 戦車砲：山形の先が狙う所。下の目盛りは距離
-    else{for(const s of [-1,1]){L(384+s*34,256,384+s*210,256);L(384+s*96,240,384+s*96,272);L(384+s*158,244,384+s*158,268);}L(384,290,384,420);L(366,336,402,336);L(370,378,398,378);} // 機関砲：すきまの空いた十字
-    x.stroke();}
-  if(k==='apc')for(const [r,c] of [[10,'rgba(0,0,0,.62)'],[6,'#fff']]){x.fillStyle=c;x.beginPath();x.arc(384,256,r,0,7);x.fill();}
-  MON.a.t.needsUpdate=true;}
+// 動かない印（席に着いたときに 1 回だけ描く）：砲手の照準器（part_gnr.js の gnrMarks）と同じ目盛り。小さな画面なので、明るい線に暗い縁どりで描く
+const MONL={l:'#eaffdc',h:'rgba(4,10,4,.72)'};
+function monMark(k,v){const x=MON.a.x,D=MONP[k];x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,768,512);const q=x.createRadialGradient(384,256,250,384,256,470);q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(1,'rgba(0,0,0,.6)');x.fillStyle=q;x.fillRect(0,0,768,512);
+  const f=D.w*Math.PI/360,S=2.45;x.save();x.translate(384,256);x.scale(S,S);gnrMarks(x,k,384/S/(Math.tan(f)*1000)*(k==='mlrs'?1:.5),MONL,1);x.restore();
+  monT(x,vkD(v).wn||'戦車砲',20,40,32,'left','#eaffdc');monT(x,D.n,748,40,32,'right','#eaffdc');MON.a.t.needsUpdate=true;}
 // 下の帯：距離、残りの弾、装填の進み（1 秒に 9 回まで）
-function monBar(k,v){const A=vkAmmo(v),o=sgLook(),R=k==='mlrs'?Math.round(SG.d):SG.d>140?0:Math.round(SG.d/2)*2,r=Math.round(o.r*30),key=[k,A.a,R,r,o.e|0,o.w|0].join();if(key===MON.key)return;MON.key=key;
-  const x=MON.b.x;x.clearRect(0,0,512,56);x.fillStyle='rgba(4,9,5,.62)';x.fillRect(0,0,512,56);monT(x,R?R+' m':'– – –',256,41,36,'center','#fff');
-  if(r<30){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(14,20,132,16);x.fillStyle='#ffb03a';x.fillRect(16,22,128*o.r,12);monT(x,'装填中',498,40,30,'right','#ffb03a');}
-  else monT(x,o.e?'弾切れ':'残り '+A.a,498,40,30,'right',o.e?'#ff6a4a':SGC),o.w&&monT(x,'旋回中',14,40,28,'left','#ffb03a');
-  MON.b.t.needsUpdate=true;}
+function monBar(k,v){const A=vkAmmo(v),o=sgLook(),R=k==='mlrs'?Math.round(SG.d):SG.d>159?0:Math.round(SG.d),r=Math.round(o.r*30),rd=o.r>=1&&!o.e&&!o.w,key=[k,A.a,R,r,o.e|0,rd|0].join();if(key===MON.key)return;MON.key=key;
+  const x=MON.b.x,c='#ff8a40';x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,512,56);x.fillStyle='rgba(3,5,3,.86)';x.fillRect(0,0,512,56);gnrNum(x,R?String(R).padStart(4,'0'):'----',200,o.r<1?25:28,34,c);
+  x.lineWidth=4;x.strokeStyle=rd?'#6dff7a':o.e?'#ff4030':c;x.strokeRect(152,13,30,30);if(rd){x.fillStyle='#6dff7a';x.fillRect(158,19,18,18);}if(r<30){x.fillStyle='rgba(255,138,64,.28)';x.fillRect(200,47,100,5);x.fillStyle=c;x.fillRect(200,47,100*o.r,5);}
+  monT(x,o.e?'弾切れ':'残り '+A.a,498,40,28,'right',o.e?'#ff6a4a':'#eaffdc');MON.b.t.needsUpdate=true;}
 const _mn=new V3(),_mu=new V3(),_mq=[];
 // 毎コマ：手すりの上のモニターを、狙う向きへなめらかに回す
 function monTick(dt){const v=VEH.cur;if(v&&MON.k&&MONP[MON.k].ring&&v.wya!==undefined)MON.ry=wrapPi(MON.ry+clamp(wrapPi(v.wya-v.yaw-MON.ry)*4,-2.6,2.6)*dt);}
@@ -60,7 +54,7 @@ function monDraw(){const v=VEH.cur,T=v&&VTanks.get(v),k=T&&!v.mg&&!v.dead&&P.dow
     g.position.set(D.p[0],D.p[1],D.p[2]);g.rotation.set(Math.atan2(D.p[1],Math.hypot(D.p[0],D.p[2])),Math.atan2(-D.p[0],-D.p[2]),0,'YXZ');g.scale.setScalar(D.s);
     if(MON.sk!==k){MON.sk=k;MON.st.geometry.dispose();MON.st.geometry=monStand(D.b);}MON.st.position.copy(g.position);MON.st.rotation.y=g.rotation.y;monMark(k,v);}
   MON.pv.rotation.y=MON.ry;
-  g.visible=MON.st.visible=true;MON.ovl.material.color.set(SG.h>0?'#ff5a44':SGC);g.getWorldPosition(_mn);const a=_mn.sub(camera.position).normalize().dot(_mu.set(0,0,-1).applyQuaternion(camera.quaternion)),n=a>.92?2:a>.6?5:0;
+  g.visible=MON.st.visible=true;MON.ovl.material.color.set(SG.h>0?'#ff5a44':'#ffffff');g.getWorldPosition(_mn);const a=_mn.sub(camera.position).normalize().dot(_mu.set(0,0,-1).applyQuaternion(camera.quaternion)),n=a>.92?2:a>.6?5:0;
   if(!n){MON.on=false;return false;}if(MON.on&&(++MON.n%n||k==='tank'&&v.rl>2.31))return false; // 戦車砲を撃った瞬間は、弾の光で画面が真っ白になるので、前の絵のままにする
   MON.on=true;const t=performance.now();if(!(t-MON.t<110)){MON.t=t;monBar(k,v);}
   const C=MON.cam;let w=D.w;

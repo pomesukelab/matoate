@@ -86,6 +86,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_save.js`、`patch_save.py` | 作戦の途中のセーブ（自動と手動）と「続きから」。街は種から作り直し、変わった所だけをブラウザに保存する。スマホで画面の中身（WebGL）が消えたとき、保存してページを開き直すのも、このファイルの最後（`glBack`） |
 | `patch_free.py` | 出撃と帰還をくり返しても、前の街と隊員の形が残らないようにする。**街の形を控え（`Map` など）に入れるときは、街を捨てたら控えも消えるようにする** |
 | `part_sync.js`、`patch_sync.py` | 記録とセーブをほかの端末へ引き継ぐ（4 桁の番号で 2 台をつなぎ、記録を合わせる。通信は二人プレイと同じ PeerJS） |
+| `part_nushi.js`、`part_nufx.js`、`part_nuwire.js`、`part_heli.js`、`part_m26.js`、`part_story.js`、`patch_nushi.py` | 作戦 26「山の灯り」と山の主（ヌシ）：体と動き、見せ場（鳥、岩、足あと）、送電鉄塔と電線、回収ヘリ、作戦の流れ、話のつながり（15・21・25 番のあとの地震、9 番の無線の言いかえ `op_8_1.mp3`）。模型・声・音の作り方と、変えるときの決まりは `asset/nushi/README.md`。**26 番の途中で変わる物を足したら `m26Save`・`m26Load` にも足す（途中から加わる相方にも、同じ物で伝わる）。作戦は必ず後ろに足す**（クリア記録は作戦の番号で残る） |
 | `part_phys.js`、`part_enemy.js`、`part_tumble.js`、`part_warm.js`、`part_phone.js` | 物理計算、敵の前の描画（`part_en.js` の模型を読めないときに使う）、飛ばされた敵の動き、出撃前の用意、スマホを軽くする |
 | `tv/three-vr.js` | three.js r128 を VR 用に改造した物。`patch_three2.py` で作り、esbuild で `three-vr.min.js` にする（`node_modules/.bin/esbuild tv/three-vr.js --minify > tv/three-vr.min.js`）。使われなくなった形と束の、描くための控えを自分で捨てる（`lostGeometries`、`lostInstances`） |
 
@@ -154,6 +155,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 隊員の動きの連続写真（隊員、銃を変えたとき） | `AT=-75,-70,4.95 A=fire,reload,turn,grab,knock,die WP=ar,sg,sr,rl FW=1 node sq.mjs 名前`（`WHO=me` で三人称の自分、`PAGE=前の版.html`、カメラは `CAM=`。使い方はファイルの頭）|
 | 隊員の体や敵が、1 コマだけ飛んでいないか（隊員・敵の動き、敵の移動を変えたとき） | `ML=7 node pop.mjs`（`ML=1` で都市。約 50 秒。目安はファイルの頭。`V=1` で飛びの前後の数字も出す）|
 | 敵の声・足音が動きと合っているか（敵の動き、音を変えたとき） | `LOG=1 NOV=1 T=ant,wasp node evmov.mjs x.mp4`（鳴った音の時刻と名前だけ）、`node evmov.mjs 出力.mp4` で 8 種類の音つきの動画（約 6 分）、`PLAY=14 STEM=1` で撃ち合う場面（新しい音と前からの音を別々の WAV にも出す）|
+| 作戦 26 を始まりから終わりまで、自動で 2 回続けて遊ぶ（山の主、`part_m26.js` を変えたとき） | `ML=25 LAZY=1 NODRAW=1 node soloph_run.mjs ./m26.mjs`（「全部 ○」なら通過。`A=save` で 7 か所のセーブと「続きから」、`NODRAW` なしの `A=wt DSF=2` で重さ、`A=shot` で場面ごとの絵）、VR で途中で止まらないか `W=480 H=320 node test2.mjs ./m26vr.mjs`（「計算式の合計」が 0 なら通過）|
+| 作戦 26 の二人プレイ | 最後までそろうか `DRAW=none node coop.mjs ./nu26net.mjs`（約 4 分）、相方が途中から加わる `K=2,3,4,5,sv DRAW=none node coop.mjs ./nu26join.mjs`（番号は場面、`sv` は「続きから」）。どちらも `HOST=ph` を付けた物も。「全部 OK」なら通過。相方のページが前の版のとき `PAGE=index.html PAGE2=前の版.html DRAW=none node coop.mjs ./nu26old.mjs` |
 | スマホの街で、見える物を描き落としていないか（`part_town.js` を変えたとき） | `NODRAW=1 node soloph_run.mjs ./twchk.mjs`（「落とした」「残る」「違い」が全部 0 なら通過。`ML=0,7` で地図）|
 | スマホで省いた計算の答えが正しいか（`part_phone.js` や three を変えたとき） | `NODRAW=1 node soloph_run.mjs ./phchk.mjs` と `./phdraw.mjs`（違いが全部 0 なら通過）|
 
@@ -166,7 +169,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 3. `uchuu/` と `uchuu-dev/` をいっしょにコミットして `main` に入れる
 4. `gh api "repos/pomesukelab/matoate/actions/runs?per_page=1"` で、公開の成功を確かめる
 
-実機での確認は、公開したページをユーザーが Quest 3 と iPhone で開いて行う。
+実機での確認は、公開したページをユーザーが Quest 3 と iPhone で開いて行う。スマホと PC では、前の作戦をクリアするまで次が選べないので、見てほしい作戦があるときは `…/uchuu/#m26` のように番号を付けたリンクを渡す（その回だけ選べる。VR の作戦室では、どの作戦も選べる）。
 
 ## 守ること
 
