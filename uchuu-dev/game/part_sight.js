@@ -1,6 +1,6 @@
 // ================= 車両の照準：武器ごとの印と、狙う向きの決め方 =================
 // 砲や機銃の向きは、画面のまん中（Quest では手の先）の、決まった距離の点だけで決める。敵や建物に重なっても、銃も印も勝手には動かない
-// 印は、いま撃ったら当たる所に、小さな点を 1 つだけ出す（クロスヘアは出さない）。武器ごとの照準の形は、武器をのぞいているとき（sgPeer）だけ：「大きすぎます。三人称視点なのでそういったものは必要ありません」と言われた
+// 印は、銃が向いている先に、小さな点を 1 つだけ出す。弾は、印の所に見えている物へ飛ぶ（sgShot）（クロスヘアは出さない）。武器ごとの照準の形は、武器をのぞいているとき（sgPeer）だけ：「大きすぎます。三人称視点なのでそういったものは必要ありません」と言われた
 // スマホと PC では画面の細かさで描けるように HTML の小さな絵、Quest では同じ絵を板に貼る
 // 単位は m と rad。SGD＝狙いを合わせておく距離（スマホは視点から、Quest は手から）
 const SGD={tank:105,apc:92,mg:46,vr:400,vrMg:60},SGC='#ffc21a',SGH='#ff4b3a',SGN='#c9c0ac';
@@ -15,6 +15,15 @@ const _hq=new THREE.Quaternion(),_hq2=new THREE.Quaternion(),_hv=new V3();
 function sgHold(T,v,me,lo,hi){if(!me||v.mg){T.hy=undefined;return;}_hq.copy(T.root.quaternion).multiply(T.body.quaternion);if(!T.hq)T.hq=new THREE.Quaternion();
   if(T.hy!==undefined){const c=Math.cos(v.pitch),a=v.turYaw-T.hy;_hv.set(Math.sin(a)*c,Math.sin(v.pitch),Math.cos(a)*c).applyQuaternion(T.hq).applyQuaternion(_hq2.copy(_hq).invert());v.turYaw+=wrapPi(v.yaw+Math.atan2(_hv.x,_hv.z)-v.turYaw);v.pitch=clamp(Math.asin(clamp(_hv.y,-1,1)),lo,hi);}
   T.hq.copy(_hq);T.hy=v.yaw;}
+// ---- 撃つ向き：印の所に見えている物（敵、地面、建物。何も無ければ遠く）へ、銃口から飛ばす。歩いて撃つときと同じ。敵を探して寄せることはしない
+// 前は、銃の線が当たる所に印を出していた。視点は銃より高いので、銃の線に敵が入るたびに、印が画面の上で敵のほうへすべっていた（「まだオートエイムが有効になっています」「機銃もあります」）
+// sgFar＝銃口から印までの距離、sgEye＝q を「視点から印への向き」にして、銃口のある所までの距離を返す（それより手前の物は数えない）。SGK＝すぐ近くの物を撃つとき、銃の向きから外してよい角度
+const SGK={tank:.21,apc:.21,mg:.38},_g4=new V3(),_g5=new V3();
+const sgFar=(v,m)=>sgPoint(_g4,VR.on?v.mg?SGD.vrMg:SGD.vr:SGD[v.mg?'mg':v.kind]||SGD.apc).distanceTo(m);
+function sgEye(m,q){q.sub(camera.position).normalize();return Math.max(.2,_g4.copy(m).sub(camera.position).dot(q));}
+function sgShot(m,d){const v=VEH.cur,q=_g5.copy(m).addScaledVector(d,sgFar(v,m)),a=sgEye(m,q),h=rayAim(camera.position,q,a,a+600);q.multiplyScalar(h.t).add(camera.position).sub(m);const L=q.length();if(L<.5)return d;q.divideScalar(L);
+  const A=SGK[v.mg?'mg':v.kind]||.21,c=q.dot(d);if(c>=Math.cos(A))return d.copy(q);q.addScaledVector(d,-c);if(q.lengthSq()<1e-8)return d;q.normalize();return d.multiplyScalar(Math.cos(A)).addScaledVector(q,Math.sin(A)).normalize();}
+const sgMate=(d,A)=>{const a=RP&&RP.ad;if(!Array.isArray(a)||a.length!==3)return d;_g4.set(+a[0]||0,+a[1]||0,+a[2]||0);return _g4.lengthSq()>.5&&_g4.normalize().dot(d)>Math.cos(A+.06)?d.copy(_g4):d;}; // 相方の弾：相方が実際に撃った向き（銃の向きと大きく違うときは、銃の向き）
 // 視線が地面か建物に当たる所。敵、車、小物、木は通り抜ける
 function sgGround(o,d,a,max){let t=max,b0=null;for(const L of [buildings,SLABS])for(const b of L){if(L===buildings&&b.state!==0)continue;const q=rayBox(o,d,b);if(q>a&&q<t){t=q;b0=b;}}
   const f=q=>o.y+d.y*q-groundY(o.x+d.x*q,o.z+d.z*q);let p=0,s=3;for(let q=s;;q+=s){const e=Math.min(q,t);if(f(e)<0){let l=p,h=e;for(let i=0;i<7;i++){const m=(l+h)/2;if(f(m)<0)h=m;else l=m;}t=h;b0=null;break;}if(e>=t)break;p=e;s=Math.min(s*1.15,12);}
@@ -30,7 +39,8 @@ const sgPeer=v=>gnrOn(v)||!VR.on&&G.zoom&&v.mg&&CO.zk>.5;
 function sgState(dt){const v=VEH.cur,T=v&&VTanks.get(v),k=!T||v.dead||P.downT>0||G.state!=='playing'?'':v.mg?'mg':v.kind==='scout'?'':v.kind;SG.on=false;SG.h=G.hitT>0?.14:Math.max(0,SG.h-dt);if(!k){SG.k='';return false;}
   const A=vkAmmo(v),nw=SG.k!==k;SG.k=k;SG.r=A.r?clamp(A.p,0,1):1;SG.e=!A.r&&A.a<=0;SG.w=false;
   if(k==='mlrs'){if(!T.fp||v.fd===undefined)return false;SG.p.copy(T.fp);SG.d=v.fd;SG.w=v.te>.16;}
-  else{if(!(v.mg?mgMuzzle(_g1,_g2):tkMuzzle(_g1,_g2)))return false;if(nw||(SG.i^=1))SG.t=1/clamp(rayWorld(_g1,_g2,.2,400).t,6,160);SG.z=nw?SG.t:SG.z+(SG.t-SG.z)*(1-Math.exp(-dt*24));SG.d=1/SG.z;SG.p.copy(_g1).addScaledVector(_g2,SG.d);} // 当たる物が替わっても、印の奥行きはなめらかに動かす
+  else{if(!(v.mg?mgMuzzle(_g1,_g2):tkMuzzle(_g1,_g2)))return false;SG.p.copy(_g1).addScaledVector(_g2,sgFar(v,_g1));
+    if(VR.on){const C=camera.position,a=sgEye(_g1,_g2.copy(SG.p));if(nw||(SG.i^=1))SG.t=1/clamp(rayAim(C,_g2,a,a+400).t,2.5,160);SG.z=nw?SG.t:SG.z+(SG.t-SG.z)*(1-Math.exp(-dt*24));SG.d=1/SG.z;SG.p.copy(C).addScaledVector(_g2,SG.d);}} // Quest：左右の目で二重に見えないよう、奥行きだけを、印の所に見えている物に合わせる（目から見た向きは変わらない）
   return SG.on=true;}
 // ---- 絵：S＝一辺（点）。まん中が狙う所。o＝{c 色, r 装填の進み, e 弾切れ, w 向きを合わせている途中, t 距離の文字, b 線の太さ}
 function sgPaint(x,S,k,o){const u=S/100,w=o.b||2.7;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,x.canvas.width,x.canvas.height);x.setTransform(u,0,0,u,x.canvas.width/2,x.canvas.height/2);x.lineCap='butt';x.lineJoin='miter';const M=(a,b)=>x.moveTo(a,b),L=(a,b)=>x.lineTo(a,b),bz=o.r<1||o.e,A=bz?.5:1;
