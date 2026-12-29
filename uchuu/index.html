@@ -1023,7 +1023,7 @@ body.playing #reviveTip:not([hidden])~#pause[hidden]~#fsTip{display:none!importa
         <dt>補給</dt><dd>白い箱（赤十字）で回復、赤い箱「アーマー」で最大アーマーが上がる。大きい箱は効果が大きい。アーマーと武器強化はクリアすると次回以降に持ち越し</dd>
         <dt>支援要請</dt><dd>空爆や砲撃などの支援も、武器の1つとして持っていく。発煙筒は投げた所へ、照準器は指した所へ来る。地面の光の輪の中は危ない。呼んだあと、もう片方の武器や車両を使っている間も、次に呼べるまでの時間が進む。地下では使えない</dd>
         <dt>セーブ</dt><dd>作戦の途中は、敵の群れが来るたびと、一時停止したときに自動で残る。一時停止の「セーブ」で残しておくと、やられてもそこからやり直せる。「データ引き継ぎ」を使うと、ほかの端末で続きを遊べる</dd>
-        <dt>誘導ミサイル</dt><dd>敵に照準を合わせ続けると、四すみの印が閉じてロックオンする（印が赤くなる）。撃った弾は、ロックした敵だけを追う。ロックしないで撃つと、まっすぐ飛ぶ。マルチロックとスカイフォールは、照準でなぞると何体もロックできる。ロケット砲車のロケット弾もロックできる</dd>
+        <dt>誘導ミサイル</dt><dd>敵に照準を合わせ続けると、四すみの印が閉じてロックオンする（印が赤くなる）。撃った弾は、ロックした敵だけを追う。壁の向こうの敵（小さな◇の印）にもロックでき、弾は建物をよけて飛ぶ。ロックしないで撃つと、まっすぐ飛ぶ。マルチロックとスカイフォールは、照準でなぞると何体もロックできる。ロケット砲車のロケット弾もロックできる</dd>
         <dt>車両</dt><dd>戦車、偵察車、8輪装甲車、ロケット砲車の4種類。二人プレイでは同じ車両に二人で乗れ、別々の車両にも乗れる。地上のミッションでは出撃地点の近くに戦車がある。近づいて乗車すると、移動は前後で加減速・左右で旋回、砲塔は照準に追従し、射撃で砲弾を撃つ。戦車が受けたダメージは本体に入らない</dd><dt>分隊</dt><dd>マップのどこかに待機している別の分隊（レーダーの緑）に近づくと合流する。隊員4名が同行して援護射撃。G（スマホは「歌」）で全員が合唱。アメリカの軍歌3曲の替え歌からランダム</dd>
       </dl>
       <div class="ctrls">
@@ -4545,7 +4545,7 @@ function buildWorld(type){
   else if(type==='gorge')genGorge();
   else genCave();
   finalizeBks();finalizeIB();finalizeAO();bgBuild();atIdx();resetProps(type);
-  atFree();rsEnd();if(NXG.on)nxSplat();nxFlush();twMerge();farBuild(type);ptlBuild();ruWarm();if(gsFn&&!VR.on)gsFn();twOrder();for(const k in GT)if(GT[k]&&GT[k].isTexture&&GT[k]!==groundMesh.material.map)GT[k].dispose();
+  atFree();rsEnd();if(NVOK)nvWarm();if(NXG.on)nxSplat();nxFlush();twMerge();farBuild(type);ptlBuild();ruWarm();if(gsFn&&!VR.on)gsFn();twOrder();for(const k in GT)if(GT[k]&&GT[k].isTexture&&GT[k]!==groundMesh.material.map)GT[k].dispose();
 }
 
 /* ---------- Dynamic props ---------- */
@@ -6658,8 +6658,8 @@ const WSERIES=[
  ['rl','RP','ラピッド',6,[8,90],{kind:'rocket',rk:'rl',model:'rl',dmg:60,radius:3.5,speed:150,rof:4,mag:8,reload:3.2,spread:.01,range:110},0x6b5b3a,'超高速の小型ロケットを連射する'],
  ['rl','GG','ギガント',5,[20,98],{kind:'rocket',rk:'rl',model:'rl',dmg:400,radius:20,speed:30,rof:.6,mag:1,reload:4.0,spread:0,range:130},0x3a3a3a,'超大型弾頭。遅いが半径20mを吹き飛ばす'],
  ['rl','CS','カスケード',5,[15,95],{kind:'rocket',rk:'rl',model:'rl',dmg:50,radius:4.5,count:5,speed:60,rof:.8,mag:2,reload:3.4,spread:.06,range:95},0x6a3a2a,'5発を同時に発射する多連装'],
- ['ml','HM','ハンター',7,[0,92],{kind:'rocket',rk:'ml',model:'ml',dmg:60,radius:4.5,speed:48,home:1,rof:2.5,mag:4,reload:3.4,spread:0,range:140},0x4a5a6a,'敵に照準を合わせ続けるとロックオン。ロックした敵だけを追いかける'],
- ['ml','MX','マルチロック',7,[10,96],{kind:'rocket',rk:'ml',model:'ml',dmg:35,radius:3.5,speed:60,home:1,multi:1,count:4,rof:.8,mag:1,reload:4.0,spread:0,range:120},0x5a5a40,'照準でなぞった敵を次々にロックオン。1 回の発射で、全部の敵に分かれて飛ぶ'],
+ ['ml','HM','ハンター',7,[0,92],{kind:'rocket',rk:'ml',model:'ml',dmg:60,radius:4.5,speed:48,home:1,rof:2.5,mag:4,reload:3.4,spread:0,range:140},0x4a5a6a,'敵に照準を合わせ続けるとロックオン。壁の向こうの敵にもロックでき、弾は壁をよけて追いかける'],
+ ['ml','MX','マルチロック',7,[10,96],{kind:'rocket',rk:'ml',model:'ml',dmg:35,radius:3.5,speed:60,home:1,multi:1,count:4,rof:.8,mag:1,reload:4.0,spread:0,range:120},0x5a5a40,'照準でなぞった敵を次々にロックオン。壁の向こうの敵にも、1 回の発射で分かれて飛ぶ'],
  ['gr','GL','グレネードランチャー',6,[0,90],{kind:'rocket',rk:'gl',model:'gl',dmg:75,radius:6.5,speed:39,grav:20,rof:2.2,mag:6,reload:3.2,spread:.01,range:75},0x4a4030,'放物線を描いて飛ぶ榴弾'],
  ['gr','TH','時限手榴弾',6,[0,92],{kind:'throw',model:'hand',dmg:180,radius:11,speed:30,grav:24,fuse:2.5,bounce:1,rof:1.2,mag:6,reload:3.0,spread:0,range:48},0x3a4a2a,'投げて数秒後に爆発。跳ね返る'],
  ['gr','IM','インパクト',5,[10,95],{kind:'throw',model:'hand',dmg:140,radius:7,speed:32,grav:24,fuse:0,rof:1.4,mag:5,reload:3.0,spread:0,range:45},0x6a2a2a,'当たった瞬間に爆発する手榴弾'],
@@ -6671,7 +6671,7 @@ const WSERIES=[
  ['sg','DB','ドラゴン',5,[4,90],{glow:0xff7a2a,kind:'gun',model:'sg',snd:'sg',ex:'db',dmg:11,k2:1.6,pellets:8,rof:1.6,mag:8,reload:2.5,spread:.09,range:25,vel:120},0x7a3320,'燃える散弾。当たった敵は、しばらく燃え続ける'],
  ['sr','RG','レールガン',5,[12,98],{glow:0x7ab8ff,kind:'gun',model:'sr',snd:'rg',ex:'rg',wk:'rail',dmg:620,pierce:99,rof:.55,mag:3,reload:3.6,spread:.0008,range:400,zoomFov:11,vel:9999},0x39485a,'電気の力で撃ち出す弾。並んだ敵を何体でも貫く'],
  ['rl','NP','インフェルノ',5,[5,92],{kind:'rocket',rk:'rl',model:'rl',ex:'np',dmg:80,k2:.75,r2:6,zt:7,radius:7,speed:72,grav:7,rof:.9,mag:2,reload:3.8,spread:0,range:120},0x8a4a22,'落ちた所を、7 秒のあいだ火の海にする'],
- ['ml','VM','スカイフォール',5,[8,94],{kind:'rocket',rk:'ml',model:'ml',dmg:58,radius:5,speed:66,home:1,multi:1,up:1,count:6,rof:.8,mag:1,reload:4.8,spread:0,range:170},0x44556a,'なぞってロックした敵の、頭の上から降らせる。建物の向こうの敵もロックできる'],
+ ['ml','VM','スカイフォール',5,[8,94],{kind:'rocket',rk:'ml',model:'ml',dmg:58,radius:5,speed:66,home:1,multi:1,up:1,count:6,rof:.8,mag:1,reload:4.8,spread:0,range:170},0x44556a,'なぞってロックした敵の、頭の上から降らせる。壁の向こうの敵にもロックできる'],
  ['gr','CB','クラスター',5,[3,92],{kind:'rocket',rk:'gl',model:'gl',ex:'cb',dmg:60,k2:.62,r2:4.5,nc:6,radius:5.5,speed:36.5,grav:20,rof:1.3,mag:4,reload:3.6,spread:.01,range:66},0x5a5a2a,'はじけて、6 個の子弾をばらまく'],
  ['gr','MN','センサーマイン',5,[0,90],{kind:'throw',model:'hand',th:'mn',dmg:260,radius:9,speed:22,grav:24,rof:1.4,mag:4,reload:3.5,spread:0,range:22},0x3a4a3a,'投げた所に付く地雷。敵が近づくと爆発する'],
  ['sp','LZ','プリズム',6,[6,94],{glow:0x5affc8,kind:'beam',model:'lg',dmg:8.5,rof:20,mag:160,reload:2.6,spread:0,range:70},0x2a6a5a,'まっすぐ届く光線。当て続けて焼き切る'],
@@ -7672,11 +7672,11 @@ function shoot(w){
       const d=d0.clone();const sp=w.spread||0;if(sp){d.x+=rand(-sp,sp);d.y+=rand(-sp,sp)*.5;d.normalize();}
       if(cnt>1&&!tgts.length&&!w.up){const off=(k-(cnt-1)/2)*.035;const c=Math.cos(off),sn=Math.sin(off);const x=d.x*c-d.z*sn,z=d.z*c+d.x*sn;d.x=x;d.z=z;}
       const hit=rayAim(o,d,camOff.dist*.9,w.range+camOff.dist);const hp=o.clone().addScaledVector(d,hit.t);
-      const dir=hp.clone().sub(mz).normalize();if(w.grav)dir.y+=.08;if(w.multi&&tgts.length)dir.y+=.25;dir.normalize();const up=w.up&&(k?ARM.sky:ARM.sky=armSky(m));if(up)dir.set(rand(-.13,.13)+d0.x*.16,1,rand(-.13,.13)+d0.z*.16).normalize();
+      const dir=hp.clone().sub(mz).normalize();if(w.grav)dir.y+=.08;if(w.multi&&tgts.length)dir.y+=.25;dir.normalize();const up=w.up&&(k?ARM.sky:ARM.sky=armSky(m))&&nvUp(mz,dir,d0);
       const mesh=makeRocket();mesh.position.copy(mz);if(w.rk!=='rl'||cnt>1)mesh.scale.setScalar(w.rk==='gl'?.6:.75);if(w.radius>10)mesh.scale.setScalar(1.4);scene.add(mesh);
       const tgt=w.home?(tgts.length?tgts[k%tgts.length]:null):null;
-      rockets.push({mesh,pos:mz.clone().addScaledVector(d,k*.2),vel:dir.multiplyScalar(w.speed||78),life:rgLife(w,tgt),hl:rgLife(w,tgt)-.15,R:w.radius,dmg:w.dmg,grav:w.grav||0,home:!!w.home,tgt,spd:w.speed||78,smoke:w.rk!=='gl',w:w.ex?w:null,up,ap:up?lkAp(hit,hp):null});
-      if(NET.on){const a=[+mz.x.toFixed(2),+mz.y.toFixed(2),+mz.z.toFixed(2),+dir.x.toFixed(2),+dir.y.toFixed(2),+dir.z.toFixed(2),w.rk||'rl',w.grav||0,...lkNet(tgt,up,rockets[rockets.length-1].ap,rgLife(w,tgt))];if(NET.host)hostEv('rk',...a);else guestEv('rk',...a);}
+      rockets.push({mesh,pos:mz.clone().addScaledVector(d,k*(up?.05:.2)),vel:dir.multiplyScalar(w.speed||78),life:rgLife(w,tgt),hl:rgLife(w,tgt)-.15,R:w.radius,dmg:w.dmg,grav:w.grav||0,home:!!w.home,tgt,spd:w.speed||78,smoke:w.rk!=='gl',w:w.ex?w:null,up,ap:up?lkAp(hit,hp):null});const rk=rockets[rockets.length-1];if(tgt&&!up)nvGo(rk,d0);
+      if(NET.on){const m0=rk.rt?rk.pos:mz,a=[+m0.x.toFixed(2),+m0.y.toFixed(2),+m0.z.toFixed(2),+dir.x.toFixed(2),+dir.y.toFixed(2),+dir.z.toFixed(2),w.rk||'rl',w.grav||0,...lkNet(tgt,up,rk.ap,rk.life,rk.rt?rk.spd:0)];if(NET.host)hostEv('rk',...a);else guestEv('rk',...a);}
     }
     fwdFlat(tmpF);if(!VR.on&&XP.ok)backBlast(P.pos,tmpF,w.rk==='rl'&&w.rof<3);else for(let i=0;i<(w.rk==='rl'?14:6);i++)smoke.emit(P.pos.x-tmpF.x*1.6,P.pos.y+2,P.pos.z-tmpF.z*1.6,-tmpF.x*rand(4,10)+rand(-2,2),rand(0,2),-tmpF.z*rand(4,10)+rand(-2,2),rand(.6,1.2),.72,.68,.6);
     G.shake=Math.max(G.shake,w.radius>10?.2:w.rk==='rl'?.12:.06);
@@ -14522,7 +14522,7 @@ function vkRocket(a,vis){const p0=new V3(a[0],a[1],a[2]),d=new V3(a[3],a[4],a[5]
   rockets.push({mesh:m,pos:p0.clone(),vel:d.clone().multiplyScalar(60),life:a[9]+1.5,R:6.6,dmg:vis?0:400*vkLv(),grav:0,home:false,tgt:null,spd:60,smoke:true,vis,path:[p0,p1,p2,p3],pu:0,pT:a[9]});lkTo(a,vis);
   const g=vis?.7*clamp(1-p0.distanceTo(P.pos)/160,.05,1):1;if(!playS('rl',{gain:.95*g,rate:rand(.82,.96)}))sfx.rocket();nz({f:900,f2:160,vol:.22*g,dur:.55});muzzleLight.position.copy(p0);muzzleLight.intensity=5;flashLight.position.copy(p0);flashLight.intensity=Math.max(flashLight.intensity,1.6);
   for(let i=0;i<7;i++){const s=rand(5,13);smoke.emit(p0.x-d.x*3.4,p0.y-d.y*3.4,p0.z-d.z*3.4,-d.x*s+rand(-1.6,1.6),-d.y*s*.6+rand(-.2,1),-d.z*s+rand(-1.6,1.6),rand(.7,1.5),.62,.60,.57);}}
-function vkFly(r,dt){if(r.lo)lkPath(r,dt);r.pu=Math.min(1,r.pu+dt/r.pT);const u=Math.pow(r.pu,1.12),q=1-u,[a,b,c,d]=r.path,k0=q*q*q,k1=3*q*q*u,k2=3*q*u*u,k3=u*u*u;r.vel.copy(r.pos);r.pos.set(a.x*k0+b.x*k1+c.x*k2+d.x*k3,a.y*k0+b.y*k1+c.y*k2+d.y*k3,a.z*k0+b.z*k1+c.z*k2+d.z*k3);r.vel.subVectors(r.pos,r.vel).divideScalar(Math.max(dt,1e-4));return r.pu>=1;}
+function vkFly(r,dt){if(r.lo){if(nvCar(r,dt))return false;lkPath(r,dt);}r.pu=Math.min(1,r.pu+dt/r.pT);const u=Math.pow(r.pu,1.12),q=1-u,[a,b,c,d]=r.path,k0=q*q*q,k1=3*q*q*u,k2=3*q*u*u,k3=u*u*u;r.vel.copy(r.pos);r.pos.set(a.x*k0+b.x*k1+c.x*k2+d.x*k3,a.y*k0+b.y*k1+c.y*k2+d.y*k3,a.z*k0+b.z*k1+c.z*k2+d.z*k3);r.vel.subVectors(r.pos,r.vel).divideScalar(Math.max(dt,1e-4));return r.pu>=1;}
 // 飛んでいるロケット弾は、まとめて 1 回で描く
 let VKR=null;
 function vkrMake(){if(VKR)return;const lz=(p,s)=>{const g=new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(q[0],q[1])),s||12);g.rotateX(Math.PI/2);return g.toNonIndexed();},L=[[lz([[0,-.72],[.085,-.72],[.105,-.66],[.105,.40],[0,.40]]),[.20,.22,.15]],[lz([[.107,.18],[.107,.24]]),[.75,.52,.05]],[lz([[.105,.40],[.085,.62],[.045,.80],[0,.88]]),[.07,.07,.07]]];for(let i=0;i<4;i++){const g=new THREE.BoxGeometry(.012,.20,.26);g.translate(0,.17,-.58);g.rotateZ(i*Math.PI/2+.785);L.push([g.toNonIndexed(),[.13,.14,.10]]);}
@@ -15364,7 +15364,7 @@ function armEnd(r){const w=r.w;
   else if(w.ex==='np'){const y=floorAt(r.pos.x,r.pos.z);if(r.pos.y-y<7){zoneAdd(r.pos.x,Math.min(r.pos.y,y),r.pos.z,w.r2,w.zt,w.dmg*w.k2,true);airEv('np',rd2(r.pos.x),rd2(y),rd2(r.pos.z),rd2(w.r2),w.zt);}}}
 const armSky=m=>!CAVE&&!rayWorld(m,_amY,.6,42).kind; // 上が開いているか（橋の下や建物の中では、ふつうのミサイルとして飛ぶ）
 function armUp(r,dt){const t=r.ut=(r.ut||0)+dt;if(t<.55){r.vel.setLength(Math.min(r.spd*1.15,r.vel.length()+130*dt));return;}
-  lkUp(r,_am1).sub(r.pos).normalize().multiplyScalar(r.spd*1.6);r.vel.lerp(_am1,Math.min(1,dt*(t<.95?4.2:9)));r.vel.setLength(Math.min(r.spd*1.6,Math.max(r.spd*.6,r.vel.length()+90*dt)));}
+  if(r.tgt&&!r.tgt.dead&&!r.tgt.hidden&&nvRise(r,dt)){r.ap.copy(_nv0);return;}lkUp(r,_am1).sub(r.pos).normalize().multiplyScalar(r.spd*1.6);r.vel.lerp(_am1,Math.min(1,dt*(t<.95?4.2:9)));r.vel.setLength(Math.min(r.spd*1.6,Math.max(r.spd*.6,r.vel.length()+90*dt)));}
 function armNear(p,R,skip){let b=null,bd=R*R;for(const e of enemies){if(e.dead||e.hidden||e===skip)continue;const d=e.pos.distanceToSquared(p);if(d<bd){bd=d;b=e;}}return b;}
 // ---- 燃え続ける地面
 function zoneAdd(x,y,z,R,T,dps,own){if(ARM.zones.length>=6)ARM.zones.shift();ARM.zones.push({x,y,z,R,t:T,T,dps,own,a:0,f:0});splat(x,y,z,R*1.15,[.05,.045,.04],T+14);aPlayAt('nap',{x,y,z},{gain:.9,ref:32});}
@@ -15971,47 +15971,51 @@ function gnrFrame(v,on){if(!on){if(GNR.el&&!GNR.el.hidden){GNR.el.hidden=true;do
   if(v.kind!=='mlrs'&&(GNR.i=(GNR.i|0)+1)%6===1){const h=rayAim(camera.position,aimDir(_g3),.2,600);GNR.d=h.kind||h.t<599?h.t:0;}gnrBar(v);if(GNR.el.hidden){GNR.el.hidden=false;document.body.classList.add('gnr');}}
 // ================= ロックオン：誘導ミサイルは、照準を合わせてロックした敵だけを追う =================
 // 狙いは寄せない（カメラも銃も砲も、敵には引かれない）。照準のまん中の小さな範囲に敵を入れ続けると、四すみの印が閉じてロックする。ロックしていない敵は追わず、ロックなしで撃つとまっすぐ飛ぶ
-// ・1 体だけロックする物（ハンター、ロケット砲車）：照準を大きく外す、物かげに 1 秒あまり隠れる、たおれる、まで続く。ほかの敵に照準を合わせ続けると、そちらへ移る
+// ・壁や建物の向こうの敵にも、同じようにロックできる。弾は、壁をよけて飛んでいく（part_nav.js）。照準の近くにいる、壁の向こうの敵には、小さな◇を出す（見えていない敵に、照準を合わせられるように）
+// ・1 体だけロックする物（ハンター、ロケット砲車）：照準を大きく外す、たおれる、まで続く。ほかの敵に照準を合わせ続けると、そちらへ移る
 // ・何体もロックする物（マルチロック、スカイフォール）：照準でなぞった敵に次々に付き、1 回の発射で全部に分けて飛ぶ。撃つと消える
 // 歩くときの武器で home の付いた物は、どれもここを通る。ロックできる距離は、武器の射程（range）と同じ。飛んでいる途中で敵がたおれても、ほかの敵には移らない
 // 印は、スマホと PC では HTML の小さな絵、Quest では同じ絵を板に貼る（車両の照準 part_sight.js と同じやり方）
-// n＝同時にロックできる数、t＝1 体にかかる秒、a＝合わせる範囲の広さ（1＝照準の輪の大きさ）、k＝外れたことにする角度（rad）、thru＝建物の向こうの敵も、cl＝撃つと消える
+// n＝同時にロックできる数、t＝1 体にかかる秒、a＝合わせる範囲の広さ（1＝照準の輪の大きさ）、k＝外れたことにする角度（rad）、cl＝撃つと消える
 const LKT={one:{n:1,t:.6,a:1,k:.26},multi:{t:.28,a:2.1,k:.75,cl:1},car:{n:1,t:.9,a:.7,k:.26,R:190}};
-const LK={on:false,w:null,D:null,L:[],c:null,t:0,g:0,i:0,bl:new Map(),sv:null,tip:0,el:[],fx:[],v:null};
+const LK={on:false,w:null,D:null,L:[],c:null,t:0,g:0,vs:new Map(),nb:0,H:[],hl:[],sv:null,tip:0,el:[],fx:[],v:null},LKH=.2,LKM=6,LKC=[]; // LKH＝◇を出す、照準からの角度（rad。約 11 度）、LKM＝◇の数（照準に近い順）
 const _lk0=new V3(),_lk1=new V3(),_lk2=new V3(),_lk3=new V3(),_lk4=new V3(),_lk5=new V3(),_lkq={L:0,a:0,o:0},LKB=[];
 // ---- 敵の体のまん中と大きさ（1 倍のとき。高さ、前後、半径）
 function lkBody(e){const k=e.type==='queen'&&EN.ok?6:e.def.mesh;let b=LKB[k];if(!b){const S=enSph(e);let y=0,z=0,r=0,q=0;for(const s of S){y+=s[1]/S.length;z+=s[2]/S.length;r+=s[3]/S.length;}for(const s of S)q=Math.max(q,Math.hypot(s[1]-y,s[2]-z));b=LKB[k]=[y,z,r+q*.35];}return b;}
 function lkAt(e,o){const b=lkBody(e),s=e.s;return o.set(e.pos.x+Math.sin(e.yaw)*b[1]*s,e.pos.y+b[0]*s,e.pos.z+Math.cos(e.yaw)*b[1]*s);}
 // 視線から見た敵：L＝距離、a＝まん中までの角度、o＝体のふちまでの角度（体に重なっていれば 0）
 function lkAng(e,o,d){lkAt(e,_lk2);const x=_lk2.x-o.x,y=_lk2.y-o.y,z=_lk2.z-o.z,L=Math.sqrt(x*x+y*y+z*z)||1e-3,c=(x*d.x+y*d.y+z*d.z)/L;_lkq.L=L;_lkq.a=c>-.5?Math.acos(Math.min(1,c)):9;_lkq.o=Math.max(0,_lkq.a-Math.asin(Math.min(1,lkBody(e)[2]*e.s/L)));return _lkq;}
-// 見えているか：建物、家、岩（弾と同じ、見えている形で。part_atari.js の atHitB）、橋、地形、地下の壁だけを見る（木、車、がれき、地下の岩や卵（cv）、ほかの敵ごしには合わせられる）
+// 見えているか：建物、家、岩（弾と同じ、見えている形で。part_atari.js の atHitB）、橋、地形、地下の壁だけを見る（木、車、がれき、地下の岩や卵（cv）、ほかの敵は、数えない）。ロックできるかどうかではなく、◇を出すかと、見えている敵を先に選ぶために使う
 function lkSee(e){const o=camera.position,d=_lk4.subVectors(lkAt(e,_lk3),o),L=d.length()||1e-3,a=VR.on?.3:camOff.dist*.9,m=L-1.6*e.s;d.divideScalar(L);if(m<=a)return true;
   if(atHitB(o,d,a,m)<m&&!AH.b.cv)return false;for(const b of SLABS){const t=rayBox(o,d,b);if(t>a&&t<m)return false;}
   if(CAVE)return !(caveRayLimit(o,d,m)<m);if(TERR.on)for(let i=1;i<12;i++){const t=a+(m-a)*i/12;if(groundY(o.x+d.x*t,o.z+d.z*t)>o.y+d.y*t+.3)return false;}return true;}
+// おぼえておく分：1 コマに 3 体までずつ調べて、.2 秒あまり使う
+function lkVs(e){let m=LK.vs.get(e);if((!m||time>=m.t||time<m.t-1)&&LK.nb<3){LK.nb++;if(!m){if(LK.vs.size>120)LK.vs.clear();LK.vs.set(e,m={v:true,t:0});}m.v=lkSee(e);m.t=time+.2+LK.nb*.03;}return m?m.v:true;}
 // ---- いま、ロックできる武器を使っているか
 function lkSpec(){const v=VEH.cur,w=v||W.st[W.cur];if(G.state!=='playing'||P.downT>0||P.downed||(v?v.kind!=='mlrs'||v.mg||v.dead||!VTanks.has(v)||!coAuth(v):!w||!w.home))return null;
-  if(LK.w!==w){lkOff();LK.w=w;const q=v?LKT.car:w.multi?LKT.multi:LKT.one;LK.D={n:q.n||w.count||1,t:q.t*(1-(v?0:w.lv||0)*.004),a:q.a,k:q.k,R:q.R||w.range,thru:!!w.up,cl:!!q.cl};}return LK.D;}
+  if(LK.w!==w){lkOff();LK.w=w;const q=v?LKT.car:w.multi?LKT.multi:LKT.one;LK.D={n:q.n||w.count||1,t:q.t*(1-(v?0:w.lv||0)*.004),a:q.a,k:q.k,R:q.R||w.range,cl:!!q.cl};}return LK.D;}
 const lkHas=e=>{for(const l of LK.L)if(l.e===e)return true;return false;};
 function lkFrame(dt){const D=lkSpec();if(!D){if(LK.on)lkOff();return;}LK.on=true;const o=_lk0,d=_lk1;if(VR.on){VR.R.getWorldPosition(o);d.copy(VR.aim);}else{o.copy(camera.position);aimDir(d);}
   if(!SG.W){const z=viewSize();SG.W=z[0];SG.H=z[1];}const px=2*Math.tan(camera.fov*Math.PI/360)/SG.H,a=D.a*(VR.on?.052:Math.max(18*px,.03)),R=D.R+(VR.on?0:camOff.dist); // スマホと PC では、画面のまん中の輪（半径 18px）の中。距離はカメラから測るので、後ろに下がっている分を足す
-  // 続いているロック：外れた、遠い、隠れた、たおれた
-  LK.i++;for(let i=LK.L.length-1;i>=0;i--){const l=LK.L[i],e=l.e;l.s+=dt;if(e.dead||e.hidden){LK.L.splice(i,1);continue;}const q=lkAng(e,o,d);l.o=q.o/a+q.a*1.5;l.on=q.o<=a*.35;l.x=q.o>D.k||q.L>R*1.15?l.x+dt:0;
-    if(!D.thru&&LK.i%LK.L.length===i)l.h=lkSee(e)?0:l.h+dt*LK.L.length;if(l.x>.35||l.h>1.2){LK.L.splice(i,1);lkSnd(-1);}}
-  // 次にロックする敵：照準にいちばん近い 1 体。物かげの敵は、しばらく外して次を見る。閉じかけている敵は、合わせる範囲にいる間は変えない（.8。敵が固まっていると、手のふるえで次々に入れかわって、いつまでも閉じない）
-  let b=null,bs=1e9;if(D.n<2||LK.L.length<D.n)for(const e of enemies){if(e.dead||e.hidden||lkHas(e)||LK.bl.size&&LK.bl.get(e)>time)continue;const q=lkAng(e,o,d);if(q.L>R||q.o>a)continue;const s=q.o/a+q.a*1.5-(e===LK.c?.8:0);if(s<bs){bs=s;b=e;}}
-  if(b&&D.n<2&&LK.L.length&&(LK.L[0].on||bs>LK.L[0].o-.2))b=null;if(b&&!D.thru&&!lkSee(b)){if(LK.bl.size>60)LK.bl.clear();LK.bl.set(b,time+.3);b=null;}
-  if(b&&b===LK.c){LK.g=0;LK.t+=dt/D.t;if(LK.t>=1){if(D.n<2)LK.L.length=0;LK.L.push({e:b,s:0,o:0,x:0,h:0,on:true});LK.c=null;lkSnd(LK.L.length);}}
+  // 続いているロック：外れた、遠い、たおれた。壁の向こうへ隠れても続く
+  LK.nb=0;for(let i=LK.L.length-1;i>=0;i--){const l=LK.L[i],e=l.e;l.s+=dt;if(e.dead||e.hidden){LK.L.splice(i,1);continue;}const q=lkAng(e,o,d);l.o=q.o/a+q.a*1.5;l.on=q.o<=a*.35;l.x=q.o>D.k||q.L>R*1.15?l.x+dt:0;if(l.x>.35){LK.L.splice(i,1);lkSnd(-1);}}
+  // 次にロックする敵：照準にいちばん近い 1 体。同じくらいなら、見えている敵を先にする（.9）。閉じかけている敵は、合わせる範囲にいる間は変えない（.8。敵が固まっていると、手のふるえで次々に入れかわって、いつまでも閉じない）
+  let b=null,bs=1e9,n=0;const H=LK.H,full=D.n>1&&LK.L.length>=D.n;H.length=0;for(const e of enemies){if(e.dead||e.hidden)continue;const q=lkAng(e,o,d);if(q.L>R||q.a>LKH&&q.o>a)continue;const c=LKC[n]||(LKC[n]={e:null,a:0,o:0});n++;c.e=e;c.a=q.a;c.o=q.o;}
+  if(!full)for(let i=0;i<n;i++){const c=LKC[i];if(c.o>a||lkHas(c.e))continue;const s=c.o/a+c.a*1.5-(c.e===LK.c?.8:0)+(lkVs(c.e)?0:.9);if(s<bs){bs=s;b=c.e;}}
+  for(let i=0;i<n;i++){const c=LKC[i];if(lkVs(c.e))continue;let j=H.length;while(j>0&&H[j-1].a>c.a)j--;if(j<LKM){H.splice(j,0,c);if(H.length>LKM)H.length=LKM;}}
+  if(b&&D.n<2&&LK.L.length&&(LK.L[0].on||bs>LK.L[0].o+(lkVs(LK.L[0].e)?0:.9)-.2))b=null; // 移るのは、いまの敵から照準が外れていて、次の敵のほうがはっきり近いとき（見えない敵の分の .9 は、両方に足して比べる）
+  if(b&&b===LK.c){LK.g=0;LK.t+=dt/D.t;if(LK.t>=1){if(D.n<2)LK.L.length=0;LK.L.push({e:b,s:0,o:0,x:0,on:true});LK.c=null;lkSnd(LK.L.length);}}
   else if(b||!LK.c||LK.c.dead||LK.c.hidden||(LK.g+=dt)>.15){LK.c=b;LK.t=LK.g=0;} // 指や手がふるえて一瞬外れても、はじめからにはしない
   lkDraw(dt);}
-function lkOff(){LK.on=false;LK.w=LK.D=LK.c=LK.sv=null;LK.L.length=LK.fx.length=0;LK.t=LK.g=0;LK.bl.clear();for(const m of LK.el)m.c.hidden=true;if(LK.v)LK.v.g.visible=false;}
+function lkOff(){LK.on=false;LK.w=LK.D=LK.c=LK.sv=null;LK.L.length=LK.fx.length=0;LK.t=LK.g=0;LK.vs.clear();LK.H.length=LKC.length=0;for(const m of LK.el)m.c.hidden=true;for(const h of LK.hl)h.c.hidden=true;if(LK.v)LK.v.g.visible=false;}
 // ---- 撃つ
 function lkTake(w){const L=[];if(LK.w===w)for(const l of LK.L)if(!l.e.dead&&!l.e.hidden)L.push(l.e);if(L.length){if(LK.D.cl){LK.L.length=0;for(const e of L)LK.fx.push({e,t:0});}}else if(!LK.tip&&enemies.some(e=>!e.dead&&!e.hidden&&e.pos.distanceTo(P.pos)<w.range)){LK.tip=1;toastSafe('敵に照準を合わせ続けると、ロックオンします');}return L;}
 const lkNid=n=>n?NET.guest?NET.emap&&NET.emap.get(n)||null:enemies.find(x=>x.nid===n)||null:null;
 // 相方へ送る分の続き：8・9＝手榴弾の印、10＝飛ぶ秒数（どちらも使わない）、11＝追っている敵の番号、12〜＝真上に上がる物の、落ちる所。前の版の相手は、読まずにまっすぐ飛ばす
-const lkNet=(e,up,ap,t)=>[0,0,rd2(t),e&&e.nid||0,...(up?[1,rd2(ap.x),rd2(ap.y),rd2(ap.z)]:[])];
-function lkVis(a,r){const e=lkNid(+a[11]||0);if(e||+a[12])Object.assign(r,{home:true,tgt:e,life:+a[10]||5,hl:(+a[10]||5)-.15});if(+a[12]){r.up=true;r.ap=new V3(+a[13]||0,+a[14]||0,+a[15]||0);}return r;}
+const lkNet=(e,up,ap,t,v)=>[0,0,rd2(t),e&&e.nid||0,...(up?[1,rd2(ap.x),rd2(ap.y),rd2(ap.z)]:v?[0,0,0,0,v]:[])];
+function lkVis(a,r){const e=lkNid(+a[11]||0);if(e||+a[12])Object.assign(r,{home:true,tgt:e,life:+a[10]||5,hl:(+a[10]||5)-.15});if(+a[12]){r.up=true;r.ap=new V3(+a[13]||0,+a[14]||0,+a[15]||0);}else if(e&&+a[16]){r.spd=+a[16];r.hl=1e9;r.nk=1;r.nc=0;}return r;}
 // ---- 飛んでいる間：追うのは、撃ったときにロックしていた敵だけ
-function lkFly(r,dt){const e=r.tgt;if(e.dead||e.hidden){r.tgt=null;return;}const v=lkAt(e,_lk5).sub(r.pos);v.multiplyScalar(r.spd/(v.length()||1));r.vel.lerp(v,Math.min(1,dt*3.2));r.vel.setLength(r.spd);}
+function lkFly(r,dt){const e=r.tgt;if(e.dead||e.hidden){r.tgt=null;if(r.nk)r.life=Math.min(r.life,1.5);return;}if(nvFly(r,dt))return;const v=lkAt(e,_lk5).sub(r.pos);v.multiplyScalar(r.spd/(v.length()||1));r.vel.lerp(v,Math.min(1,dt*3.2));r.vel.setLength(r.spd);}
 const lkAp=(h,p)=>{const q=p.clone();if(!h.kind)q.y=floorAt(q.x,q.z);q.x+=rand(-3,3);q.z+=rand(-3,3);return q;}; // ロックなしのときに落ちる所（空へ向けて撃ったときは、いちばん遠くの地面）
 function lkUp(r,o){const e=r.tgt;if(e){if(e.dead||e.hidden){r.tgt=null;r.ap.y=floorAt(r.ap.x,r.ap.z);}else lkAt(e,r.ap);}return o.copy(r.ap);} // 真上に上がる物。たおれたら、最後にいた所へ落ちる
 // ロケット砲車：弧の終わりを、ロックした敵に合わせて動かす。筒の向きと、照準の点は動かさない
@@ -16026,23 +16030,139 @@ function lkPaint(x,S,h,p,k,w){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,S,S);x
   x.strokeStyle='rgba(6,8,6,.55)';x.lineWidth=w*2.1;x.stroke();x.strokeStyle=k===2?'#fff':k?SGH:SGC;x.lineWidth=w;x.stroke();}
 const LKO=[];
 function lkDraw(dt){const O=LKO;O.length=0;for(const l of LK.L)O.push([l.e,1,1,1,l]);if(LK.c&&LK.t>.04)O.push([LK.c,Math.min(1,LK.t),0,Math.min(1,LK.t*4),null]);for(let i=LK.fx.length-1;i>=0;i--){const f=LK.fx[i];f.t+=dt/.3;if(f.t>=1||f.e.dead)LK.fx.splice(i,1);else O.push([f.e,1-f.t*.4,1,1-f.t,null]);}
-  if(VR.on){lkVr(O);return;}if(O.length)camera.updateMatrixWorld();const W=SG.W,Hh=SG.H,tg=Math.tan(camera.fov*Math.PI/360),mn=Math.min(W,Hh),lo=VEH.cur?clamp(mn*.026,10,14):clamp(mn*.036,14,18),hi=clamp(mn*.046,18,30),dp=Math.min(3,window.devicePixelRatio||1);
+  if(VR.on){lkVr(O);return;}if(O.length||LK.H.length)camera.updateMatrixWorld();const W=SG.W,Hh=SG.H,tg=Math.tan(camera.fov*Math.PI/360),mn=Math.min(W,Hh),lo=VEH.cur?clamp(mn*.026,10,14):clamp(mn*.036,14,18),hi=clamp(mn*.046,18,30),dp=Math.min(3,window.devicePixelRatio||1);
   for(let i=0;i<Math.max(O.length,LK.el.length);i++){const q=O[i];let m=LK.el[i];if(!q){if(!m.c.hidden)m.c.hidden=true;continue;}
     const e=q[0],p=lkAt(e,_lk2).applyMatrix4(camera.matrixWorldInverse),z=-p.z,x=p.x/z/(tg*camera.aspect),y=p.y/z/tg,off=z<.3||Math.abs(x)>1||Math.abs(y)>1;if(off){if(m)m.c.hidden=true;continue;}
     if(!m){const c=document.createElement('canvas');c.className='hud lkm';c.style.cssText='left:0;top:0;will-change:transform';H.cross.parentNode.insertBefore(c,H.cross);m=LK.el[i]={c,key:'',S:0};}
     const h=Math.round(clamp(lkBody(e)[2]*e.s*.8/z/tg*Hh/2,lo,hi)/2)*2,k=q[2]?q[4]&&q[4].s<.09?2:1:0,pr=Math.round(q[1]*14)/14,S=Math.ceil(h*4+8),key=[h,k,pr,dp].join();
     if(key!==m.key){m.key=key;const s=Math.round(S*dp);if(m.c.width!==s){m.c.width=m.c.height=s;m.c.style.width=m.c.style.height=S+'px';}m.S=S;lkPaint(m.c.getContext('2d'),s,h*dp,pr,k,(k?2.3:1.8)*dp);}
-    m.c.hidden=false;m.c.style.opacity=q[3];m.c.style.transform=`translate3d(${((x*.5+.5)*W-m.S/2).toFixed(1)}px,${((.5-y*.5)*Hh-m.S/2).toFixed(1)}px,0)`;}}
+    m.c.hidden=false;m.c.style.opacity=q[3];m.c.style.transform=`translate3d(${((x*.5+.5)*W-m.S/2).toFixed(1)}px,${((.5-y*.5)*Hh-m.S/2).toFixed(1)}px,0)`;}
+  // ◇：壁の向こうの敵。照準から離れるほど、うすくする。ロックした敵は赤
+  for(let i=0;i<Math.max(LK.H.length,LK.hl.length);i++){const q=LK.H[i];let m=LK.hl[i];if(!q){if(!m.c.hidden)m.c.hidden=true;continue;}const p=lkAt(q.e,_lk2).applyMatrix4(camera.matrixWorldInverse),z=-p.z,x=p.x/z/(tg*camera.aspect),y=p.y/z/tg;if(z<.3||Math.abs(x)>1||Math.abs(y)>1){if(m)m.c.hidden=true;continue;}
+    if(!m){const c=document.createElement('i');c.className='hud lkh';c.style.cssText='left:0;top:0;width:7px;height:7px;margin:-5px 0 0 -5px;border:1.5px solid;box-shadow:0 0 0 1px rgba(6,8,6,.5);will-change:transform';H.cross.parentNode.insertBefore(c,H.cross);m=LK.hl[i]={c,k:-1};}
+    const k=lkHas(q.e)?1:0;if(k!==m.k){m.k=k;m.c.style.borderColor=k?SGH:SGC;}m.c.hidden=false;m.c.style.opacity=k?.95:clamp(1.1-q.a/LKH*.65,.45,.9).toFixed(2);m.c.style.transform=`translate3d(${((x*.5+.5)*W).toFixed(1)}px,${((.5-y*.5)*Hh).toFixed(1)}px,0) rotate(45deg)`;}}
 // ---- Quest：同じ絵を板に貼り、敵のいる所に置く（大きさは、見た目で 2〜4 度）。照準器の中にも写る
 // 奥行きだけを 1.4m にして描く：木や車やほかの敵ごしには見え、手もとの銃と照準器には隠れる（隠さないと、照準器の中の印と二重に見える）
 const lkNear=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=gl_Position.w*(projectionMatrix[3][2]/1.4-projectionMatrix[2][2]);');};
-function lkMake(){if(LK.v)return LK.v;const V=LK.v={g:new THREE.Group(),m:[],T:[]};for(const k of [0,1]){const [c,x]=cv(128,128),t=new THREE.CanvasTexture(c);t.anisotropy=2;lkPaint(x,128,52,1,k,k?8:6);const m=vrFlat(new THREE.PlaneGeometry(1,1),0xffffff,1,51);m.material.map=t;m.material.toneMapped=false;m.material.depthTest=true;m.material.onBeforeCompile=lkNear;V.T.push(m.material);if(!k)V.geo=m.geometry;}
-  for(let i=0;i<10;i++){const m=new THREE.Mesh(V.geo,V.T[i&1]);m.renderOrder=51;m.frustumCulled=false;m.visible=false;m.layers.mask=7;V.m.push(m);V.g.add(m);}V.g.visible=false;scene.add(V.g);return V;}
-function lkVr(O){const V=LK.v;if(!O.length){if(V)V.g.visible=false;return;}lkMake().g.visible=true;const M=LK.v.m;for(let i=0;i<M.length;i++){const m=M[i],q=O[i];m.visible=!!q;if(!q)continue;const e=q[0],L=Math.max(.5,lkAt(e,m.position).distanceTo(camera.position)),h=clamp(lkBody(e)[2]*e.s*.8/L,.018,.034);
+function lkMake(){if(LK.v)return LK.v;const V=LK.v={g:new THREE.Group(),m:[],h:[],T:[]};for(const k of [0,1]){const [c,x]=cv(128,128),t=new THREE.CanvasTexture(c);t.anisotropy=2;lkPaint(x,128,52,1,k,k?8:6);const m=vrFlat(new THREE.PlaneGeometry(1,1),0xffffff,1,51);m.material.map=t;m.material.toneMapped=false;m.material.depthTest=true;m.material.onBeforeCompile=lkNear;V.T.push(m.material);if(!k)V.geo=m.geometry;}
+  {const [c,x]=cv(64,64),t=new THREE.CanvasTexture(c);x.translate(32,32);x.rotate(Math.PI/4);x.strokeStyle='rgba(6,8,6,.55)';x.lineWidth=11;x.strokeRect(-14,-14,28,28);x.strokeStyle=SGC;x.lineWidth=6;x.strokeRect(-14,-14,28,28);const m=V.T[0].clone();m.map=t;m.toneMapped=false;m.depthTest=true;m.opacity=.8;m.onBeforeCompile=lkNear;V.T.push(m);} // ◇
+  for(let i=0;i<10+LKM;i++){const m=new THREE.Mesh(V.geo,V.T[i<10?i&1:2]);m.renderOrder=51;m.frustumCulled=false;m.visible=false;m.layers.mask=7;(i<10?V.m:V.h).push(m);V.g.add(m);}V.g.visible=false;scene.add(V.g);return V;}
+function lkVr(O){const V=LK.v,Q=LK.H;if(!O.length&&!Q.length){if(V)V.g.visible=false;return;}lkMake().g.visible=true;const M=LK.v.m;LK.v.h.forEach((m,i)=>{const q=Q[i];if(m.visible=!!q){const L=Math.max(.5,lkAt(q.e,m.position).distanceTo(camera.position));m.quaternion.copy(camera.quaternion);m.scale.setScalar(L*.024);}});for(let i=0;i<M.length;i++){const m=M[i],q=O[i];m.visible=!!q;if(!q)continue;const e=q[0],L=Math.max(.5,lkAt(e,m.position).distanceTo(camera.position)),h=clamp(lkBody(e)[2]*e.s*.8/L,.018,.034);
     m.material=LK.v.T[q[2]];m.quaternion.copy(camera.quaternion);m.scale.setScalar(h*L*2.46*(1+(1-q[1])*.9)*(q[4]?1+Math.max(0,.12-q[4].s)*2.5:1));}}
-function lkWarm(show,tiny){const g=lkMake().g;tiny(g);show(g.children[0]);show(g.children[1]);} // 初めて出たときに止まらないよう、出撃の読み込みの終わりに 1 回描いておく
+function lkWarm(show,tiny){const g=lkMake().g;tiny(g);show(g.children[0]);show(g.children[1]);show(g.children[10]);} // 初めて出たときに止まらないよう、出撃の読み込みの終わりに 1 回描いておく
 // ---- 武器の説明の数字
 const lkStat=w=>{const q=w.multi?LKT.multi:LKT.one;return[['威力',Math.round(w.dmg)+(w.count>1?' × '+w.count:'')],['弾数',w.mag],['リロード',w.reload.toFixed(1)+' 秒'],['ロックの距離',w.range+' m'],['ロックの時間',(q.t*(1-(w.lv||0)*.004)).toFixed(1)+' 秒'],['ロックの数',(q.n||w.count)+' 体'],['爆発',w.radius+' m']];};
+// ================= 誘導ミサイルの道すじ：ロックした敵が壁の向こうにいるとき、壁をよけて飛ぶ =================
+// 前は、ロックした敵へまっすぐ向かうだけなので、間に建物があると、そこで破裂していた。壁ごしにロックできるようにしたので、弾も、低い建物は上をこえ、高いビルは横をまわり、地底では道にそって曲がって届くようにする。壁は通りぬけない
+// ・撃ったとき（nvGo）と、飛んでいる途中で敵がかくれたとき（nvFly）に、街を 4m のますに区切った中で、いちばん短い道を探す（nvFind）。道は、曲がり角の点の並び（r.rt）にして、角の手前で速さを落としながら、なめらかに曲がる（nvSteer）
+// ・敵が見えたら、道をすてて、まっすぐ向かう。はじめから見えている敵への飛び方は、これまでと同じ（part_lock.js の lkFly）
+// ・相方の画面でも、同じ街の同じ計算で、同じ道を飛ぶ（合図には、もとの速さだけを足した）
+// ます目：1 本の柱（4m 角）の、下から 32 段ぶんの「ふさがっている」印を、1 つの数の 32 ビットに入れる。はじめて通る柱だけを調べて、2 秒の間おぼえておく
+const NVC=4,NVM=2.3,NVW=64,NVS=176; // ますの大きさ（m）、建物からあける幅（m）、1 回に探す広さ（ます）、地図の広さ（ます。まん中が 0,0。街は ±340m）
+const NV={m:null,t:null,id:0,ex:-1,oy:-9,g:null,p:null,s:null,run:0,hi:null,hf:null,hn:0,x0:0,z0:0,D:[],n:0,ms:0,wy:null,c:null,l:null},_nv0=new V3(),_nv1=new V3(),_nv2=new V3(),_nv3=new V3(),_nv4=new V3(),_nvd=new V3(),_nvo=new V3(),_nvb=new V3(),_nvc=new V3();
+for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++)for(let x=-1;x<=1;x++){const n=Math.abs(x)+Math.abs(y)+Math.abs(z);if(n===1||n===2)NV.D.push([x,z,y,Math.sqrt(n)*NVC,(z*NVW+x)*32+y,n]);}
+// 橋と屋根。弾は 20cm 手前で当たるので、35cm 太らせた物で調べる
+const NVB=[];function nvSl(){const n=SLABS.length;if(NVB.n!==n||NVB.a!==SLABS[0]||NVB.b!==SLABS[n-1]){NVB.n=n;NVB.a=SLABS[0];NVB.b=SLABS[n-1];NVB.length=0;for(const b of SLABS)NVB.push({minX:b.minX-.35,maxX:b.maxX+.35,minZ:b.minZ-.35,maxZ:b.maxZ+.35,y0:b.y0-.35,top:b.top+.35});}return NVB;}
+// a から d の向きへ L まで、弾が当たる物が無いか（建物、家、岩は、見えている形で。橋、がれき、車、地面、地底の岩）
+function nvRay(a,d,L){if(atHitB(a,d,0,L)<L)return false;for(const q of nvSl()){const t=rayBox(a,d,q);if(t>=0&&t<L)return false;}if(AT.R.length&&atRay(a,d,0,L)<L)return false;
+  const l=_nvb.set(a.x,a.y-.3,a.z);for(const q of props){const c=propPos(q),x=c.x-a.x,y=c.y-a.y,z=c.z-a.z,t=x*d.x+y*d.y+z*d.z,R=q.r+q.he.y;if(t<-R||t>L+R||x*x+y*y+z*z-t*t>R*R)continue;let h=rayProp(a,d,q);if(h<0||h>=L)h=rayProp(l,d,q);if(h>=0&&h<L)return false;}
+  if(CAVE){for(let t=1;t<L;t+=1.6)if(caveOut(a.x+d.x*t,a.y+d.y*t,a.z+d.z*t))return false;}else if(TERR.on||Math.min(a.y,a.y+d.y*L)<.3)for(let t=2;t<L;t+=2.5)if(groundY(a.x+d.x*t,a.z+d.z*t)+.25>a.y+d.y*t)return false;return true;}
+// a から b まで。s＝b の手前の余り、w＝道の太さ（m。まわりの 4 本の線でも、建物と橋を調べる。はじめの 3m は、壁のきわにいることがあるので見ない）
+function nvClr(a,b,s,w){const d=_nvd.subVectors(b,a),D=d.length(),L=D-(s||0);if(L<=.05)return true;d.divideScalar(D);if(!nvRay(a,d,L))return false;if(w&&L>4){const h=Math.hypot(d.x,d.z),x=h>.1?d.z/h:1,z=h>.1?-d.x/h:0;
+    for(let i=0;i<4;i++){const u=i<2?w*(i*2-1):0,v=i>1?w*(i*2-5):0,o=_nvo.set(a.x+x*u+d.y*z*v+d.x*3,a.y+(x*d.z-z*d.x)*v+d.y*3,a.z+z*u-d.y*x*v+d.z*3);if(CAVE){for(let t=0;t<L-3;t+=2)if(caveOut(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t))return false;}
+      if(atHitB(o,d,-1,L-3)<L-3)return false;for(const q of NVB){const t=rayBox(o,d,q);if(t>=0&&t<L-3)return false;}}}return true;}
+// ---- 段の高さ：下の 26 段は 4m（地面から 100m くらい）、その上の 6 段は 10m（いちばん高いビル 138m の上まで）
+const nvLv=y=>{const t=(y-NV.oy)/NVC;return t<26?t-.5:25.5+(t-26)*.4;},nvLy=k=>NV.oy+(k<26?k+.5:26+(k-25.5)*2.5)*NVC;
+// ---- 柱の印。低く飛ぶときは、車より上（地面から 3.4m）。地下道の屋根の下は、せまくても通す
+function nvCol(i,j){const n=j*NVS+i;if(NV.t[n]===NV.id)return NV.m[n];NV.t[n]=NV.id;const x=(i-NVS/2+.5)*NVC,z=(j-NVS/2+.5)*NVC;if(outB(_nv4.set(x,0,z),30))return NV.m[n]=-1;
+  let g=Math.max(groundY(x,z),atRough(x,z));if(TERR.on)for(const u of [-1,1])g=Math.max(g,groundY(x+u*NVC*.6,z),groundY(x,z+u*NVC*.6));
+  const lv=nvLv,k=Math.ceil(lv(g+(g<-1&&!TERR.on?1.9:3.4)));let m=k<=0?0:k>=32?-1:(1<<k)-1;const M=NVM,put=(a,b)=>{let u=Math.max(0,Math.ceil(lv(a<0?a-.9:a-1.6))),v=Math.min(31,Math.floor(lv(b+(a<0&&b<1?3.4:1.9))));if(v<u)u=v=clamp(Math.round(lv((a+b)/2)),0,31);if(v>=u)m|=(v-u===31?-1:(1<<v-u+1)-1)<<u;};
+  for(let a=-1;a<=1;a+=2)for(let c=-1;c<=1;c+=2)for(const b of atPt(x+a*M,z+c*M)){if(b.state!==0||b.cv)continue;for(const q of b.shp||[b])if(x>q.minX-M&&x<q.maxX+M&&z>q.minZ-M&&z<q.maxZ+M)put(q.y0||0,q.top);}
+  for(const b of SLABS)if(x>b.minX-M&&x<b.maxX+M&&z>b.minZ-M&&z<b.maxZ+M)put(b.y0,b.top);return NV.m[n]=m;}
+const nvWx=x=>Math.floor(x/NVC)+NVS/2,nvWk=y=>Math.floor(nvLv(y)+.5),nvAt=(o,i,j,k)=>o.set((i-NVS/2+.5)*NVC,nvLy(k),(j-NVS/2+.5)*NVC);
+const nvIn=(i,j,k)=>k>=0&&k<32&&i>=NV.x0&&j>=NV.z0&&i<NV.x0+NVW&&j<NV.z0+NVW,nvBlk=(i,j,k)=>!nvIn(i,j,k)||(nvCol(i,j)>>>k&1)===1,nvPt=p=>nvBlk(nvWx(p.x),nvWx(p.z),nvWk(p.y));
+// ます目の中で、a から b へまっすぐ通れるか。skip：a から、この長さまでは見ない（壁のきわにいることがある）
+const _nvl=new V3(),_nvm=new V3();function nvSee(a,b,skip){const L=a.distanceTo(b),n=Math.ceil(L/1.5);for(let i=1+Math.ceil((skip||0)/1.5);i<n;i++)if(nvPt(_nvl.lerpVectors(a,b,i/n)))return false;return true;}
+// ---- 出口：p のまわりの、空いていて p からまっすぐ見えるますのうち、q にいちばん近い所。せまい路地では真上、橋や地下道の下では横の遠くも見る。まわりに余りのある所（太さ 1.6m、.8m）を選ぶ
+// sl：敵の側の出口のとき。敵の手前の、この長さは見ない（敵がトラックのかげに重なっていることがある）
+const NVP=[];function nvPort(p,q,sl){const L=NVP;const i=nvWx(p.x),j=nvWx(p.z),k=nvWk(p.y),add=(a,b,c)=>{if(nvBlk(a,b,c))return;const v=a===i&&b===j&&c>k+1,o=nvAt(_nvl,a,b,c);if(v){o.x=p.x;o.z=p.z;}L.push([o.distanceTo(p)*1.05+o.distanceTo(q),a,b,c,v]);},cl=(o,w)=>sl?nvClr(o,p,sl,w):nvClr(p,o,0,w);
+  L.length=0;for(let c=-1;c<=3;c++)for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)add(i+a,j+b,k+c);for(let c=4;c<32-k;c++)add(i,j,k+c);
+  for(let a=0;a<16;a++)for(const d of [3,4,5,7,9])for(let c=0;c<2;c++)add(i+Math.round(Math.sin(a*.3927)*d),j+Math.round(Math.cos(a*.3927)*d),k+c);
+  L.sort((a,b)=>a[0]-b[0]);let r=null,m=1e9;for(let n=0;n<L.length&&n<90;n++){const e=L[n];if(e[0]>=m)break;const o=nvAt(_nvm,e[1],e[2],e[3]);if(e[4]){o.x=p.x;o.z=p.z;}if(!cl(o,0))continue;const c=e[0]+(cl(o,1.6)?0:cl(o,.8)?8:30);if(c<m){m=c;r=e;}}return r;}
+// ---- いちばん短い道（A*）。見つからなければ null
+function nvPush(f,i){let n=NV.hn++;const H=NV.hf,I=NV.hi;while(n>0){const p=n-1>>1;if(H[p]<=f)break;H[n]=H[p];I[n]=I[p];n=p;}H[n]=f;I[n]=i;}
+function nvPop(){const H=NV.hf,I=NV.hi,r=I[0],m=--NV.hn;if(m>0){const f=H[m],x=I[m];let n=0;for(;;){let c=2*n+1;if(c>=m)break;if(c+1<m&&H[c+1]<H[c])c++;if(H[c]>=f)break;H[n]=H[c];I[n]=I[c];n=c;}H[n]=f;I[n]=x;}return r;}
+function nvInit(){if(!NV.m){const n=NVW*NVW*32;NV.m=new Int32Array(NVS*NVS);NV.t=new Uint32Array(NVS*NVS);NV.g=new Float32Array(n);NV.p=new Uint8Array(n);NV.s=new Uint16Array(n);NV.hi=new Int32Array(16384);NV.hf=new Float32Array(16384);}
+  if(!(time<NV.ex)||time<NV.ex-2.5){NV.ex=time+2;NV.id++;if(NV.wy!==MAPTYPE){NV.wy=MAPTYPE;NV.oy=-9;if(TERR.on){let m=0;for(const v of TERR.grid)if(v<m)m=v;NV.oy=Math.floor(m)-4;}}}
+  if(++NV.run>32000){NV.run=1;NV.s.fill(0);}}
+function nvFind(p0,p1){nvInit();NV.x0=clamp(nvWx((p0.x+p1.x)/2)-NVW/2,0,NVS-NVW);NV.z0=clamp(nvWx((p0.z+p1.z)/2)-NVW/2,0,NVS-NVW);const S=nvPort(p0,p1),E=S&&nvPort(p1,p0,1.8);NV.n=0;if(!E)return null;
+  const {g,p,s,D,x0,z0}=NV,o=NV.run*2,ei=E[1],ej=E[2],ek=E[3],h=(i,j,k)=>Math.sqrt((i-ei)*(i-ei)+(j-ej)*(j-ej)+(k-ek)*(k-ek))*NVC*1.12,id=(i,j,k)=>((j-z0)*NVW+i-x0)*32+k,goal=id(ei,ej,ek);let c=id(S[1],S[2],S[3]);
+  NV.hn=0;g[c]=0;s[c]=o;p[c]=255;nvPush(0,c);let ok=false,n=0;
+  while(NV.hn>0&&NV.hn<16300&&n<6000){c=nvPop();if(c===goal){ok=true;break;}if(s[c]===o+1)continue;s[c]=o+1;n++;const k=c&31,q=c>>>5,i=q%NVW+x0,j=(q/NVW|0)+z0,G=g[c];
+    for(let d=0;d<18;d++){const v=D[d],a=i+v[0],b=j+v[1],e=k+v[2];if(!nvIn(a,b,e))continue;const x=c+v[4],y=s[x];if(y===o+1||(nvCol(a,b)>>>e&1))continue;const w=G+v[3];if(y===o&&g[x]<=w)continue;if(v[5]>1&&(v[0]&&v[1]?(nvCol(a,j)|nvCol(i,b))>>>k&1:(nvCol(i,j)>>>e|nvCol(a,b)>>>k)&1))continue;g[x]=w;s[x]=o;p[x]=d;nvPush(w+h(a,b,e),x);}}
+  NV.n=n;if(!ok)return null;const P=[];for(;;){const k=c&31,q=c>>>5;P.push(nvAt(new V3(),q%NVW+x0,(q/NVW|0)+z0,k));const d=p[c];if(d===255)break;c-=D[d][4];}P.reverse();if(E[4]){const o=P[P.length-1];o.x=p1.x;o.z=p1.z;}if(S[4]&&P.length>1){P[0].x=p0.x;P[0].z=p0.z;}return nvPull(p0,P,p1);}
+// ますの列を、曲がり角だけにする。はじめと終わりは、ほんとうの場所につなぐ
+function nvPull(p0,P,p1){const R=[P[0]],far=(p,a)=>nvSee(p,a,5)&&nvClr(p,a,0,1);for(let i=0;i<P.length-1;){let j=i+1;while(j+1<P.length&&nvSee(P[i],P[j+1]))j++;while(j>i+1&&!nvClr(P[i],P[j],0,.9))j=i+(j-i>>1);R.push(P[j]);i=j;}
+  while(R.length>1&&far(p0,R[1]))R.shift();while(R.length>1&&far(p1,R[R.length-2]))R.pop();R.push(p1.clone());return R;}
+// ---- 地底：道のまん中あたりの点（P）と、そこからまっすぐ見える、いちばん先の点の番号（F 奥へ、B 手前へ）を、作戦の読みこみのときに 1 回だけ作っておき、つないで飛ぶ
+function nvTab(){const S=CAVE.smp,P=[],F=[],B=[],o=new V3();for(let i=0;i<S.length;i+=2){const q=S[i],y=q.y+Math.min(q.h*.42,7),a=P[P.length-1];let b=null;for(const [l,u] of [[0,0],[0,2.5],[2.5,1],[-2.5,1],[0,-2],[4.5,0],[-4.5,0]]){o.set(q.x-q.tz*l,y+u,q.z+q.tx*l);if(!caveOut(o.x,o.y,o.z,1.5)&&(!a||nvClr(a,o,0,1))){b=o.clone();break;}}P.push(b||new V3(q.x,y,q.z));}
+  const n=P.length;for(let i=0;i<n;i++)for(const [T,g] of [[F,1],[B,-1]]){let j=i+g;while(j+g>=0&&j+g<n&&Math.abs(j-i)<14&&nvClr(P[i],P[j+g],0,1))j+=g;T[i]=clamp(j,0,n-1);}return NV.c={P,F,B,o:CAVE};}
+function nvTun(p0,p1){const {P,F,B}=NV.c&&NV.c.o===CAVE?NV.c:nvTab(),n=P.length,a=Math.min(n-1,CAVE.near(p0.x,p0.z).i>>1),b=Math.min(n-1,CAVE.near(p1.x,p1.z).i>>1),g=b>=a?1:-1;let s=-1,e=-1;
+  for(let i=a,k=0;k<12&&i>=0&&i<n&&g*(b-i)>=0;i+=g,k++){if(nvClr(p0,P[i],0,k?1:.5))s=i;else if(s>=0||k>3)break;}if(s<0){for(const i of [a-g,a+g,a])if(P[i]&&nvClr(p0,P[i],0,0)){s=i;break;}if(s<0)return null;}
+  for(let i=b,k=0;k<12&&g*(i-s)>=0;i-=g,k++){if(nvClr(P[i],p1,1.5,.8))e=i;else if(e>=0)break;}if(e<0)e=g*(b-s)>0?b:s;
+  const R=[P[s]];for(let i=s;g*(e-i)>0;){let j=(g>0?F:B)[i];if(g*(j-e)>0)j=e;R.push(P[j]);i=j;}R.push(p1.clone());return R;}
+// ---- 道を探す。同じ瞬間に、同じ所から同じ敵へ撃った何発かは、1 回だけ探して使い回す
+function nvPlan(p0,p1,e){const q=NV.l;if(q&&q.e===e&&q.t===time&&q.a.distanceToSquared(p0)<2.3)return q.R;const t=performance.now(),R=CAVE?nvTun(p0,p1):nvFind(p0,p1);NV.ms=performance.now()-t;NV.l={e,t:time,a:p0.clone(),R};return R;}
+var NVOK=1;// 作戦の読みこみの終わりに：地図を作り直したしるしと、はじめて撃ったときに止まらないための、ためし
+function nvWarm(){NV.ex=-1;NV.c=NV.l=null;const g=(x,z)=>new V3(x,floorAt(x,z)+2,z);if(CAVE){const S=CAVE.smp,n=S.length;for(const [a,b] of [[2,n-4],[n-6,4]])nvTun(g(S[a].x,S[a].z),g(S[b].x,S[b].z));}else for(const [a,b,c,d] of [[8,6,104,70],[-60,92,30,-8],[8,-90,-70,30]])nvFind(g(a,b),g(c,d));NV.ex=-1;}
+const nvLen=(p,R)=>{let L=0,a=p;for(const b of R){L+=a.distanceTo(b);a=b;}return L;},nvLife=r=>Math.min(9,nvLen(r.pos,r.rt)/(r.spd*.72)+1.2);
+// ---- 向きと速さを変える。道があれば、次の角へ。角では、内側へ少しだけ切りこみながら曲がる。T：敵のいる所
+const nvW=(r,c)=>r.spd*(.34+.33*(1+c)); // 曲がる角度に合わせた速さ（c＝角度の cos。まっすぐなら、いつもの速さ、直角なら 7 割弱、折り返すときは 3 割）
+const nvSet=(r,R)=>{r.rt=R;r.ri=0;r.nk=1;r.ro=r.pos.clone();}; // ro：道のはじまり
+const nvTw=V=>clamp(V/5,10,14); // 曲がる速さ（rad/s）。角の手前で曲がり始める長さは、角の内側（壁がある側）へ 1m より深く切りこまない所まで。余りは外へふくらむ
+function nvSteer(r,T,dt){const v=r.vel,V=v.length()||1,tw=nvTw(V);let A=T,lim=r.spd;
+  if(r.rt){const R=r.rt,n=R.length-1;for(;;){if(r.ri>=n){A=T;break;}A=R[r.ri];const B=r.ri+1>=n?T:R[r.ri+1],a=_nv1.subVectors(A,r.pos),b=_nv2.subVectors(B,A),la=a.length(),lb=b.length(),c=la>.01&&lb>.01?clamp(a.dot(b)/(la*lb),-1,1):1,w=nvW(r,c),R0=Math.max(w,V*.8)/tw,need=Math.min(R0*Math.tan(Math.min(2.4,Math.acos(c))/2),Math.sqrt(R0*2+1))+V*.02;
+      if(la<need){r.ri++;continue;}lim=Math.min(lim,Math.sqrt(w*w+300*(la-need)));break;}
+    const S=r.ri>0?R[Math.min(r.ri,n)-1]:r.ro,u=_nv2.subVectors(A,S),l=u.length();if(l>4){u.divideScalar(l);A=_nvc.copy(S).addScaledVector(u,Math.min(l,Math.max(0,(r.pos.x-S.x)*u.x+(r.pos.y-S.y)*u.y+(r.pos.z-S.z)*u.z)+Math.max(6,V*.16)));}} // 角と角を結ぶ線の上の、少し先を目ざす（角を曲がったあと、早く線にもどる）
+  const D=_nv1.subVectors(A,r.pos),L=D.length()||1;D.divideScalar(L);const c=clamp(v.dot(D)/V,-1,1),ph=Math.acos(c),q=Math.min(ph,(r.rt||L>14?tw:Math.max(tw,11))*dt);lim=Math.min(lim,nvW(r,c));
+  if(ph>1e-3){_nv2.copy(D).addScaledVector(v,-c/V);if(_nv2.lengthSq()<1e-6)_nv2.set(0,1,0).addScaledVector(v,-v.y/(V*V));_nv2.normalize();v.multiplyScalar(Math.cos(q)/V).addScaledVector(_nv2,Math.sin(q));}else v.divideScalar(V);
+  v.multiplyScalar(V<lim?Math.min(lim,V+110*dt):Math.max(lim,V-190*dt));}
+// ---- ためしに飛ばす：いまの向きと速さから n コマ（1 コマ h 秒）。当たらずに行けたコマ数を返す。_nvq に、終わりの場所と、壁から 80cm より近かったコマ数（g）が残る。f：曲がり方（ふつうは道にそう）
+const nvTight=p=>{for(const b of atPt(p.x,p.z))if(b.state===0&&!b.cv&&p.x>b.minX-.8&&p.x<b.maxX+.8&&p.z>b.minZ-.8&&p.z<b.maxZ+.8&&p.y<b.top+.6&&p.y>(b.y0||0)-.8)return true;return SLABS.length>0&&inSlab(p,.9);};
+const _nvq={pos:new V3(),vel:new V3(),rt:null,ri:0,spd:0,g:0},_nvs=[],nvNear=p=>{_nvs.length=0;for(const q of props){const c=propPos(q);if(Math.abs(c.x-p.x)<30+q.r&&Math.abs(c.z-p.z)<30+q.r)_nvs.push(q);}};
+function nvSim(r,T,n,h,f){const q=_nvq;q.pos.copy(r.pos);q.vel.copy(r.vel);q.rt=f?null:r.rt;q.ro=r.ro;q.ri=r.ri;q.spd=r.spd;q.g=0;for(let i=0;i<n;i++){if(f)f(q,T,h,i*h);else nvSteer(q,T,h);q.pos.addScaledVector(q.vel,h);if(q.pos.distanceToSquared(T)<9)return n;if(atRkt(q.pos,q.vel,h,_nvs))return i;if(i*h>.07&&nvTight(q.pos))q.g++;}return n;}
+// ---- 撃ったとき。敵が見えていれば、何もしない（これまでと同じ）。見えていなければ、道を探して、はじめの向きと速さと、飛んでいられる秒数を決める
+// d0：筒の向き。できるだけ筒の向きへ出てから曲がる。それで近くの壁に当たるか、遠まわりになるときは、道の向きへ寄せて、ゆっくり出す（[筒の向きの割合、速さの割合、上へ足す分] を、半秒先までためして、いちばん先へ進めた物にする）
+// 壁のすぐ手前に立っているとき、筒の先が壁に付いているか、中に入っていることがある。体のまん中から見て、壁の 90cm 手前まで、撃つ場所を引っこめる
+function nvBack(r){const c=VR.on?camera.position:P.pos,o=_nv1.set(c.x,r.pos.y,c.z),d=_nv2.subVectors(r.pos,o),L=d.length();if(L<.05||L>4)return;d.divideScalar(L);let h=atHitB(o,d,0,L+.9);for(const b of SLABS){const t=rayBox(o,d,b);if(t>=0&&t<h)h=t;}if(h<L+.9)r.pos.copy(o).addScaledVector(d,Math.max(0,h-.9));}
+const NVD=[[1,.5,0],[.6,.45,0],[.3,.4,0],[0,.5,0],[0,.3,0],[0,.4,.8],[0,.35,2.5],[0,.3,9]];
+function nvGo(r,d0){const e=r.tgt;if(!e)return false;const T=lkAt(e,_nv0),d=d0.clone().normalize();r.nc=.1;r.nk=0;if(!r.path)nvBack(r);if(nvClr(r.pos,T,1.6*e.s))return false;const R=nvPlan(r.pos,T,r.tgt);if(!R)return false;nvSet(r,R);nvNear(r.pos);
+  const w=new V3().subVectors(R[0],r.pos).normalize(),bv=w.clone(),all=nvLen(r.pos,R);let bs=-1e9;for(const [k,sp,u] of NVD){const v=r.vel.copy(d).multiplyScalar(k).addScaledVector(w,1-k);if(v.lengthSq()<.02)v.copy(w);v.normalize();v.y+=u;v.setLength(r.spd*sp);
+    const n=nvSim(r,T,44,.0125),q=_nvq;let S=n*2-q.g;if(n===44){let L=0;if(q.pos.distanceToSquared(T)>9){let a=q.pos;for(let i=q.ri;i<R.length;i++){L+=a.distanceTo(R[i]);a=R[i];}}S=1000+all-L-(1-k)*7-q.g*6;if(k===1&&!q.g&&L<all-9)n9=1;}
+    if(S>bs){bs=S;bv.copy(v);}if(n9){n9=0;break;}}
+  r.vel.copy(bv);r.life=Math.max(r.life,nvLife(r));r.hl=1e9;return true;}
+let n9=0;
+// ---- 飛んでいる間（1 コマに 3 回）。道があるか、敵がかくれたときだけ働いて true を返す。道を飛んでいる間は、太さ .8m であいていて、曲がる途中にも当たる物が無いときに、敵へ向かう。向かっている間は、線 1 本でふさがってから、道を探し直す
+function nvTurn(r,T){const D=_nv3.subVectors(T,r.pos);if(D.dot(r.vel)>.995*D.length()*r.vel.length())return true;nvNear(r.pos);const o=r.rt;r.rt=null;const n=nvSim(r,T,28,.015);r.rt=o;return n===28;}
+function nvFly(r,dt){const e=r.tgt,T=lkAt(e,_nv0);if((r.nc=(r.nc||0)-dt)<=0){r.nc=.07;const s=1.6*e.s,R=r.rt;let go=0;
+    if(!R)go=!nvClr(r.pos,T,s,0);else if(nvClr(r.pos,T,s,.8)&&nvTurn(r,T)){r.rt=null;r.nk=2;}else{const n=R.length-1;if(r.ri>=n)go=!nvClr(r.pos,T,s,0);else if(r.ri+1<n&&nvClr(r.pos,R[r.ri+1],0,1))r.ri++;else go=!nvClr(r.pos,R[r.ri],0,0);} // 1 つ先の角がもう見えていれば、そちらへ。目ざす角が見えなくなったら（ふくらみすぎたとき）、探し直す
+    if(go&&(r.nn=(r.nn||0)+1)<10){const R=nvPlan(r.pos,T,r.tgt);if(R){nvSet(r,R);r.life=Math.max(r.life,Math.min(5,nvLife(r)));}else r.nc=.25;}}
+  if(!r.nk)return false;nvSteer(r,T,dt);return true;}
+// ---- 真上に上がる物が、上がったあと敵へ曲がるとき。曲がる途中で、すぐ横の壁に当たるなら、当たらなくなるまで、まっすぐ上がりつづける
+const nvBow=(q,T,h,t)=>{const V=q.vel.length();q.vel.lerp(_nv1.subVectors(T,q.pos).setLength(q.spd*1.6),Math.min(1,h*(t<.4?4.2:9))).setLength(Math.min(q.spd*1.6,Math.max(q.spd*.6,V+90*h)));}; // part_air.js の armUp と同じ曲がり方
+function nvRise(r,dt){if(r.nk||r.bw)return nvFly(r,dt);const e=r.tgt,T=lkAt(e,_nv0);if(r.nc===undefined)r.nc=(rockets.indexOf(r)%6)*.017;if((r.nc-=dt)>0)return true;r.nc=.05;nvNear(r.pos);const end=r.ut>1.6;
+  if(nvClr(r.pos,T,1.6*e.s,.8)&&(end||nvSim(r,T,40,.025,nvBow)===40)){r.bw=1;return false;}
+  const R=nvPlan(r.pos,T,r.tgt);if(R){nvSet(r,R);if(end||nvSim(r,T,40,.015)===40){r.life=Math.max(r.life,nvLife(r));return true;}r.rt=null;r.nk=0;}if(end)r.bw=1;return !r.bw;}
+// ---- 真上に上がるミサイル：上がる向き（少しばらす）を d に入れる。近くの壁や、頭の上の屋根（店の前のひさし、橋）に当たるときは、当たらない向きへ傾ける（45 度まで）。1 回の発射では、2 発目からも同じ向き。上がれない所では false（ふつうのミサイルとして飛ぶ）
+const NVU={t:-1,k:0,a:0},_nvu=new V3();function nvUp(m,d,d0){nvBack({pos:m});if(NVU.t!==time){NVU.t=time;NVU.k=0;}if(NVU.k<0)return false;
+  const go=(k,a,s)=>{_nvu.set(Math.sin(a)*k+rand(-s,s),1,Math.cos(a)*k+rand(-s,s)).normalize();if(!nvClr(m,_nv1.copy(m).addScaledVector(_nvu,42),0,.8))return false;d.copy(_nvu);return true;},y=Math.atan2(d0.x,d0.z);
+  if(NVU.k?go(NVU.k,NVU.a,.04):go(.16*Math.hypot(d0.x,d0.z),y,.13)||go(0,0,0))return true;
+  for(const k of [.16,.35,.6,1])for(let i=0;i<8;i++){const a=y+(i&1?-.785:.785)*Math.ceil(i/2);if(go(k,a,0)){NVU.k=k;NVU.a=a;return true;}}NVU.k=-1;return false;}
+// ---- ロケット砲車：いつもの弧が建物に当たるときだけ、道を探して飛ぶ（VKD の弾は path で描くので、path は残しておく）
+function nvArc(r){const [a,b,c,d]=r.path,e=r.tgt,p=_nv3.copy(r.pos),s=e?1.6*e.s:1,n=18;for(let i=1;i<=n;i++){const t=r.pu+(1-r.pu)*i/n,u=Math.pow(t,1.12),q=1-u,k0=q*q*q,k1=3*q*q*u,k2=3*q*u*u,k3=u*u*u;_nv2.set(a.x*k0+b.x*k1+c.x*k2+d.x*k3,a.y*k0+b.y*k1+c.y*k2+d.y*k3,a.z*k0+b.z*k1+c.z*k2+d.z*k3);if(!nvClr(p,_nv2,i===n?s:0))return false;p.copy(_nv2);}return true;}
+function nvCar(r,dt){if(!r.nv){if(!r.tgt||r.tgt.dead||r.tgt.hidden||(r.nc=(r.nc||0)-dt)>0)return false;r.nc=.12;if(nvArc(r))return false;if(!(r.pu>0?nvLate(r):nvGo(r,r.vel))){if((r.nn=(r.nn||0)+1)>3)r.nc=1e9;return false;}r.nv=1;r.nn=0;r.nc=.07;}
+  const e=r.tgt;if(e&&(e.dead||e.hidden))r.tgt=null;if(r.tgt)nvFly(r,dt);r.pos.addScaledVector(r.vel,dt);return true;}
+function nvLate(r){const T=lkAt(r.tgt,_nv0),R=nvClr(r.pos,T,1.6*r.tgt.s)?[T.clone()]:nvPlan(r.pos,T,r.tgt);if(!R)return false;nvSet(r,R);r.life=Math.max(r.life,nvLife(r));return true;} // 弧の途中で、敵が建物のかげへ動いたとき
 // ================= 機銃、機関砲、戦車砲の煙と、機関砲の弾の破裂 =================
 // ---- 銃口の煙：薄い 1 つ。al＝濃さ。Quest は流れの計算の絵、スマホと PC はいつもの煙の絵
 function gunPuff(x,y,z,vx,vy,vz,s0,s1,life,al,c){c=c||.42;if(VR.on&&XF.ok){xfAdd({k:1,f0:.1,x,y,z,vx,vy,vz,drag:3.2,rise:.5,s0,s1,life,al:al*.8,roll:rand(-3,3),spin:rand(-.5,.5),r:c,g:c*.99,b:c*.97,gy:-1e4,nf:.25});return;}

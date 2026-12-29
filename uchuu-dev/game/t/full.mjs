@@ -6,7 +6,7 @@ let s=fs.readFileSync('./soloph_run.mjs','utf8');
 const K=(process.env.K||'menu,edge,play,never,port').split(','),PC=K.includes('pc');
 if(PC)process.env.UA='pc';else{process.env.BW='874';process.env.BH='307';process.env.REPL=[process.env.REPL,'100lvh=>var(--xl,402px)','100svh=>var(--xs,307px)'].filter(Boolean).join('@@');}
 s=s.replace("const p=await c.newPage(),errs=[];",(PC?'':"await c.addInitScript(()=>{for(const [o,k] of [[Element.prototype,'requestFullscreen'],[Element.prototype,'webkitRequestFullscreen'],[Element.prototype,'webkitRequestFullScreen'],[Document.prototype,'fullscreenEnabled'],[Document.prototype,'webkitFullscreenEnabled']])delete o[k];});")+"const p=await c.newPage(),errs=[];const cdp=await c.newCDPSession(p);");
-const i=s.indexOf("await ev(ml=>{document.querySelector('#title').hidden=true;"),j=s.indexOf("console.log('エラー'");
+const i=s.indexOf("await ev(([ml,same])=>{document.querySelector('#title').hidden=true;"),j=s.indexOf("console.log('エラー'");
 const body=`
 const J=s=>ev(s=>{const r=__vr.ev_(s);return r===undefined?null:r;},s);let NG=0,OK=0;const ck=(n,a,m)=>{a?OK++:NG++;console.log((a?'○ ':'× ')+n+(m!==undefined?'　'+(typeof m==='string'?m:JSON.stringify(m)):''));};
 await ev(()=>{window.__go=1;let f=0;addEventListener('touchstart',e=>{if(e.touches.length===1)f=1;},{passive:true});addEventListener('touchmove',e=>{if(f){f=0;window.__pd=e.defaultPrevented;}},{passive:true});});const pd=()=>ev(()=>window.__pd);
