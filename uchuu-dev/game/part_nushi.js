@@ -104,7 +104,7 @@ function nuLeg(R,s,front,L){const I=R.ix,A=I[(front?'ua':'th')+s],B=I[(front?'fa
   const d0=_uV[3].copy(c[C]).sub(c[A]),n0=_uV[4].copy(c[B]).sub(c[A]);n0.crossVectors(d0,n0);const u=nuVec(0,0,0).copy(c[B]).sub(c[A]),v=nuVec(0,0,0).copy(c[C]).sub(c[B]);
   nuBasis(R.w[A],_uV[3].copy(K).sub(S),n,u,n0);nuBasis(R.w[B],_uV[3].copy(W).sub(K),n,v,n0);
   R.w[D].copy(R.w[C]).multiply(nuQ(_uQ,L.t-L.h,0));R.p[D].copy(c[D]).sub(c[C]).applyQuaternion(R.w[C]).add(W);}
-function nuPack(R){const o=R.nB.value;for(let i=0;i<R.n;i++){const q=R.w[i],p=R.p[i],c=R.c[i],x=q.x,y=q.y,z=q.z,w=q.w,k=i*12;const a=1-2*(y*y+z*z),b=2*(x*y-z*w),d=2*(x*z+y*w),e=2*(x*y+z*w),f=1-2*(x*x+z*z),g=2*(y*z-x*w),h=2*(x*z-y*w),j=2*(y*z+x*w),l=1-2*(x*x+y*y);
+function nuPack(R){const o=R.nB.value;R.k=(R.k|0)+1;for(let i=0;i<R.n;i++){const q=R.w[i],p=R.p[i],c=R.c[i],x=q.x,y=q.y,z=q.z,w=q.w,k=i*12;const a=1-2*(y*y+z*z),b=2*(x*y-z*w),d=2*(x*z+y*w),e=2*(x*y+z*w),f=1-2*(x*x+z*z),g=2*(y*z-x*w),h=2*(x*z-y*w),j=2*(y*z+x*w),l=1-2*(x*x+y*y);
   o[k]=a;o[k+1]=b;o[k+2]=d;o[k+3]=p.x-(a*c.x+b*c.y+d*c.z);o[k+4]=e;o[k+5]=f;o[k+6]=g;o[k+7]=p.y-(e*c.x+f*c.y+g*c.z);o[k+8]=h;o[k+9]=j;o[k+10]=l;o[k+11]=p.z-(h*c.x+j*c.y+l*c.z);}}
 // ---- 動き。体の高さ・首・足の運びを決め、足は地面の同じ所に付けたまま曲げる
 // F：足 4 本。home=立ち姿での足先（体の座標）、w=地面での場所、y=向き、sw=運んでいる割合（0 は着地中）

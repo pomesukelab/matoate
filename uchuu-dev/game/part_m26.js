@@ -27,7 +27,7 @@ const m26Keep=(x,z)=>m26Is()&&(Math.hypot(x-M26C.LZ[0],z-M26C.LZ[1])<26||Math.hy
 function m26Say(i,now,a,b){if(now)radioQ=radioQ.filter(m=>m.story);const up=s=>{const n=npcs.find(n=>n.name===M26N[s]);return !n||!n.alive?false:true;};
   M26L[i].forEach(([s,t,alt],k)=>{if(k<(a||0)||k>=(b||99))return;let w=s;if('SMAR'.includes(s)&&!up(s)){if(!alt)return;w='SMAR'.includes(alt)&&!up(alt)?'O':alt;}const key=w===s?`cm_25_${i+1}_${k}`:'none',sp=M26N[w];radioQ.push({sp,t,key,hq:!'SMAR'.includes(w),story:true});hostEv('say',sp,t,`cm_25_${i+1}_${k}`);});}
 // ---- 用意と片づけ
-function m26Pre(){if(M26.ld)return;M26.ld=1;const ph=MOB&&!VR.on&&!QUEST;nuLoad('fp/nu/',{phone:ph}).then(o=>{M26.o=o;M26.ld=2;m26Bind(o);if(M26.on)m26Show();}).catch(e=>{M26.ld=0;console.warn('山の主',e);});}
+function m26Pre(){if(M26.ld)return;M26.ld=1;const ph=MOB&&!VR.on&&!QUEST;nuLoad('fp/nu/',{phone:ph}).then(o=>{M26.o=o;M26.ld=2;o.cut=m26Cut(o);m26Bind(o);if(M26.on)m26Show();}).catch(e=>{M26.ld=0;console.warn('山の主',e);});}
 function m26Bind(o){o.gy=groundY;o.on=(k,f)=>{if(k==='step')m26Step(f);else if(k==='roar')m26Roar();};
   // 人のいる所には、足を下ろさない：運んでいる足の行き先を、まわりの人からずらす
   o.av=(f,w,s)=>{if(s<.74){let x=0,z=0;for(const t of M26.men){const a=w.x+f.ax-t.pos.x,b=w.z+f.az-t.pos.z,d=Math.hypot(a,b)||.1;if(d<21){f.near=1;x+=a/d*(21-d);z+=b/d*(21-d);}}const l=Math.hypot(x,z),k=l>1?1/l:1;f.ax=nuC(f.ax+x*k*.5,-17,17);f.az=nuC(f.az+z*k*.5,-17,17);}w.x+=f.ax;w.z+=f.az;};}
@@ -37,7 +37,7 @@ function m26Show(){const o=M26.o,C=M26C;if(!o)return;scene.add(o.g);o.g.visible=
 // 足あと（tr：3 つずつ、X と Z を 4 倍、向きを 50 倍して 2 倍し、前足なら 1 を足した数）。「続きから」と、途中から加わった相方の画面で、付け直す
 function m26Trod(L){for(let i=0;i+2<L.length;i+=3){const x=L[i]/4,z=L[i+1]/4,f=L[i+2]&1,y=(L[i+2]-f)/100,R=f?12.5:10.5;if(!isFinite(x+z+y))continue;nfxPrint(x,z,y,R+1);nfxCrush(x,z,R,1);bkNear(x,z,R-1,it=>breakBk(it,null));}}
 function m26On(){const M=M26,C=M26C;Object.assign(M,{on:true,ph:0,t:0,k:0,q:0,say:0,s0:0,ride:0,lt:0,wp:0,sy:0,ev:[],rs:null,near:0,spk:0,go:0,br:0,li:0,wt:0,rt:0,fa:0,wa:0,lk:null,heli:null,tr:[],je:0});m26Trees();m26Goal(C.VP[0],C.VP[1],'灯りの見える山のふもと');m26Pre();heliPre();if(M.o)m26Show();P.yaw=Math.atan2(C.VP[0]-P.pos.x,C.VP[1]-P.pos.z)+.10;P.pitch=.02;}
-function m26Off(){const M=M26;if(!M.on)return;M.on=false;m26Cine(false);nfxReset();nfxWipe();nwOff();if(M.fpv){FPV=M.fpv[0];M.fpv=null;}M.ride=0;M.goal=null;if(M.o)scene.remove(M.o.g);m26HeliOff();m26Mark(0);m26VrMark(0);if(M26G.m){M26G.k=0;M26G.m.visible=false;}if(M26B.g)M26B.g.visible=false;}
+function m26Off(){const M=M26;if(!M.on)return;M.on=false;M.men.length=M.ev.length=0;m26Cine(false);nfxReset();nfxWipe();nwOff();if(M.fpv){FPV=M.fpv[0];M.fpv=null;}M.ride=0;M.goal=null;if(M.o)scene.remove(M.o.g);m26HeliOff();m26Mark(0);m26VrMark(0);if(M26G.m){M26G.k=0;M26G.m.visible=false;}if(M26B.g)M26B.g.visible=false;}
 // 見通しと、ヘリの下りる所：木をどけて、伐った跡の空き地にする
 function m26Trees(){const C=M26C,S=C.S,sx=Math.sin(S[2]),cx=Math.cos(S[2]);for(const k in BK){if(!/^(conifer|broad|cherry|pine|zelkova|treeS)$/.test(k))continue;for(const t of BK[k].items){if(!t.alive)continue;
     const a=t.x-S[0],b=t.z-S[1],F=a*sx+b*cx,R=a*cx-b*sx; // 体の下
@@ -141,16 +141,27 @@ function m26Wind(dt){const M=M26,o=M.o;if(!M.rt||!o)return;M.rt+=dt;const u=M.rt
 function m26Push(p,r){const o=M26.o;if(!o||M26.ph<2)return;for(const f of o.F){if(f.lift>6)continue;const R=(f.f?10.5:8.8)+r,a=p.x-f.w.x,b=p.z-f.w.z,l=Math.hypot(a,b);if(l<R&&l>.01&&p.y<(f.gy||0)+22){p.x=f.w.x+a/l*R;p.z=f.w.z+b/l*R;}}}
 // 地面に下りたヘリの胴（尾から鼻先まで）
 function m26Hull(p,r,H){const s=Math.sin(H.yaw),c=Math.cos(H.yaw),a=p.x-H.x,b=p.z-H.z,f=nuC(a*s+b*c,-10,4.6),q=f<-3?.7:1.5,x=a-s*f,z=b-c*f,l=Math.hypot(x,z),R=q+r;if(l<R&&p.y<H.y+3.4){const k=l>.01?R/l:0;p.x=H.x+s*f+(k?x*k:c*R);p.z=H.z+c*f+(k?z*k:-s*R);}}
-// ---- 弾の当たり：骨に沿った太い棒で受ける。傷は付かず、岩のかけらが散るだけ
-const M26K=[[0,1,24],[1,2,25],[2,3,24],[3,4,18],[4,5,13],[5,6,12],[8,9,9],[9,10,7],[10,11,4.5],[14,16,9],[15,17,9],[16,18,8.5],[17,19,8.5],[18,20,8],[19,21,8],[22,24,10],[23,25,10],[24,26,8],[25,27,8],[26,28,8],[27,29,8]];
-const _ma=new V3(),_mb=new V3(),_mc=new V3(),_md=new V3(),_me=new V3();
+// ---- 弾の当たり：いちばん粗い形（6,000 三角形）を、骨と場所で 20m ほどの固まりに分けておく。線が固まりを包む球に触れたときだけ、その固まりの点を骨の動きに合わせて動かし、三角形を調べる。見えている岩の表面で、そのまま止まる。傷は付かず、かけらが散るだけ
+const _ma=new V3(),_mb=new V3(),_mh=new V3();
+function m26Cut(N){const g=N.lod[3],p=g.attributes.position.array,q=g.attributes.nI.array,w=g.attributes.nW.array,I=g.index.array,C=new Map(),F=new Uint16Array(32);
+  for(let k=0;k<I.length;k+=3){const f=j=>Math.floor((p[I[k]*3+j]+p[I[k+1]*3+j]+p[I[k+2]*3+j])/60)+32;let b=0;F.fill(0);for(let e=0;e<12;e++){const i=I[k+(e>>2)]*4+(e&3),n=q[i];F[n]+=w[i];if(F[n]>F[b])b=n;}
+    const n=((b*64+f(0))*64+f(1))*64+f(2);let o=C.get(n);if(!o)C.set(n,o={m:new Map(),T:[]});for(let e=0;e<3;e++){const i=I[k+e];if(!o.m.has(i))o.m.set(i,o.m.size*3);o.T.push(o.m.get(i));}}
+  return [...C.values()].map(o=>{const V=Uint32Array.from(o.m.keys()),n=V.length,W=new Map(),x=[0,0,0];for(const i of V){for(let j=0;j<4;j++)if(w[i*4+j])W.set(q[i*4+j]*12,(W.get(q[i*4+j]*12)||0)+w[i*4+j]);for(let j=0;j<3;j++)x[j]+=p[i*3+j]/n;}
+    let r=0,t=0;for(const v of W.values())t+=v;for(const i of V)r=Math.max(r,Math.hypot(p[i*3]-x[0],p[i*3+1]-x[1],p[i*3+2]-x[2]));return {V,T:Uint16Array.from(o.T),P:new Float32Array(n*3),x,W:[...W].map(([b,v])=>[b,v/t]),r:r*1.12+1,k:-1,ck:-1,c:new V3()};});}
 function m26Ray(o,d,t0,t1){const N=M26.o,p=N.pos,s=Math.sin(N.yaw),c=Math.cos(N.yaw),ox=o.x-p.x,oz=o.z-p.z,O=_ma.set(ox*c-oz*s,o.y,ox*s+oz*c),D=_mb.set(d.x*c-d.z*s,d.y,d.x*s+d.z*c);
-  {const b=O.x*D.x+(O.y-60)*D.y+O.z*D.z,e=O.x*O.x+(O.y-60)**2+O.z*O.z-150*150;if(e>0&&(b>0||b*b<e))return t1;}let best=t1;const q=N.R.p;
-  for(const [i,j,r] of M26K){const a=q[i],e=_mc.copy(q[j]).sub(a),m=_md.copy(O).sub(a);if(j===6)e.multiplyScalar(2.6);const ee=e.dot(e),dd=D.dot(e),md=m.dot(e),A=ee-dd*dd,B=ee*m.dot(D)-md*dd,C=ee*m.dot(m)-md*md-r*r*ee,h=B*B-A*C;if(h<0)continue;let t=A>1e-5?(-B-Math.sqrt(h))/A:-1,y=md+t*dd;if(y<0||y>ee){const u=_me.copy(m);if(y>0)u.sub(e);const b=u.dot(D),k=b*b-(u.dot(u)-r*r);if(k<0)continue;t=-b-Math.sqrt(k);}if(t>t0&&t<best)best=t;}return best;}
-// ロケット、砲弾、投げた物も、山の表面で止まる（弾と同じ棒で受ける）。その場で爆発して、岩のかけらが散る。時限の手榴弾は、はね返る
+  {const y=O.y-60,z=O.z+30,b=O.x*D.x+y*D.y+z*D.z,h=b*b-(O.x*O.x+y*y+z*z-200*200);if(h<0||-b+Math.sqrt(h)<t0||-b-Math.sqrt(h)>t1)return t1;}
+  const R=N.R,B=R.nB.value,K=R.k,g=N.lod[3].attributes,A=g.position.array,Q=g.nI.array,U=g.nW.array;let best=t1,H=null,hi=0;if(!N.cut)N.cut=m26Cut(N);
+  for(const e of N.cut){if(e.ck!==K){e.ck=K;let x=0,y=0,z=0;const a=e.x;for(const [m,v] of e.W){x+=v*(B[m]*a[0]+B[m+1]*a[1]+B[m+2]*a[2]+B[m+3]);y+=v*(B[m+4]*a[0]+B[m+5]*a[1]+B[m+6]*a[2]+B[m+7]);z+=v*(B[m+8]*a[0]+B[m+9]*a[1]+B[m+10]*a[2]+B[m+11]);}e.c.set(x,y,z);}
+    const x=e.c.x-O.x,y=e.c.y-O.y,z=e.c.z-O.z,b=x*D.x+y*D.y+z*D.z;if(x*x+y*y+z*z-b*b>e.r*e.r||b+e.r<t0||b-e.r>best)continue;
+    const P=e.P,T=e.T,V=e.V;if(e.k!==K){e.k=K;for(let i=0;i<V.length;i++){const j=V[i]*3,l=V[i]*4,ax=A[j],ay=A[j+1],az=A[j+2];let X=0,Y=0,Z=0;for(let h=0;h<4;h++){const v=U[l+h]/255;if(!v)continue;const m=Q[l+h]*12;X+=v*(B[m]*ax+B[m+1]*ay+B[m+2]*az+B[m+3]);Y+=v*(B[m+4]*ax+B[m+5]*ay+B[m+6]*az+B[m+7]);Z+=v*(B[m+8]*ax+B[m+9]*ay+B[m+10]*az+B[m+11]);}P[i*3]=X;P[i*3+1]=Y;P[i*3+2]=Z;}}
+    for(let i=0;i<T.length;i+=3){const a=T[i],j=T[i+1],l=T[i+2],ax=P[a],ay=P[a+1],az=P[a+2],ex=P[j]-ax,ey=P[j+1]-ay,ez=P[j+2]-az,fx=P[l]-ax,fy=P[l+1]-ay,fz=P[l+2]-az,px=D.y*fz-D.z*fy,py=D.z*fx-D.x*fz,pz=D.x*fy-D.y*fx,de=ex*px+ey*py+ez*pz;if(de<1e-7)continue;
+      const tx=O.x-ax,ty=O.y-ay,tz=O.z-az,u=tx*px+ty*py+tz*pz;if(u<0||u>de)continue;const qx=ty*ez-tz*ey,qy=tz*ex-tx*ez,qz=tx*ey-ty*ex,v=D.x*qx+D.y*qy+D.z*qz;if(v<0||u+v>de)continue;const t=(fx*qx+fy*qy+fz*qz)/de;if(t>t0&&t<best){best=t;H=P;hi=i;_mh.set(ey*fz-ez*fy,ez*fx-ex*fz,ex*fy-ey*fx);}}}
+  if(H){const x=_mh.x,z=_mh.z;_mh.set(x*c+z*s,_mh.y,z*c-x*s).normalize();}return best;} // _mh は、当たった面の向き
+// ロケット、砲弾、投げた物も、山の表面で止まる。その場で爆発して、岩のかけらが散る。時限の手榴弾は、はね返る。脚が動いて、飛んでいる物を追いこすことがあるので、少し後ろから調べる
 const _mrk=new V3();
-function m26Shell(r,dt){const L=r.vel.length(),e=L*dt+.4,v=_mrk.copy(r.vel);if(L<1)return;v.divideScalar(L);const t=m26Ray(r.pos,v,0,e);if(t>=e)return;
-  if(r.throw&&!r.impact){r.vel.multiplyScalar(-.3);return;}r.pos.addScaledVector(v,Math.max(0,t-.5));const p=r.pos;for(let i=0;i<(nfxLow()?5:10);i++)nfxClod(p.x,p.y,p.z,rand(-6,6)-v.x*rand(2,9),rand(1,9),rand(-6,6)-v.z*rand(2,9),rand(.2,.6));for(let i=0;i<2;i++)nfxBit(p.x,p.y,p.z,rand(-4,4)-v.x*rand(3,8),rand(1,6),rand(-4,4)-v.z*rand(3,8),rand(.4,.9));
+function m26Shell(r,dt){const L=r.vel.length(),e=L*dt+.4,v=_mrk.copy(r.vel);if(L<1)return;v.divideScalar(L);const t=m26Ray(r.pos,v,-2.5,e);if(t>=e)return;
+  const p=r.pos,n=_mh;p.addScaledVector(v,t-.3).addScaledVector(n,.3);if(r.throw&&!r.impact){r.vel.addScaledVector(n,-1.35*Math.min(0,r.vel.dot(n))).multiplyScalar(.6);return;}
+  for(let i=0;i<(nfxLow()?5:10);i++){const k=rand(3,11);nfxClod(p.x,p.y,p.z,n.x*k+rand(-5,5),n.y*k+rand(0,7),n.z*k+rand(-5,5),rand(.2,.6));}for(let i=0;i<2;i++){const k=rand(3,8);nfxBit(p.x,p.y,p.z,n.x*k+rand(-3,3),n.y*k+rand(1,5),n.z*k+rand(-3,3),rand(.4,.9));}
   r.path=null;r.home=false;r.grav=r.up=0;r.vel.copy(v).multiplyScalar(.01);r.life=0;} // updateRockets が、この場所で爆発させる
 // ---- 音。1 つのファイルにまとめてある（作り方は asset/nushi/snd.py）
 const M26S={ld:0,lp:{}};
@@ -261,7 +272,8 @@ function m26OldSay(){const t=`${NET.mateNick||'相方'} のページが前の版
  updateNPCs=w(updateNPCs,f=>function(dt){if(M26.ride&&M26.heli&&M26.heli.g){M26.heli.g.updateMatrixWorld(true);heliCrew(M26.heli,dt);return;}f(dt);});
  armFrame=w(armFrame,f=>function(dt){f(dt);if(M26.on){m26Net(dt);m26Frame(dt);}});
  airHigh=w(airHigh,f=>function(x,z,yaw,a,b,q,h){const y=f(x,z,yaw,a,b,q,h),o=M26.o;if(!M26.on||!o||!o.g.parent)return y;const [fx,fz]=airF(yaw),dx=o.pos.x-x,dz=o.pos.z-z,s=dx*fx+dz*fz;return s>a-120&&s<b+120&&Math.abs(dx*fz-dz*fx)<q+80?Math.max(y,M26.ph<1||M26.ph===1&&!M26.say?116:184):y;}); // 空爆などの飛行機は、山より上を飛ぶ
- rayWorld=w(rayWorld,f=>function(o,d,a,b,s){const h=f(o,d,a,b,s);if(M26.on&&M26.o&&M26.o.g.parent&&h.t>8){const t=m26Ray(o,d,a,h.t);if(t<h.t){h.t=t;h.kind='nu';h.obj=null;}}return h;});
+ rayWorld=w(rayWorld,f=>function(o,d,a,b,s){const h=f(o,d,a,b,s);if(M26.on&&M26.o&&M26.o.g.parent&&h.t>1){const t=m26Ray(o,d,a,h.t);if(t<h.t){h.t=t;h.kind='nu';h.obj=null;h.n=_mh.clone();}}return h;});
+ hitNormal=w(hitNormal,f=>function(h,p,n){return h.kind==='nu'?n.copy(h.n):f(h,p,n);});
  updateRockets=w(updateRockets,f=>function(dt){if(M26.on&&M26.o&&M26.o.g.parent)for(const r of rockets)m26Shell(r,dt);f(dt);});
  bulletHole=w(bulletHole,f=>function(h,p,b){if(h.kind!=='nu')f(h,p,b);});
  duSurf=w(duSurf,f=>function(h,p){return h.kind==='nu'?DUC.rock:f(h,p);}); // 弾が体に当たった所は、岩に当たったときの粉とかけら（part_dust.js）

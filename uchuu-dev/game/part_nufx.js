@@ -26,7 +26,7 @@ function nfxCrush(x,z,R,quiet){for(const b of buildings){const m=b.mesh;if(b.hp!
   const g=groundY(X,Z),t=b.top,q=Math.max(m.scale.x,m.scale.z),n=nfxLow()?6:9;m.scale.set(0,0,0);m.visible=false;m.updateMatrixWorld(true);for(const S of TWS.L)if(S.name==='岩'&&S.hi===m.geometry)for(let i=0;i<S.n;i++)if(Math.abs(S.M[i*16+12]-X)<.01&&Math.abs(S.M[i*16+14]-Z)<.01){S.setMatrixAt(i,m.matrixWorld);TWS.dirty=true;}
   b.top=b.h=g-.1;if(b.body){b.body.position.y-=t-b.top;b.body.aabbNeedsUpdate=true;}if(quiet)continue;
   for(let i=0;i<n;i++){const a=(i+rand(-.3,.3))/n*6.283,v=rand(4,9),u=Math.sin(a),w=Math.cos(a);nfxBit(X+u*q*.7,g+rand(.5,1.6),Z+w*q*.7,u*v,rand(3,8),w*v,q*rand(.12,.30));}}}
-function nfxWipe(){if(NFX.D1&&NXG.D===NFX.D1){NFX.D1.set(NFX.D0);nfxTuft();const T=NXG.s.value;if(T&&T.image&&T.image.data===NFX.D1)T.needsUpdate=true;}NFX.D0=NFX.D1=null;}
+function nfxWipe(){NFX.fw=NFX.fl=null;if(NFX.D1&&NXG.D===NFX.D1){NFX.D1.set(NFX.D0);nfxTuft();const T=NXG.s.value;if(T&&T.image&&T.image.data===NFX.D1)T.needsUpdate=true;}NFX.D0=NFX.D1=null;}
 // ---- 体の表面の点：骨で動かしたあとの、世界での場所と向き
 const _nfp=new THREE.Vector3(),_nfn=new THREE.Vector3(),_nfq=new THREE.Vector3();
 function nfxSkin(o,x,y,z,q,w,k,out,dir){const B=o.R.nB.value;let a=0,b=0,c=0;const t=dir?0:1;for(let j=0;j<4;j++){const W=w[k+j]/255;if(!W)continue;const m=q[k+j]*12;a+=W*(B[m]*x+B[m+1]*y+B[m+2]*z+B[m+3]*t);b+=W*(B[m+4]*x+B[m+5]*y+B[m+6]*z+B[m+7]*t);c+=W*(B[m+8]*x+B[m+9]*y+B[m+10]*z+B[m+11]*t);}
