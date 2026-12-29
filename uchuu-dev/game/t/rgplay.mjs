@@ -30,18 +30,21 @@ await X(`(()=>{
   let c=g<0?b:g;const P_=[];while(c>=0&&P_.length<2000){P_.push(c);c=NV.p[c];}P_.reverse();return {see:g>=0,L:P_.map(c=>[NV.x0+(c%w+.5)*NV.c,NV.z0+(Math.floor(c/w)+.5)*NV.c])};};
  B.reset=()=>Object.assign(B,{stk:0,tp:0,pa:null,pT:0,idle:0,idleMax:0,hi:0,e:null,tT:0,nx:0,ny:0,sT:0,sd:1,ax:0,az:0,st:0,px:0,pz:0,dT:0,dd:0,shot:0,oor:0,see:0,none:0,n0:0,far:0});
  const mid=(e,o)=>{enemySpheres(e,sphBuf);return o.copy(sphBuf[0].c);},R=()=>VT.r();
+ const open_=c=>{v4.set(P.pos.x,P.pos.y+1.35,P.pos.z);v5.copy(c).sub(v4);const l=v5.length(),m=Math.min(l,10),h=rayWorld(v4,v5.divideScalar(l),.1,m);return !h.kind||h.kind==='enemy'||h.t>=m;};
  B.step=dt=>{const cam=camera.position,w=W.st[W.cur],L=lim(w),o2=W.st[1-W.cur],L2=lim(o2);input.fire=false;joy.vx=joy.vy=0;keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=false;if(P.downT>0||P.downed)return;
   B.nx+=(-B.nx*dt*2)+(R()-.5)*.05*Math.sqrt(dt*30)*.16;B.ny+=(-B.ny*dt*2)+(R()-.5)*.05*Math.sqrt(dt*30)*.12;
-  if((B.tT-=dt)<=0||B.e&&B.e.dead){B.tT=.3;let b=null,bs=1e9,near=1e9,any=null,an=1e9;for(const e of enemies){if(e.dead||e.hidden)continue;const d=e.pos.distanceTo(P.pos);if(d<near)near=d;if(d<an){an=d;any=e;}if(d>Math.max(L,L2)+8)continue;const s=d+(e===B.e?-6:0)+(e.aggro?0:40);if(s<bs){mid(e,v1);v2.copy(v1).sub(cam);const l=v2.length();const h=rayWorld(cam,v2.divideScalar(l),camOff.dist*.9,l+4);if(h.kind==='enemy'){bs=s;b=e;}}}
+  if((B.tT-=dt)<=0||B.e&&B.e.dead){B.tT=.3;let b=null,bs=1e9,near=1e9,any=null,an=1e9;for(const e of enemies){if(e.dead||e.hidden)continue;const d=e.pos.distanceTo(P.pos);if(d<near)near=d;if(d<an){an=d;any=e;}if(d>Math.max(L,L2)+8)continue;const s=d+(e===B.e?-6:0)+(e.aggro?0:40);if(s<bs){mid(e,v1);v2.copy(v1).sub(cam);const l=v2.length();const h=rayWorld(cam,v2.divideScalar(l),camOff.dist*.9,l+4);if(h.kind==='enemy'&&open_(v1)){bs=s;b=e;}}}
    B.e=b;B.any=any;B.near=near;B.an=an;
    // 弾切れ・装填中か、届かないときは、もう片方へ
-   if(b){const d=b.pos.distanceTo(P.pos),r0=W.reloadT[W.cur]>0||W.ammo[W.cur]<=0,r1=W.reloadT[1-W.cur]>0||W.ammo[1-W.cur]<=0;const ok0=d<L&&!(w.radius&&d<w.radius+6),ok1=d<L2&&!(o2.radius&&d<o2.radius+6);if(!r1&&ok1&&(r0||!ok0))swap();}}
+   if(b){const d=b.pos.distanceTo(P.pos),r0=W.reloadT[W.cur]>0||W.ammo[W.cur]<=0,r1=W.reloadT[1-W.cur]>0||W.ammo[1-W.cur]<=0;const ok0=d<L&&!(w.radius&&d<w.radius+6),ok1=d<L2&&!(o2.radius&&d<o2.radius+6);if(!r1&&ok1&&(r0||!ok0))swap();}
+   // もう片方が空なら、狙える敵がいない間に持ちかえて、装填する（装填は、持っている間しか進まない）
+   else if((B.rT=(B.rT||0)+.3)>1.5&&near>30&&W.ammo[1-W.cur]<=0&&W.reloadT[W.cur]<=0){B.rT=0;swap();}if(b)B.rT=0;}
   const T_=B.e||B.any;if(!T_){const p=pickups[0];if(p){const a=Math.atan2(p.m.position.x-P.pos.x,p.m.position.z-P.pos.z);P.yaw+=wrapPi(a-P.yaw)*Math.min(1,dt*6);joy.vy=-1;}return;}
   mid(T_,v1);const D=v1.distanceTo(P.pos);if(w.speed&&w.kind==='rocket')v1.addScaledVector(T_.vel,Math.min(1.5,D/w.speed)*.9);v2.copy(v1).sub(cam);let l=v2.length(),yw=Math.atan2(v2.x,v2.z),pt=Math.asin(clamp(v2.y/l,-1,1));
   if(w.rk==='gl'){const s=clamp(w.grav*D/(w.speed*w.speed),0,1);pt+=.5*Math.asin(s)-.05;}else if(w.kind==='throw'){pt=.12;}
   const k=Math.min(1,dt*9),mx=dt*3.6;P.yaw+=clamp(wrapPi(yw+B.nx-P.yaw)*k,-mx,mx);P.pitch=clamp(P.pitch+clamp((pt+B.ny-P.pitch)*k,-mx,mx),-.85,1.15);
   // 撃つ：照準の先が敵で、届くとき
-  if(B.e&&D<L&&!(w.radius&&D<w.radius*.8+3)){const d=aimDir(v3);const er=Math.acos(clamp((d.x*v2.x+d.y*v2.y+d.z*v2.z)/l,-1,1));if(w.rk==='gl'||w.kind==='throw'?Math.abs(wrapPi(yw-P.yaw))<.12:er<Math.max(.03,T_.r*.6/l)){input.fire=true;B.shot+=dt;}}
+  if(B.e&&D<L&&!(w.radius&&D<w.radius*.8+3)){const d=aimDir(v3);const er=Math.acos(clamp((d.x*v2.x+d.y*v2.y+d.z*v2.z)/l,-1,1));if(w.rk==='gl'||w.kind==='throw'?Math.abs(wrapPi(yw-P.yaw))<.12:er<Math.max(.03,T_.r*.6/l))if(w.rk==='gl'||w.kind==='throw'||open_(v1)){input.fire=true;B.shot+=dt;}}
   if(B.e){B.see+=dt;}else B.none+=dt;if(!B.e&&B.an<150&&B.an>Math.max(L,L2))B.far+=dt;
   // 動く：近い敵から下がる、届く敵がいなければ近い敵へ進む、ふだんは横へ
   if((B.sT-=dt)<=0){B.sT=1.2+R()*2.4;B.sd=R()<.5?-1:1;}
@@ -67,7 +70,7 @@ await X(`(()=>{
  B.map=()=>{let s='狙い '+(B.e?[B.e.type,Math.round(B.e.pos.distanceTo(P.pos)),Math.round(B.e.pos.y)].join():'なし')+' 近い '+Math.round(B.near)+' 武器 '+W.slots.map((k,i)=>k+' '+W.ammo[i]+' '+W.reloadT[i].toFixed(1)+' '+Math.round(lim(W.st[i]))).join(' / ')+' 持つ '+W.cur+' 倒れ '+[P.downT,P.downed]+'\\n道 '+(B.pa?B.pa.see+' '+JSON.stringify(B.pa.L.slice(0,6).map(q=>q.map(Math.round)))+'…'+B.pa.L.length:'なし')+'\\n';const W2=22,o=[];for(let j=-W2;j<=W2;j++){let l='';for(let i=-W2;i<=W2;i++){const x=P.pos.x+i*2.5,z=P.pos.z+j*2.5,c=NV.cell(x,z);let ch=c<0||!(NV.f[c]===NV.f[c])?'#':NV.f[c]>1.5?'^':'.';for(const e of enemies)if(!e.dead&&Math.abs(e.pos.x-x)<1.3&&Math.abs(e.pos.z-z)<1.3)ch=e.pos.y>8?'E':'e';if(B.pa&&B.pa.L.some(q=>Math.abs(q[0]-x)<1.3&&Math.abs(q[1]-z)<1.3))ch='o';if(!i&&!j)ch='P';l+=ch;}o.push(l);}return s+o.join('\\n');};
  // 自分に向けた攻撃のうち、持っている武器がどちらも届かない所から撃たれた数
  for(const k of ['needle','spit','shootWeb','robotShell','droneShot']){const f=eval(k);window['w_'+k]=function(e,...a){if(e&&e.tgt===P&&B.o){const o=B.o,d=e.pos.distanceTo(P.pos),L=Math.max(...W.st.map(w=>w.kind==='gun'&&!NEW?w.range*2.2:w.range));o.sh=(o.sh||0)+1;if(d>L){o.un=(o.un||0)+1;o.ut=o.ut||{};o.ut[e.type]=(o.ut[e.type]||0)+1;}}return f(e,...a);};eval(k+'=window.w_'+k);}
- updatePhysics=()=>{};playS=()=>null;playAt=()=>null; // 物の転がりと音は、勝ち負けに関わらないので省く（計算の 3〜4 割）
+ playS=()=>null;playAt=()=>null; // 音は、勝ち負けに関わらないので省く。物の転がり（updatePhysics）は省かない（車が動かないと、カブトムシが引っかかったままになる）
  window.X_NEW=NEW;})()`);
 if(E.PRE)await X(`(()=>{${E.PRE};return 1;})()`);const PF=E.PROF?await T.p.context().newCDPSession(T.p):null;if(PF){await PF.send('Profiler.enable');await PF.send('Profiler.setSamplingInterval',{interval:500});}
 const NEW=await X('window.X_NEW'),sum={t:0,dmg:0,ng:0,n:0};console.log(E.PAGE||'index.html',NEW?'（新しい射程）':'（前の射程）','難易度',D,'敵の模型',await X('!!EN.ok'));
