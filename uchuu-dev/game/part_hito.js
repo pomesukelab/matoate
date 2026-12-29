@@ -23,8 +23,10 @@ function htBody(b,gog){const k=b+gog;if(HT.B[k])return HT.B[k];const D=HT.F;D.u=
   const I=gog?D.I:HT.B.i0||(HT.B.i0=D.I.map(i=>{const a=i.array,A=D.a.array,o=[];for(let t=0;t<a.length;t+=3)if(!A[a[t]*4+2])o.push(a[t],a[t+1],a[t+2]);return new THREE.BufferAttribute(new Uint16Array(o),1);}));return HT.B[k]=htLods(D,p,D.N[0],D.u,I);}
 function htHead(f,t){const key=f+t;if(HT.H[key])return HT.H[key];const D=HT.K,i=D.h.names.indexOf(f),j=D.h.names.indexOf(t);let u=HT.H['u'+j];if(!u){const a=D.U,o=new Uint16Array(a.length),x=j&3,y=j>>2;for(let k=0;k<a.length;k+=2){o[k]=x*16384+(a[k]>>2);o[k+1]=y*32768+(a[k+1]>>1);}u=HT.H['u'+j]=new THREE.BufferAttribute(o,2,true);}return HT.H[key]=htLods(D,D.P[i],D.N[i],u,D.I);}
 // 絵は 1 枚の模型につき 2 枚：色と、向き（赤・緑）＋つや（青）。大きな陰と金物の所は、点ごとの値（aH）で持つ
-function htMat(t,c){const m=new THREE.MeshStandardMaterial({map:t[0],normalMap:t[1],roughness:1,metalness:1,skinning:true});m.onBeforeCompile=sh=>{sh.uniforms.htT={value:new THREE.Vector4(...c)};
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aH;varying vec2 vH;').replace('#include <begin_vertex>','#include <begin_vertex>\nvH=aH.xy;');
+// 顔（o=.32m）は、影を太陽の側へずらして読む：自分のヘルメットの影は、影の絵が粗いので黒いあざに見える。建物や体の影は入る
+function htMat(t,c,o){const m=new THREE.MeshStandardMaterial({map:t[0],normalMap:t[1],roughness:1,metalness:1,skinning:true});m.onBeforeCompile=sh=>{sh.uniforms.htT={value:new THREE.Vector4(...c)};sh.uniforms.htO={value:o||0};sh.uniforms.realSunDirF={value:REALU.sunDir};
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aH;varying vec2 vH;uniform float htO;uniform vec3 realSunDirF;')
+      .replace('#include <shadowmap_vertex>','#ifdef USE_SHADOWMAP\nworldPosition.xyz+=realSunDirF*htO;\n#endif\n#include <shadowmap_vertex>\n#ifdef USE_SHADOWMAP\nworldPosition.xyz-=realSunDirF*htO;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\nvH=aH.xy;');
     sh.fragmentShader='uniform vec4 htT;varying vec2 vH;vec3 htQ;\n'+sh.fragmentShader.replace('#include <map_fragment>','{vec3 c=mapTexelToLinear(texture2D(map,vUv)).rgb;diffuseColor.rgb*=mix(vec3(dot(c,vec3(.21,.72,.07))),c,htT.a)*htT.rgb;}')
       .replace('#include <roughnessmap_fragment>','htQ=texture2D(normalMap,vUv).rgb;float roughnessFactor=max(.08,htQ.b);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vH.y;')
       .replace('#include <normal_fragment_maps>','{vec3 q=vec3(htQ.rg*2.-1.004,0.);q.z=sqrt(max(.04,1.-dot(q.xy,q.xy)));normal=perturbNormal2Arb(-vViewPosition,normal,q,faceDirection);}')
@@ -33,7 +35,7 @@ function htMat(t,c){const m=new THREE.MeshStandardMaterial({map:t[0],normalMap:t
   m.customProgramCacheKey=()=>'hito';return m;}
 // 読みこみ。読めないときは null（前の兵士のまま遊べる）
 function htLoad(){return HT.ld||(HT.ld=(async()=>{const B='fp/hito/',p=QUEST||!PHONE?B:B+'p/',T=async n=>{const [c,m]=await Promise.all([fpTex(p+n+'_c.jpg',8),fpTex(p+n+'_n.jpg',4)]);c.encoding=THREE.sRGBEncoding;return [c,m];};
-  const [f,k,tf,tk]=await Promise.all([enBin(B+'fuku.bin').then(htGeo),enBin(B+'kao.bin').then(htGeo),T('fuku'),T('kao')]);HT.F=f;HT.K=k;HT.T=[...tf,...tk];HT.mk=htMat(tk,HTC.skin);HT.m={};for(const q of ['player','squad','mate'])HT.m[q]=htMat(tf,HTC[q]);for(const t of HT.T)renderer.initTexture(t);HT.ok=1;return HT;})().catch(e=>{console.warn('人の模型を読めませんでした。前の形で続けます',e);return null;}));}
+  const [f,k,tf,tk]=await Promise.all([enBin(B+'fuku.bin').then(htGeo),enBin(B+'kao.bin').then(htGeo),T('fuku'),T('kao')]);HT.F=f;HT.K=k;HT.T=[...tf,...tk];HT.mk=htMat(tk,HTC.skin,.32);HT.m={};for(const q of ['player','squad','mate'])HT.m[q]=htMat(tf,HTC[q]);for(const t of HT.T)renderer.initTexture(t);HT.ok=1;return HT;})().catch(e=>{console.warn('人の模型を読めませんでした。前の形で続けます',e);return null;}));}
 // 骨ごとの線（体つきを変えるため）。骨組みを読んだあとに 1 回
 function htAxes(G){const w=o=>new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);HT.ax=G.bones.map(b=>{const k=b.name.replace(/_[lr]$/,''),h=/^(thumb|index|middle|ring|pinky)/.test(k)?null:w(b),c=b.children.find(x=>x.isBone&&!/twist|thumb/.test(x.name));if(!h||!c)return null;const d=w(c).sub(h).normalize();return {k,x:h.x,y:h.y,z:h.z,dx:d.x,dy:d.y,dz:d.z,t:/^spine|clavicle/.test(k)};});}
 // 1 人分：体、頭、骨（あご、まぶた、両目を頭の骨に足す）

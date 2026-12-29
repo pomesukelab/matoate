@@ -33,19 +33,19 @@ def mat_gear(m,st,P,N,name): # 装備の材質 → 色（線形）、ざらつ�
     elif M=='plas': col=C_('1d1e1f',.10,.10); r=.50+.10*(no-.5)+.06*(fine-.5); H=(fine-.5)*.00006
     elif M=='rubb': col=C_('1f1f1e',.14,.12); r=.72+.12*(no-.5); H=(fine-.5)*.00016
     elif M=='suede':
-        col=C_('665039',.16,.14); r=.93+0*no; H=(fbm(P,260,3,8)-.5)*.0005
+        col=C_('453628',.16,.14); r=.93+0*no; H=(fbm(P,260,3,8)-.5)*.0005
         if name.startswith('boot'): # くつ：つま先とかかとの革、横の布、縫い目、口のふち。s は前後、t は底からの高さ
-            fab=sst(.0015,-.0015,rrect(s-.022-.10*(t-.10),t-.112,.040,.040,.018)); up=sst(.147,.151,t)*sst(.030,.022,s-(t-.15)*.10); fab=np.maximum(fab,up*sst(.240,.236,t)); fc_=C_('564c34',.10,.18); wv=np.abs(np.sin(s*np.pi/.0024))*np.abs(np.sin(t*np.pi/.0024)); col=col*(1-fab[:,None])+fc_*(.82+.3*wv)[:,None]*fab[:,None]; H=H*(1-fab)+(-.0009+.0003*wv)*fab; dk=np.zeros(n)
+            fab=sst(.0015,-.0015,rrect(s-.022-.10*(t-.10),t-.112,.040,.040,.018)); up=sst(.147,.151,t)*sst(.030,.022,s-(t-.15)*.10); fab=np.maximum(fab,up*sst(.240,.236,t)); fc_=C_('3c372a',.10,.18); wv=np.abs(np.sin(s*np.pi/.0024))*np.abs(np.sin(t*np.pi/.0024)); col=col*(1-fab[:,None])+fc_*(.82+.3*wv)[:,None]*fab[:,None]; H=H*(1-fab)+(-.0009+.0003*wv)*fab; dk=np.zeros(n)
             def ln(d,al): 
                 nonlocal H,dk,col
-                H=H-.0009*gs(d,.0011); dk=np.maximum(dk,.6*gs(d,.0014)); a=stitch(np.abs(d)-.0032,al,.0036,.0008); H=H+.0003*a; col=col*(1-.5*a[:,None])+hexc('a08a63')*.5*a[:,None]
+                H=H-.0009*gs(d,.0011); dk=np.maximum(dk,.6*gs(d,.0014)); a=stitch(np.abs(d)-.0032,al,.0036,.0008); H=H+.0003*a; col=col*(1-.5*a[:,None])+hexc('7a684b')*.5*a[:,None]
             ln(s-.128-.35*np.clip(t-.03,0,1),t); ln(s+.030-.25*(t-.05),t); ln(t-.236,s); ln(rrect(s-.022-.10*(t-.10),t-.112,.040,.040,.018),s+t); dk=np.maximum(dk,.7*sst(.040,.030,t)); col=col*(1-.75*dk)[:,None]
     elif M=='sole': col=C_('2a2723',.14,.12); r=.88+0*no; H=(fine-.5)*.0002
     elif M=='glove': col=C_('3a3a34',.12,.18); r=.88+0*no; H=(fine-.5)*.00030
     elif M=='metal': col=C_('5a5b5c',.10,.10); r=.42+.1*(no-.5); met=np.full(n,.9)
     elif M=='lens': col=C_('17191d',.05,.02); r=np.full(n,.10)
     elif M=='mag': col=C_('232321',.10,.10); r=.55+.08*(no-.5); H=.0003*sst(.6,.8,np.abs(np.sin(s*np.pi/.011)))
-    elif M=='lace': col=C_('5f4e36',.12,.2); r=.9+0*no
+    elif M=='lace': col=C_('4d4231',.12,.2); r=.9+0*no
     elif M=='foam': col=C_('191919',.06,.2); r=.95+0*no; H=(fine-.5)*.0004
     elif M=='lamp': col=np.tile(hexc('e8e4d2'),(n,1)); r=np.full(n,.12)
     elif M=='hcam': col=camo(P*[1,1.0,1]+[3.1,0,0],7,('677050','46532f','57492f','2f3626','7f8059'),1.25); rip=np.maximum(gs(((P[:,0]/.006)%1-.5)*.006,.0007),gs(((P[:,1]/.006)%1-.5)*.006,.0007)); H=.00016*rip+(fine-.5)*.0002; r=.90+0*no; col=col*(1+.12*(no-.5)+.12*(fine-.5))[:,None]

@@ -6,7 +6,7 @@ O='/home/claude/hito/'; C=np.array([0,1.664,.014]); RX,RY,RZ=.107,.108,.127; W='
 def shell(th,y,off=0.): # 向き th（0 が前、左が +）と高さ y でのヘルメットの表面
     t=(y-C[1])/(RY+off); s=np.where(t>0,np.sqrt(np.clip(1-np.abs(t)**2.35,0,1)),1-.10*np.clip(-t,0,1)**1.5); c_=np.cos(th); s_=np.sin(th); e=2/2.18; q=lambda a:np.sign(a)*np.abs(a)**e; return np.stack([(RX+off)*s*q(s_),np.broadcast_to(y,np.shape(th)).astype(float),C[2]+(RZ+off)*s*q(c_)-.004*np.clip(-t,0,1)],-1)
 def rim(th): # ふちの高さ：前は眉の上、耳の上は高く、後ろは首すじまで
-    a=np.abs((th+np.pi)%(2*np.pi)-np.pi); return np.interp(a,[0,.55,.86,1.10,1.75,2.05,2.35,3.15],[1.664,1.662,1.664,1.668,1.664,1.612,1.590,1.584])
+    a=np.abs((th+np.pi)%(2*np.pi)-np.pi); return np.interp(a,[0,.55,.86,1.10,1.75,2.05,2.35,3.15],[1.652,1.651,1.654,1.661,1.664,1.612,1.590,1.584])
 def snorm(th,y): e=1e-3; a=shell(th+e,y)-shell(th-e,y); b=shell(th,y+e)-shell(th,y-e); n=np.cross(b,a); n=nrm(n); o=shell(th,y)-[0,1.64,.014]; return np.where((n*o).sum(-1,keepdims=True)<0,-n,n)
 def build():
     g=K.Kit(); nu,nv=72,22; th=np.linspace(0,2*np.pi,nu,endpoint=False); top=C[1]+RY; V=[]
@@ -19,6 +19,8 @@ def build():
     inn=[]; # 内側へ折り返す
     for d,dy in((.004,-.0035),(.009,-.001),(.012,.010),(.014,.030)): inn.append(shell(th,r+max(dy,0),-d)+[0,min(dy,0),0])
     P=np.concatenate([np.array(inn)[::-1].reshape(-1,3),V.reshape(-1,3)]); F=K.gridF(nu,nv+4,True); g.add(P,F,'hcam',W,st=np.stack([np.tile(th*.11,nv+4),P[:,1]],1),name='helmet',dens=1.5,flip=K.orient(P[4*nu:],K.gridF(nu,nv,True),N.reshape(-1,3)))
+    # 内側のパッド：頭とヘルメットのすき間をふさぐ（無いと、こめかみの横から向こうの空が見える）
+    Lq=np.array([shell(th,r+dy,-d) for d,dy in((.0125,.020),(.026,.030),(.040,.032),(.056,.026))]); Lf=K.gridF(nu,4,True); g.add(Lq.reshape(-1,3),Lf,'foam',W,st=np.stack([np.tile(th*.08,4),Lq.reshape(-1,3)[:,1]],1),name='liner',dens=.5,flip=K.orient(Lq.reshape(-1,3),Lf,np.tile([0,-1.,0],(nu*4,1))))
     # ふちの黒い帯
     y=r+.010; g.band(shell(th,y)+snorm(th,y)*.0005,snorm(th,y),.012,.0028,'webk',W,closed=True,name='hband',round_=.4)
     y=np.maximum(r+.030,1.690); 
