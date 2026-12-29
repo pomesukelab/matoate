@@ -13,9 +13,9 @@ function lkBody(e){const k=e.type==='queen'&&EN.ok?6:e.def.mesh;let b=LKB[k];if(
 function lkAt(e,o){const b=lkBody(e),s=e.s;return o.set(e.pos.x+Math.sin(e.yaw)*b[1]*s,e.pos.y+b[0]*s,e.pos.z+Math.cos(e.yaw)*b[1]*s);}
 // 視線から見た敵：L＝距離、a＝まん中までの角度、o＝体のふちまでの角度（体に重なっていれば 0）
 function lkAng(e,o,d){lkAt(e,_lk2);const x=_lk2.x-o.x,y=_lk2.y-o.y,z=_lk2.z-o.z,L=Math.sqrt(x*x+y*y+z*z)||1e-3,c=(x*d.x+y*d.y+z*d.z)/L;_lkq.L=L;_lkq.a=c>-.5?Math.acos(Math.min(1,c)):9;_lkq.o=Math.max(0,_lkq.a-Math.asin(Math.min(1,lkBody(e)[2]*e.s/L)));return _lkq;}
-// 見えているか：建物、家、岩（弾と同じ、見えている形で。part_atari.js の atHitB）、橋、地形、地下の壁だけを見る（木、車、がれき、ほかの敵ごしには合わせられる）
+// 見えているか：建物、家、岩（弾と同じ、見えている形で。part_atari.js の atHitB）、橋、地形、地下の壁だけを見る（木、車、がれき、地下の岩や卵（cv）、ほかの敵ごしには合わせられる）
 function lkSee(e){const o=camera.position,d=_lk4.subVectors(lkAt(e,_lk3),o),L=d.length()||1e-3,a=VR.on?.3:camOff.dist*.9,m=L-1.6*e.s;d.divideScalar(L);if(m<=a)return true;
-  if(atHitB(o,d,a,m)<m)return false;for(const b of SLABS){const t=rayBox(o,d,b);if(t>a&&t<m)return false;}
+  if(atHitB(o,d,a,m)<m&&!AH.b.cv)return false;for(const b of SLABS){const t=rayBox(o,d,b);if(t>a&&t<m)return false;}
   if(CAVE)return !(caveRayLimit(o,d,m)<m);if(TERR.on)for(let i=1;i<12;i++){const t=a+(m-a)*i/12;if(groundY(o.x+d.x*t,o.z+d.z*t)>o.y+d.y*t+.3)return false;}return true;}
 // ---- いま、ロックできる武器を使っているか
 function lkSpec(){const v=VEH.cur,w=v||W.st[W.cur];if(G.state!=='playing'||P.downT>0||P.downed||(v?v.kind!=='mlrs'||v.mg||v.dead||!VTanks.has(v)||!coAuth(v):!w||!w.home))return null;
