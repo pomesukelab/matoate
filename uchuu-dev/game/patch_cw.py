@@ -67,6 +67,10 @@ r("e.onGround=false;\n    clampB(e.pos);\n","e.onGround=false;\n    if(CW.D){if(
 r("let wx=0,wz=0;if(dd>2.5){const sp=Math.min(dd>14?12.5:dd>6?8:5,dd*2)*bindK(n);wx=dx/dd*sp;wz=dz/dd*sp;}","let wx=0,wz=0;if(dd>2.5){const sp=Math.min(dd>14?12.5:dd>6?8:5,dd*2)*bindK(n);if(CW.D){const q=cwWay(n,gx,gz),a=q.x-n.pos.x,b=q.z-n.pos.z,l=Math.hypot(a,b);if(l>.7){wx=a/l*sp;wz=b/l*sp;}}else{wx=dx/dd*sp;wz=dz/dd*sp;}}")
 # 途中のセーブに、どちらの洞くつかを残す
 r("  return {v:1,m:stageIdx,d:diffIdx,run:SV.run,","  return {v:1,m:stageIdx,cw:CW.D?1:0,d:diffIdx,run:SV.run,")
+# 誘導ミサイルの道（part_nav.js）：まん中の線は見えている岩の面で、まわりの線は距離の表で調べる。道は、敵の道案内と同じ点をたどる
+r("  if(CAVE){for(let t=1;t<L;t+=1.6)if(caveOut(a.x+d.x*t,a.y+d.y*t,a.z+d.z*t))return false;}else if(TERR.on","  if(CAVE){if(CW.D){if(cwHit(a,d,0,L)<L)return false;}else for(let t=1;t<L;t+=1.6)if(caveOut(a.x+d.x*t,a.y+d.y*t,a.z+d.z*t))return false;}else if(TERR.on")
+r("if(CAVE){for(let t=0;t<L-3;t+=2)if(caveOut(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t))return false;}","if(CAVE){if(CW.D){if(cwRay(o,d,L-3)<L-3)return false;}else for(let t=0;t<L-3;t+=2)if(caveOut(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t))return false;}")
+r("function nvTun(p0,p1){","function nvTun(p0,p1){if(CW.D)return cwTun(p0,p1);")
 # 水面の映りに、ひとつ前のコマの画面を使う
 r("WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'?1:0;","WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'||MAPTYPE==='underground'&&CW.D&&CW.wt?1:0;")
 # 試験用：3 つの地下の形を先に読んで、消さずに持つ（出撃がすぐ始まる）

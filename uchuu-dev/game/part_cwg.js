@@ -67,8 +67,8 @@ function cwNav(D){const [w,h,gx,gz,gc]=D.wg,E=D.E,K=4,nx=Math.floor(w/K),nz=Math
 // いちばん近い点（無ければ -1）。まっすぐ歩いて行ける点があれば、それを選ぶ（うすい岩の向こうの点を選ばない）
 function cwNode(x,z,F){const N=CW.S.N,i=Math.floor((x-N.x0)/N.s),j=Math.floor((z-N.z0)/N.s);let b=-1,bd=1e9,c=-1,cd=1e9;for(let r=0;r<7;r++){for(let v=-r;v<=r;v++)for(let u=-r;u<=r;u+=Math.abs(v)===r?1:Math.max(1,2*r)){const p=i+u,q=j+v;if(p<0||q<0||p>=N.nx||q>=N.nz)continue;const k=N.id[q*N.nx+p];if(k<0||F&&F.d[k]>=65535)continue;const d=(N.X[k]-x)**2+(N.Z[k]-z)**2;if(d<cd){cd=d;c=k;}if(d<bd&&cwSeg(CW.D.E,x,z,N.X[k],N.Z[k],.12)){bd=d;b=k;}}if(b>=0&&bd<=(r*N.s)**2+1||r>3&&c>=0)break;}return b>=0?b:c;}
 const cwFld=()=>({k:-1,t:0,d:new Uint16Array(CW.S.N.n).fill(65535),p:new Int32Array(CW.S.N.n).fill(-1)}),CWB=Array.from({length:64},()=>[]);
-// 目あての点 k からの道のり（10cm きざみ）と、目あてへ近づく次の点
-function cwFlood(F,k){const N=CW.S.N,{A,B,C}=N,d=F.d,p=F.p;F.k=k;d.fill(65535);p.fill(-1);if(k<0)return;d[k]=0;CWB[0].push(k);let left=1;for(let c=0;left>0;c++){const Q=CWB[c&63];for(let i=0;i<Q.length;i++){const a=Q[i];left--;if(d[a]!==c)continue;for(let e=A[a];e<A[a+1];e++){const b=B[e],v=c+C[e];if(v<d[b]){d[b]=v;p[b]=a;CWB[v&63].push(b);left++;}}}Q.length=0;}}
+// 目あての点 k からの道のり（10cm きざみ）と、目あてへ近づく次の点。end：この点に着いたらやめる
+function cwFlood(F,k,end){const N=CW.S.N,{A,B,C}=N,d=F.d,p=F.p;F.k=k;d.fill(65535);p.fill(-1);if(k<0)return;d[k]=0;CWB[0].push(k);let left=1;for(let c=0;left>0;c++){const Q=CWB[c&63];for(let i=0;i<Q.length;i++){const a=Q[i];left--;if(d[a]!==c)continue;if(a===end){for(const q of CWB)q.length=0;return;}for(let e=A[a];e<A[a+1];e++){const b=B[e],v=c+C[e];if(v<d[b]){d[b]=v;p[b]=a;CWB[v&63].push(b);left++;}}}Q.length=0;}}
 function cwField(t){return t===RP&&CW.S.F[1]?CW.S.F[1]:CW.S.F[0];}
 function cwTick(){const S=CW.S,t=G.time||0;if(S.t>t+1)S.t=0;if(t<S.t)return;S.t=t+.4;S.i^=1;const two=NET.on&&RP;if(two&&!S.F[1])S.F[1]=cwFld();if(!two)S.F[1]=null;const F=two&&S.i?S.F[1]:S.F[0],q=two&&S.i?RP.pos:P.pos,k=cwNode(q.x,q.z);if(k!==F.k&&k>=0)cwFlood(F,k);if(two)S.t=t+.2;}
 // (x,z) から、道のりの表 F をたどって、まっすぐ行けるいちばん先の点を g.x、g.z に入れる。返すのは道のり（m）。たどれなければ -1
@@ -89,6 +89,12 @@ function cwLeap(x,z,ux,uz,D){let t=1;while(t<D&&cwM(CW.D.E,x+ux*t,z+uz*t)>.25)t+
 // 隊員：行き先（gx,gz）へまっすぐ行けなければ、道をたどる向きを返す
 const _cwG={x:0,z:0},_cwN=new V3();
 function cwWay(n,gx,gz){_cwN.set(gx,0,gz);cwPut(CW.D.W,_cwN,.9);_cwG.x=_cwN.x;_cwG.z=_cwN.z;if(!cwSeg(CW.D.E,n.pos.x,n.pos.z,_cwN.x,_cwN.z,.45,1.5)){if(cwAhead(CW.S.F[0],n.pos.x,n.pos.z,_cwG,.55)<0){_cwG.x=_cwN.x;_cwG.z=_cwN.z;}}return _cwG;}
+// 敵の歩けない所（棚田の上の段、空中）にいるとき：まわり 45m の、まっすぐ見える点。e：敵の側
+function cwSee(p,e){const N=CW.S.N,L=[];for(let i=0;i<N.n;i++){const d=(N.X[i]-p.x)**2+(N.Z[i]-p.z)**2;if(d<2025)L.push([d,i]);}L.sort((a,b)=>a[0]-b[0]);for(let i=0,n=0,g=Math.max(1,L.length>>5);i<L.length&&n<30;i+=g,n++){const k=L[i][1],x=N.X[k],z=N.Z[k],o=_cwT.set(x,CAVE.y(x,z)+2.6,z);if(e?nvClr(o,p,1.5,.8):nvClr(p,o,0,.8))return k;}return -1;}
+// 誘導ミサイルの道（part_nav.js の nvTun の代わり）：敵の道案内と同じ点をたどるので、柱の多い広間でも、まわりこめる。曲がり角の点の並びを返す（終わりは p1）。道が無ければ null。高さは床から 1.7〜2.8m（きのこのかさや、倒れた柱の下を通る）
+const _cwT=new V3();function cwTun(p0,p1){const S=CW.S,N=S.N;let a=cwNode(p0.x,p0.z,S.F[0]),b=cwNode(p1.x,p1.z,S.F[0]);if(a<0)a=cwSee(p0,0);if(b<0)b=cwSee(p1,1);if(a<0||b<0)return null;const F=S.Q||(S.Q=cwFld());cwFlood(F,b,a);if(F.d[a]>=65535)return null;
+  const L=[a];for(let k=F.p[a];k>=0;k=F.p[k])L.push(k);L.unshift(a);L.push(b);const n=L.length-1,V=[p0],X=i=>i?i<n?N.X[L[i]]:p1.x:p0.x,Z=i=>i?i<n?N.Z[L[i]]:p1.z:p0.z,at=i=>{if(V[i])return V[i];if(i===n)return V[i]=p1.clone();const x=X(i),z=Z(i),f=CAVE.y(x,z),u=Math.min(cwUp(x,f+1.2,z),atHitB(_cwT.set(x,f+1.2,z),_cwU,0,4));return V[i]=new V3(x,f+1.2+clamp(u*.5,.5,1.6),z);},R=[];
+  for(let i=0;i<n;){let j=i+1;while(j<n&&cwSeg(CW.D.E,X(i),Z(i),X(j+1),Z(j+1),clamp(Math.min(N.R[L[i]],N.R[L[j+1]])-.1,.4,1.4)))j++;while(j>i+1&&!nvClr(at(i),at(j),j===n?1.5:0,.8))j=i+(j-i>>1);R.push(at(j));i=j;}return R;}
 // ---- 群れの待つ場所：道の点の番号
 const CWS={c13:[3.7,5.8,8.2,10.9,13.2,16.9],c14:[2.7,7.6,10,12.8],c15:[4.1,6.3,9,11.2,14.2]};
 function cwAt(i){const C=CAVE.cs,k=Math.floor(i),s=C[k]+(C[Math.min(C.length-1,k+1)]-C[k])*(i-k),S=CAVE.smp;return S[clamp(Math.round(s/CAVE.L*(S.length-1)),0,S.length-1)];}
