@@ -15,7 +15,7 @@ function atAdd(q){const W=q.nx*q.s,D=q.nz*q.t;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
   q.K=[];const m=.6;for(let i=Math.floor((x0-m)/ATC);i<=Math.floor((x1+m)/ATC);i++)for(let j=Math.floor((z0-m)/ATC);j<=Math.floor((z1+m)/ATC);j++){const k=atKey(i,j);let L=AT.g.get(k);if(!L)AT.g.set(k,L=[]);L.push(q);q.K.push(k);}
   q.x0=x0;q.x1=x1;q.z0=z0;q.z1=z1;return q;}
 function atDel(q){if(!q||!q.K)return;q.on=false;for(const k of q.K){const L=AT.g.get(k),i=L?L.indexOf(q):-1;if(i>=0)L.splice(i,1);}q.K=null;const i=AT.R.indexOf(q);if(i>=0)AT.R.splice(i,1);}
-function atClear(){AT.g.clear();atFree();AT.R.length=0;for(const o of AT.B)o.b.at=null;AT.B.length=0;AT.S.length=0;}
+function atClear(){AT.g.clear();ATB.clear();atFree();AT.R.length=0;for(const o of AT.B)o.b.at=null;AT.B.length=0;AT.S.length=0;}
 const atOn=q=>q.on&&!(q.it&&!q.it.alive)&&!(q.hb&&q.hb.state!==0);
 const atCell=(x,z)=>AT.g.get(atKey(Math.floor(x/ATC),Math.floor(z/ATC)));
 // 三角形を、真上から見た高さの表 F へ写す（ますの中心で測る。同じますでは高いほうを残す）

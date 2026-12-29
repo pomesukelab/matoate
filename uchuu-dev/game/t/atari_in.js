@@ -12,7 +12,7 @@
   const nmat=q=>{if(!q)return'-';for(const k in REALB.mats)if(REALB.mats[k]===q)return k;for(const k in REALB.mats.MW)if(REALB.mats.MW[k]===q)return 'MW.'+k;for(const k in REALB.mats)if(Array.isArray(REALB.mats[k])&&REALB.mats[k].includes(q))return k;
     if(typeof RUM!=='undefined'&&q===RUM)return'がれき';if(q===REALP.M)return'REALP';return q===SGM?'看板':q===VST.mat||q===VST.rail||q===VST.sign?'階段':q===bridgeMat?'歩道橋':q.name||(q.type.replace('Material','')+(q.color?'#'+q.color.getHexString():'')+(q.map?'+絵':''));};
   const isLeaf=m=>m&&(TREEX.leafMats.includes(m)||(m.alphaTest>0&&m!==REALP.M&&!/fence|網/.test(m.name||'')));
-  if(typeof atPhys==='function'){AT.st=1;atPhys(0);} // 止まっている車やかけらの地図を作る
+  if(typeof atPhys==='function'){AT.t=0;atPhys(0);vwPropPos();} // 止まっている車やかけらの地図を作る。VR の、物の場所の控えも新しくする
   // 形を集める
   worldGroup.updateMatrixWorld(true);const src=[],skip=new Map();
   const vis=(o,top)=>{let q=o;while(q&&q!==top){if(!q.visible)return false;q=q.parent;}return true;};
