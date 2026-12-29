@@ -4,8 +4,20 @@ r("function genCave(){\n","function genCave(){const cd=!CW.old&&CW.d[CWK[stageId
 r("  CAVE=null;TERR.on=false;","  CAVE=null;if(CW)CW.D=CW.S=null;TERR.on=false;")
 r("hemi.intensity=.58*(1-.3*k);cvFrame();}","hemi.intensity=.58*(1-.3*k);if(CW.D)cwFrame();cvFrame();}")
 # 読み終わるまで待ってから始める（VR も）。前の版で作った途中のセーブと、前の版の相方とは、前の洞くつで遊ぶ
-r("function startGame(i,fromNet){\n","function startGame(i,fromNet){\n  {const k=typeof i==='number'&&MISSIONS[i]?i:stageIdx;if(NET.role!=='guest'||fromNet){CW.old=cwOld(k,fromNet);const p=!CW.old&&cwLoad(k);if(p){cwWait(true);p.then(()=>{cwWait(false);startGame(i,fromNet);});return;}}}\n")
-r("function vrStart(i){uiClose();","function vrStart(i){CW.old=cwOld(i);{const p=!CW.old&&cwLoad(i);if(p){uiClose();VR.loading=true;p.then(()=>{if(VR.on)vrStart(i);});return;}}uiClose();")
+r("function startGame(i,fromNet){\n","function startGame(i,fromNet){\n  if(cwGate(i,fromNet))return;\n")
+r("function vrStart(i){uiClose();","function vrStart(i){if(cwGateVr(i))return;uiClose();")
+# 作戦を選んだときと、前の作戦が終わったときに、形を先に取りよせておく（ほどくのは出撃のとき）
+r("  renderDetail();svUI();\n}","  renderDetail();svUI();cwPre(selMission);\n}")
+r("uSet(()=>{selMission=i;})","uSet(()=>{selMission=i;cwPre(i);})")
+r("function endGame(win){","function endGame(win){if(win)cwPre(stageIdx+1);")
+r("#title #goBtn small{font-size:.68em}","#title #goBtn small{font-size:.68em}\n.cwwait .go{opacity:.55;pointer-events:none}")
+# 二人プレイ：どちらの洞くつで始めたかを、出撃の合図に入れる。参加する側は、新しい地下が分かるページかどうかを知らせる
+r("NET.startMsg={t:'start',m,d:diffIdx,seed:NET.seed,ep:NET.ep};","NET.startMsg={t:'start',m,d:diffIdx,seed:NET.seed,ep:NET.ep,cw:cwUse(m)};")
+r("NET.startMsg={t:'start',m:stageIdx,d:diffIdx,seed:NET.seed,ep:NET.ep,mid:1};","NET.startMsg={t:'start',m:stageIdx,d:diffIdx,seed:NET.seed,ep:NET.ep,mid:1,cw:CW.D?1:0};")
+r("    $('title').hidden=true;startGame(clamp(d.m|0,0,MISSIONS.length-1),true);","    NET.startCw=d.cw?1:0;$('title').hidden=true;startGame(clamp(d.m|0,0,MISSIONS.length-1),true);")
+r("NET.mateMn=q.mn|0||q.p&&NET.mateMn||25;","NET.mateMn=q.mn|0||q.p&&NET.mateMn||25;NET.mateCw=q.cw?1:q.p?NET.mateCw|0:0;")
+r("mn:MISSIONS.length","mn:MISSIONS.length,cw:1",3)
+r("function coRejoin(){\n","function coRejoin(){\n  if(CW.D&&!NET.mateCw)return cwOldSay();\n")
 # 当たり判定
 r("function caveOut(x,y,z,pad){","function caveOut(x,y,z,pad){if(CW.D)return cwOut(x,y,z,pad);")
 r("function caveRayLimit(o,d,tmax){\n","function caveRayLimit(o,d,tmax){if(CW.D)return cwRay(o,d,tmax);\n")
@@ -54,7 +66,7 @@ r("e.onGround=false;\n    clampB(e.pos);\n","e.onGround=false;\n    if(CW.D){if(
 # 隊員：まっすぐ行けないときは、道をたどる
 r("let wx=0,wz=0;if(dd>2.5){const sp=Math.min(dd>14?12.5:dd>6?8:5,dd*2)*bindK(n);wx=dx/dd*sp;wz=dz/dd*sp;}","let wx=0,wz=0;if(dd>2.5){const sp=Math.min(dd>14?12.5:dd>6?8:5,dd*2)*bindK(n);if(CW.D){const q=cwWay(n,gx,gz),a=q.x-n.pos.x,b=q.z-n.pos.z,l=Math.hypot(a,b);if(l>.7){wx=a/l*sp;wz=b/l*sp;}}else{wx=dx/dd*sp;wz=dz/dd*sp;}}")
 # 途中のセーブに、どちらの洞くつかを残す
-r("function svBegin(){","function cwOld(k,net){if(!CWK[k])return false;if(net)return !NET.startCw;const R=SV.res;if(R&&R.m===k)return !R.cw;return NET.role==='host'&&!!NET.matePeer&&!NET.mateCw;}\nfunction svBegin(){")
+r("  return {v:1,m:stageIdx,d:diffIdx,run:SV.run,","  return {v:1,m:stageIdx,cw:CW.D?1:0,d:diffIdx,run:SV.run,")
 # 水面の映りに、ひとつ前のコマの画面を使う
 r("WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'?1:0;","WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'||MAPTYPE==='underground'&&CW.D&&CW.wt?1:0;")
 # 試験用：3 つの地下の形を先に読んで、消さずに持つ（出撃がすぐ始まる）
