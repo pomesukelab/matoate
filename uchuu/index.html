@@ -1461,7 +1461,7 @@ if(HQ&&THREE.PMREMGenerator){try{
 /* ---------- Physics world (cannon.js) ---------- */
 let PHYS=null,PGROUND=null;
 if(window.CANNON){
-  PHYS=new CANNON.World();PHYS.gravity.set(0,-26,0);
+  PHYS=new CANNON.World();{const f=PHYS.addBody;PHYS.addBody=b=>{if(b.at===undefined){b.at=null;b.bu=b._q=1e-9;b._aw=0;}f.call(PHYS,b);};}PHYS.gravity.set(0,-26,0);
   PHYS.broadphase=new CANNON.SAPBroadphase(PHYS);PHYS.allowSleep=true;PHYS.solver.iterations=6;
   PHYS.defaultContactMaterial.friction=.45;PHYS.defaultContactMaterial.restitution=.12;
   const gb=new CANNON.Body({mass:0});gb.addShape(new CANNON.Plane());gb.quaternion.setFromAxisAngle(new CANNON.Vec3(1,0,0),-Math.PI/2);PHYS.addBody(gb);PGROUND=gb;
@@ -1632,7 +1632,7 @@ const TINTS={office:['#ffffff','#d6e4ff','#e3efe6'],glass:['#ffffff','#d4e8ff','
 // ================= ビル：遠くの外壁と、近くの形 =================
 // 遠く：前は、市松もようの絵を貼った箱だった（材質 21 種類）。近くのビルと同じ階の高さ・窓の数・壁の色で、外壁の絵（fp/x/fac.webp、asset/town/fac.py）を 1 つの材質で貼る。屋上の塔屋、柱、1 階の店も付ける
 //   絵は 1024×512 の 8 枚重ね。頂点の aux＝(何枚目, 窓明かりの分け方, 建物ごとの番号, 金属の映りこみ)
-// 近く：柱、ひさし、たての羽、階段室の壁、玄関、軒、室外機、ダクト、屋上の設備を足す。どれを付けるかは建物の大きさから決めるので、遠くの形とそろい、二人プレイでも同じになる。当たり判定は前と同じ（出っぱりは、手の届く高さでは 30cm まで）
+// 近く：柱、ひさし、たての羽、階段室の壁、玄関、軒、室外機、ダクト、屋上の設備を足す。どれを付けるかは建物の大きさから決めるので、遠くの形とそろい、二人プレイでも同じになる。敵と車両の当たり判定は箱のまま（出っぱりは、手の届く高さでは 30cm まで）。それより出た物と屋上の設備は、人だけが見えている形に当たる（atBlds）
 const BFU={t:{value:null},e:{value:new THREE.Vector2(.25,0)}};
 function bfTex(){const W=1024,H=512,N=8,p=new Uint8Array(4*4*N*4);for(let i=0;i<p.length;i+=4){p[i]=p[i+1]=p[i+2]=178;p[i+3]=70;}
   const t=new THREE.DataTexture2DArray(p,4,4,N);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;BFU.t.value=t;
@@ -2468,7 +2468,7 @@ const CBE={T:{"truck":{"he":[1.1,1.375,3.3],"q":[[0,2694,2736],[54132,960,734],[
       qd([-X0,Y0,Z[0]],[X0,Y0,Z[0]],[X1,Y1,Z[1]],[-X1,Y1,Z[1]],[0,.80,.60],w);qd([X0,Y0,Z[3]],[-X0,Y0,Z[3]],[-X1,Y1,Z[2]],[X1,Y1,Z[2]],[0,.25,-.97],w);qd([-X1,Y1,Z[1]],[X1,Y1,Z[1]],[X1,Y1,Z[2]],[-X1,Y1,Z[2]],[0,1,0],w);
       bx(-.60,2.20,.40,.60,2.25,.74,0);bx(-.58,2.25,.43,-.10,2.37,.71,5);bx(.10,2.25,.43,.58,2.37,.71,5);bx(-.10,2.25,.45,.10,2.35,.69,7);for(const s of [1,-1])bx(s>0?.34:-.60,2.08,-2.14,s>0?.60:-.34,2.19,-2.02,5);
       for(const s of [1,-1]){const x=s*.868,z=[1.52,-2.02];qd([x,.86,s>0?z[0]:z[1]],[x,.86,s>0?z[1]:z[0]],[x,.95,s>0?z[1]:z[0]],[x,.95,s>0?z[0]:z[1]],[s,0,0],6);if(q<2)qd([s*.860,.50,s*.55-.8],[s*.860,.50,-s*.55-.8],[s*.862,.72,-s*.55-.8],[s*.862,.72,s*.55-.8],[s,0,0],CBD.W[1]);}}
-    const geo=new THREE.BufferGeometry(),f=(k,a,z)=>geo.setAttribute(k,new THREE.Float32BufferAttribute(a,z));f('position',P,3);f('normal',N,3);f('uv',U,2);f('color',C,3);geo.setIndex(I);geo.computeBoundingSphere();return {geo,he:[T.he[0],K.H||H,T.he[2]],mass:CBW[type],mat:cbMat(e)};}
+    const geo=new THREE.BufferGeometry(),f=(k,a,z)=>geo.setAttribute(k,new THREE.Float32BufferAttribute(a,z));f('position',P,3);f('normal',N,3);f('uv',U,2);f('color',C,3);geo.setIndex(I);geo.computeBoundingSphere();if(!q)geo.userData.prof=atProf(type+K.k,P,I,[T.he[0],K.H||H,T.he[2]]);return {geo,he:[T.he[0],K.H||H,T.he[2]],mass:CBW[type],mat:cbMat(e)};}
   RP.car=(type,pi,q)=>cbCar(type,pi,q||0); // q は細かさ。0 近く、1 は 11m から、2 は 32m から（VR は 15m と 44m）
   RP.carN={hatch:6,mini:5,suv:5,hiace:3,ambu:1,police:1,taxi:4,ktruck:3,dump:3,mixer:2}; // 色ちがいの数（ない車種は 10）
   // 町ごとの、車体に映る建物の高さ（スマホ）
@@ -3058,7 +3058,8 @@ function defineBks(){
   for(const [n,he,ms] of [['treeS',[.3,3,.3],2],['broad',[.45,5,.45],8],['conifer',[.45,6,.45],8],['ginkgo',[.3,4,.3],5],['zelkova',[.4,6,.4],8],['cherry',[.3,3.5,.3],5],['pine',[.4,5.5,.4],8]])TREEX.def(n,he,ms);
 }
 function bk(name,x,z,yaw,s,tint){const d=BK[name];const it={d,x,z,yaw,s:s||1,i:d.items.length,alive:true,rr:Math.max(d.he[0],d.he[2])*(s||1),tint:tint||null};d.items.push(it);return it;}
-function finalizeBks(){
+function finalizeBks(){finalizeBks0();atBks();}
+function finalizeBks0(){
   BKGRID.clear();
   for(const n in BK){const d=BK[n];if(!d.items.length)continue;
     if(twOn()&&d.chunk){twBk(d);continue;}
@@ -3135,7 +3136,7 @@ function breakBk(it,vx,vy,vz){
   if(vx===null)return;
   if(crashT<=0){crashT=.08;playAt('boom1',{x:it.x,y:2,z:it.z},{gain:.18,ref:18,rate:rand(1.6,2.2)});}
   if(!PHYS)return;
-  const p=addProp('scrap',{geo:d.ctr,he:d.he,mass:d.mass*it.s*it.s},d.smat||d.mat,it.x,it.z,it.yaw,Math.round(40+d.mass*it.s*it.s*20),it.s,true);p.t0=G.time||0;p.src=d.name;
+  const p=addProp('scrap',{geo:d.ctr,he:d.he,mass:d.mass*it.s*it.s},d.smat||d.mat,it.x,it.z,it.yaw,Math.round(40+d.mass*it.s*it.s*20),it.s,true);p.t0=G.time||0;p.src=d.name;if(!d.box)p.rr=Math.max(it.rr,.08);
   p.life=rand(35,45);
   if(it.tint){p.mesh.material=d.mat;}
   const b=p.body;b.wakeUp();b.velocity.set(vx,vy,vz);
@@ -3144,7 +3145,7 @@ function breakBk(it,vx,vy,vz){
   if(scr.length>(HQ?150:60))removeProp(props.indexOf(scr[0]));
 }
 function cutWire(w){if(!wireGeo||w.cut)return;w.cut=true;const a=wireGeo.attributes.position;for(let i=w.from;i<w.to;i++)a.setY(i,-200);a.needsUpdate=true;}
-function collideBk(pos,r){
+function collideBk(pos,r){if(r===.55)return;
   bkNear(pos.x,pos.z,r,(it,dx,dz)=>{if(!it.d.solid||pos.y>(it.gy==null?(it.gy=groundY(it.x,it.z)):it.gy)+it.d.he[1]*2*it.s-.05)return;
     if(it.d.box){if(r>1.2)return;const cy=Math.cos(it.yaw),sy=Math.sin(it.yaw),px=-dx,pz=-dz,u=px*cy-pz*sy,w=px*sy+pz*cy,hu=it.d.he[0]*it.s,hw=it.d.he[2]*it.s;
       if(Math.abs(u)<hu+r&&Math.abs(w)<hw+r){const pu=hu+r-Math.abs(u),pw=hw+r-Math.abs(w);if(pw<pu){const g=w<0?-1:1;pos.x+=sy*g*pw;pos.z+=cy*g*pw;}else{const g=u<0?-1:1;pos.x+=cy*g*pu;pos.z-=sy*g*pu;}}return;}
@@ -3265,7 +3266,7 @@ function genOuterRing(type){
 function genLandmarks(type){
   rs(940);const cm=concMat();
   const red=mkMat({color:0xd8401c,roughness:.5,metalness:.4}),white=mkMat({color:0xf2f2ee,roughness:.6}),verm=mkMat({color:0xc8381c,roughness:.6}),dark=mkMat({color:0x2a2a30,roughness:.5,metalness:.3});
-  for(const key in LAND){const [i,j]=key.split(',').map(Number),x0=ORG+PITCH*i+BS,z0=ORG+PITCH*j+BS,cx=x0+16,cz=z0+16,k=LAND[key];
+  for(const key in LAND){const [i,j]=key.split(',').map(Number),x0=ORG+PITCH*i+BS,z0=ORG+PITCH*j+BS,cx=x0+16,cz=z0+16,k=LAND[key],n0_=buildings.length,m0_=worldGroup.children.length;
     if(k==='tower'){const H=78,OR=[.86,.3,.12],WH=[.9,.9,.88];const band=y=>(Math.floor(y/9.75)%2)?WH:OR;const L=[];
       const legR=y=>1.9+9.1*Math.pow(1-Math.min(1,y/H),1.6);const leg=(sx,sz,y)=>[cx+sx*legR(y),y,cz+sz*legR(y)];
       const C4=[[-1,-1],[1,-1],[1,1],[-1,1]];
@@ -3301,7 +3302,7 @@ function genLandmarks(type){
       addFlatBuilding(cx,cz,10,10,H+8,true);for(let q=0;q<8;q++){const v=rand(.85,1.1);bk('treeS',x0+rand(2,30),z0+rand(2,30),rand(0,6),rand(.7,1),new THREE.Color(v,v,v));}}
     else if(k==='school'){REALB.noShop=true;addBuilding(cx,z0+6,30,10,11,'concrete');REALB.noShop=false;const g=new THREE.PlaneGeometry(30,18);g.rotateX(-Math.PI/2);const fd=shade(new THREE.Mesh(g,mkMat({map:schTex(),roughness:1})),false,true);gdMat(fd.material,3);schAdd(cx,z0);fd.position.set(cx,.03,z0+22);worldGroup.add(fd);
       }
-  }
+    atLand(k,cx,cz,n0_,m0_);}
 }
 function addFlatBuilding(cx,cz,w,d,h,solid){ // collision-only block (mesh elsewhere); solid ones are indestructible
   const b={mesh:new THREE.Object3D(),minX:cx-w/2,maxX:cx+w/2,minZ:cz-d/2,maxZ:cz+d/2,top:h,h,w,d,hp:Infinity,state:0,t:0,tilt:0,body:null,col:new THREE.Color(.5,.5,.5),noClimb:!solid};
@@ -3534,10 +3535,10 @@ function genBridges(RW=17.3){ // 道の幅 20m の、内側 1.35m ずつ
       box(-.1,RW+.1,1.45,1.6,6.2,1.1);box(-1.8,RW+1.8,-1.6,-1.45,6.2,1.1);box(-1.95,-1.8,-1.6,1.6,6.2,1.1);box(RW+1.8,RW+1.95,-1.6,1.6,6.2,1.1);
       for(const sx of [RW+1,-1]){box(sx-.95,sx-.8,1.5,11.2,0,7.3);box(sx+.8,sx+.95,1.5,11.2,0,7.3);}
       br.rails=rb;}
-    bridges.push(br);n++;
+    atBridge(br,wp,[[-.9,-1],[-.9,1],[RW+.9,-1],[RW+.9,1]].map(q=>L2W(...q)));bridges.push(br);n++;
   }
 }
-function dropRails(br){if(!br.rails)return;for(const x of br.rails){x.state=2;if(x.mesh)x.mesh.visible=false;if(x.body&&PHYS){PHYS.remove(x.body);x.body=null;}}br.rails=null;}
+function dropRails(br){if(br.at)br.at.state=2;if(!br.rails)return;for(const x of br.rails){x.state=2;if(x.mesh)x.mesh.visible=false;if(x.body&&PHYS){PHYS.remove(x.body);x.body=null;}}br.rails=null;}
 let RAILM=null;function railMat(){if(RAILM)return RAILM;const [c,x]=cv(256,256);x.clearRect(0,0,256,256);x.fillStyle='#fff';
   for(let i=0;i<32;i++)x.fillRect(i*8+2,0,3,256);for(let k=0;k<4;k++){x.fillRect(0,k*64,256,7);x.fillRect(0,k*64+56,256,3);}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MAXANI;
@@ -3605,7 +3606,7 @@ function addRock(x,z,sx,sy,sz,noClimb,dark){
   const hx=sx*.82,hz=sz*.82,top=gy+sy*1.6;
   const b={mesh:m,minX:x-hx,maxX:x+hx,minZ:z-hz,maxZ:z+hz,top,h:top,w:hx*2,d:hz*2,hp:Infinity,state:0,t:0,tilt:0,body:null,col:new THREE.Color(.4,.38,.35),noClimb:!!noClimb};
   if(PHYS){const yb=Math.min(0,gy)-1,hh=Math.max(.5,(top-yb)/2);b.body=new CANNON.Body({mass:0});b.body.addShape(new CANNON.Box(CV(hx,hh,hz)));b.body.position.set(x,yb+hh,z);PHYS.addBody(b.body);}
-  buildings.push(b);return b;
+  atRock(m,b);buildings.push(b);return b;
 }
 function genForest(){
   terrOn('forest');setGround('forest');terrPhys();
@@ -3662,18 +3663,18 @@ function buildCavePath(){
     res.d=Math.sqrt(bd);return res;};
   {const B=new Float32Array(nx*nz);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+(i+.5)*cell,z=z0+(j+.5)*cell;B[j*nx+i]=.55*(NAT.fbm(x*.085,0,z*.085,3)-.5)*2+.18*(NAT.fbm(x*.33,1,z*.33,2)-.5)*2;}
    C.bump=(x,z)=>{const fx=(x-x0)/cell-.5,fz=(z-z0)/cell-.5;let i=Math.floor(fx),j=Math.floor(fz);if(i<0||j<0||i>=nx-1||j>=nz-1)return 0;const u=fx-i,v=fz-j;return (B[j*nx+i]*(1-u)+B[j*nx+i+1]*u)*(1-v)+(B[(j+1)*nx+i]*(1-u)+B[(j+1)*nx+i+1]*u)*v;};}
-  C.y=(x,z)=>C.near(x,z).y+C.bump(x,z);
+  C.y=(x,z)=>{const r=C.near(x,z);return r.y+C.bump(x,z)+atRim(r.d/(r.w+3));};
   return C;
 }
 // is a point outside the tunnel (beyond the wall or above the roof)?
-function caveOut(x,y,z,pad){const r=CAVE.near(x,z);return r.t>=1&&r.i>=CAVE.smp.length-2&&cvPast(x,y,z,pad)||r.d>r.w+1.8-(pad||0)||y>r.y+r.h*.9-(pad||0)||y<r.y-.6;}
+function caveOut(x,y,z,pad){const r=CAVE.near(x,z);return r.t>=1&&r.i>=CAVE.smp.length-2&&cvPast(x,y,z,pad)||y<r.y-.6||atOut(r,x,y,z,pad);}
 // distance along a ray until it leaves the tunnel (march + bisection); Infinity if it stays inside
 function caveRayLimit(o,d,tmax){
   let prev=0;for(let t=1.5;t<=tmax;t+=2){if(caveOut(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t)){let a=prev,b=t;for(let k=0;k<5;k++){const m=(a+b)/2;if(caveOut(o.x+d.x*m,o.y+d.y*m,o.z+d.z*m))b=m;else a=m;}return a;}prev=t;}
   return Infinity;}
-function caveClamp(v,m){const r=CAVE.near(v.x,v.z),lim=r.w-m;if(r.d>lim&&r.d>1e-6){const k=lim/r.d;v.x=r.px+(v.x-r.px)*k;v.z=r.pz+(v.z-r.pz)*k;}
-  const S=CAVE.smp;if(r.i===0&&r.t<=0){const A=S[0],al=(v.x-A.x)*A.tx+(v.z-A.z)*A.tz;if(al<-2){v.x-=A.tx*(al+2);v.z-=A.tz*(al+2);}}
-  else if(r.i>=S.length-2&&r.t>=1){const B=S[S.length-1],al=(v.x-B.x)*B.tx+(v.z-B.z)*B.tz;if(al>2){v.x-=B.tx*(al-2);v.z-=B.tz*(al-2);}}return v;}
+function caveClamp(v,m){const r=CAVE.near(v.x,v.z),lim=Math.max(.5,atWide(r,v.x,v.z)-m);if(r.d>lim&&r.d>1e-6){const k=lim/r.d;v.x=r.px+(v.x-r.px)*k;v.z=r.pz+(v.z-r.pz)*k;}
+  const S=CAVE.smp;if(r.i===0&&r.t<=0){const A=S[0],al=(v.x-A.x)*A.tx+(v.z-A.z)*A.tz;if(al<0){const M=-atTipAt(CAVE.wf,A,v,m,AT_FR);if(al<M){v.x-=A.tx*(al-M);v.z-=A.tz*(al-M);}}}
+  else if(r.i>=S.length-2&&r.t>=1){const B=S[S.length-1],al=(v.x-B.x)*B.tx+(v.z-B.z)*B.tz;if(al>0){const M=atTipAt(CAVE.wb,B,v,m,60);if(al>M){v.x-=B.tx*(al-M);v.z-=B.tz*(al-M);}}}return v;}
 function caveRockTex(seed,dark){const t=rockTex(dark);return t;}
 function genCave(){
   rs(600);CAVE=buildCavePath();const C=CAVE,S=C.smp;
@@ -3685,7 +3686,7 @@ function genCave(){
     const up=new V3(0,1,0).applyQuaternion(q);b.position.set((A.x+B.x)/2-up.x,(A.y+B.y)/2-up.y,(A.z+B.z)/2-up.z);b.quaternion.set(q.x,q.y,q.z,q.w);PHYS.addBody(b);worldBodies.push(b);}
   cvBuild(C);
   // radar outline of the tunnel walls
-  C.wallL=[];C.wallR=[];for(let i=0;i<S.length;i+=3){const p=S[i];C.wallL.push([p.x-p.tz*p.w,p.z+p.tx*p.w]);C.wallR.push([p.x+p.tz*p.w,p.z-p.tx*p.w]);}
+  C.wallL=[];C.wallR=[];for(let i=0;i<S.length;i+=3){const p=S[i];const a=C.wd[0][i],b=C.wd[1][i];C.wallL.push([p.x-p.tz*a,p.z+p.tx*a]);C.wallR.push([p.x+p.tz*b,p.z-p.tx*b]);}
 }
 // where wave i of an underground mission waits: the next cavern down the tunnel
 function caveWaveSpot(i,n){const C=CAVE;const k=Math.min(C.cs.length-1,Math.max(1,Math.round((i+1)*(C.cs.length-1)/n)));const s0=C.cs[k];
@@ -3774,7 +3775,7 @@ function instBuilding(cx,cz,w,d,h,yaw,parts,o){
   if(o.ao)addAO(b.minX,b.maxX,b.minZ,b.maxZ,o.ao);
   buildings.push(b);return b;}
 function finalizeIB(){
-  for(const k in IB){const B=IB[k];if(!B.list.length)continue;
+  for(const k in IB){const B=IB[k];if(!B.list.length)continue;atHs(k,B);
     const im=twOn()?new TwSet({n:B.list.length,hi:B.geo,mat:B.mat,name:k,cast:HQ,lo:B.geo.userData.lo||null,d0:B.geo.userData.d0||(MOB?48:110),tr:(B.geo.index?B.geo.index.count:B.geo.attributes.position.count)>780?MOB&&k.startsWith('hs')?.2:.3:0,te:MOB&&k.startsWith('hs')?.06:.03}):new THREE.InstancedMesh(B.geo,B.mat,B.list.length);im.frustumCulled=false;
     B.list.forEach((it,i)=>{it.q[0]=im;_bm.multiplyMatrices(it.b.mesh.matrix,it.q[2]);im.setMatrixAt(i,_bm);im.setColorAt(i,it.c||_white);});
     if(!im.hi){shade(im,true,true);worldGroup.add(im);}B.list=[];}}
@@ -4106,13 +4107,13 @@ function genPort(){
    const st=new THREE.Mesh(new THREE.PlaneGeometry(yd+40,2.4),mkMat({color:0x3d3a34,roughness:1,transparent:true,opacity:.55,depthWrite:false}));st.rotation.y=Math.PI/2;st.position.set(B+1.21,-2.2,(Z0+Z1)/2);worldGroup.add(st);}
   const bol=new THREE.LatheGeometry([[.001,0],[.34,0],[.3,.08],[.22,.12],[.2,.5],[.34,.58],[.36,.66],[.3,.74],[.001,.76]].map(p=>new THREE.Vector2(p[0],p[1])),16);const nb=Math.floor(yd/18);
   const bm=new THREE.InstancedMesh(bol,mkMat({color:0x2d2f31,roughness:.5,metalness:.6}),nb);bm.frustumCulled=false;
-  for(let i=0;i<nb;i++){_m.makeTranslation(B-1.1,0,Z0+9+i*18);bm.setMatrixAt(i,_m);}worldGroup.add(shade(bm,true,false));
+  for(let i=0;i<nb;i++){_m.makeTranslation(B-1.1,0,Z0+9+i*18);bm.setMatrixAt(i,_m);}worldGroup.add(shade(bm,true,false));atIn('係船柱',bm,.06);
   // gantry cranes on the quay (legs are solid)
   const cg=craneGeo(),cmat=mkMat({vertexColors:true,roughness:.55,metalness:.4});
   for(const cz of [-185,-60,70,195]){const m=shade(new THREE.Mesh(cg,cmat),true,true);m.position.set(B-12,0,cz);worldGroup.add(m);
     for(const lx of [-8,8])for(const lz of [-6,6]){const x=B-12+lx,z=cz+lz;
       const b={mesh:new THREE.Object3D(),minX:x-.7,maxX:x+.7,minZ:z-.7,maxZ:z+.7,top:34,h:34,w:1.4,d:1.4,hp:Infinity,state:0,t:0,tilt:0,body:null,col:new THREE.Color(.6,.2,.15),noClimb:true};
-      if(PHYS){b.body=new CANNON.Body({mass:0});b.body.addShape(new CANNON.Box(CV(.7,17,.7)));b.body.position.set(x,17,z);PHYS.addBody(b.body);}buildings.push(b);}}
+      if(PHYS){b.body=new CANNON.Body({mass:0});b.body.addShape(new CANNON.Box(CV(.7,17,.7)));b.body.position.set(x,17,z);PHYS.addBody(b.body);}buildings.push(b);}atLook('crane',buildings.slice(-4),[[cg]],B-12,cz,.12);}
   rs(821); // textures above use HQ-dependent amounts of randomness: reseed so co-op peers build the same yard
   // warehouses at both ends of the yard
   for(const [wx,wz,ww,wd] of [[YX0+40,ORG+30,52,40],[YX0+40,B-30,52,40],[YX0+110,B-26,40,34]]){addBuilding(wx,wz,ww,wd,rand(10,13),'shed');}
@@ -4304,7 +4305,7 @@ function genRTG(B){
   for(let n=0;n<6&&cand.length;n++){const [bx0,bz]=cand.splice(RND$()*cand.length|0,1)[0];
     const cx=bx0+rand(6,bx0>YX0+50?38:46),cz=bz+5.92;
     const m=shade(new THREE.Mesh(g,mat),true,true);m.position.set(cx,0,cz);worldGroup.add(m);
-    for(const sz of [-1,1]){for(const sx of [-1,1])add(cx+sx*wb,cz+sz*hs,.55,9.8,.5);add(cx,cz+sz*hs,wb+1.6,1.15,.55);}
+    for(const sz of [-1,1]){for(const sx of [-1,1])add(cx+sx*wb,cz+sz*hs,.55,9.8,.5);add(cx,cz+sz*hs,wb+1.6,1.15,.55);}atLook('rtg',buildings.slice(-6),[[g]],cx,cz,.12);
     if(RND$()<.85)ytruck(Math.min(Math.max(cx+rand(-2,2),bx0+8.5),bx0+(bx0>YX0+50?35.5:43.5)),bz+10.7,0);}
   for(const sc of [-185,-60,70,195])if(RND$()<.7)ytruck(B-10.5,sc+rand(-2,2),Math.PI/2);
   rs(826);}
@@ -4374,7 +4375,7 @@ function addPillar(x,z,r,h){
   nxAdd(m);
   const hx=r*.76;const b={mesh:m,minX:x-hx,maxX:x+hx,minZ:z-hx,maxZ:z+hx,top:h,h,w:hx*2,d:hx*2,hp:Infinity,state:0,t:0,tilt:0,body:null,col:new THREE.Color(.42,.4,.36)};
   if(PHYS){b.body=new CANNON.Body({mass:0});b.body.addShape(new CANNON.Box(CV(hx,h/2,hx)));b.body.position.set(x,h/2,z);PHYS.addBody(b.body);}
-  buildings.push(b);return b;}
+  atRock(m,b);buildings.push(b);return b;}
 const riverX=z=>75+38*Math.sin(z/85)+14*Math.sin(z/31+1);
 function genGorge(){
   terrOn('gorge');setGround('gorge');terrPhys();
@@ -4521,7 +4522,7 @@ po.frustumCulled=false;worldGroup.add(shade(po,true,true));
 }
 
 /* ---------- World build / teardown ---------- */
-function clearMap(){
+function clearMap(){atClear();
   if(phSeen)phSeen.length=0;
   if(VR.st)vstClear();
   twClear();for(const b of buildings)if(b.body&&PHYS)PHYS.remove(b.body);buildings=[];
@@ -4537,12 +4538,12 @@ function buildWorld(type){
   clearMap();setEnv(type);defineBks();defineSuburbBks();
   SLABS=[];DIPS=[];if(type==='city'||type==='highrise'||type==='port'){const ri=type==='highrise'?4:5,R0=ORG+PITCH*ri,Z0=ORG+PITCH*8;DIPS.push({x0:R0-52,x1:R0+RW+52,z0:Z0,z1:Z0+RW,ramp:32,depth:5.2,ri,R0,Z0});}
   planLandmarks(type);
-  if(GRIDMAP[type]){setGround(type);genArterials();genBlocks(type);if(type==='highrise')genBridges();genInfra(type);genLandmarks(type);genOuterRing(type);if(type==='port')genPort();if(svIron())vstAll();genStreets();genPlants();trFit();gyDone();pkDone();genCityEdge();sgTown();sgStreet();batchBuildings();sgDone();vtDip();}
+  if(GRIDMAP[type]){setGround(type);genArterials();genBlocks(type);if(type==='highrise')genBridges();genInfra(type);genLandmarks(type);genOuterRing(type);if(type==='port')genPort();if(svIron())vstAll();genStreets();genPlants();trFit();gyDone();pkDone();genCityEdge();sgTown();sgStreet();atBlds();batchBuildings();sgDone();vtDip();}
   else if(type==='forest')genForest();
   else if(type==='gorge')genGorge();
   else genCave();
-  finalizeBks();finalizeIB();finalizeAO();bgBuild();resetProps(type);
-  rsEnd();if(NXG.on)nxSplat();nxFlush();twMerge();farBuild(type);ptlBuild();ruWarm();if(gsFn&&!VR.on)gsFn();twOrder();for(const k in GT)if(GT[k]&&GT[k].isTexture&&GT[k]!==groundMesh.material.map)GT[k].dispose();
+  finalizeBks();finalizeIB();finalizeAO();bgBuild();atIdx();resetProps(type);
+  atFree();rsEnd();if(NXG.on)nxSplat();nxFlush();twMerge();farBuild(type);ptlBuild();ruWarm();if(gsFn&&!VR.on)gsFn();twOrder();for(const k in GT)if(GT[k]&&GT[k].isTexture&&GT[k]!==groundMesh.material.map)GT[k].dispose();
 }
 
 /* ---------- Dynamic props ---------- */
@@ -4853,8 +4854,8 @@ function ruBuild(b){const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,R=mulberry32
   const M=big?40:28,rg=kd==='ctr'?[[-.8,.5,0],[1.1,.42,0],[2.6,.15,0],[5,0,0]]:[[-.8,1,1],[1.1,.92,.92],[kd==='rc'?4.6:2.6,.42,kd==='rc'?.36:.3],[kd==='rc'?8.5:5,0,0]],DT=RUT[lay],dp=[],dc=[],dU=[],di=[],dn=[];for(let i=0;i<M;i++){const a=i/M*6.2832,c=Math.cos(a),n=Math.sin(a),e=1/Math.pow(Math.pow(Math.abs(c)/hw,5)+Math.pow(Math.abs(n)/hd,5),.2),j=.8+.35*Math.sin(a*3+p[2])*Math.sin(a*5+p[3]);rg.forEach(([o,al,sc],k)=>{const d=e+(o>1.2?o*j:o);dp.push(c*d,.036,n*d);dn.push(0,127,0,0);dU.push(c*d/DT+p[0],n*d/DT+p[1]);dc.push(72,lay,sc*255,al*255);const u=i*4+k,q=((i+1)%M)*4+k;if(k<3)di.push(u,q,u+1,q,q+1,u+1);});}
   const f=new THREE.BufferGeometry();f.setAttribute('position',new THREE.Float32BufferAttribute(dp,3));f.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(dn),4,true));f.setAttribute('rU',new THREE.Float32BufferAttribute(dU,2));f.setAttribute('rC',new THREE.BufferAttribute(new Uint8Array(dc),4,true));f.setIndex(di);f.boundingSphere=new THREE.Sphere(new V3(),Math.hypot(hw,hd)+10);
   return [g,f,cx,cz];}
-function rubbleMound(b){if(b.rubble)return;const [g,f,x,z]=ruBuild(b),m=shade(new THREE.Mesh(g,RUM),true,true),d=shade(new THREE.Mesh(f,RUD),false,true);m.position.set(x,0,z);d.position.set(x,0,z);d.renderOrder=1;m.scale.y=.02;worldGroup.add(m,d);b.rubble=m;b.dust=d;}
-function ruGrow(b,p){const m=b.rubble;if(!m)return;const e=clamp((p-.25)/.75,0,1);m.scale.y=.02+.98*e*e*(3-2*e);if(p>=1&&VR.on&&VW.live0&&!m.userData.ruS){m.userData.ruS=1;VW.live0.push(m);vlHurt(b.minX-4,b.maxX+4,b.minZ-4,b.maxZ+4,3);}}
+function rubbleMound(b){if(b.rubble)return;const [g,f,x,z]=ruBuild(b),m=shade(new THREE.Mesh(g,RUM),true,true),d=shade(new THREE.Mesh(f,RUD),false,true);m.position.set(x,0,z);d.position.set(x,0,z);d.renderOrder=1;m.scale.y=.02;worldGroup.add(m,d);b.rubble=m;b.dust=d;atRub(b,g.attributes.position.array,g.index.array,x,z);}
+function ruGrow(b,p){const m=b.rubble;if(!m)return;const e=clamp((p-.25)/.75,0,1);m.scale.y=.02+.98*e*e*(3-2*e);if(b.rm)b.rm.k=m.scale.y;if(p>=1&&VR.on&&VW.live0&&!m.userData.ruS){m.userData.ruS=1;VW.live0.push(m);vlHurt(b.minX-4,b.maxX+4,b.minZ-4,b.maxZ+4,3);}}
 function addRubble(b){rubbleMound(b);ruGrow(b,1);}
 // スマホと PC：初めてこわした時に計算式を作ると、そのコマが止まる。街を作った終わりに、がれきと、折れた木・電柱・標識などを、見えない大きさで 3 コマだけ描いておく（VR は vwmExtra と vwmBreak）
 let ruW=null,ruQ=null;
@@ -4980,7 +4981,7 @@ function pushFromProps(pos,r,strength){
   let floor=-1e9;const PV=VR.on;
   for(let pi=0;pi<props.length;pi++){if(PV&&pi<PPN.n){const a=pos.x-PPN.x[pi],b=pos.z-PPN.z[pi],c=PPN.r[pi]+r;if(a*a+b*b>c*c)continue;}const p=props[pi];
     const pp=propPos(p);const dx0=pos.x-pp.x,dz0=pos.z-pp.z;const reach=p.r+r+.4;
-    if(dx0*dx0+dz0*dz0>reach*reach)continue;
+    if(dx0*dx0+dz0*dz0>reach*reach||strength===1.5&&(p.kind==='scrap'||p.body&&p.body.at))continue;
     const top=pp.y+p.he.y;if(pos.y>top+.6)continue;
     const q=propQuat(p);_qa.set(q.x,q.y,q.z,q.w);_v1.set(0,0,1).applyQuaternion(_qa);let fx=_v1.x,fz=_v1.z;const fl=Math.hypot(fx,fz)||1;fx/=fl;fz/=fl;
     const lz=dx0*fx+dz0*fz,lx=dx0*fz-dz0*fx;const ex=p.he.x,ez=p.he.z;
@@ -5037,7 +5038,7 @@ function blastBodies(p,R,dmg){
 }
 function updatePhysics(dt){
   if(!PHYS)return;
-  if(!VRB.bp)vrPhysOn();vrPhys(dt);
+  if(!VRB.bp)vrPhysOn();vrPhys(dt);atPhys(dt);
   for(const p of props){
     if(!p.body)continue;const b=p.body;
     if(b.sleepState!==2&&p.kind!=='scrap'&&b.velocity.norm2()>49)bkNear(b.position.x,b.position.z,p.r*.8,(it,dx,dz)=>breakBk(it,b.velocity.x*.6,3,b.velocity.z*.6));
@@ -5673,7 +5674,7 @@ function updateSplats(dt){const a=splatMesh.geometry.attributes.aA;let ch=false;
 function splat(x,y,z,size,c,life){if(seaAt(x))return;SPLAT_T[splatI]=0;SPLAT_L[splatI]=life||rand(8,10);splatMesh.geometry.attributes.aA.array[splatI]=1;splatMesh.geometry.attributes.aA.needsUpdate=true;_q.setFromAxisAngle(_v1.set(0,1,0),rand(0,6.28));_p.set(x,y+.06,z);_s.set(size,1,size);_m.compose(_p,_q,_s);
   splatMesh.setMatrixAt(splatI,_m);splatMesh.setColorAt(splatI,_col.setRGB(c[0]*.8,c[1]*.8,c[2]*.8));splatI=(splatI+1)%SPLATN;
   splatMesh.count=Math.min(SPLATN,Math.max(splatMesh.count,splatI||SPLATN));splatMesh.instanceMatrix.needsUpdate=true;if(splatMesh.instanceColor)splatMesh.instanceColor.needsUpdate=true;}
-function floorAt(x,z){let f=groundY(x,z);for(const b of bNear(x,z,.5))if(b.state===0&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)f=Math.max(f,b.top);return f;}
+function floorAt(x,z){let f=groundY(x,z);for(const b of bNear(x,z,.5))if(b.state===0&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)f=Math.max(f,atRoof(b,x,z));return f;}
 
 // Fireballs
 const fireballs=[];
@@ -7225,14 +7226,262 @@ function swap(i){if(VEH.cur){if(!VR.on)tkSeat();return;}
 }
 function startReload0(){const w=W.st[W.cur];if(W.reloadT[W.cur]>0||W.ammo[W.cur]>=w.mag)return;W.reloadT[W.cur]=w.reload;sfx.reload();if(w.reload>1.5&&enemies.some(e=>!e.dead&&e.aggro&&e.pos.distanceTo(P.pos)<60)&&RND$()<.4)chatter('reload');}
 
+// ================= 当たり判定を、見た目に合わせる =================
+// 前は、こわれた建物のがれき、道に落ちた大きなかけら、倒れた木や電柱に、立てる床もぶつかる壁も無く、体が埋もれていた
+// 高さの地図（AtP）：物を真上から見て、ます目ごとに、地面から続いている部分のいちばん上の高さを持つ。形 1 つに 1 枚で、同じ形は、置いた数だけ使い回す
+//   がれき：建物がこわれたときに、見えている形（part_rub.js の ruBuild）から作る（atRub）
+//   かけらと、倒れた木：物理計算の箱が止まったときに作る（atBox）
+// 人（自分、隊員）は atMan で、AT_UP より低い所へは上がり、高い所からは押し出される。敵と車両は、ならした高さ（atRough）に乗る。どちらも高さと場所を直すだけで、速さと強さは変えない
+const ATC=16,AT_UP=.5,AT_UR=1,AT_UB=.85,AT_R=.30,AT={g:new Map(),R:[],B:[],hit:0,hh:0,nx:0,nz:0,sp:0,f:-1e9,ff:-1e9,st:0,t:0,S:[]}; // g：16m 角ごとの一覧、R：がれきの一覧、S：目印の建物とクレーンの、見えている形
+class AtP{constructor(h,nx,nz,s,ox,oz,u,mx){this.h=h;this.nx=nx;this.nz=nz;this.s=this.t=s;this.ox=ox;this.oz=oz;this.u=u;if(mx===undefined){mx=0;for(let i=0;i<h.length;i++)if(h[i]>mx)mx=h[i];}this.mx=mx; // s,t：ますの横と奥行き（m）、ox,oz：ます目の始まり（形の座標）、u：1 の高さ（m）、mx：いちばん高います
+  this.x=0;this.y=0;this.z=0;this.c=1;this.n=0;this.k=1;this.r=AT_R;this.up=AT_UP;this.on=true;this.w=null;this.b=null;this.hb=null;this.it=null;this.K=null;this.x0=this.x1=this.z0=this.z1=0;}
+  // x,y,z：置いた所、c,n：向き、k：高さの倍率、r：人の体の半径、up：走っているとき、これより低い所へは上がる、w：ならした高さ（がれきだけ）、b：がれきの元の建物、hb：付いている建物（くずれ始めたら効かない）、it：壊れる物（壊れたら効かない）
+  // 同じ形を、ほかの所に置く（a,b：横と奥行きの倍率）
+  put(x,y,z,yaw,a,b){const q=new AtP(this.h,this.nx,this.nz,this.s,this.ox,this.oz,this.u,this.mx);q.x=x;q.y=y;q.z=z;q.c=Math.cos(yaw);q.n=Math.sin(yaw);q.r=this.r;q.up=this.up;if(a){q.s*=a;q.t*=b;q.ox*=a;q.oz*=b;}return q;}}
+const atKey=(i,j)=>(i+2048)*4096+j+2048;
+function atAdd(q){const W=q.nx*q.s,D=q.nz*q.t;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<4;i++){const a=q.ox+(i&1?W:0),b=q.oz+(i&2?D:0),x=q.x+a*q.c+b*q.n,z=q.z-a*q.n+b*q.c;x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);}
+  q.K=[];const m=.6;for(let i=Math.floor((x0-m)/ATC);i<=Math.floor((x1+m)/ATC);i++)for(let j=Math.floor((z0-m)/ATC);j<=Math.floor((z1+m)/ATC);j++){const k=atKey(i,j);let L=AT.g.get(k);if(!L)AT.g.set(k,L=[]);L.push(q);q.K.push(k);}
+  q.x0=x0;q.x1=x1;q.z0=z0;q.z1=z1;return q;}
+function atDel(q){if(!q||!q.K)return;q.on=false;for(const k of q.K){const L=AT.g.get(k),i=L?L.indexOf(q):-1;if(i>=0)L.splice(i,1);}q.K=null;const i=AT.R.indexOf(q);if(i>=0)AT.R.splice(i,1);}
+function atClear(){AT.g.clear();ATB.clear();atFree();AT.R.length=0;for(const o of AT.B)o.b.at=null;AT.B.length=0;AT.S.length=0;}
+const atOn=q=>q.on&&!(q.it&&!q.it.alive)&&!(q.hb&&q.hb.state!==0);
+const atCell=(x,z)=>AT.g.get(atKey(Math.floor(x/ATC),Math.floor(z/ATC)));
+// 三角形を、真上から見た高さの表 F へ写す（ますの中心で測る。同じますでは高いほうを残す）
+function atRast(P,I,a,b,F,nx,nz,s,ox,oz){const q=1/s;for(let t=a;t<b;t+=3){const A=I[t]*3,B=I[t+1]*3,C=I[t+2]*3,ax=(P[A]-ox)*q-.5,az=(P[A+2]-oz)*q-.5,bx=(P[B]-ox)*q-.5,bz=(P[B+2]-oz)*q-.5,cx=(P[C]-ox)*q-.5,cz=(P[C+2]-oz)*q-.5,d=(bx-ax)*(cz-az)-(cx-ax)*(bz-az);if(d<1e-5&&d>-1e-5)continue;
+    const i0=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),i1=Math.min(nx-1,Math.floor(Math.max(ax,bx,cx))),j0=Math.max(0,Math.ceil(Math.min(az,bz,cz))),j1=Math.min(nz-1,Math.floor(Math.max(az,bz,cz)));if(i0>i1||j0>j1)continue;
+    const ay=P[A+1],e1=P[B+1]-ay,e2=P[C+1]-ay,w=1/d;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const X=i-ax,Z=j-az,u=(X*(cz-az)-(cx-ax)*Z)*w,v=((bx-ax)*Z-X*(bz-az))*w;if(u<-1e-6||v<-1e-6||u+v>1.000001)continue;const y=ay+e1*u+e2*v,k=j*nx+i;if(y>F[k])F[k]=y;}}}
+// ---- がれき 1 軒ぶん。P,I：見えている形の頂点と三角形（建物の中心から）
+function atRub(b,P,I,x,z){const s=.25,ex=3.2,nx=Math.ceil((b.w+ex*2)/s),nz=Math.ceil((b.d+ex*2)/s),ox=-nx*s/2,oz=-nz*s/2,F=new Float32Array(nx*nz);atRast(P,I,0,I.length,F,nx,nz,s,ox,oz);
+  const h=new Uint8Array(nx*nz);for(let i=0;i<h.length;i++)h[i]=Math.min(250,F[i]*100+.5);const q=new AtP(h,nx,nz,s,ox,oz,.01);q.x=x;q.z=z;q.k=.02;q.b=b;q.up=AT_UR;
+  q.w=atSoft(h,nx,nz);AT.R.push(atAdd(q));b.rm=q;}
+// 走るときの面：小さなでこぼこをならした高さ。まわりより .6m より高く突き出た所は、まわり＋.6m までとして数え、となりのますの高いほうを取ってから、ぼかす
+function atBlur(A,nx,nz,r){const B=new Float32Array(A.length),C=new Float32Array(A.length),n=2*r+1;for(let j=0;j<nz;j++){const o=j*nx;let a=0;for(let i=-r;i<=r;i++)a+=A[o+Math.max(0,Math.min(nx-1,i))];for(let i=0;i<nx;i++){B[o+i]=a/n;a+=A[o+Math.min(nx-1,i+r+1)]-A[o+Math.max(0,i-r)];}}
+  for(let i=0;i<nx;i++){let a=0;for(let j=-r;j<=r;j++)a+=B[Math.max(0,Math.min(nz-1,j))*nx+i];for(let j=0;j<nz;j++){C[j*nx+i]=a/n;a+=B[Math.min(nz-1,j+r+1)*nx+i]-B[Math.max(0,j-r)*nx+i];}}return C;}
+function atSoft(h,nx,nz){const n=nx*nz,A=atBlur(h,nx,nz,3),C=new Float32Array(n);for(let i=0;i<n;i++)A[i]=Math.min(h[i],A[i]+60);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){let m=0;for(let v=j?-1:0;v<=(j<nz-1?1:0);v++)for(let u=i?-1:0;u<=(i<nx-1?1:0);u++){const k=A[(j+v)*nx+i+u];if(k>m)m=k;}C[j*nx+i]=m;}
+  const B=atBlur(atBlur(C,nx,nz,2),nx,nz,2),w=new Uint8Array(n);for(let i=0;i<n;i++)w[i]=B[i]+.5;return w;}
+function atSoftAt(q,x,z){const u=(x-q.x-q.ox)/q.s-.5,v=(z-q.z-q.oz)/q.s-.5,i=Math.floor(u),j=Math.floor(v);if(i<0||j<0||i>=q.nx-1||j>=q.nz-1)return 0;const a=u-i,b=v-j,o=j*q.nx+i,W=q.w;return ((W[o]*(1-a)+W[o+1]*a)*(1-b)+(W[o+q.nx]*(1-a)+W[o+q.nx+1]*a)*b)*q.u*q.k;}
+// ならした高さ（敵、車両、死がい、落ちた品物など）。がれきが無ければ -1e9
+function atRough(x,z){if(!AT.R.length)return -1e9;const L=atCell(x,z);if(!L)return -1e9;let f=-1e9;for(const q of L)if(q.w){const y=atSoftAt(q,x,z);if(y>f)f=y;}return f<.03?-1e9:f;}
+// 見えている面の高さ（弾、ロケット、カメラ）
+function atTop(x,z){if(!AT.R.length)return -1e9;const L=atCell(x,z);if(!L)return -1e9;let f=-1e9;for(const q of L){if(!q.w)continue;const i=Math.floor((x-q.x-q.ox)*4),j=Math.floor((z-q.z-q.oz)*4);if(i<0||j<0||i>=q.nx||j>=q.nz)continue;const y=q.h[j*q.nx+i]*.01*q.k;if(y>.03&&y>f)f=y;}return f;} // 無い所は、どの地面よりも下にする（0 を返すと、地面が 0 より低い地底や地下道で、撃ったロケット弾がその場で破裂する）
+const atFloor=(x,z)=>Math.max(floorAt(x,z),atRough(x,z));
+// ---- 人。pos を、つっかえる所から押し出して、足もとの高さを返す（何も無ければ -1e9）。gy：その場の地面
+// AT.hit：押された回数、AT.hh：つっかえた物の高さ（足もとから。隊員が、飛びこえられるかを決める）、AT.ff：返した高さ
+function atMan(pos,gy,vel){AT.hit=0;AT.hh=0;AT.ff=-1e9;const sp=AT.sp=vel?Math.min(1,Math.hypot(vel.x,vel.z)/3.5):0,L=atCell(pos.x,pos.z);if(!L||!L.length)return -1e9;
+  let wd=0;for(let t=0;t<4;t++){let mv=false;for(const q of L){if(!atOn(q))continue;const a=AT.nx,b=AT.nz;if(atPush(q,pos)){if(mv||t)if(a*AT.nx+b*AT.nz<-.3)wd++;mv=true;}}if(!mv)break;AT.hit++;}
+  let f=-1e9;for(const q of L){if(!atOn(q))continue;let y=atFoot(q,pos,gy);if(q.w){const a=Math.max(gy,q.y+atSoftAt(q,pos.x,pos.z));y=Math.max(y,gy);y+=(a-y)*sp;if(y<=gy)continue;}if(y>f)f=y;}
+  if(wd>1&&pos.y>f)f=pos.y; // 体の入らないすきま（塀と生け垣の間など）には、落ちずに、はさまった高さで止まる
+  if(AT.hit)collide(pos,.28,.3); // 押し出された先が、建物の中にならないように
+  return AT.ff=f;}
+function atPush(q,pos){const R=q.r;if(q.y>pos.y+1.6)return false;if(pos.x<q.x0-R||pos.x>q.x1+R||pos.z<q.z0-R||pos.z>q.z1+R)return false;const lim=(pos.y+AT_UP+(q.up-AT_UP)*AT.sp-q.y)/(q.u*q.k);if(lim>=q.mx)return false;
+  const X=pos.x-q.x,Z=pos.z-q.z,s=q.s,t=q.t,lx=X*q.c-Z*q.n-q.ox,lz=X*q.n+Z*q.c-q.oz,nx=q.nx,nz=q.nz;if(lx<-R||lz<-R||lx>nx*s+R||lz>nz*t+R)return false;
+  const H=q.h,i0=Math.max(0,Math.floor((lx-R)/s)),i1=Math.min(nx-1,Math.floor((lx+R)/s)),j0=Math.max(0,Math.floor((lz-R)/t)),j1=Math.min(nz-1,Math.floor((lz+R)/t));let bp=1e-4,bx=0,bz=0,ins=false,hh=0;
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const v=H[j*nx+i];if(v<=lim)continue;const ax=i*s,az=j*t,dx=lx<ax?lx-ax:lx>ax+s?lx-ax-s:0,dz=lz<az?lz-az:lz>az+t?lz-az-t:0,d2=dx*dx+dz*dz;if(d2>=R*R)continue;if(d2<1e-9){ins=true;hh=v;continue;}const d=Math.sqrt(d2);if(R-d>bp){bp=R-d;bx=dx/d;bz=dz/d;if(!ins)hh=v;}}
+  if(ins){ // 体のまん中が中に入っている（飛ばされて突っこんだ、瞬間移動した）：いちばん近い空いた所へ、少しずつ出す
+    let bd=1e9;const ci=Math.floor(lx/s),cj=Math.floor(lz/t),m=Math.min(s,t),N=Math.ceil(2.2/m);for(let r=1;r<=N&&r*m-m<bd;r++)for(let j=cj-r;j<=cj+r;j++)for(let i=ci-r;i<=ci+r;i+=j===cj-r||j===cj+r?1:2*r){if(i>=0&&j>=0&&i<nx&&j<nz&&H[j*nx+i]>lim)continue;const dx=(i+.5)*s-lx,dz=(j+.5)*t-lz,d=Math.hypot(dx,dz);if(d<bd){bd=d;bx=dx/d;bz=dz/d;}}
+    if(bd>1e8)return false;bp=Math.min(bd,.12);}
+  if(bp<=1e-4)return false;const px=bx*q.c+bz*q.n,pz=bz*q.c-bx*q.n;pos.x+=px*bp;pos.z+=pz*bp;AT.nx=px;AT.nz=pz;AT.hh=Math.max(AT.hh,q.y+hh*q.u*q.k-pos.y);return true;}
+// 足もと：体のまん中に近いますほど、そのままの高さで数える。離れるほど地面の高さへ寄せるので、段に近づくと、なめらかに上がる。地面から高い物（塀の上など）は、足の真下にあるときだけ
+function atFoot(q,pos,gy){if(q.y>gy+1.5)gy=q.y;const R=.40;if(pos.x<q.x0-R||pos.x>q.x1+R||pos.z<q.z0-R||pos.z>q.z1+R)return -1e9;const X=pos.x-q.x,Z=pos.z-q.z,s=q.s,t=q.t,lx=X*q.c-Z*q.n-q.ox,lz=X*q.n+Z*q.c-q.oz,nx=q.nx,nz=q.nz;if(lx<-R||lz<-R||lx>nx*s+R||lz>nz*t+R)return -1e9;
+  const uk=q.u*q.k,lim=(pos.y+AT_UP+(q.up-AT_UP)*AT.sp-q.y)/uk,H=q.h,rub=q.w!==null,i0=Math.max(0,Math.floor((lx-R)/s)),i1=Math.min(nx-1,Math.floor((lx+R)/s)),j0=Math.max(0,Math.floor((lz-R)/t)),j1=Math.min(nz-1,Math.floor((lz+R)/t));let f=-1e9;
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const v=H[j*nx+i];if(!v||v>lim)continue;const y=q.y+v*uk-gy;if(y<=0||gy+y<=f)continue;const ax=i*s,az=j*t,dx=lx<ax?ax-lx:lx>ax+s?lx-ax-s:0,dz=lz<az?az-lz:lz>az+t?lz-az-t:0,d=Math.sqrt(dx*dx+dz*dz);if(d>=R)continue;let w=1;if(d>.12){if(!rub&&y>.56)continue;w=1-(d-.12)/(R-.12);w*=2-w;}const h=gy+y*w;if(h>f)f=h;}
+  return f;}
+// 下りの段や坂：足が地面に付いていて、すぐ下に床があるなら、落ちるのを待たずに床へ付ける（前は、下るたびに少し浮いて、足が地面から離れていた）
+const atStick=(o,f)=>o.onGround&&o.vel.y<=0&&o.pos.y-f<.42;
+// 床へ上がる：がれきや低い物へは、1 秒に AT_VU m までの速さで上がる（よじ登る間は、進みも遅くなる）。ほかの床へは、すぐに付ける
+const AT_VU=5.5;function atRise(p,f,v,dt){const d=f-p.y;if(f!==AT.ff||d<=AT_VU*dt||d>1.4){p.y=f;return;}p.y+=AT_VU*dt;const l=d-AT_VU*dt;if(l>.12){const k=Math.exp(-dt*Math.min(1,(l-.12)*2.5)*22);v.x*=k;v.z*=k;}}
+// 相方と、参加した側に見える隊員：がれきの形は端末の種類（スマホと Quest）で少し違うので、足もとを自分の画面のがれきに合わせる。見た目だけで、場所は変えない
+// o：覚えておく所（aD：ずれ、aY：前の高さ）、p：届いた場所。足す高さを返す
+const _atW=new V3();function atShow(o,p,dt){const L=AT.R.length?atCell(p.x,p.z):null,v=(p.y-(o.aY===undefined?p.y:o.aY))/Math.max(dt,1e-3);o.aY=p.y;let t=0,r=false;
+  if(L&&v<4&&v>-4)for(const q of L)if(q.w&&p.x>q.x0&&p.x<q.x1&&p.z>q.z0&&p.z<q.z1){r=true;break;}
+  if(r){const s=AT.sp,g=groundY(p.x,p.z);AT.sp=0;let f=collide(_atW.set(p.x,p.y+.4,p.z),.3,.3).floor;_atW.set(p.x,p.y+.4,p.z);for(const q of L)if(atOn(q)){const y=atFoot(q,_atW,g);if(y>f)f=y;}AT.sp=s;f-=p.y;if(f<.9&&f>-.9)t=f;}
+  o.aD=(o.aD||0)+(t-(o.aD||0))*Math.min(1,dt*10);return o.aD;}
+// くずれている途中の建物：屋上の高さ。人は、下りきるまで中へ入れない
+function atSink(b){const p=Math.min(1,b.t/2.6);return b.top-(Math.max(b.h,b.top||0)+.2)*p*p;}
+// 弾：がれきの面に当たるか。当たらなければ t1 を返す
+function atRay(o,d,t0,t1){let best=t1;for(const q of AT.R){const top=q.mx*.01*q.k;if(top<.05)continue;let a=t0,b=best;
+    if(Math.abs(d.y)>1e-6){const u=(top-o.y)/d.y,v=(-.1-o.y)/d.y;a=Math.max(a,Math.min(u,v));b=Math.min(b,Math.max(u,v));}else if(o.y>top)continue;if(a>=b)continue;
+    if(Math.abs(d.x)>1e-6){const u=(q.x0-o.x)/d.x,v=(q.x1-o.x)/d.x;a=Math.max(a,Math.min(u,v));b=Math.min(b,Math.max(u,v));}else if(o.x<q.x0||o.x>q.x1)continue;if(a>=b)continue;
+    if(Math.abs(d.z)>1e-6){const u=(q.z0-o.z)/d.z,v=(q.z1-o.z)/d.z;a=Math.max(a,Math.min(u,v));b=Math.min(b,Math.max(u,v));}else if(o.z<q.z0||o.z>q.z1)continue;if(a>=b)continue;
+    const st=.16/Math.max(Math.hypot(d.x,d.z),.25),uk=.01*q.k;let ins=a<=t0;for(let t=a+st*.5;t<b;t+=st){const i=Math.floor((o.x+d.x*t-q.x-q.ox)*4),j=Math.floor((o.z+d.z*t-q.z-q.oz)*4);if(i<0||j<0||i>=q.nx||j>=q.nz)continue;const y=q.h[j*q.nx+i]*uk;if(y>.04&&o.y+d.y*t<y){if(ins&&t-t0<.8)continue;best=Math.max(a,t-st*.5);break;}ins=false;}}
+  return best;}
+// ---- 物理計算の箱（飛び散ったかけら、倒れた木や電柱、車、死がい）
+// がれきの山の上に乗せる：vrPairs と vrPlaneBox（part_phys.js）が使う。箱 A の近くの、がれきのいちばん高い所
+function atTopB(A){if(!AT.R.length)return 0;let f=0;const l=A.lowerBound,u=A.upperBound;for(const q of AT.R){if(l.x>q.x1||u.x<q.x0||l.z>q.z1||u.z<q.z0)continue;const y=q.mx*.01*q.k;if(y>f)f=y;}return f;}
+// 山が大きくなる前からそこにあって、埋まった物は、埋まったままにする（動きだしたときの深さ bu までは、押し上げない）
+function atBury(b){const n=Math.max(0,atRough(b.position.x,b.position.z)-b.aabb.lowerBound.y);b.bu=b._aw?Math.min(b.bu,n):n;b._aw=1;}
+const _aR=[1,0,0,0,1,0,0,0,1];
+function atRot(q){const x=q.x,y=q.y,z=q.z,w=q.w,R=_aR;R[0]=1-2*(y*y+z*z);R[1]=2*(x*y-z*w);R[2]=2*(x*z+y*w);R[3]=2*(x*y+z*w);R[4]=1-2*(x*x+z*z);R[5]=2*(y*z-x*w);R[6]=2*(x*z-y*w);R[7]=2*(y*z+x*w);R[8]=1-2*(x*x+y*y);return R;} // 列が、箱の軸の向き
+// 高さ y のすぐ下の床（地面、がれき、建物の屋上）
+function atBase(x,y,z){let f=Math.max(groundY(x,z),atRough(x,z));for(const b of bNear(x,z,.5))if(b.state===0&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&b.top<y+.5)f=Math.max(f,b.top);return f;}
+// 止まった箱に、高さの地図を付ける（寝かせた向きのまま、長いほうを地図の横に合わせる）
+function atBox(b,hx,hy,hz){const p=b.position,R=atRot(b.quaternion),H=[hx,hy,hz];let m=0,ml=-1;for(let i=0;i<3;i++){const l=H[i]*Math.hypot(R[i],R[6+i]);if(l>ml){ml=l;m=i;}}const hl=Math.hypot(R[m],R[6+m])||1,c=R[m]/hl,n=-R[6+m]/hl,X=[0,0,0],Z=[0,0,0],Y=[0,0,0];let ex=0,ey=0,ez=0;
+  for(let i=0;i<3;i++){X[i]=R[i]*c-R[6+i]*n;Z[i]=R[i]*n+R[6+i]*c;Y[i]=R[3+i];ex+=Math.abs(X[i])*H[i];ez+=Math.abs(Z[i])*H[i];ey+=Math.abs(Y[i])*H[i];}
+  const s=clamp(Math.min(ex,ez)*.5,.08,.2),nx=Math.max(1,Math.ceil(2*ex/s)),nz=Math.max(1,Math.ceil(2*ez/s)),h=new Uint8Array(nx*nz),ox=-nx*s/2,oz=-nz*s/2,hi=1.6-Math.max(0,p.y-ey-atBase(p.x,p.y-ey,p.z));
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=ox+(i+.5)*s,z=oz+(j+.5)*s;let a=-1e9,e=1e9;for(let k=0;k<3;k++){const u=X[k]*x+Z[k]*z,d=Y[k],g=H[k]+s*.3;if(Math.abs(d)<1e-5){if(Math.abs(u)>g){a=1;e=0;break;}continue;}const t0=(-g-u)/d,t1=(g-u)/d;a=Math.max(a,Math.min(t0,t1));e=Math.min(e,Math.max(t0,t1));}if(a>=e||a+ey>hi)continue;h[j*nx+i]=clamp((Math.min(e,ey)+ey)*50+.5,1,250);} // 1.6m より高い所にだけある部分（立てかけた電柱の先など）は、下を通れる
+  const q=new AtP(h,nx,nz,s,ox,oz,.02);q.x=p.x;q.y=p.y-ey;q.z=p.z;q.c=c;q.n=n;q.up=AT_UB;return atAdd(q);}
+const atBig=(x,y,z)=>{const a=Math.max(x,y,z),c=Math.min(x,y,z);return x+y+z-a-c>.2&&a>.3;}; // 体が埋もれて見える大きさか（半分の長さで）
+// 車の形（ボンネット、窓、屋根、荷台）。車種ごとに 1 回だけ作る。P,I：見えている形（箱の中心から）
+const ATC_=new Map();function atProf(key,P,I,he){let q=ATC_.get(key);if(q)return q;const s=.12,nx=Math.ceil(he[0]*2/s)+1,nz=Math.ceil(he[2]*2/s)+1,ox=-nx*s/2,oz=-nz*s/2,F=new Float32Array(nx*nz).fill(-1e3);atRast(P,I,0,I.length,F,nx,nz,s,ox,oz);const h=new Uint8Array(nx*nz);for(let i=0;i<h.length;i++)h[i]=F[i]<-900?0:clamp((F[i]+he[1])*50+.5,1,250);q=new AtP(h,nx,nz,s,ox,oz,.02);q.r=.34;ATC_.set(key,q);return q;}
+function atPhys(dt){if((AT.t-=dt)>0)return;AT.t=AT.st?.08:.25;AT.st=0;const B=AT.B; // 動いている物があるときは .08 秒に 1 回、ほかは .25 秒に 1 回
+  for(let i=B.length-1;i>=0;i--){const o=B[i];if(o.b.sleepState===2&&o.b.world)continue;atDel(o.q);o.b.at=null;B.splice(i,1);} // 動いたら、消す。止まったら、また作る
+  for(const d of debris){const b=d.body;if(b.at){if(d.life<2)b.at.on=false;continue;}const s=d.s;if(b.sleepState===2&&b.world&&d.life>2&&atBig(s.x/2,s.y/2,s.z/2)){b.at=atBox(b,s.x/2,s.y/2,s.z/2);B.push({b,q:b.at});}}
+  for(const p of props){const b=p.body;if(!b||b.at||b.sleepState!==2||!b.world)continue;const Q=b.quaternion,flat=Q.x*Q.x+Q.z*Q.z<.003,h=p.he;let q=null;
+    if(p.kind==='scrap'){const t=p.rr||9;q=atBox(b,Math.min(h.x,t),h.y,Math.min(h.z,t));}
+    else if(!flat)q=atBox(b,h.x,h.y,h.z);
+    else if(p.mesh.geometry.userData.prof)q=atAdd(p.mesh.geometry.userData.prof.put(b.position.x,b.position.y-h.y,b.position.z,Math.atan2(2*(Q.w*Q.y+Q.x*Q.z),1-2*(Q.y*Q.y+Q.x*Q.x))));
+    if(q){b.at=q;B.push({b,q});}}}
+// 弾：箱に当たったあと、形に当たるかを見る。当たらなければ -1
+function atRayQ(q,o,d,t){const h=Math.hypot(d.x,d.z),g=Math.min(q.s,q.t)*.7,st=Math.min(g/Math.max(h,1e-3),g/Math.max(Math.abs(d.y),1e-3)),X=o.x-q.x,Z=o.z-q.z,lx=X*q.c-Z*q.n-q.ox,lz=X*q.n+Z*q.c-q.oz,dx=d.x*q.c-d.z*q.n,dz=d.x*q.n+d.z*q.c,uk=q.u*q.k,W=q.nx*q.s,D=q.nz*q.t;
+  for(let i=0;i<220;i++,t+=st){const x=lx+dx*t,z=lz+dz*t,y=o.y+d.y*t-q.y;if(i>2&&(x<0&&dx<=0||x>W&&dx>=0||z<0&&dz<=0||z>D&&dz>=0||y<-.1&&d.y<=0||y>q.mx*uk&&d.y>=0))return -1;const a=Math.floor(x/q.s),b=Math.floor(z/q.t);if(a<0||b<0||a>=q.nx||b>=q.nz)continue;const v=q.h[b*q.nx+a];if(v&&y<=v*uk&&y>-.1)return t;}return -1;}
+// ---- 街に置いた飾り（庭、公園、生け垣、神社など）：見えている形から、高さの地図を作る
+// 地面から続いている部分のいちばん上の高さ。すきまが 1.6m より広い所（木の枝、軒、鉄棒の下）は、下を通れるので数えない。屋根のある囲い（物置など）の中は、屋根の高さまで埋める
+const AT_HU=.0125,AT_NB=32,AT_HI=3.1;let atMb=new Uint32Array(0),atTb=new Float32Array(0),atTr=new Float32Array(0);
+const atRoom=n=>{if(atTr.length<n*9){const t=new Float32Array(Math.max(n*9,atTr.length*2,36864));t.set(atTr);atTr=t;}},atFree=()=>{atMb=new Uint32Array(0);atTb=atTr=new Float32Array(0);};
+// 形 g の三角形のうち、高さ .06〜AT_HI にかかる物を atTr に集めて、枚数を返す。y：地面の高さ、m：置き方、grp：この組だけ、add：これまでの枚数（続きに足す）
+function atTris(g,o){const p=g.attributes.position,n=p.count,I=g.index?g.index.array:null,N=I?I.length:n,E=o.m&&o.m.elements,V=new Float32Array(n*3),y0=o.y||0,G=o.grp,G0=G?G.start:0,G1=G?Math.min(N,G.start+G.count):N;
+  for(let i=0,j=0;i<n;i++,j+=3){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(E){V[j]=E[0]*x+E[4]*y+E[8]*z+E[12];V[j+1]=E[1]*x+E[5]*y+E[9]*z+E[13]-y0;V[j+2]=E[2]*x+E[6]*y+E[10]*z+E[14];}else{V[j]=x;V[j+1]=y-y0;V[j+2]=z;}}
+  const k0=(o.add||0)*9;atRoom(k0/9+(G1-G0)/3);let k=k0;for(let t=G0;t<G1;t+=3){const a=(I?I[t]:t)*3,b=(I?I[t+1]:t+1)*3,c=(I?I[t+2]:t+2)*3,p=V[a+1],q=V[b+1],r=V[c+1];if(p<.06&&q<.06&&r<.06||p>AT_HI&&q>AT_HI&&r>AT_HI)continue;const T=atTr;T[k]=V[a];T[k+1]=p;T[k+2]=V[a+2];T[k+3]=V[b];T[k+4]=q;T[k+5]=V[b+2];T[k+6]=V[c];T[k+7]=r;T[k+8]=V[c+2];k+=9;}return k/9;}
+const atMap=(g,s,o)=>atGrid(atTris(g,o||{}),s,o||{});
+// atTr の n 枚から、ます s の地図を作る。win：この四角の中だけ、side：四角のこの側は建物の壁（0 横の小さい側、1 横の大きい側、2 奥行きの小さい側、3 大きい側）、hi：高さの上限、trunk：木の幹、cut(x,z)：true の所は空ける
+function atGrid(n,s,o){const T=atTr,N=n*9,HI=o.hi||AT_HI,W=o.win;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;if(!n)return null;
+  if(W){let lo=1e9;for(let t=0;t<N;t+=9){const u=Math.min(T[t],T[t+3],T[t+6]),v=Math.max(T[t],T[t+3],T[t+6]),p=Math.min(T[t+2],T[t+5],T[t+8]),q=Math.max(T[t+2],T[t+5],T[t+8]);if(u>=W[1]||v<=W[0]||p>=W[3]||q<=W[2])continue;if(u<x0)x0=u;if(v>x1)x1=v;if(p<z0)z0=p;if(q>z1)z1=q;lo=Math.min(lo,T[t+1],T[t+4],T[t+7]);}
+    if(lo>=1.6)return null;x0=x0>W[0]?W[0]+Math.floor((x0-W[0])/s)*s:W[0];z0=z0>W[2]?W[2]+Math.floor((z0-W[2])/s)*s:W[2];x1=Math.min(W[1],x1+s*.01);z1=Math.min(W[3],z1+s*.01);if(o.side===0)x0=W[0];if(o.side===1)x1=W[1];if(o.side===2)z0=W[2];if(o.side===3)z1=W[3];} // 形のある所だけに、ちぢめる。頭より高い物だけなら、作らない
+  else{for(let i=0;i<N;i+=3){const x=T[i],z=T[i+2];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z;}x0-=s*1.5;z0-=s*1.5;x1+=s*1.5;z1+=s*1.5;}
+  const nx=Math.ceil((x1-x0)/s),nz=Math.ceil((z1-z0)/s),C=nx*nz;if(atMb.length<C){atMb=new Uint32Array(C);atTb=new Float32Array(C*AT_NB);}const M=atMb,B=atTb;M.fill(0,0,C);x1=x0+nx*s;z1=z0+nz*s;
+  const st=s*.62;let any=false;
+  for(let t=0;t<N;t+=9){let a=t,b=t+3,c=t+6;if(W){const u=Math.min(T[a],T[b],T[c]),v=Math.max(T[a],T[b],T[c]),p=Math.min(T[a+2],T[b+2],T[c+2]),q=Math.max(T[a+2],T[b+2],T[c+2]);if(u>=x1||v<=x0||p>=z1||q<=z0)continue;}
+    const ab=(T[b]-T[a])**2+(T[b+1]-T[a+1])**2+(T[b+2]-T[a+2])**2,bc=(T[c]-T[b])**2+(T[c+1]-T[b+1])**2+(T[c+2]-T[b+2])**2,ca=(T[a]-T[c])**2+(T[a+1]-T[c+1])**2+(T[a+2]-T[c+2])**2;let l=ab;if(bc>=ab&&bc>=ca){const u=a;a=b;b=c;c=u;l=bc;}else if(ca>ab&&ca>bc){const u=c;c=b;b=a;a=u;l=ca;} // いちばん長い辺を ab にする
+    const L=Math.sqrt(l);if(L<1e-6)continue;const ax=T[a],ay=T[a+1],az=T[a+2],bx=T[b],by=T[b+1],bz=T[b+2],cx=T[c],cy=T[c+1],cz=T[c+2],wx=cx-ax,wy=cy-ay,wz=cz-az,d=(wx*(bx-ax)+wy*(by-ay)+wz*(bz-az))/L,h=Math.sqrt(Math.max(0,wx*wx+wy*wy+wz*wz-d*d)),R=Math.ceil(h/st);
+    for(let r=0;r<=R;r++){const v=R?r/R:0,X=ax+wx*v,Y=ay+wy*v,Z=az+wz*v,ex=(bx-ax)*(1-v),ey=(by-ay)*(1-v),ez=(bz-az)*(1-v),K=Math.ceil(L*(1-v)/st);let p=0,q=1; // 高さと四角の中に入る分だけを、点にする
+      if(ey>1e-6||ey<-1e-6){const u=-Y/ey,w=(HI-Y)/ey;p=Math.max(p,Math.min(u,w));q=Math.min(q,Math.max(u,w));}else if(Y<0||Y>HI)continue;
+      if(W){if(ex>1e-6||ex<-1e-6){const u=(x0-X)/ex,w=(x1-X)/ex;p=Math.max(p,Math.min(u,w));q=Math.min(q,Math.max(u,w));}else if(X<x0||X>x1)continue;if(ez>1e-6||ez<-1e-6){const u=(z0-Z)/ez,w=(z1-Z)/ez;p=Math.max(p,Math.min(u,w));q=Math.min(q,Math.max(u,w));}else if(Z<z0||Z>z1)continue;}
+      if(p>q)continue;for(let k=Math.floor(p*K),k1=Math.ceil(q*K);k<=k1;k++){const w=K?k/K:0,y=Y+ey*w;if(y<0||y>HI)continue;const i=Math.floor((X+ex*w-x0)/s),j=Math.floor((Z+ez*w-z0)/s);if(i<0||j<0||i>=nx||j>=nz)continue;const c=j*nx+i,e=y*10|0,m=1<<e;any=true;if(M[c]&m){if(B[c*AT_NB+e]<y)B[c*AT_NB+e]=y;}else{M[c]|=m;B[c*AT_NB+e]=y;}}}}
+  if(!any)return null;const H=new Uint8Array(C);any=false;
+  if(o.trunk){for(let q=0;q<C;q++)if(M[q]>>>2){H[q]=250;any=true;}if(!any)return null;const Q=[],go=q=>{if(!H[q]){H[q]=1;Q.push(q);}};for(let i=0;i<nx;i++){go(i);go((nz-1)*nx+i);}for(let j=0;j<nz;j++){go(j*nx);go(j*nx+nx-1);}for(let a=0;a<Q.length;a++){const q=Q[a],i=q%nx;if(i)go(q-1);if(i<nx-1)go(q+1);if(q>=nx)go(q-nx);if(q<C-nx)go(q+nx);}for(let q=0;q<C;q++)H[q]=H[q]===1?0:250;return atCrop(H,nx,nz,s,x0,z0);} // 木：.2〜1.2m の高さにある幹だけを、高い柱として数える。中は埋める
+  const F=new Float32Array(C),A=new Float32Array(C);for(let q=0;q<C;q++){let m=M[q],t=0;if(!m)continue;let a=0;for(let e=0;e<AT_NB-1;e++){if(!(m>>>e&1))continue;const y=B[q*AT_NB+e];a=y;if(t>=0){if(e*.1-t<1.6)t=y;else t=-1-t;}}F[q]=t<0?-1-t:t;A[q]=a;}
+  // 外から歩いて入れない所を探す（1m より高い所は壁）。上に屋根があれば、中を屋根の高さまで埋める
+  let hi=false;for(let q=0;q<C&&!hi;q++)hi=A[q]>=1.6;const S=new Uint8Array(C),Q=[],E=o.side;let th=1;const go=q=>{if(!S[q]&&F[q]<th){S[q]=1;Q.push(q);}},rim=()=>{for(let i=0;i<nx;i++){if(E!==2)go(i);if(E!==3)go((nz-1)*nx+i);}for(let j=0;j<nz;j++){if(E!==0)go(j*nx);if(E!==1)go(j*nx+nx-1);}};if(hi)rim();
+  const fl=Q=>{for(let a=0;a<Q.length;a++){const q=Q[a],i=q%nx;if(i)go(q-1);if(i<nx-1)go(q+1);if(q>=nx)go(q-nx);if(q<C-nx)go(q+nx);}};if(hi)fl(Q);
+  if(hi)for(let q=0;q<C;q++){if(S[q]||F[q]>=1)continue;Q.length=0;go(q);fl(Q);let r=0;for(const c of Q)if(A[c]>=1.6)r++;if(r>Q.length*.5)for(const c of Q)F[c]=Math.max(A[c],1.6);}
+  if(hi){S.fill(0);Q.length=0;th=2.3;rim();fl(Q);for(let q=0;q<C;q++)if(!S[q])F[q]=HI;} // ジャンプでも入れない所（家の中、建物の壁とベランダの間など）は、埋める。飛ばされて中へ入ると、出られなくなるため
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const q=j*nx+i,f=F[q];if(f<.07)continue;if(o.cut&&o.cut(x0+(i+.5)*s,z0+(j+.5)*s))continue;H[q]=Math.min(250,f/AT_HU+.5);any=true;}
+  return any?atCrop(H,nx,nz,s,x0,z0):null;}
+// まわりの空いたますを捨てる
+function atCrop(H,nx,nz,s,x0,z0){let a=nx,b=-1,c=nz,d=-1;for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)if(H[j*nx+i]){if(i<a)a=i;if(i>b)b=i;if(j<c)c=j;if(j>d)d=j;}const X=b-a+1,Z=d-c+1,h=new Uint8Array(X*Z);for(let j=0;j<Z;j++)h.set(H.subarray((j+c)*nx+a,(j+c)*nx+a+X),j*X);return new AtP(h,X,Z,s,x0+a*s,z0+c*s,AT_HU);}
+// 飾りの名前ごとの、ますの大きさ。ここに無い物には付けない。形は毎回同じなので、作った地図は作戦をまたいで使い回す（key：同じ名前で形がちがう物）
+const AT_DE={庭:.15,畑:.15,公園:.15,生け垣:.12,神社:.18,給水塔:.18,照明塔:.15,車止め:.1,校庭:.12,高架の街灯:.12},AT_MC=new Map(),_atm=new THREE.Matrix4();
+function atShape(key,g,s,o){let q=AT_MC.get(key);if(q===undefined){q=atMap(g,s,o);AT_MC.set(key,q);}return q;}
+function atDeco(im,o){const s=o&&AT_DE[o.name];if(!s||!im||!im.count)return;const q=atShape(o.name+(o.at===undefined?'':o.at),im.geometry,s);if(!q)return;const A=im.instanceMatrix.array;for(let i=0;i<im.count;i++)atSet(q,A,i*16);}
+// 歩道橋。人：段の下はコンクリートの固まりで、床の下には柱が 4 本ある（前は、橋の下から、どちらの中へも入れた）。弾：見えている橋に当たる（前は、階段の両わきに高さ 7.3m の見えない壁があり、床は素通りした）
+// wp：床と段の一覧、K：柱の場所
+function atBridge(br,wp,K){atSteps(wp.slice(1),br);atSteps(K.map(([x,z])=>({minX:x-.25,maxX:x+.25,minZ:z-.25,maxZ:z+.25,top:5.7})),br);
+  const m=br.mesh,L=br.rails,S=new AtS(atSoup('br',[[m.geometry]]),m.position.x,0,m.position.z,m.rotation.y),o={minX:S.minX,maxX:S.maxX,minZ:S.minZ,maxZ:S.maxZ,y0:S.y0,top:S.top,state:0,hp:Infinity,shp:[S],b:L[0]};AT.S.push(o);br.at=o;for(const b of L){b.shp=[];b.sl=o;b.ay=1e9;}}
+function atSteps(L,br){for(const p of L){const h=new Uint8Array(1);h[0]=Math.min(250,p.top/AT_HU+.5);const q=new AtP(h,1,1,p.maxX-p.minX,p.minX,p.minZ,AT_HU);q.t=p.maxZ-p.minZ;q.it=br;q.r=.28;atAdd(q);}}
+function atIn(n,im,s){const q=atShape(n,im.geometry,s);if(q)for(let i=0;i<im.count;i++)atSet(q,im.instanceMatrix.array,i*16);}
+function atSet(q,A,o){const a=Math.hypot(A[o],A[o+2]),b=Math.hypot(A[o+8],A[o+10]);if(a<.01||b<.01)return null;const y=A[o+13],p=q.put(A[o+12],y,A[o+14],Math.atan2(-A[o+2],A[o]),a,b);p.k=Math.hypot(A[o+4],A[o+5],A[o+6]);return atAdd(p);}
+// 壊れる物（塀、柵、ベンチ、自転車、街灯、木など）：形ごとの地図を、置いた数だけ使う
+function atBks(){for(const n in BK){const d=BK[n],L=d.items;if(!L.length)continue;const tree=!!d.baseLo||!!TREEX.sp&&TREEX.sp[n],br=d.he[0]*d.he[2]*4;const q=atShape('bk:'+n,d.base,tree?.09:br>9?.12:.08,tree?{hi:1.2,trunk:1,grp:d.base.groups[0]}:undefined);if(!q)continue;q.r=.34;for(const it of L){if(!it.alive)continue;const p=q.put(it.x,groundY(it.x,it.z),it.z,it.yaw,it.s,it.s);p.k=it.s;p.it=it;atAdd(p);}}}
+// ---- 箱ではなく、見えている形で当てる物（家、岩、荷台のトラック）
+// b.ap：人が使う高さの地図の一覧（AtP）。b.ay：この高さより上は、人も、前からの箱で当てる　　b.shp：弾、ロケット、カメラが使う三角形の一覧（AtS）
+const atH=(q,x,z)=>{const X=x-q.x,Z=z-q.z,i=Math.floor((X*q.c-Z*q.n-q.ox)/q.s),j=Math.floor((X*q.n+Z*q.c-q.oz)/q.t);if(i<0||j<0||i>=q.nx||j>=q.nz)return -1e9;const v=q.h[j*q.nx+i];return v?q.y+v*q.u*q.k:-1e9;};
+const atOver=(b,x,z)=>{let f=-1e9;for(const q of b.ap){const y=atH(q,x,z);if(y>f)f=y;}return f;};
+// 人は、箱の中でも、形の外なら歩ける。体のまん中が形の中に入ってしまったとき（飛ばされた、瞬間移動した）は、箱の外へ出す
+const atSkip=(b,p)=>p.y<b.ay&&atOver(b,p.x,p.z)<p.y+1;
+// 三角形の集まり。近い物どうし 16 枚ずつに分けて、まわりの箱を持つ
+const AT_SC=new Map();
+function atSoup(key,L){let S=AT_SC.get(key);if(S)return S;let n=0,k=0;for(const [g] of L)n+=(g.index?g.index.count:g.attributes.position.count)/3;const V=new Float32Array(n*9);
+  for(const [g,m] of L){const p=g.attributes.position,I=g.index?g.index.array:null,N=I?I.length:p.count,E=m&&m.elements;for(let t=0;t<N;t++){const i=I?I[t]:t;let x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(E){const X=E[0]*x+E[4]*y+E[8]*z+E[12],Y=E[1]*x+E[5]*y+E[9]*z+E[13];z=E[2]*x+E[6]*y+E[10]*z+E[14];x=X;y=Y;}V[k++]=x;V[k++]=y;V[k++]=z;}}
+  S=atSoupV(V,n);AT_SC.set(key,S);return S;}
+function atSoupV(V,n){const bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<n*9;i+=3)for(let q=0;q<3;q++){const v=V[i+q];if(v<bb[q])bb[q]=v;if(v>bb[q+3])bb[q+3]=v;}
+  const sp=v=>{v=(v|v<<16)&0x030000FF;v=(v|v<<8)&0x0300F00F;v=(v|v<<4)&0x030C30C3;return (v|v<<2)&0x09249249;},e=[0,1,2].map(q=>1023/Math.max(1e-6,bb[q+3]-bb[q])),K=new Float64Array(n);for(let t=0;t<n;t++){const o=t*9,c=q=>Math.min(1023,((V[o+q]+V[o+q+3]+V[o+q+6])/3-bb[q])*e[q]|0);K[t]=(sp(c(0))|sp(c(1))<<1|sp(c(2))<<2)*65536+t;}K.sort();
+  const T=new Float32Array(n*9),m=Math.ceil(n/16),C=new Float32Array(m*6);for(let t=0;t<n;t++){const o=(K[t]%65536)*9;T.set(V.subarray(o,o+9),t*9);}
+  for(let c=0;c<m;c++){const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=c*144,z=Math.min(n*9,i+144);i<z;i+=3)for(let q=0;q<3;q++){b[q]=Math.min(b[q],T[i+q]);b[q+3]=Math.max(b[q+3],T[i+q]);}C.set(b,c*6);}
+  return {T,C,n,m,bb};}
+class AtS{constructor(S,x,y,z,yaw,a,k,b){this.S=S;this.x=x;this.y=y;this.z=z;this.c=Math.cos(yaw);this.n=Math.sin(yaw);this.a=1/(a||1);this.k=1/(k||1);this.b=1/(b||1);const B=S.bb;this.minX=this.minZ=1e9;this.maxX=this.maxZ=-1e9;for(let i=0;i<4;i++){const u=B[i&1?3:0]*(a||1),v=B[i&2?5:2]*(b||1),X=x+u*this.c+v*this.n,Z=z-u*this.n+v*this.c;this.minX=Math.min(this.minX,X);this.maxX=Math.max(this.maxX,X);this.minZ=Math.min(this.minZ,Z);this.maxZ=Math.max(this.maxZ,Z);}this.y0=y+B[1]*(k||1)-.01;this.top=y+B[4]*(k||1)+.01;}} // minX〜top は、rayBox がそのまま使う
+const AT_N=[0,1,0];
+// 物 q の三角形に、t0〜t1 で当たる所。当たらなければ -1。当たった面の向きは AT_N
+function atSRay(q,o,d,t0,t1){const h=rayBox(o,d,q);if(h<0||h>=t1)return -1;const X=o.x-q.x,Z=o.z-q.z,ox=(X*q.c-Z*q.n)*q.a,oy=(o.y-q.y)*q.k,oz=(X*q.n+Z*q.c)*q.b,f=v=>v>1e-9||v<-1e-9?v:1e-9,dx=f((d.x*q.c-d.z*q.n)*q.a),dy=f(d.y*q.k),dz=f((d.x*q.n+d.z*q.c)*q.b),ix=1/dx,iy=1/dy,iz=1/dz,{T,C,m,n}=q.S;let best=t1,bi=-1;
+  for(let c=0,g=0;c<m;c++,g+=6){let a=(C[g]-ox)*ix,b=(C[g+3]-ox)*ix,lo=a<b?a:b,hi=a<b?b:a;a=(C[g+1]-oy)*iy;b=(C[g+4]-oy)*iy;if(a<b){if(a>lo)lo=a;if(b<hi)hi=b;}else{if(b>lo)lo=b;if(a<hi)hi=a;}a=(C[g+2]-oz)*iz;b=(C[g+5]-oz)*iz;if(a<b){if(a>lo)lo=a;if(b<hi)hi=b;}else{if(b>lo)lo=b;if(a<hi)hi=a;}if(lo>hi+1e-5||hi<t0||lo>best)continue;
+    for(let i=c*144,z=Math.min(n*9,i+144);i<z;i+=9){const ax=T[i],ay=T[i+1],az=T[i+2],ux=T[i+3]-ax,uy=T[i+4]-ay,uz=T[i+5]-az,vx=T[i+6]-ax,vy=T[i+7]-ay,vz=T[i+8]-az,px=dy*vz-dz*vy,py=dz*vx-dx*vz,pz=dx*vy-dy*vx,D=ux*px+uy*py+uz*pz;if(D<1e-12&&D>-1e-12)continue;const w=1/D,sx=ox-ax,sy=oy-ay,sz=oz-az,u=(sx*px+sy*py+sz*pz)*w;if(u<-1e-5||u>1.00001)continue;const qx=sy*uz-sz*uy,qy=sz*ux-sx*uz,qz=sx*uy-sy*ux,v=(dx*qx+dy*qy+dz*qz)*w;if(v<-1e-5||u+v>1.00001)continue;const t=(vx*qx+vy*qy+vz*qz)*w;if(t>t0&&t<best){best=t;bi=i;}}}
+  if(bi<0)return -1;const i=bi,ux=T[i+3]-T[i],uy=T[i+4]-T[i+1],uz=T[i+5]-T[i+2],vx=T[i+6]-T[i],vy=T[i+7]-T[i+1],vz=T[i+8]-T[i+2];let nx=(uy*vz-uz*vy)*q.a,ny=(uz*vx-ux*vz)*q.k,nz=(ux*vy-uy*vx)*q.b;if(nx*dx/q.a+ny*dy/q.k+nz*dz/q.b>0){nx=-nx;ny=-ny;nz=-nz;}const l=1/(Math.hypot(nx,ny,nz)||1);AT_N[0]=(nx*q.c+nz*q.n)*l;AT_N[1]=ny*l;AT_N[2]=(nz*q.c-nx*q.n)*l;return best;}
+// 建物 b に当たる所（形があれば形、無ければ箱）。当たらなければ -1
+function atRayB(b,o,d,t0,t1){if(!b.shp)return rayBox(o,d,b);let r=-1;for(const q of b.shp){const t=atSRay(q,o,d,t0,r<0?t1:r);if(t>=0)r=t;}return r;}
+// 動く物（ロケット、手榴弾、酸など）が、いまのコマで形に当たったか。p：いまの場所、v：速さ、h：時間
+const _atO=new V3(),_atD=new V3();function atSeg(b,p,v,h){const L=v.length()*h;if(L<1e-5)return false;_atD.copy(v).normalize();_atO.copy(p).addScaledVector(_atD,-L-.05);return atRayB(b,_atO,_atD,0,L+.1)>=0;}
+// 家：形ごとに 1 回だけ作る（地図、三角形）。B：part_house.js の家の一覧
+function atHs(key,B){if(key==='ytruck')return atYt(B);if(!/^hs\d/.test(key)||!B.list.length)return;const h=B.list[0].b.h,q=atShape('ie:'+key,B.geo,.1,{y:-h/2}),S=atSoup('ie:'+key,[[B.geo]]);if(!q)return;q.r=.38;for(const {b} of B.list){const x=b.mesh.position.x,z=b.mesh.position.z,w=b.mesh.rotation.y,p=q.put(x,0,z,w);p.hb=b;b.ap=[atAdd(p)];b.ay=2.6;b.shp=[new AtS(S,x,h/2,z,w)];}}
+// 港の荷台のトラック：コンテナを積んだ物と、空の物
+function atYt(B){const M=new THREE.Matrix4().makeTranslation(-2,2.845,0);for(const {b} of B.list){const c=b.insts.length>1&&IB.ctr,k=c?'yt:1':'yt:0',x=b.mesh.position.x,z=b.mesh.position.z,w=b.mesh.rotation.y,G=c?[[B.geo],[IB.ctr.geo,M]]:[[B.geo]];let q=AT_MC.get(k);if(q===undefined){let n=0;for(const [g,m] of G)n=atTris(g,{m,add:n});q=atGrid(n,.1,{});AT_MC.set(k,q);}if(!q)continue;const p=q.put(x,0,z,w);p.r=.34;p.hb=b;b.ap=[atAdd(p)];b.ay=c?2.6:1e9;b.shp=[new AtS(atSoup(k,G),x,0,z,w)];}}
+// 目印の建物（電波塔、ドーム、ホテル、神社、給水塔）と、港のクレーン。前は、見えない箱をいくつか重ねただけだった
+// L：その箱（敵と車両は、前のまま箱で当てる）、G：[形, 置き方] の一覧（x,z がまん中）、s：人の地図のますの大きさ（0 なら、人は前からの物のまま）。AT.S の物は、建物の形をしているので、弾の計算が建物と同じに扱える
+function atLook(key,L,G,x,z,s){let q=null;if(s){q=AT_MC.get(key);if(q===undefined){let n=0;for(const [g,m] of G)n=atTris(g,{m,add:n});q=atGrid(n,s,{});AT_MC.set(key,q);}if(q){q=atAdd(q.put(x,0,z,0));q.r=.34;}}
+  const S=new AtS(atSoup(key,G),x,0,z,0),o={mesh:L[0].mesh,minX:S.minX,maxX:S.maxX,minZ:S.minZ,maxZ:S.maxZ,y0:S.y0,top:S.top,state:0,hp:Infinity,shp:[S],col:L[0].col,b:L[0]};AT.S.push(o);for(const b of L){b.shp=[];b.sl=o;if(q){b.ap=[q];b.ay=2.6;}}}
+// 弾が調べる、建物と AT.S の一覧（24m 角ごと。形がはみ出す軒先の分も入れる）。前は、弾 1 発ごと、ロケット 1 発の 1 コマごとに、街の建物を全部（700 軒くらい）調べていた
+let ATB=new Map();const _at0=[],atPt=(x,z)=>ATB.get(Math.floor(x/BGC)*8192+Math.floor(z/BGC))||_at0;
+function atIdx(){ATB=new Map();for(const b of [...buildings,...AT.S]){let x0=b.minX,x1=b.maxX,z0=b.minZ,z1=b.maxZ;if(b.shp)for(const q of b.shp){x0=Math.min(x0,q.minX);x1=Math.max(x1,q.maxX);z0=Math.min(z0,q.minZ);z1=Math.max(z1,q.maxZ);}
+  for(let i=Math.floor(x0/BGC);i<=Math.floor(x1/BGC);i++)for(let j=Math.floor(z0/BGC);j<=Math.floor(z1/BGC);j++){const k=i*8192+j;let L=ATB.get(k);if(!L)ATB.set(k,L=[]);L.push(b);}}}
+// 弾の道すじの上の建物を、近い角から順に調べる。当たった所までの長さ（当たらなければ tmax）を返す。AH.b：当たった物、AH.n：当たった面の向き（形の無い建物は null）
+const AH={b:null,n:null};function atHitB(o,d,tmin,tmax){let best=tmax,i=Math.floor(o.x/BGC),j=Math.floor(o.z/BGC),t=0;AH.b=AH.n=null;const sx=d.x>0?1:-1,sz=d.z>0?1:-1,ax=Math.abs(d.x),az=Math.abs(d.z),dx=ax>1e-9?BGC/ax:1e9,dz=az>1e-9?BGC/az:1e9;let tx=ax>1e-9?((i+(sx>0?1:0))*BGC-o.x)/d.x:1e9,tz=az>1e-9?((j+(sz>0?1:0))*BGC-o.z)/d.z:1e9;bgStamp++;
+  for(let n=0;n<200&&t<=best;n++){const L=ATB.get(i*8192+j);if(L)for(const b of L){if(b._bs===bgStamp)continue;b._bs=bgStamp;if(b.state!==0)continue;const h=b.shp?atRayB(b,o,d,tmin,best):rayBox(o,d,b);if(h>=0&&h>tmin&&h<best){best=h;AH.b=b;AH.n=b.shp?AT_N.slice():null;}}
+    if(tx<tz){t=tx;tx+=dx;i+=sx;}else{t=tz;tz+=dz;j+=sz;}}return best;}
+function atLand(k,cx,cz,n0,m0){const L=buildings.slice(n0).filter(b=>!b.mesh.geometry||!b.mesh.visible);if(!L.length)return;
+  if(k==='shrine')return atLook('la:'+k,L,[[shGeo(),new THREE.Matrix4().makeRotationY(Math.PI)]],cx,cz,0);if(k==='water')return atLook('la:'+k,L,[[wtGeo()]],cx,cz,0);if(k==='school')return;
+  const T=new THREE.Matrix4().makeTranslation(-cx,0,-cz),G=[];for(let i=m0;i<worldGroup.children.length;i++){const m=worldGroup.children[i];if(!m.isMesh||m.isInstancedMesh||!m.visible||!m.geometry)continue;m.updateMatrix();G.push([m.geometry,T.clone().multiply(m.matrix)]);}atLook('la:'+k,L,G,cx,cz,.15);}
+// 岩（森と渓谷）：もとの形 8 つを、置いた大きさに合わせてのばす
+function atRock(o,b){o.updateMatrixWorld(true);b.ap=[];b.ay=1e9;b.shp=[];o.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,s=.025,Y=.62;let q=AT_MC.get(g);if(!q){const p=g.attributes.position,I=g.index?g.index.array:Array.from({length:p.count},(_,i)=>i),P=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){P[i*3]=p.getX(i);P[i*3+1]=p.getY(i)+Y;P[i*3+2]=p.getZ(i);}let R=0;for(let i=0;i<P.length;i++)if(i%3!==1)R=Math.max(R,Math.abs(P[i]));const nx=Math.ceil(R*2/s)+1,F=new Float32Array(nx*nx);atRast(P,I,0,I.length,F,nx,nx,s,-nx*s/2,-nx*s/2);const H=new Uint8Array(nx*nx);for(let i=0;i<H.length;i++)H[i]=F[i]>0?clamp(F[i]/.006+.5,1,250):0;q=new AtP(H,nx,nx,s,-nx*s/2,-nx*s/2,.006);q.r=.36;AT_MC.set(g,q);}
+    const E=m.matrixWorld.elements,a=Math.hypot(E[0],E[2]),k=E[5],c=Math.hypot(E[8],E[10]),w=Math.atan2(-E[2],E[0]),p=q.put(E[12],E[13]-Y*k,E[14],w,a,c);p.k=k;p.hb=b;b.ap.push(atAdd(p));b.shp.push(new AtS(atSoup(g,[[g]]),E[12],E[13],E[14],w,a,k,c));});}
+const atGone=b=>{if(b.ap)for(const q of b.ap)atDel(q);b.ap=b.shp=null;b.ay=0;};
+// 上に乗れる高さ（岩と空のトラックは、見えている形。ほかは箱の上で、玄関先やひさしの下は、足もとの地面）
+const atRoof=(b,x,z)=>{if(!b.ap)return b.top;const y=atOver(b,x,z);return b.ay>1e8||y<1?y:b.top;};
+function atFloorE(x,z){let f=Math.max(groundY(x,z),atRough(x,z));for(const b of bNear(x,z,.5))if(b.state===0&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)f=Math.max(f,b.top);return f;} // 敵は、箱の上を歩く
+// ---- ビル：壁から .3m より先まで出ている物（玄関のひさしの柱、室外機、1 階のバルコニーなど）と、階段で登れる屋上の設備
+function atBlds(){for(const b of buildings){const g=b.state===0&&b.rb&&b.rb.geometry,p=g&&g.attributes.position;if(!p||!p.array||p.isInterleavedBufferAttribute)continue;const A=p.array,I=g.index?g.index.array:null,N=I?I.length:p.count,hw=b.w/2,hd=b.d/2,y0=b.rb===b.lm?-b.h/2:0,X=hw+.31,Z=hd+.31,cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;
+    const go=(y,out)=>{let k=0;for(let t=0;t<N;t+=3){const a=(I?I[t]:t)*3,c=(I?I[t+1]:t+1)*3,d=(I?I[t+2]:t+2)*3,u=A[a+1]-y,v=A[c+1]-y,w=A[d+1]-y;if(u<.06&&v<.06&&w<.06||u>AT_HI&&v>AT_HI&&w>AT_HI)continue;if(out&&A[a]<X&&A[c]<X&&A[d]<X&&A[a]>-X&&A[c]>-X&&A[d]>-X&&A[a+2]<Z&&A[c+2]<Z&&A[d+2]<Z&&A[a+2]>-Z&&A[c+2]>-Z&&A[d+2]>-Z)continue;atRoom(k/9+1);const T=atTr;T[k]=A[a];T[k+1]=u;T[k+2]=A[a+2];T[k+3]=A[c];T[k+4]=v;T[k+5]=A[c+2];T[k+6]=A[d];T[k+7]=w;T[k+8]=A[d+2];k+=9;}return k/9;};
+    const put=(q,y)=>{if(!q)return;q.x=cx;q.y=y;q.z=cz;q.hb=b;atAdd(q);},n=go(y0,true),D=3;
+    if(n){put(atGrid(n,.1,{win:[-hw-D,hw+D,Z,hd+D],side:2}),0);put(atGrid(n,.1,{win:[-hw-D,hw+D,-hd-D,-Z],side:3}),0);put(atGrid(n,.1,{win:[X,hw+D,-Z,Z],side:0}),0);put(atGrid(n,.1,{win:[-hw-D,-X,-Z,Z],side:1}),0);}
+    if(b.vg)put(atGrid(go(y0+b.h,false),.12,{win:[-hw,hw,-hd,hd]}),b.h);}}
+// ---- 地底の壁：前は、見えている岩の 2〜5m 手前に見えない壁があり、岩が出っぱった所では体が埋もれ、弾は岩の手前の空中で止まった。見えている網（cvBuild の WP）から、次の 2 つを取る
+// wn：段ごと、角度ごとの、だ円（横 w+4、高さ h）に対する大きさ（弾、カメラ）　　wd：体の高さでの、道のまん中から壁までの長さ。左右（人、敵）
+const atRim=u=>u>.85?(u-.85)*6:0; // 床のはしは、壁に向かって上がる（cvBuild の FP と同じ）
+function atCave(C,WP,J,WW,WI){const S=C.smp,N=S.length,A=new Float32Array(N*WW),D=[new Float32Array(N).fill(1e9),new Float32Array(N).fill(1e9)];let lo=9;
+  for(let i=0;i<N;i++){const p=S[i];let pl=0,py=0;for(let c=0;c<WW;c++){const o=((i+J)*WW+c)*3,l=(WP[o+2]-p.z)*p.tx-(WP[o]-p.x)*p.tz,y=WP[o+1]-p.y,n=A[i*WW+c]=Math.hypot(l/(p.w+4),(y+1)/p.h);if(n<lo)lo=n;
+      if(c)for(let k=0;k<=6;k++){const L=pl+(l-pl)*k/6,h=py+(y-py)*k/6-atRim(Math.abs(L)/(p.w+3)),s=L>0?0:1;if(h>.15&&h<1.9)D[s][i]=Math.min(D[s][i],Math.abs(L));}pl=l;py=y;}
+    for(const d of D)d[i]=Math.min(d[i],p.w+3.5);} // 横穴のような深いくぼみへは、入れない
+  C.wn=A;C.wc=WW-1;C.wm=lo;C.wd=D;const R=(WW-1)*6;C.wf=atTip(WP,WI,0,J*R,S[0],[D[0][0],D[1][0]],-1,AT_FR);C.wb=atTip(WP,WI,(N+J-1)*R,(N+J*2-1)*R,S[N-1],[D[0][N-1],D[1][N-1]],1,60);
+  const n=J*(WW-1)*2,V=new Float32Array(n*9);for(let t=0,k=0;t<n*3;t++){const o=WI[t]*3;V[k++]=WP[o];V[k++]=WP[o+1];V[k++]=WP[o+2];}atRock3(V,n);} // 入口の岩（奥の壁は cvPast）
+const atSide=(r,x,z)=>{const A=CAVE.smp[r.i],B=CAVE.smp[r.i+1];return (z-r.pz)*(B.x-A.x)-(x-r.px)*(B.z-A.z)>0?0:1;};
+const atWide=(r,x,z)=>{const d=CAVE.wd[atSide(r,x,z)];return d[r.i]+(d[r.i+1]-d[r.i])*r.t;};
+function atOut(r,x,y,z,pad){const C=CAVE,W=r.w+4,u=r.d/W,v=(y-r.y+1)/r.h,q=Math.hypot(u,v)+(pad||0)/W;if(q<C.wm)return false;const a=Math.atan2(Math.max(0,v),atSide(r,x,z)?-u:u)/Math.PI*C.wc,j=Math.min(C.wc-1,a|0),f=a-j,o=r.i*(C.wc+1)+j,e=o+C.wc+1,T=C.wn;return q>(T[o]*(1-f)+T[o+1]*f)*(1-r.t)+(T[e]*(1-f)+T[e+1]*f)*r.t;}
+// 両はし：道のまん中からの長さ（.5m ごと。左右）で、道のはしから壁までの奥行き。壁の三角形を、体の 4 つの高さで切って調べる。g=-1 は入口（道の始まりより後ろ）、1 は奥。AT_FR は、外へ出られる限り（車止めの柵のすぐ手前）
+const AT_FR=4.5;function atTip(WP,WI,t0,t1,p,D,g,cap){const F=[0,1].map(()=>new Float32Array(128).fill(cap)),l=[0,0,0],a=[0,0,0],y=[0,0,0];
+  for(let t=t0;t<t1;t+=3){for(let i=0;i<3;i++){const o=WI[t+i]*3,X=WP[o]-p.x,Z=WP[o+2]-p.z;l[i]=Z*p.tx-X*p.tz;a[i]=(X*p.tx+Z*p.tz)*g;y[i]=WP[o+1]-p.y-atRim(Math.abs(l[i])/(p.w+3));}
+    for(const h of [.2,.7,1.2,1.8]){const Q=[];for(let i=0;i<3;i++){const j=(i+1)%3,u=y[i]-h,v=y[j]-h;if(u<0!==v<0){const k=u/(u-v);Q.push(l[i]+(l[j]-l[i])*k,a[i]+(a[j]-a[i])*k);}}if(Q.length<4)continue;const n=Math.ceil(Math.abs(Q[2]-Q[0])/.25)+1;for(let i=0;i<=n;i++){const L=Q[0]+(Q[2]-Q[0])*i/n,A=Math.max(0,Q[1]+(Q[3]-Q[1])*i/n),T=F[L>0?0:1],k=Math.min(127,Math.abs(L)*2|0);if(A<T[k])T[k]=A;}}}
+  return F.map((T,s)=>{for(let k=Math.floor(D[s]*2);k<128;k++)T[k]=0;return T.map((v,k)=>Math.min(v,T[Math.min(127,k+1)],k?T[k-1]:F[1-s][0]));});}
+// 道のはしから先へ、どこまで進めるか。A：はしの点
+function atTipAt(F,A,v,m,cap){const l=(v.z-A.z)*A.tx-(v.x-A.x)*A.tz,T=F[l>0?0:1],u=clamp(Math.abs(l)*2-.5,0,126),i=u|0,a=T[i]+(T[i+1]-T[i])*(u-i);return a>cap-.01?cap:Math.max(0,a-m);}
+const atRock3=(V,n)=>{const S=new AtS(atSoupV(V,n),0,0,0,0);AT.S.push({minX:S.minX,maxX:S.maxX,minZ:S.minZ,maxZ:S.maxZ,y0:S.y0,top:S.top,state:0,hp:Infinity,shp:[S],cv:true});};
+// ---- 地底の岩、石の柱、水晶、きのこ、卵、作業灯、鉄の支え：前は、当たり判定が何も無かった
+// cvBuild が 1 つ形を足すたびに、始まりの番号を控えておき（atCv。k が負なら、当てない物）、できあがったあとで、区画ごとに作る。人は、床に立っている物だけを、高さの地図で当てる。弾は、.7m より大きい物の三角形に当たる
+let atCvL=null;const atCv=(G,k)=>{if(atCvL)atCvL.push([G,G.I.length,k||0]);return G;};
+function atCvDeco(C,ch){const M=new Map();for(const e of atCvL){let L=M.get(e[0]);if(!L)M.set(e[0],L=[]);L.push(e);}atCvL=null;
+  for(const h of ch){const O=[];let nt=0;for(const G of [h.r,h.g,h.m]){const L=M.get(G),P=G.P,I=G.I;if(!L)continue;for(let j=0;j<L.length;j++){const a=L[j][1],e=j+1<L.length?L[j+1][1]:I.length;if(L[j][2]<0||e<=a)continue;
+        let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(let t=a;t<e;t++){const o=I[t]*3,x=P[o],y=P[o+1],z=P[o+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z;}
+        if(Math.max(x1-x0,y1-y0,z1-z0)>.7){O.push([P,I,a,e]);nt+=(e-a)/3;}
+        const x=(x0+x1)/2,z=(z0+z1)/2,c=C.y(x,z);if(y0>c+1.5||y1<c+.15)continue;const u=(x1-x0)*.35,v=(z1-z0)*.35,f=Math.min(c,C.y(x-u,z-v),C.y(x+u,z-v),C.y(x-u,z+v),C.y(x+u,z+v))-.02,T=(atRoom((e-a)/3),atTr);let k=0;
+        for(let t=a;t<e;t+=3){const p=I[t]*3,q=I[t+1]*3,r=I[t+2]*3,A=P[p+1]-f,B=P[q+1]-f,D=P[r+1]-f;if(A<.06&&B<.06&&D<.06||A>AT_HI&&B>AT_HI&&D>AT_HI)continue;T[k]=P[p]-x;T[k+1]=A;T[k+2]=P[p+2]-z;T[k+3]=P[q]-x;T[k+4]=B;T[k+5]=P[q+2]-z;T[k+6]=P[r]-x;T[k+7]=D;T[k+8]=P[r+2]-z;k+=9;}
+        const q=atGrid(k/9,clamp(Math.min(x1-x0,z1-z0)*.1,.07,.15),{});if(!q)continue;q.x=x;q.y=f;q.z=z;q.r=.34;atAdd(q);}}
+    if(!nt)continue;const V=new Float32Array(nt*9);let k=0;for(const [P,I,a,e] of O)for(let t=a;t<e;t++){const o=I[t]*3;V[k++]=P[o];V[k++]=P[o+1];V[k++]=P[o+2];}
+    atRock3(V,nt);}}
 /* ---------- Collision ---------- */
 function collide(pos,r,floorR){
   let floor=groundY(pos.x,pos.z),hit=null;
   for(const b of bNear(pos.x,pos.z,Math.max(r,floorR)+1.2)){
-    if(b.state!==0)continue;if(b.y0>0&&pos.y+1.7<b.y0)continue; // raised boxes (railings) do not block anyone passing underneath
+    let bt=b.top;if(b.state!==0){if(b.state!==1||r>=.6||(bt=atSink(b))<.1)continue;}if(b.y0>0&&pos.y+1.7<b.y0)continue; // raised boxes (railings) do not block anyone passing underneath
     if(pos.x<b.minX-r-1||pos.x>b.maxX+r+1||pos.z<b.minZ-r-1||pos.z>b.maxZ+r+1)continue;
-    if(pos.y>=b.top-.35){
-      if(pos.x>b.minX-floorR&&pos.x<b.maxX+floorR&&pos.z>b.minZ-floorR&&pos.z<b.maxZ+floorR)floor=Math.max(floor,b.top);
+    if(b.ap&&r<.6&&b.state===0&&atSkip(b,pos))continue;
+    if(pos.y>=bt-.35){
+      if(pos.x>b.minX-floorR&&pos.x<b.maxX+floorR&&pos.z>b.minZ-floorR&&pos.z<b.maxZ+floorR)floor=Math.max(floor,bt);
       continue;
     }
     const cx=clamp(pos.x,b.minX,b.maxX),cz=clamp(pos.z,b.minZ,b.maxZ);
@@ -7247,6 +7496,7 @@ function collide(pos,r,floorR){
   }
   for(const br of brNear(pos.x,pos.z)){if(!br.alive||pos.x<br.minX-floorR||pos.x>br.maxX+floorR||pos.z<br.minZ-floorR||pos.z>br.maxZ+floorR)continue;
     for(const pl of br.plats)if(pos.x>pl.minX-floorR&&pos.x<pl.maxX+floorR&&pos.z>pl.minZ-floorR&&pos.z<pl.maxZ+floorR&&pos.y>=pl.top-.62)floor=Math.max(floor,pl.top);}
+  AT.f=r>=.6?atRough(pos.x,pos.z):-1e9;if(AT.f>floor)floor=AT.f;
   return {floor,hit};
 }
 function rayBox(o,d,b){
@@ -7282,20 +7532,21 @@ function buildLegSpheres(){for(let mi=0;mi<6;mi++){const L=[];const hips=(meshes
   LEGSPH[mi]=L;}}
 let _lsOK=false;
 function rayWorld(o,d,tmin,tmax,skip){
-  let best=tmax,kind=null,obj=null;
+  let best=tmax,kind=null,obj=null,N=null;
   for(const e of enemies){
     if(e.dead){if(e.body){const t=raySphere(o,d,e.body.position,e.r*.85);if(t>tmin&&t<best){best=t;kind='corpse';obj=e;}}continue;}if(skip&&skip.has(e))continue;
     if(raySphere(o,d,e.pos,enemyReach(e))<0)continue;
     const n=enemySpheres(e,sphBuf);
     for(let i=0;i<n;i++){const t=raySphere(o,d,sphBuf[i].c,sphBuf[i].r);if(t>tmin&&t<best){best=t;kind='enemy';obj=e;}}
   }
-  for(const b of buildings){if(b.state!==0)continue;const t=rayBox(o,d,b);if(t>tmin&&t<best){best=t;kind='bld';obj=b;}}
+  {const t=atHitB(o,d,tmin,best),q=AH.b;if(q){best=t;kind=q.cv?'wall':'bld';obj=q.cv?null:q.b||q;N=AH.n;}}
   for(const b of SLABS){const t=rayBox(o,d,b);if(t>tmin&&t<best){best=t;kind='slab';obj=b;}}
+  if(AT.R.length){const t=atRay(o,d,tmin,best);if(t<best){best=t;kind='rub';obj=null;}}
   if(BKGRID.size){const rb=rayBk(o,d,best,tmin);if(rb&&rb.t>tmin&&rb.t<best){best=rb.t;kind='bk';obj=rb.it;}}
-  for(const p of props){if(p.kind==='scrap'&&p.t0!=null){const a=(G.time||0)-p.t0;if(a>=0&&a<.6)continue;}const pp=propPos(p);const ts=raySphere(o,d,pp,p.r+p.he.y);if(ts<0||ts>best)continue;const t=rayProp(o,d,p);if(t>tmin&&t<best){best=t;kind='prop';obj=p;}}
+  for(const p of props){if(p.kind==='scrap'&&p.t0!=null){const a=(G.time||0)-p.t0;if(a>=0&&a<.6)continue;}const pp=propPos(p);const ts=raySphere(o,d,pp,p.r+p.he.y);if(ts<0||ts>best)continue;let t=rayProp(o,d,p);if(t>=0&&p.body&&p.body.at)t=atRayQ(p.body.at,o,d,t);if(t>tmin&&t<best){best=t;kind='prop';obj=p;}}
   if(d.y<-1e-4){const t=(groundY(o.x+d.x*Math.min(best,60),o.z+d.z*Math.min(best,60))-o.y)/d.y;if(t>tmin&&t<best){best=t;kind='ground';obj=null;}}
   if(CAVE){const t=caveRayLimit(o,d,best);if(t>tmin&&t<best){best=t;kind='wall';obj=null;}}
-  return {t:best,kind,obj};
+  return {t:best,kind,obj,n:kind==='bld'&&obj.shp?N:null};
 }
 
 /* ---------- Combat ---------- */
@@ -7425,7 +7676,7 @@ function flameShot(w,m,d){
   for(const e of enemies){
     if(e.dead)continue;const c=tmpA.set(e.pos.x,e.pos.y+1.2*e.s,e.pos.z).sub(m);const L=c.length();
     if(L>w.range+e.r)continue;const dot=c.dot(d)/(L||1);if(dot<cosA&&L*Math.sqrt(Math.max(0,1-dot*dot))>e.r*.7+1)continue;
-    let blocked=false;for(const b of buildings){if(b.state!==0)continue;const t=rayBox(m,c.clone().divideScalar(L||1),b);if(t>=0&&t<L-e.r){blocked=true;break;}}
+    const blocked=atHitB(m,c.clone().divideScalar(L||1),-1e-9,L)<L-e.r;
     if(blocked)continue;
     hurtEnemy(e,w.dmg,d,1);e.burnT=Math.max(e.burnT||0,2.2);e.burnDps=Math.max(e.burnDps||0,w.dmg*3.5);G.hitT=.05;
     if(NET.guest&&e.remote){const q=NET.dmgQ.get(e.nid);if(q)q.burn=Math.round(w.dmg*35)/10;}
@@ -7443,11 +7694,11 @@ function updateRockets(dt){
         if(r.pos.y<=gy){r.pos.y=gy;if(r.impact)boom=true;else if(r.vel.y<-2){if(r.vm)tossClink(r);r.vel.y*=-.42;r.vel.x*=.6;r.vel.z*=.6;}else{r.vel.y=0;r.vel.x*=.9;r.vel.z*=.9;}}
         if(CAVE&&caveOut(r.pos.x,r.pos.y,r.pos.z)){if(r.impact)boom=true;else{r.vel.multiplyScalar(-.4);}}
         if(SLABS.length&&inSlab(r.pos,.1)){if(r.impact)boom=true;else{r.pos.addScaledVector(r.vel,-dt/steps);r.vel.y*=-.4;}}
-        for(const b of buildings){if(b.state===0&&r.pos.x>b.minX&&r.pos.x<b.maxX&&r.pos.z>b.minZ&&r.pos.z<b.maxZ&&r.pos.y<b.top-.3&&r.pos.y>(b.y0||0)-.2){if(r.impact)boom=true;else{r.pos.addScaledVector(r.vel,-dt/steps);if(r.vm)tossClink(r);tossWall(r,b);}break;}}
+        for(const b of atPt(r.pos.x,r.pos.z)){if(b.state===0&&r.pos.x>b.minX&&r.pos.x<b.maxX&&r.pos.z>b.minZ&&r.pos.z<b.maxZ&&r.pos.y<b.top-.3&&r.pos.y>(b.y0||0)-.2&&(!b.shp||atSeg(b,r.pos,r.vel,dt/steps)&&(r.impact||Math.abs(AT_N[1])<.6))){if(r.impact)boom=true;else{r.pos.addScaledVector(r.vel,-dt/steps);if(r.vm)tossClink(r);tossWall(r,b);}break;}}
         if(!boom&&r.impact)for(const e of enemies){if(e.dead||r.pos.distanceTo(e.pos)>enemyReach(e)+2.5*e.s+1)continue;const n=enemySpheres(e,sphBuf);for(let k=0;k<n;k++)if(r.pos.distanceTo(sphBuf[k].c)<sphBuf[k].r+.3){boom=true;break;}if(boom)break;}
         continue;}
-      if(r.pos.y<=groundY(r.pos.x,r.pos.z)+.2||(CAVE&&caveOut(r.pos.x,r.pos.y,r.pos.z)))boom=true;
-      for(const b of buildings){if(b.state===0&&r.pos.x>b.minX&&r.pos.x<b.maxX&&r.pos.z>b.minZ&&r.pos.z<b.maxZ&&r.pos.y<b.top&&r.pos.y>(b.y0||0)-.2){boom=true;break;}}
+      if(r.pos.y<=Math.max(groundY(r.pos.x,r.pos.z),atTop(r.pos.x,r.pos.z))+.2||(CAVE&&caveOut(r.pos.x,r.pos.y,r.pos.z)))boom=true;
+      for(const b of atPt(r.pos.x,r.pos.z)){if(b.state===0&&r.pos.x>b.minX&&r.pos.x<b.maxX&&r.pos.z>b.minZ&&r.pos.z<b.maxZ&&r.pos.y<b.top&&r.pos.y>(b.y0||0)-.2&&(!b.shp||atSeg(b,r.pos,r.vel,dt/steps))){boom=true;break;}}
       if(!boom&&SLABS.length&&inSlab(r.pos,.2))boom=true;
       if(!boom)for(const pr of props){const q=propPos(pr);if(Math.abs(q.x-r.pos.x)<pr.r+.3&&Math.abs(q.z-r.pos.z)<pr.r+.3&&r.pos.y<q.y+pr.he.y+.3&&rayProp(r.pos,tmpC.set(0,-1,0),pr)>=0){boom=true;break;}}
       if(!boom)for(const e of enemies){if(e.dead||r.pos.distanceTo(e.pos)>enemyReach(e)+2.5*e.s+1)continue;const n=enemySpheres(e,sphBuf);for(let k=0;k<n;k++)if(r.pos.distanceTo(sphBuf[k].c)<sphBuf[k].r+.4){boom=true;break;}if(boom)break;}
@@ -7569,7 +7820,7 @@ function dropFrom(e){
 const MAX_PICK=150;
 function dropPickup(x,z,kind,big,y0,pid){
   const m=new THREE.Mesh(pickGeo,pickMats[kind]);const sz=big?1.5:1;m.scale.setScalar(sz);
-  m.position.set(x,0,z);clampB(m.position,1);const fl=floorAt(m.position.x,m.position.z);
+  m.position.set(x,0,z);clampB(m.position,1);const fl=atFloor(m.position.x,m.position.z);
   m.position.y=Math.max(fl+.55*sz,(y0==null?fl:y0)+rand(1,3));m.rotation.y=rand(0,6.28);scene.add(m);
   if(pid==null){pid=++NET.pid;if(NET.host)hostEv('pk',pid,+m.position.x.toFixed(2),+m.position.z.toFixed(2),kind,big?1:0,+m.position.y.toFixed(2));}
   pickups.push({m,kind,big:!!big,vy:rand(3,6),rest:false,fl,h:.55*sz,pid});
@@ -7656,7 +7907,7 @@ function updateWebs(dt){
       else for(const n of npcs)if(n.alive&&tmpA.set(n.pos.x,n.pos.y+1.1,n.pos.z).distanceTo(w.pos)<1.5){hit=n;break;}
       if(hit){w.att=hit;w.t=0;dotTarget(hit,DF.webDps*.5);if(hit===P){toast('糸が絡みついた！');chatter('pwebbed');}else if(hit===RP)chatter('pwebbed');else if(hit.name)chatter('webbed',hit.name);continue;}
       let gone=w.fly<=0||w.pos.y<groundY(w.pos.x,w.pos.z)||(CAVE&&caveOut(w.pos.x,w.pos.y,w.pos.z));
-      if(!gone)for(const b of buildings){if(b.state===0&&w.pos.x>b.minX&&w.pos.x<b.maxX&&w.pos.z>b.minZ&&w.pos.z<b.maxZ&&w.pos.y<b.top){gone=true;break;}}
+      if(!gone)for(const b of atPt(w.pos.x,w.pos.z)){if(b.state===0&&w.pos.x>b.minX&&w.pos.x<b.maxX&&w.pos.z>b.minZ&&w.pos.z<b.maxZ&&w.pos.y<b.top&&(!b.shp||atSeg(b,w.pos,w.vel,dt))){gone=true;break;}}
       if(gone)WEBS.splice(i,1);
     }else{w.t+=dt;const T=w.att;
       if(w.t>DF.webLife||(T===P?G.state!=='playing'||P.downed:T===RP?(!RP||RP.down||!NET.on):!T.alive)){WEBS.splice(i,1);continue;}
@@ -7671,7 +7922,7 @@ function updateGlobs(dt){
   for(let i=globs.length-1;i>=0;i--){
     const g=globs[i];g.life-=dt;if(!g.needle)g.vel.y-=18*dt;g.pos.addScaledVector(g.vel,dt);
     let gone=g.life<=0||g.pos.y<=groundY(g.pos.x,g.pos.z)+.1||(CAVE&&caveOut(g.pos.x,g.pos.y,g.pos.z));
-    if(!gone&&!g.vis)for(const b of buildings){if(b.state===0&&g.pos.x>b.minX&&g.pos.x<b.maxX&&g.pos.z>b.minZ&&g.pos.z<b.maxZ&&g.pos.y<b.top){gone=true;break;}}
+    if(!gone&&!g.vis)for(const b of atPt(g.pos.x,g.pos.z)){if(b.state===0&&g.pos.x>b.minX&&g.pos.x<b.maxX&&g.pos.z>b.minZ&&g.pos.z<b.maxZ&&g.pos.y<b.top&&(!b.shp||atSeg(b,g.pos,g.vel,dt))){gone=true;break;}}
     if(!gone&&SLABS.length&&inSlab(g.pos,.3))gone=true;
     if(!gone){
       const r=g.big?2.1:(g.needle?1.2:1.5);
@@ -7805,7 +8056,7 @@ function wrapPi(a){while(a>Math.PI)a-=Math.PI*2;while(a<=-Math.PI)a+=Math.PI*2;r
 // (between hmin and hmax), raised to clear a roof on the way when that is within reach, and kept under a cave's ceiling.
 function spLeap(e,ux,uz,D,hk,hmin,hmax){
   const GR=30;let H=clamp(D*hk,hmin,hmax),top=0;
-  for(let k=1;k<=4;k++){const f=floorAt(e.pos.x+ux*D*k/4,e.pos.z+uz*D*k/4)-e.pos.y;if(f>top)top=f;}
+  for(let k=1;k<=4;k++){const f=atFloorE(e.pos.x+ux*D*k/4,e.pos.z+uz*D*k/4)-e.pos.y;if(f>top)top=f;}
   if(top>.5&&top+3<=Math.min(hmax+4,Math.max(6,D*.9)))H=Math.max(H,top+3);   // over a roof only while that is still a leap; a taller wall it meets and climbs
   if(CAVE)H=Math.max(2.5,Math.min(H,CAVE.near(e.pos.x,e.pos.z).h-5));
   const T=Math.sqrt(8*H/GR);e.vel.y=Math.sqrt(2*GR*H);e.vel.x=ux*D/T;e.vel.z=uz*D/T;e.onGround=false;e.airT=0;
@@ -7963,7 +8214,7 @@ function updateEnemies(dt,time){
       const l=Math.sqrt(l2),push=(mr-l);const tm=e.mass+o.mass;
       e.pos.x+=sx/l*push*(o.mass/tm);e.pos.z+=sz/l*push*(o.mass/tm);o.pos.x-=sx/l*push*(e.mass/tm);o.pos.z-=sz/l*push*(e.mass/tm);
     }
-    const c=collide(e.pos,e.r*.75,e.r*.8);
+    const c=collide(e.pos,e.r*.75,e.r*.8),rb=AT.f===c.floor;
     if(!fly){pushFromProps(e.pos,e.r*.7,e.mass*14);if(e.moving>.2){_bkE=e;bkNear(e.pos.x,e.pos.z,e.r*.55,bkStep);}}
     e.climb=false;
     if(c.hit){
@@ -7973,7 +8224,7 @@ function updateEnemies(dt,time){
       else if(!c.hit.noClimb&&!e.tum){e.climb=true;e.vel.y=Math.max(e.vel.y,8);}
     }
     e.floor=c.floor;
-    if(e.pos.y<=c.floor){e.pos.y=c.floor;if(!fly&&!e.onGround&&e.vel.y<-12){e.landT=.3;if(e.type==='spider')spLand(e,-e.vel.y);}if(e.vel.y<0)e.vel.y=0;e.onGround=!fly;}
+    if(e.pos.y<=c.floor||rb&&!fly&&!e.climb&&atStick(e,c.floor)){e.pos.y=c.floor;if(!fly&&!e.onGround&&e.vel.y<-12){e.landT=.3;if(e.type==='spider')spLand(e,-e.vel.y);}if(e.vel.y<0)e.vel.y=0;e.onGround=!fly;}
     else if(!fly&&e.pos.y>c.floor+.05&&!e.climb)e.onGround=false;
     clampB(e.pos);
     const sp=Math.hypot(e.vel.x,e.vel.z);e.moving=clamp(sp/e.spd,0,1);
@@ -8229,7 +8480,7 @@ function addDecal(D,p,n,size,col,life){
   _dq.setFromUnitVectors(_dz,n);_dr.setFromAxisAngle(_dz,rand(0,6.28));_dq.multiply(_dr);
   _p.copy(p).addScaledVector(n,.03);_s.set(size,size,1);_m.compose(_p,_dq,_s);D.m.setMatrixAt(i,_m);D.m.setColorAt(i,col||_white);
   D.t[i]=G.time+(life||40);D.m.instanceMatrix.needsUpdate=true;if(D.m.instanceColor)D.m.instanceColor.needsUpdate=true;}
-function hitNormal(hit,hp,out){
+function hitNormal(hit,hp,out){if(hit.n)return out.set(hit.n[0],hit.n[1],hit.n[2]);
   if(hit.kind==='ground')return out.set(0,1,0);
   const b=hit.obj;if(!b)return null;const e=[[Math.abs(hp.x-b.minX),-1,0,0],[Math.abs(hp.x-b.maxX),1,0,0],[Math.abs(hp.z-b.minZ),0,0,-1],[Math.abs(hp.z-b.maxZ),0,0,1],[Math.abs(hp.y-b.top),0,1,0]];
   e.sort((a,c)=>a[0]-c[0]);return out.set(e[0][1],e[0][2],e[0][3]);}
@@ -8258,12 +8509,12 @@ function updatePlayer(dt){
   }else if(P.rollT>0){P.rollT-=dt;const rk=P.rollT/.62,rv=8+10*rk;P.vel.x=P.rollDir.x*rv;P.vel.z=P.rollDir.z*rv;}
   else{const k=Math.min(1,dt*(P.onGround?12:3));P.vel.x+=(wish.x*spd-P.vel.x)*k;P.vel.z+=(wish.z*spd-P.vel.z)*k;}
   P.vel.y-=28*dt;P.pos.addScaledVector(P.vel,dt);
-  if(VST.list.length)vstWalls(P.pos,.55);const c=collide(P.pos,VST.on?.36:.55,.3);collideBk(P.pos,.55);vkWalls(P.pos,VR.on?.28:.42);c.floor=Math.max(c.floor,pushFromProps(P.pos,.55,1.5));
-  if(P.pos.y<=c.floor){P.pos.y=c.floor;P.vel.y=0;P.onGround=true;}else if(P.pos.y>c.floor+.05)P.onGround=false;
+  if(VST.list.length)vstWalls(P.pos,.55);const c=collide(P.pos,VST.on?.36:.55,.3);collideBk(P.pos,.55);vkWalls(P.pos,VR.on?.28:.42);c.floor=Math.max(c.floor,pushFromProps(P.pos,.55,1.5));c.floor=Math.max(c.floor,atMan(P.pos,groundY(P.pos.x,P.pos.z),P.vel));
+  if(P.pos.y<=c.floor&&!(P.vel.y>3&&c.floor===AT.ff)||atStick(P,c.floor)){atRise(P.pos,c.floor,P.vel,dt);P.vel.y=0;P.onGround=true;}else if(P.pos.y>c.floor+.05)P.onGround=false;
   clampB(P.pos,.5);P.floorY=c.floor;}
   for(let i=pickups.length-1;i>=0;i--){
     const pk=pickups[i];
-    pk.chk=(pk.chk||0)-dt;if(pk.chk<=0){pk.chk=.4;const f=floorAt(pk.m.position.x,pk.m.position.z);if(f<pk.fl-.2){pk.fl=f;pk.rest=false;}else pk.fl=f;}
+    pk.chk=(pk.chk||0)-dt;if(pk.chk<=0){pk.chk=.4;const f=atFloor(pk.m.position.x,pk.m.position.z);if(f>pk.fl+.05&&pk.rest)pk.m.position.y=f+pk.h;if(f<pk.fl-.2){pk.fl=f;pk.rest=false;}else pk.fl=f;}
     if(!pk.rest){pk.vy-=24*dt;pk.m.position.y+=pk.vy*dt;const fy=pk.fl+pk.h;
       if(pk.m.position.y<=fy){pk.m.position.y=fy;if(pk.vy<-4){pk.vy*=-.28;pk.m.rotation.y+=rand(-.4,.4);}else{pk.rest=true;pk.vy=0;}}}
     if(!P.downed&&Math.hypot(pk.m.position.x-P.pos.x,pk.m.position.z-P.pos.z)<3.2&&Math.abs(P.pos.y-pk.m.position.y)<4){
@@ -8447,10 +8698,10 @@ function updateNPCs(dt){
     if(n.downT>0){n.downT-=dt;if(!n.onGround&&n.downT<.85)n.downT=.72+n.sgr*.3;if(n.onGround){const k=Math.max(0,1-dt*6);n.vel.x*=k;n.vel.z*=k;}}
     else{const k=Math.min(1,dt*(n.onGround?8:2));n.vel.x+=(wx-n.vel.x)*k;n.vel.z+=(wz-n.vel.z)*k;}
     n.vel.y-=28*dt;n.pos.addScaledVector(n.vel,dt);
-    const c=collide(n.pos,.55,.3);collideBk(n.pos,.55);c.floor=Math.max(c.floor,pushFromProps(n.pos,.55,1.5));
-    if(c.hit&&n.onGround&&dd>4&&n.downT<=0)n.vel.y=9.5;
+    const c=collide(n.pos,.55,.3);collideBk(n.pos,.55);c.floor=Math.max(c.floor,pushFromProps(n.pos,.55,1.5));c.floor=Math.max(c.floor,atMan(n.pos,groundY(n.pos.x,n.pos.z),n.vel));
+    if((c.hit||AT.hit&&AT.hh<1.9)&&n.onGround&&dd>4&&n.downT<=0)n.vel.y=9.5;
     n.floor=c.floor;
-    if(n.pos.y<=c.floor){n.pos.y=c.floor;if(n.vel.y<0)n.vel.y=0;n.onGround=true;}else if(n.pos.y>c.floor+.05)n.onGround=false;
+    if(n.pos.y<=c.floor||atStick(n,c.floor)){atRise(n.pos,c.floor,n.vel,dt);if(n.vel.y<0)n.vel.y=0;n.onGround=true;}else if(n.pos.y>c.floor+.05)n.onGround=false;
     clampB(n.pos,.5);
     let ty;const lk=n.tgt||alWat(n);SQ.tick(n,dt,lk);
     if(n.tgt){const e=n.tgt;ty=Math.atan2(e.pos.x-n.pos.x,e.pos.z-n.pos.z);if(n.downT<=0&&n.fireCd<=0&&G.state==='playing'&&SQ.can(n))npcShoot(n,e);}
@@ -8884,11 +9135,11 @@ function updateCamera(dt){
   const pivot=tmpA.set(P.pos.x,P.pos.y+2.6+SQ.step(dt),P.pos.z);
   const desired=tmpB.copy(pivot).addScaledVector(f,-camOff.dist).addScaledVector(tmpR,side);desired.y+=lift;
   const dir=tmpC.copy(desired).sub(pivot);const L=dir.length();dir.divideScalar(L);
-  let t=L;for(const b of buildings){if(b.state!==0)continue;const h=rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}
+  let t=L,hm=L;for(const b of bNear((pivot.x+desired.x)/2,(pivot.z+desired.z)/2,L/2+1)){if(b.state!==0)continue;const h=b.shp&&!VEH.cur&&(b.ay>1e8||pivot.y<b.top&&pivot.x>b.minX-.6&&pivot.x<b.maxX+.6&&pivot.z>b.minZ-.6&&pivot.z<b.maxZ+.6)?atRayB(b.sl||b,pivot,dir,0,hm):rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<hm)hm=h;}if(hm<L)t=Math.max(.4,hm-.35);
   if(CAVE){const h=caveRayLimit(pivot,dir,t+2);if(h<t+1.2)t=Math.max(.4,h-1.2);}
   camera.position.copy(pivot).addScaledVector(dir,t);if(VEH.cur&&t<8)camera.position.y+=(1-t/8)*2.9;
   if(G.state!=='title')clampB(camera.position,BOUNDS.path?.5:BOUNDS.circle?-5:-1.1); // keep the camera inside the perimeter wall
-  {const gy=groundY(camera.position.x,camera.position.z)+.4;if(camera.position.y<gy)camera.position.y=gy;}
+  {const gy=Math.max(groundY(camera.position.x,camera.position.z),atRough(camera.position.x,camera.position.z))+.4;if(camera.position.y<gy)camera.position.y=gy;}
   const sh=reduceMotion?G.shake*.3:G.shake;
   if(sh>0){camera.position.x+=rand(-sh,sh);camera.position.y+=rand(-sh,sh);camera.position.z+=rand(-sh,sh);}
   camera.lookAt(tmpA.copy(camera.position).add(f));
@@ -10679,7 +10930,7 @@ function twBk(d){const n=d.items.length,br=(d.base.boundingSphere||(d.base.compu
   const S=new TwSet({n,hi:d.base,lo,sg:d.baseSh||null,mat:d.mat,name:d.name,cast:HQ&&(!MOB||br>=1.1),d0:tree?(MOB?32:95):lo?(MOB?17:50):br>2.5?(MOB?30:70):(MOB?14:40),d1:tree?1e9:br>4?(MOB?330:600):br>2?(MOB?230:420):br>1.1?(MOB?150:300):(MOB?85:200),tr:lo?0:tri>1000?.2:tri>420?.32:MOB&&tri>200?.45:0,te:.03});
   d.items.forEach((it,j)=>{it.im=S;it.j=j;it.imLo=null;_q.setFromAxisAngle(_v1.set(0,1,0),it.yaw);_p.set(it.x,groundY(it.x,it.z),it.z);_s.setScalar(it.s);_m.compose(_p,_q,_s);S.setMatrixAt(j,_m);S.setColorAt(j,it.tint||_white);const k=gk(it.x,it.z);let L=BKGRID.get(k);if(!L)BKGRID.set(k,L=[]);L.push(it);});}
 // できあがった並び（生け垣、道ばたの小物、車止めなど）を引き取る
-function twTake(im,o){if(!twOn()||!im||!im.count)return im;const n=im.count,S=new TwSet(Object.assign({n,hi:im.geometry,mat:im.material,cast:im.castShadow},o));for(let i=0;i<n;i++){im.getMatrixAt(i,_m);S.setMatrixAt(i,_m);}if(im.instanceColor){S.C.set(im.instanceColor.array.subarray(0,n*3));S.cw=false;}im.dispose();return null;}
+function twTake(im,o){atDeco(im,o);if(!twOn()||!im||!im.count)return im;const n=im.count,S=new TwSet(Object.assign({n,hi:im.geometry,mat:im.material,cast:im.castShadow},o));for(let i=0;i<n;i++){im.getMatrixAt(i,_m);S.setMatrixAt(i,_m);}if(im.instanceColor){S.C.set(im.instanceColor.array.subarray(0,n*3));S.cw=false;}im.dispose();return null;}
 
 // ================= 看板と標識（街の中） =================
 // 絵は fp/x/signs.webp の 1 枚（作り方は asset/town/signs.mjs。店の名前は全部架空）。無地の色も絵の下の段にあるので、柱や枠も同じ材質で描ける。
@@ -11046,27 +11297,27 @@ function cvRock(k,lo){const id=k+(lo?6:0);if(CVR[id])return CVR[id];const R=mulb
   const F=[];for(let i=0,n=8+(R()*4|0);i<n;i++){const a=i*2.4+R(),y=(R()-.3)*1.6;F.push([Math.cos(a)*Math.cos(y),Math.sin(y),Math.sin(a)*Math.cos(y),.58+R()*.22]);}
   const o=R()*40;for(const p of Q){const f=1+.36*(NAT.fbm(p[0]*1.1+o,p[1]*1.1,p[2]*1.1+o,3)-.5);for(let e=0;e<3;e++)p[e]*=f;for(const [x,y,z,d] of F){const t=p[0]*x+p[1]*y+p[2]*z;if(t>d){const c=(t-d)*.96;p[0]-=x*c;p[1]-=y*c;p[2]-=z*c;}}if(p[1]<-.4)p[1]=-.4+(p[1]+.4)*.2;}
   const P=new Float32Array(Q.flat());return CVR[id]={P,N:cvNorm(P,I),I};}
-function cvPut(G,g,x,y,z,q,sx,sy,sz,c,k0,k1){const o=G.A.length;for(let i=0;i<g.P.length;i+=3){_v1.set(g.P[i]*sx,g.P[i+1]*sy,g.P[i+2]*sz).applyQuaternion(q);_v2.set(g.N[i]/sx,g.N[i+1]/sy,g.N[i+2]/sz).applyQuaternion(q).normalize();cvV(G,x+_v1.x,y+_v1.y,z+_v1.z,_v2.x,_v2.y,_v2.z,c,k0,k1,.42+.58*cvSm(-.35,.55,g.P[i+1]));}for(const i of g.I)G.I.push(o+i);}
+function cvPut(G,g,x,y,z,q,sx,sy,sz,c,k0,k1){atCv(G);const o=G.A.length;for(let i=0;i<g.P.length;i+=3){_v1.set(g.P[i]*sx,g.P[i+1]*sy,g.P[i+2]*sz).applyQuaternion(q);_v2.set(g.N[i]/sx,g.N[i+1]/sy,g.N[i+2]/sz).applyQuaternion(q).normalize();cvV(G,x+_v1.x,y+_v1.y,z+_v1.z,_v2.x,_v2.y,_v2.z,c,k0,k1,.42+.58*cvSm(-.35,.55,g.P[i+1]));}for(const i of g.I)G.I.push(o+i);}
 // 鍾乳石（s=-1 で上から下がる）と、床から天井までつながった柱
-function cvCone(G,x,y,z,h,r,s,c,k0,R,col){const m=col?11:7,n=r>.7?10:7,o=G.A.length,f=R()*6,w=(R()-.5)*h*.10,w2=(R()-.5)*h*.10;for(let i=0;i<=m;i++){const t=i/m,e=col?.42+.58*Math.pow(Math.abs(2*t-1),1.7)*(t<.5?1:.9):Math.pow(1-t,1.25)*.96+.03,q=r*e*(1+.13*Math.sin(t*17+f)+.07*Math.sin(t*41+f*2)),d=col?0:(1.25*Math.pow(1-t,.25)*r/h);
+function cvCone(G,x,y,z,h,r,s,c,k0,R,col){atCv(G);const m=col?11:7,n=r>.7?10:7,o=G.A.length,f=R()*6,w=(R()-.5)*h*.10,w2=(R()-.5)*h*.10;for(let i=0;i<=m;i++){const t=i/m,e=col?.42+.58*Math.pow(Math.abs(2*t-1),1.7)*(t<.5?1:.9):Math.pow(1-t,1.25)*.96+.03,q=r*e*(1+.13*Math.sin(t*17+f)+.07*Math.sin(t*41+f*2)),d=col?0:(1.25*Math.pow(1-t,.25)*r/h);
     for(let j=0;j<=n;j++){const a=j/n*6.28319,u=(j%n)*1.7+f,k=1+.16*Math.sin(u*2.1+t*3)+.10*Math.sin(u*5.3+t*7),X=Math.cos(a),Z=Math.sin(a),l=Math.hypot(1,d),v=.82+.34*t;cvV(G,x+w*t*t+X*q*k,y+s*h*t,z+w2*t*t+Z*q*k,X/l,s*d/l,Z/l,[c[0]*v,c[1]*v,c[2]*v],k0,.72,.45+.55*cvSm(0,.22,t));}
     if(i)for(let j=0;j<n;j++){const a=o+(i-1)*(n+1)+j,b=a+1,e=a+n+1,g=e+1;if(s>0)G.I.push(a,e,b,b,e,g);else G.I.push(a,b,e,b,g,e);}}}
 // 巣の膜：壁から床や天井へ張った、太い糸
-function cvWeb(G,a,b,r,c){const m=7,n=5,o=G.A.length,d=_v1.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length()||1;d.multiplyScalar(1/L);const u=_v2.set(0,1,0);if(Math.abs(d.y)>.9)u.set(1,0,0);const X=new V3().crossVectors(d,u).normalize(),Y=new V3().crossVectors(d,X);
+function cvWeb(G,a,b,r,c){atCv(G,-1);const m=7,n=5,o=G.A.length,d=_v1.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length()||1;d.multiplyScalar(1/L);const u=_v2.set(0,1,0);if(Math.abs(d.y)>.9)u.set(1,0,0);const X=new V3().crossVectors(d,u).normalize(),Y=new V3().crossVectors(d,X);
   for(let i=0;i<=m;i++){const t=i/m,e=r*(.22+1.5*Math.pow(Math.abs(2*t-1),2.4)),g=-L*.10*4*t*(1-t);for(let j=0;j<=n;j++){const q=j/n*6.28319,A=Math.cos(q),B=Math.sin(q),x=X.x*A+Y.x*B,y=X.y*A+Y.y*B,z=X.z*A+Y.z*B;cvV(G,a[0]+(b[0]-a[0])*t+x*e,a[1]+(b[1]-a[1])*t+g+y*e,a[2]+(b[2]-a[2])*t+z*e,x,y,z,c,1.4,.5,.8);}
     if(i)for(let j=0;j<n;j++){const p=o+(i-1)*(n+1)+j,q=p+n+1;G.I.push(p,p+1,q,p+1,q+1,q);}}}
 // ---- 光る物：水晶、きのこ、卵。K は [光る強さ, ふちの光]（卵は 2 つ目が負で、内側から光る）
 const _cq=new THREE.Quaternion(),_cq2=new THREE.Quaternion(),_cu=new V3(0,1,0);
-function cvCryst(G,x,y,z,dir,h,r,c,R){_cq.setFromUnitVectors(_cu,_v1.set(dir[0],dir[1],dir[2]).normalize());_cq2.setFromAxisAngle(_cu,R()*6);_cq.multiply(_cq2);const n=6,ra=[];for(let j=0;j<n;j++)ra.push(.78+.44*R());const sh=.66+.14*R(),tx=(R()-.5)*r*.7,tz=(R()-.5)*r*.7,
+function cvCryst(G,x,y,z,dir,h,r,c,R){atCv(G);_cq.setFromUnitVectors(_cu,_v1.set(dir[0],dir[1],dir[2]).normalize());_cq2.setFromAxisAngle(_cu,R()*6);_cq.multiply(_cq2);const n=6,ra=[];for(let j=0;j<n;j++)ra.push(.78+.44*R());const sh=.66+.14*R(),tx=(R()-.5)*r*.7,tz=(R()-.5)*r*.7,
     pt=(j,t)=>{const a=j/n*6.28319,q=r*ra[j%n]*(t<.5?1:.86);return [Math.cos(a)*q,(t<.5?-.18:sh)*h,Math.sin(a)*q];},pu=(p,N,k,v)=>{_v2.set(...p).applyQuaternion(_cq);return cvV(G,x+_v2.x,y+_v2.y,z+_v2.z,N.x,N.y,N.z,[c[0]*v,c[1]*v,c[2]*v],k,1.15,1);};
   for(let j=0;j<n;j++){const a=pt(j,0),b=pt(j+1,0),d=pt(j,1),e=pt(j+1,1),T=[tx,h,tz],A=new V3(...a),E1=new V3(...d).sub(A),E2=new V3(...b).sub(A),N=new V3().crossVectors(E1,E2).normalize().applyQuaternion(_cq),v=.72+.5*R();
     const i=pu(a,N,.16,v*.55);pu(b,N,.16,v*.55);pu(d,N,.42,v);pu(e,N,.42,v);G.I.push(i,i+2,i+1,i+1,i+2,i+3);
     const D=new V3(...d),M=new V3().crossVectors(new V3(...T).sub(D),new V3(...e).sub(D)).normalize().applyQuaternion(_cq),o=pu(d,M,.45,v*1.1);pu(e,M,.45,v*1.1);pu(T,M,.95,1.25);G.I.push(o,o+2,o+1);}}
-function cvShroom(G,x,y,z,h,c,R){const n=7,r=h*(.34+.16*R()),lx=(R()-.5)*h*.35,lz=(R()-.5)*h*.35,o=G.A.length,st=[.62,.70,.62];for(let i=0;i<2;i++)for(let j=0;j<=n;j++){const a=j/n*6.28319,q=h*(i?.055:.085);cvV(G,x+lx*i+Math.cos(a)*q,y+(i?h*.8:-.05),z+lz*i+Math.sin(a)*q,Math.cos(a),0,Math.sin(a),[c[0]*.5+st[0]*.2,c[1]*.5+st[1]*.2,c[2]*.5+st[2]*.2],.20+.4*i,.2,1);}
+function cvShroom(G,x,y,z,h,c,R){atCv(G);const n=7,r=h*(.34+.16*R()),lx=(R()-.5)*h*.35,lz=(R()-.5)*h*.35,o=G.A.length,st=[.62,.70,.62];for(let i=0;i<2;i++)for(let j=0;j<=n;j++){const a=j/n*6.28319,q=h*(i?.055:.085);cvV(G,x+lx*i+Math.cos(a)*q,y+(i?h*.8:-.05),z+lz*i+Math.sin(a)*q,Math.cos(a),0,Math.sin(a),[c[0]*.5+st[0]*.2,c[1]*.5+st[1]*.2,c[2]*.5+st[2]*.2],.20+.4*i,.2,1);}
   for(let j=0;j<n;j++){const p=o+j,q=p+n+1;G.I.push(p,q,p+1,p+1,q,q+1);}
   const P=[[1,.0,-.55,1.05],[.93,.22,.30,.62],[.55,.46,.75,.40],[0,.56,1,.34]],b=G.A.length;P.forEach(([u,v,ny,e],i)=>{for(let j=0;j<=n;j++){const a=j/n*6.28319,l=Math.sqrt(1-ny*ny);cvV(G,x+lx+Math.cos(a)*r*u,y+h*.74+v*r,z+lz+Math.sin(a)*r*u,Math.cos(a)*l,ny,Math.sin(a)*l,c,e,.55,1);}if(i)for(let j=0;j<n;j++){const p=b+(i-1)*(n+1)+j,q=p+n+1;G.I.push(p,q,p+1,p+1,q,q+1);}});
   const m=cvV(G,x+lx*.8,y+h*.70,z+lz*.8,0,-1,0,c,.5,.3,1);for(let j=0;j<n;j++)G.I.push(m,b+j,b+j+1);}
-function cvEgg(G,x,y,z,r,q,c,R){const n=9,m=7,o=G.A.length,f=R()*30;for(let i=0;i<=m;i++){const t=i/m*3.14159,Y=Math.cos(t),l=Math.sin(t);for(let j=0;j<=n;j++){const a=j/n*6.28319,X=Math.cos(a)*l,Z=Math.sin(a)*l,k=1+.24*(NAT.n3(X*1.7+f,Y*1.7,Z*1.7)-.5);_v1.set(X*r*k,Y*r*k*1.34,Z*r*k).applyQuaternion(q);_v2.set(X,Y*.75,Z).normalize().applyQuaternion(q);const v=.62+.38*cvSm(-.9,.7,-Y);cvV(G,x+_v1.x,y+_v1.y,z+_v1.z,_v2.x,_v2.y,_v2.z,[c[0]*v,c[1]*v,c[2]*v],.95,-1,1);}
+function cvEgg(G,x,y,z,r,q,c,R){atCv(G);const n=9,m=7,o=G.A.length,f=R()*30;for(let i=0;i<=m;i++){const t=i/m*3.14159,Y=Math.cos(t),l=Math.sin(t);for(let j=0;j<=n;j++){const a=j/n*6.28319,X=Math.cos(a)*l,Z=Math.sin(a)*l,k=1+.24*(NAT.n3(X*1.7+f,Y*1.7,Z*1.7)-.5);_v1.set(X*r*k,Y*r*k*1.34,Z*r*k).applyQuaternion(q);_v2.set(X,Y*.75,Z).normalize().applyQuaternion(q);const v=.62+.38*cvSm(-.9,.7,-Y);cvV(G,x+_v1.x,y+_v1.y,z+_v1.z,_v2.x,_v2.y,_v2.z,[c[0]*v,c[1]*v,c[2]*v],.95,-1,1);}
     if(i)for(let j=0;j<n;j++){const p=o+(i-1)*(n+1)+j,w=p+n+1;G.I.push(p,p+1,w,p+1,w+1,w);}}}
 // ---- 材質。k=0 岩、1 床、2 光る物
 const CVB=(f)=>`#include <emissivemap_fragment>
@@ -11155,7 +11406,7 @@ function cvBuild(C){NXG.on=false;nxDefs();const S=C.smp,N=S.length,LN=C.L,R=mulb
       else if(e){const g=1+.34*(n3(ca*2.3+7,sa*2.3+r*.21,e*1.4)-.5),tx=nx*ca*mw*g,ty=-1+sa*(mh+1)*g,tz=nz*ca*mw*g,k=clamp(sq+.5*mi*e*(1-e)*4,0,1);x+=(tx-x)*k;y+=(ty-y)*k;z+=(tz-z)*k;d+=(nf(bx*.07+3,by*.10,bz*.07,3)-.5)*26*e*(1-e)*3;}
       WP[o]=p.x+p.tx*d+x;WP[o+1]=p.y+y;WP[o+2]=p.z+p.tz*d+z;WA[r*WW+c]=clamp(.98-3.2*f,.42,1.2)*(.46+.54*cvSm(-.5,2.8,y))*(1-.45*Math.min(1,e?0:al(p,a)*1.4));}}
   for(let r=0;r<NR-1;r++){for(let c=0;c<COL;c++){const a=r*FW+c,d=a+FW;FI.push(a,a+1,d,a+1,d+1,d);}for(let c=0;c<SEG;c++){const a=r*WW+c,d=a+WW;WI.push(a,a+1,d,a+1,d+1,d);}}
-  const FN=cvNorm(FP,FI),WN=cvNorm(WP,WI);for(let c=0;c<=SEG/2;c++){const a=((NR-1)*WW+c)*3,b=((NR-1)*WW+SEG-c)*3,q=[0,1,2].map(j=>WN[a+j]+WN[b+j]),l=Math.hypot(...q)||1;for(let j=0;j<3;j++)WN[a+j]=WN[b+j]=q[j]/l;} // 閉じた線の左右で、面の向きをそろえる
+  atCave(C,WP,J,WW,WI);const FN=cvNorm(FP,FI),WN=cvNorm(WP,WI);for(let c=0;c<=SEG/2;c++){const a=((NR-1)*WW+c)*3,b=((NR-1)*WW+SEG-c)*3,q=[0,1,2].map(j=>WN[a+j]+WN[b+j]),l=Math.hypot(...q)||1;for(let j=0;j<3;j++)WN[a+j]=WN[b+j]=q[j]/l;} // 閉じた線の左右で、面の向きをそろえる
   const wv=(i,c)=>{const o=((i+J)*WW+c)*3;return [WP[o],WP[o+1],WP[o+2],WN[o],WN[o+1],WN[o+2]];};
   ch.forEach((h,k)=>{const r0=k?k*CVN+J:0,r1=k===K-1?NR-1:Math.min(NR-1,k*CVN+CVN+J);for(let r=r0;r<=r1;r++){const p=S[clamp(r-J,0,N-1)],t=tr(clamp(r-J,0,N-1)),T=cvTint(t),ns=cvSm(.50,.80,t),wz=.30*cvSm(.22,.40,t)*(1-cvSm(.62,.75,t));
       for(let c=0;c<=COL;c++){const o=(r*FW+c)*3,x=FP[o],z=FP[o+2],u=Math.abs(c/COL*2-1),b=C.bump(x,z),v=.9+.2*n3(x*.21,5,z*.21);cvV(h.f,x,FP[o+1],z,FN[o],FN[o+1],FN[o+2],[T[0]*v,T[1]*v,T[2]*v],cvSm(.12,.66,u)*.9+.5*(n3(x*.13+4,1,z*.13)-.5),.10+wz+.62*cvSm(-.06,-.42,b),FA[r*FW+c]);}
@@ -11163,7 +11414,7 @@ function cvBuild(C){NXG.on=false;nxDefs();const S=C.smp,N=S.length,LN=C.L,R=mulb
         cvV(h.r,x,y,z,WN[o],WN[o+1],WN[o+2],[T[0]*v,T[1]*v*(1-.04*st),T[2]*v*(1-.12*st)],ns*(-.15+1.5*nf(x*.055+20,y*.055,z*.055,3))+.35*cvSm(.86,1,t),.16+wz*.8+.55*st,WA[r*WW+c]);}}
     const nr=r1-r0+1;for(let r=0;r<nr-1;r++){for(let c=0;c<COL;c++){const a=r*FW+c,d=a+FW;h.f.I.push(a,a+1,d,a+1,d+1,d);}for(let c=0;c<SEG;c++){const a=r*WW+c,d=a+WW;h.r.I.push(a,a+1,d,a+1,d+1,d);}}});
   const col=(i,v)=>cvTint(tr(i)).map(x=>x*v),rz=i=>cvSm(.55,.85,tr(i));
-  // 岩：人が通る所は小さく、壁ぎわは大きく
+  atCvL=[]; // 岩：人が通る所は小さく、壁ぎわは大きく
   for(let k=0,n=Math.round(430*q);k<n;k++){const i=R()*N|0,p=S[i],u=sd()*(.2+.82*Math.sqrt(R())),e=Math.abs(u)>.80,[x,z]=xz(i,p.w*u),s=.14+Math.pow(R(),2.6)*(e?2.7:.62);_q.setFromEuler(_e.set((R()-.5)*.5,R()*6.28,(R()-.5)*.5));cvPut(at(i).r,cvRock(R()*6|0,s<.5),x,C.y(x,z)+s*.14,z,_q,s*(.8+.5*R()),s*(.75+.4*R()),s*(.8+.5*R()),col(i,.86+.3*R()),rz(i)*(R()<.5?.9:.2),.2+.35*R());}
   for(let k=0,n=Math.round(34*q);k<n;k++){const i=R()*N|0,[x0,z0]=xz(i,sd()*S[i].w*(.74+.26*R())),W=1.6+2.6*R();for(let j=0,m=7+(R()*9|0);j<m;j++){const a=R()*6.28,d=W*Math.sqrt(R()),x=x0+Math.cos(a)*d,z=z0+Math.sin(a)*d,s=(.16+.9*Math.pow(R(),2))*(1.25-d/W*.8);_q.setFromEuler(_e.set((R()-.5)*.8,R()*6.28,(R()-.5)*.8));cvPut(at(i).r,cvRock(R()*6|0,s<.6),x,C.y(x,z)+s*.1+(1-d/W)*.35*R(),z,_q,s*(.8+.5*R()),s*(.7+.4*R()),s*(.8+.5*R()),col(i,.86+.3*R()),rz(i)*(R()<.5?.9:.2),.2+.3*R());}}
   // 床から伸びる石、天井から下がる石、つながった柱
@@ -11198,13 +11449,13 @@ function cvBuild(C){NXG.on=false;nxDefs();const S=C.smp,N=S.length,LN=C.L,R=mulb
     for(let j=0;j<26;j++){const a=R()*6.28,d=5.4*Math.sqrt(R()),x=w[0]+lx+Math.cos(a)*d,z=w[2]+lz+Math.sin(a)*d,s=(.18+1.1*Math.pow(R(),2))*(1.2-d/8);_q.setFromEuler(_e.set((R()-.5)*.8,R()*6.28,(R()-.5)*.8));cvPut(at(i).r,cvRock(R()*6|0,s<.6),x,C.y(x,z)+s*.1,z,_q,s*(.8+.5*R()),s*(.7+.4*R()),s*(.8+.5*R()),col(i,1),0,.2);}
     nxCards('flower',46,()=>{const a=R()*6.28,d=6.4*Math.sqrt(R());return [w[0]+lx+Math.cos(a)*d,w[2]+lz+Math.sin(a)*d];},R,VR.on||QUEST?1.9:5);nxCards('reed',14,()=>{const a=R()*6.28,d=5*Math.sqrt(R());return [w[0]+lx+Math.cos(a)*d,w[2]+lz+Math.sin(a)*d];},R,VR.on||QUEST?1.4:3.6);}
   // 作業灯：入口から、2 つ目の広間まで。電線でつながっている
-  const put=(m,x,y,z,fx,fz)=>m.at([x,y,z],[fz,-fx],[fx,fz]),lamp=(i,o,ah)=>{const p=S[i],[x,z]=xz(i,o),y=C.y(x,z),s=o<0?1:-1;let fx=-p.tz*s+p.tx*ah,fz=p.tx*s+p.tz*ah;const l=Math.hypot(fx,fz);fx/=l;fz/=l;const m=put(at(i).m,x,y,z,fx,fz);for(const [a,b] of [[-.5,.32],[.5,.32],[0,-.6]])m.beam([0,1.15,0],[a,0,b],.02,3);m.beam([0,1.0,0],[0,2.25,0],.025,13);m.beam([-.42,2.25,0],[.42,2.25,0],.025,13);
+  const put=(m,x,y,z,fx,fz)=>m.at([x,y,z],[fz,-fx],[fx,fz]),lamp=(i,o,ah)=>{const p=S[i],[x,z]=xz(i,o),y=C.y(x,z),s=o<0?1:-1;let fx=-p.tz*s+p.tx*ah,fz=p.tx*s+p.tz*ah;const l=Math.hypot(fx,fz);fx/=l;fz/=l;const m=atCv(put(at(i).m,x,y,z,fx,fz));atCv(at(i).g);for(const [a,b] of [[-.5,.32],[.5,.32],[0,-.6]])m.beam([0,1.15,0],[a,0,b],.02,3);m.beam([0,1.0,0],[0,2.25,0],.025,13);m.beam([-.42,2.25,0],[.42,2.25,0],.025,13);
       const g=at(i).g;for(const a of [-.26,.26]){m.box(a-.19,2.18,-.10,a+.19,2.50,.06,13,47);m.box(a-.19,2.18,.05,a+.19,2.50,.055,3,16);const w=(X,Y,Z)=>[x+fz*X+fx*Z,y+Y,z-fx*X+fz*Z],o0=g.A.length;for(const [X,Y] of [[a-.165,2.205],[a+.165,2.205],[a+.165,2.475],[a-.165,2.475]])cvV(g,...w(X,Y,.062),fx,0,fz,[1,.86,.62],7,0,1);g.I.push(o0,o0+1,o0+2,o0,o0+2,o0+3);}
       src(i,x+fx*1.3,y+2.5,z+fz*1.3,[1,.77,.48],4.6,4.6);halo.push([x+fx*.2,y+2.35,z+fz*.2,2.5,[.34,.25,.14]]);};
   const e1=C.cs[1]+26;for(let s=9,k=0;s<e1;s+=14.5,k++){const i=idx(s),p=S[i];lamp(i,(k&1?-1:1)*Math.min(p.w*.80,17+4*(k%3)),.35);}
-  for(const s of [-1,1])for(let i=1;i<idx(e1)-3;i+=3){const m=at(i).m.at([0,0,0],[1,0],[0,1]),P_=k=>{const p=S[k],[x,z]=xz(k,s*Math.min(p.w*.86,24)+.4*Math.sin(k*.9+s));return [x,C.y(x,z)+.05,z];};m.beam(P_(i),P_(i+3),.028,3);}
+  for(const s of [-1,1])for(let i=1;i<idx(e1)-3;i+=3){const m=atCv(at(i).m.at([0,0,0],[1,0],[0,1]),-1),P_=k=>{const p=S[k],[x,z]=xz(k,s*Math.min(p.w*.86,24)+.4*Math.sin(k*.9+s));return [x,C.y(x,z)+.05,z];};m.beam(P_(i),P_(i+3),.028,3);}
   // 入口の先のせまい所に、鉄の支え
-  for(const s of [46,57,68,79,90]){const i=idx(s),p=S[i],m=at(i).m.at([0,0,0],[1,0],[0,1]),P_=a=>{const w=(p.w+4)*.86,h=p.h*.85;return [p.x-p.tz*Math.cos(a)*w,p.y-.5+Math.sin(a)*h,p.z+p.tx*Math.cos(a)*w];};for(let k=0;k<14;k++)m.beam(P_(k/14*Math.PI),P_((k+1)/14*Math.PI),.15,13);const [x,y,z]=P_(Math.PI/2);src(i,x,y-1,z,[1,.80,.55],2.6,4.2);halo.push([x,y-.4,z,1.7,[.24,.18,.10]]);const g=at(i).g,o=g.A.length;m.box(x-.35,y-.42,z-.12,x+.35,y-.2,z+.12,3,63);for(const [a,b] of [[-.3,-.1],[.3,-.1],[.3,.1],[-.3,.1]])cvV(g,x+a,y-.43,z+b,0,-1,0,[1,.88,.66],7,0,1);g.I.push(o,o+1,o+2,o,o+2,o+3);}
+  for(const s of [46,57,68,79,90]){const i=idx(s),p=S[i],m=atCv(at(i).m.at([0,0,0],[1,0],[0,1])),P_=a=>{const w=(p.w+4)*.86,h=p.h*.85;return [p.x-p.tz*Math.cos(a)*w,p.y-.5+Math.sin(a)*h,p.z+p.tx*Math.cos(a)*w];};for(let k=0;k<14;k++)m.beam(P_(k/14*Math.PI),P_((k+1)/14*Math.PI),.15,13);const [x,y,z]=P_(Math.PI/2);src(i,x,y-1,z,[1,.80,.55],2.6,4.2);halo.push([x,y-.4,z,1.7,[.24,.18,.10]]);const g=at(i).g,o=g.A.length;m.box(x-.35,y-.42,z-.12,x+.35,y-.2,z+.12,3,63);for(const [a,b] of [[-.3,-.1],[.3,-.1],[.3,.1],[-.3,.1]])cvV(g,x+a,y-.43,z+b,0,-1,0,[1,.88,.66],7,0,1);g.I.push(o,o+1,o+2,o,o+2,o+3);}
   // 発煙筒：先に入った隊が置いていった目じるし
   for(let s=e1+24,k=0;s<LN*.9;s+=41,k++){const i=idx(s),[x,z]=xz(i,(k&1?-1:1)*(4+3*R())),y=C.y(x,z);cvCryst(at(i).g,x,y+.06,z,[1,.12,R()-.5],.34,.034,[6,.9,.3],R);src(i,x,y+.5,z,[1,.20,.10],1.5,2.6);halo.push([x,y+.45,z,1.1,[.26,.045,.016]]);}
   // 野営地（壊せる物。二人プレイでも同じ所）
@@ -11216,7 +11467,7 @@ function cvBuild(C){NXG.on=false;nxDefs();const S=C.smp,N=S.length,LN=C.L,R=mulb
   {const p=S[0],bx=p.x-p.tx*MD,bz=p.z-p.tz*MD,m=new THREE.Mesh(new THREE.PlaneGeometry(64,32),new THREE.MeshBasicMaterial({map:cvSky(),color:0xb4b4b4,fog:false}));m.position.set(bx-p.tx*9,p.y+7.4,bz-p.tz*9);m.lookAt(p.x,p.y+7.4,p.z);m.userData.vrGlow=true;m.userData.ci=0;worldGroup.add(m);UG.wm.push(m);
    src(0,bx+p.tx*2,p.y+5,bz+p.tz*2,[.80,.92,1.08],6.5,8);src(0,p.x+p.tx*15,p.y+8,p.z+p.tz*15,[.74,.88,1.06],1.5,15);halo.push([bx+p.tx*2,p.y+4.5,bz+p.tz*2,15,[.085,.10,.115]]);}
   const gt=UGT();for(const n in BK)for(const t of BK[n].items){const y=C.y(t.x,t.z)+1.2;let a=0,b=0,c=0;for(const s of UG.src){const d2=(s.x-t.x)**2+(s.y-y)**2+(s.z-t.z)**2;if(d2>s.R2)continue;const q=1-d2/s.R2,e=q*q*s.k/(1+d2/s.r2)*.5;a+=s.c[0]*e;b+=s.c[1]*e;c+=s.c[2]*e;}t.tint=new THREE.Color(1+Math.min(9,a*gt[0]),1+Math.min(9,b*gt[1]),1+Math.min(9,c*gt[2]));}
-  // 明るさを計算して、区画ごとの形にする
+  atCvDeco(C,ch); // 明るさを計算して、区画ごとの形にする
   groundMesh=null;ch.forEach((h,k)=>{const t=(k+.5)/K,am=[cvMix(.050,.044,t)+.020*cvSm(.6,.9,t),.046-.012*t,cvMix(.050,.030,t)+.022*cvSm(.2,.45,t)*(1-cvSm(.6,.8,t))],i0=k*CVN,i1=i0+CVN,L=UG.src.filter(s=>s.i>i0-s.R*.62-4&&s.i<i1+s.R*.62+4);
     cvBake(h.f,L,am);cvBake(h.r,L,am);h.o=[cvMesh(h.f,1),cvMesh(h.r,0),cvMesh(h.g,2)];if(h.m.I.length){const b=h.m,G={P:b.P,N:b.N,A:new Array(b.P.length/3).fill(1)};cvBake(G,L,am);const g=b.geo();g.setAttribute('aL',new THREE.BufferAttribute(G.L,3));const m=new THREE.Mesh(g,cvIron());m.renderOrder=-1;h.o.push(m);}h.o=h.o.filter(Boolean);if(QUEST){for(const m of h.o)worldGroup.add(m);if(!groundMesh)groundMesh=h.o[0];}h.f=h.r=h.g=h.m=null;h.i=i0+CVN/2;});
   UG.J=null;if(!QUEST)cvJoin(ch);
@@ -11235,7 +11486,7 @@ const cvPow=s=>s.k*.42*Math.min(1.5,s.r/3.4);
 
 // ================= 住宅地の家 =================
 // 9 種類（大きさ 3 つ × 形と色 3 つ）。壁・屋根・小物の絵は 1 枚（fp/x/hs.webp、作り方は asset/town/house.py）、色は頂点に持たせる。
-// 窓は建物と同じガラスなので、1 種類を 2 回の描画（家、ガラス）で並べられる。当たり判定の箱は前の家と同じ（HV）で、形はその中に収める
+// 窓は建物と同じガラスなので、1 種類を 2 回の描画（家、ガラス）で並べられる。敵と車両の当たり判定の箱は前の家と同じ（HV）で、形はその中に収める。人と弾は、見えている形に当たる（part_atari.js の atHs）
 NXF.hs=['hs','#e4e3e0'];
 const HSW=6.4,HSS={S:[1.5,318.5,2.9],P:[321.5,478.5,2.9],K:[481.5,734.5,2.24],L:[737.5,862.5,1.6],T:[865.5,958.5,1],E:[961.5,1022.5,1]};   // 帯：上の行、下の行、高さ（m）
 // 色：画面の明るさの曲線で、濃い色はもっと濃く、暗い色はもっと黒くなるので、先に少しうすく、少し明るくしておく
@@ -11411,7 +11662,7 @@ function hsAdd(cx,cz,v,yaw,roofI,tint){const [w,d,h,rh]=HV[v],k=v*3+roofI,key='h
 
 // ================= 住宅地の庭 =================
 // 家の裏が広い芝生だけだったので、区画ごとに庭を置く。形は 6 種類（家庭菜園、物干しと花、和風、物置、子どもの庭、家のない区画の畑）で、1 種類を 1 回の描画で並べる。
-// 低い物と細い物だけで、当たり判定はない（歩く所は変わらない）。絵は fp/x/gy.webp（作り方は asset/town/yard.py）、部品は家の道具（hsNew）を使う
+// 低い物と細い物だけ。人は見えている形に当たる（part_atari.js の atDeco）。敵、車両、弾は素通り。絵は fp/x/gy.webp（作り方は asset/town/yard.py）、部品は家の道具（hsNew）を使う
 NXF.gy=['gy','#8d8b84'];
 // 絵の帯。行の番号は、家の絵（1024 行）と同じ数え方にそろえてある（絵は 512 行なので、半分の行）
 Object.assign(HSS,{g:[3,253,1.6],c:[259,509,1.6],f:[515,765,1.6],l:[771,1021,1.6]});
@@ -11498,8 +11749,8 @@ function gyAdd(x,z,yaw,sx,sz,k){const R=sgRnd(x,z,9);GYQ.push([k==null?R()*5|0:k
 function gyDone(){const Q=GYQ;GYQ=[];GYR=[];if(!Q.length)return;const M=q=>_m.compose(_p.set(q[1],0,q[2]),_q.setFromAxisAngle(_v1.set(0,1,0),q[3]),_s.set(q[4],1,q[5]));
   for(const q of Q){const e=M(q).elements;for(const [a,b,c,d] of GYG[q[0]]){const X=[a,b].flatMap(x=>[c,d].map(v=>e[0]*x-e[8]*v+e[12])),Z=[a,b].flatMap(x=>[c,d].map(v=>e[2]*x-e[10]*v+e[14]));GYR.push([Math.min(...X),Math.max(...X),Math.min(...Z),Math.max(...Z)]);}}
   for(let k=0;k<GYF.length;k++){const L=Q.filter(q=>q[0]===k);if(!L.length)continue;const mk=lo=>{const Y=gyNew(900+k*17);Y.curb();GYF[k](Y,lo);const g=Y.done();if(!lo&&Y.G.P.length)g.userData.leaf=Y.G.geo();return g;},f=k===5,im=new THREE.InstancedMesh(mk(),gyMat(),L.length);im.frustumCulled=false;im.geometry.userData.vr=f?{d0:46,d1:95,far:360}:{d0:42,d1:75,far:130}; // 原点は道のふちなので、奥行き（19m）の分だけ遠くに取る
-    L.forEach((q,i)=>{im.setMatrixAt(i,M(q));im.setColorAt(i,_col.setRGB(q[6],q[6],q[6]));});shade(im,false,true);gyLeaf(im.geometry.userData.leaf,L.length,i=>M(L[i]),{name:'庭の葉',vr:44,d1:MOB?36:70});if(twTake(im,f?{name:'畑',lo:twOn()?mk(1):null,d0:MOB?42:90,cast:false}:{name:'庭',d1:MOB?80:150,cast:false}))worldGroup.add(im);}}
-// ---- 学校の校庭：白線の入った砂の地面と、ゴール、鉄棒、ジャングルジム、朝礼台、旗ざお（1 回の描画）。当たり判定はない（前のゴールの柱と同じ）
+    L.forEach((q,i)=>{im.setMatrixAt(i,M(q));im.setColorAt(i,_col.setRGB(q[6],q[6],q[6]));});shade(im,false,true);gyLeaf(im.geometry.userData.leaf,L.length,i=>M(L[i]),{name:'庭の葉',vr:44,d1:MOB?36:70});if(twTake(im,f?{name:'畑',lo:twOn()?mk(1):null,d0:MOB?42:90,cast:false}:{name:'庭',at:k,d1:MOB?80:150,cast:false}))worldGroup.add(im);}}
+// ---- 学校の校庭：白線の入った砂の地面と、ゴール、鉄棒、ジャングルジム、朝礼台、旗ざお（1 回の描画）。当たるのは人だけ（上と同じ）
 let SCHT=null;
 function schTex(){if(SCHT)return SCHT;const W=1024,H=614,k=W/30,[c,x]=cv(W,H),R=mulberry32(77),L=(w,a)=>{x.lineWidth=w*k;x.strokeStyle=`rgba(240,238,230,${a})`;};x.fillStyle='#918875';x.fillRect(0,0,W,H);
   const blot=(X,Y,r,q,col,n)=>{for(let i=0;i<n;i++){const u=R()*6.283,d=Math.pow(R(),.6)*r;x.fillStyle=col+(.03+.05*R()).toFixed(3)+')';x.beginPath();x.ellipse((X+Math.cos(u)*d)*k,(Y+Math.sin(u)*d*q)*k,(.15+R()*.5)*k,(.1+R()*.35)*k,R()*3,0,7);x.fill();}};
@@ -11516,7 +11767,7 @@ function schAdd(cx,z0){const Y=gyNew(501),B=(x0,x1,v0,v1,y0,y1,c,m)=>Y.box(x0,x1
   for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=-13.6+i*.8,v=6.4+j*.8;B(x-.02,x+.02,v-.02,v+.02,0,2.4,['#d0574a','#4f86b5','#d9b23f'][(i+j)%3],51);}for(let y=1;y<4;y++)for(let i=0;i<4;i++){const c=['#d9b23f','#d0574a','#4f86b5'][y%3];B(-13.6,-11.2,6.4+i*.8-.02,6.4+i*.8+.02,y*.8-.04,y*.8,c,60);B(-13.6+i*.8-.02,-13.6+i*.8+.02,6.4,8.8,y*.8-.04,y*.8,c,15);}
   B(-1.1,1.1,9.4,10.6,.92,1.0,'#b9bdbb',63);for(const x of [-1.05,1.0])for(const v of [9.45,10.5])B(x,x+.05,v,v+.05,0,.92,st,51);for(const v of [9.42,10.58])B(-1.1,1.1,v-.015,v+.015,1.7,1.74,st,63);for(let i=0;i<3;i++)B(1.1+i*.28,1.4+i*.28,9.6,10.4,.66-i*.26,.72-i*.26,'#9ea3a2',63);
   for(let i=0;i<3;i++){const x=-6.4+i*1.3;B(x-.04,x+.04,10.36,10.44,0,7.4,'#dfe2e2',51);B(x-.07,x+.07,10.33,10.47,7.4,7.52,'#d3b56e',63);}{const c=hsC('#3f7d5a'),q=[[-5.06,6.3,-10.4],[-3.5,6.1,-10.5],[-3.5,7.1,-10.5],[-5.06,7.3,-10.4]];Y.H.quad(q[0],q[1],q[2],q[3],[0,0,1],c);Y.H.quad(q[1],q[0],q[3],q[2],[0,0,-1],c);}
-  const m=shade(new THREE.Mesh(Y.done(),gyMat()),true,true);m.position.set(cx,0,z0+22);worldGroup.add(m);}
+  const m=shade(new THREE.Mesh(Y.done(),gyMat()),true,true);m.position.set(cx,0,z0+22);worldGroup.add(m);const q=atShape('校庭',m.geometry,AT_DE.校庭);if(q)atAdd(q.put(cx,0,z0+22,0));}
 // ---- 公園（都市・高層・住宅地・港）：丸い広場と 4 本の道、花壇と時計、砂場・すべり台・ぶらんこ、藤だな。2 種類で、どちらも 1 回の描画
 // 前は芝生に木とベンチが散らばっているだけだった。木・ベンチ・植木鉢（当たり判定のある物）は数を変えず、広場と道の外へ置き直す（pkOut。乱数の順番も変えないので、二人プレイで同じになる）
 const PKC=[16.8,16.8]; // 道のまん中（生け垣の切れ目に合わせる）
@@ -11544,7 +11795,7 @@ function pkGeo(t){const Y=gyNew(610+t*13),{R,H}=Y,B=Y.box,S=t?'#a89a86':'#aaa79d
   for(const [x,v,dx,dv] of [[-12.5,-2.6,1,0],[4.5,-2.9,1,0],[2.7,7.5,0,1],[-2.7,-14,0,1]])for(let i=0;i<8;i++)Y.bush(x+dx*i*.72,v+dv*i*.72,.33,.34+R()*.1,i%3===1?fl[(i+t)%5]:'#4a6b2f',5);
   const g=Y.done();g.userData.leaf=Y.G.geo();g.userData.leaf.userData.keep=true;return g;}
 let PKG=[];
-function pkDone(){if(!parks.length||!GRIDMAP[MAPTYPE])return;for(let t=0;t<2;t++){const L=parks.filter((_,k)=>k%2===t);if(!L.length)continue;if(!PKG[t]){PKG[t]=pkGeo(t);PKG[t].userData.keep=true;PKG[t].userData.vr={d0:45,d1:100,far:320};}const im=new THREE.InstancedMesh(PKG[t],gyMat(),L.length);im.frustumCulled=false;L.forEach(([x,z],i)=>{im.setMatrixAt(i,_m.makeTranslation(x+PKC[0],0,z+PKC[1]));im.setColorAt(i,_col.setRGB(1,1,1));});shade(im,!MOB,true);gyLeaf(PKG[t].userData.leaf,L.length,i=>_m.makeTranslation(L[i][0]+PKC[0],0,L[i][1]+PKC[1]),{name:'公園の葉',vr:45,d1:MOB?38:75});if(twTake(im,{name:'公園',d1:MOB?150:260,cast:!MOB}))worldGroup.add(im);}}
+function pkDone(){if(!parks.length||!GRIDMAP[MAPTYPE])return;for(let t=0;t<2;t++){const L=parks.filter((_,k)=>k%2===t);if(!L.length)continue;if(!PKG[t]){PKG[t]=pkGeo(t);PKG[t].userData.keep=true;PKG[t].userData.vr={d0:45,d1:100,far:320};}const im=new THREE.InstancedMesh(PKG[t],gyMat(),L.length);im.frustumCulled=false;L.forEach(([x,z],i)=>{im.setMatrixAt(i,_m.makeTranslation(x+PKC[0],0,z+PKC[1]));im.setColorAt(i,_col.setRGB(1,1,1));});shade(im,!MOB,true);gyLeaf(PKG[t].userData.leaf,L.length,i=>_m.makeTranslation(L[i][0]+PKC[0],0,L[i][1]+PKC[1]),{name:'公園の葉',vr:45,d1:MOB?38:75});if(twTake(im,{name:'公園',at:t,d1:MOB?150:260,cast:!MOB}))worldGroup.add(im);}}
 
 function hedgeLo(g,nIn){const A=g.attributes,P=[],N=[],C=[],U=[],I=[],I0=g.index.array;let o=0;const put=(v,p)=>{P.push(...p);N.push(A.normal.getX(v),A.normal.getY(v),A.normal.getZ(v));C.push(A.color.getX(v),A.color.getY(v),A.color.getZ(v));U.push(A.uv.getX(v),A.uv.getY(v));};
   const at=v=>[A.position.getX(v),A.position.getY(v),A.position.getZ(v)];for(let v=0;v<nIn/6*4;v++){put(v,at(v));o++;}for(let i=0;i<nIn;i++)I.push(I0[i]);
@@ -11739,7 +11990,7 @@ function animRP(dt){
   if(!RP||RP.inT)return;const m=RP.m;if(VTanks.size)m.root.visible=true;
   RP.pos.lerp(_rpX.copy(RP.tp).addScaledVector(RP.vel,RP.down?0:Math.min(.25,(performance.now()-RP.seenAt)/1000)),Math.min(1,dt*10));
   RP.sy=RP.sy===undefined?RP.yaw:angLerp(RP.sy,RP.yaw,Math.min(1,dt*18));RP.sp=RP.sp===undefined?RP.pitch:RP.sp+(RP.pitch-RP.sp)*Math.min(1,dt*18);
-  m.root.position.copy(RP.pos);m.root.rotation.y=RP.sy;
+  m.root.position.copy(RP.pos);m.root.position.y+=atShow(RP,RP.pos,dt);m.root.rotation.y=RP.sy;
   const hs=Math.hypot(RP.vel.x,RP.vel.z);RP.walk+=dt*hs*1.6;const sw=RP.down?0:Math.sin(RP.walk)*Math.min(1,hs/8)*.7;
   m.T.lL.rotation.x=sw;m.T.lR.rotation.x=-sw;poseKnees(m.T.lL,m.T.lR,sw);m.T.gp.rotation.x=-RP.sp;
   const k=Math.min(1,dt*8);
@@ -11747,7 +11998,7 @@ function animRP(dt){
   if(m.T.sk)SKIN.update(m.T.sk,dt,skinSt(hs,RP.vel.x,RP.vel.z,RP.yaw,{rp:RP,down:!!RP.down,far:camFar(RP.pos)}));
   m.T.gun.visible=RP.wm==='ar';m.rl.visible=RP.wm!=='ar';
   m.fill.scale.x=.8*Math.max(.001,clamp(RP.hp/RP.maxhp,0,1));
-  m.sh.position.set(RP.pos.x,floorAt(RP.pos.x,RP.pos.z)+.04,RP.pos.z);
+  m.sh.position.set(RP.pos.x,atFloor(RP.pos.x,RP.pos.z)+.04,RP.pos.z);
   if(!VTanks.size){m.root.visible=!RP.vk;rpTank(RP.vk,RP.vy,RP.ty);}
 }
 // the other player fired: muzzle flash, tracer and sound here
@@ -11874,7 +12125,7 @@ function netEnemyStep(e,dt){ // guest: smooth mirrored enemies toward their late
   if(!e.tp)return;const k=Math.min(1,dt*9);if(e.rec>0)e.rec=Math.max(0,e.rec-dt*4.5);
   e.vel.set((e.tp.x-e.pos.x)*9,0,(e.tp.z-e.pos.z)*9);
   e.pos.x+=(e.tp.x-e.pos.x)*k;e.pos.y+=(e.tp.y-e.pos.y)*k;e.pos.z+=(e.tp.z-e.pos.z)*k;
-  if(e.nd)tumNetStep(e,dt);else{e.yaw=angLerp(e.yaw,e.tyaw,k);const q=1-Math.exp(-dt*18);e.pitch+=((e.tpit||0)-e.pitch)*q;e.roll=angLerp(e.roll,e.trol||0,q);}e.moving=e.netAmp||0;if(!e.def.fly)e.onGround=e.pos.y<=floorAt(e.pos.x,e.pos.z)+.9;e.gait=(e.gait||0)+(e.def.fly?dt*e.def.legSpeed*.75:(e.onGround?Math.min(e.spd,Math.hypot(e.vel.x,e.vel.z))*dt*e.def.legSpeed*.75/e.def.speed:0));e.floor=e.pos.y;e.crouch=(e.crouch||0)+((e.netCr||0)-(e.crouch||0))*Math.min(1,dt*14);
+  if(e.nd)tumNetStep(e,dt);else{e.yaw=angLerp(e.yaw,e.tyaw,k);const q=1-Math.exp(-dt*18);e.pitch+=((e.tpit||0)-e.pitch)*q;e.roll=angLerp(e.roll,e.trol||0,q);}e.moving=e.netAmp||0;if(!e.def.fly)e.onGround=e.pos.y<=atFloorE(e.pos.x,e.pos.z)+.9;e.gait=(e.gait||0)+(e.def.fly?dt*e.def.legSpeed*.75:(e.onGround?Math.min(e.spd,Math.hypot(e.vel.x,e.vel.z))*dt*e.def.legSpeed*.75/e.def.speed:0));e.floor=e.pos.y;e.crouch=(e.crouch||0)+((e.netCr||0)-(e.crouch||0))*Math.min(1,dt*14);
   if(e.type==='spider'){const wasAir=(e.airT||0)>.25&&!(e.gndT>0);spPose(e,dt,e.nvy||0);if(wasAir&&e.onGround)spDust(e,clamp(-(e.nvy||0)/34,.4,1));}
   if(e.burnT>0&&FL.ok)flBurn(e,dt);else if(e.burnT>0&&RND$()<dt*12)addFX(FIRE,e.pos.x+rand(-1,1)*e.s,e.pos.y+rand(.8,2.2)*e.s,e.pos.z+rand(-1,1)*e.s,0,rand(2,4),0,.6*e.s,1.6*e.s,.5,'hot');
   if(performance.now()-(e.seen||0)>2500)e.hidden=true;
@@ -11894,7 +12145,7 @@ function updateNPCProxies(dt){
   npcSfxT-=dt;
   for(const n of npcs){const m=n.m;if(!n.tp)continue;
     const k=Math.min(1,dt*9);const ox=n.pos.x,oz=n.pos.z;n.pos.lerp(n.tp,k);n.vel.set((n.pos.x-ox)/Math.max(dt,1e-3),0,(n.pos.z-oz)/Math.max(dt,1e-3));
-    n.yaw=angLerp(n.yaw,n.tyaw||0,k);m.root.position.copy(n.pos);m.root.rotation.y=n.yaw;
+    n.yaw=angLerp(n.yaw,n.tyaw||0,k);m.root.position.copy(n.pos);m.root.position.y+=atShow(n,n.pos,dt);m.root.rotation.y=n.yaw;
     if(!n.alive){m.body.rotation.x+=(-1.45-m.body.rotation.x)*k;m.body.position.y+=(.3-m.body.position.y)*k;m.hpFill.visible=m.hpBg.visible=false;const sink=SQ.netDead(n,dt);if(m.T&&m.T.sk&&m.root.visible)SKIN.update(m.T.sk,dt,{hs:0,dead:true,n,sink});continue;}
     if(n.dsk){n.dsk=0;m.root.visible=true;m.sh.visible=QLV<2||MOB;}if(n.rlT>0)n.rlT-=dt;
     m.hpFill.visible=m.hpBg.visible=true;
@@ -11902,7 +12153,7 @@ function updateNPCProxies(dt){
     m.body.rotation.x+=((n.downT?-1.35:0)-m.body.rotation.x)*k;m.body.position.y+=((n.downT?.3:.95)-m.body.position.y)*k;
     if(m.T&&m.T.sk)SKIN.update(m.T.sk,dt,skinSt(hs,n.vel.x,n.vel.z,n.yaw,{n,down:!!n.downT,far:camFar(n.pos)}));
     const f=clamp(n.hp/n.maxhp,0,1);m.hpFill.scale.x=.8*Math.max(.001,f);m.hpFill.material.color.setHSL(.33*f,.75,.5);
-    m.sh.position.set(n.pos.x,floorAt(n.pos.x,n.pos.z)+.04,n.pos.z);
+    m.sh.position.set(n.pos.x,atFloor(n.pos.x,n.pos.z)+.04,n.pos.z);
     n.fireCd-=dt;
     if(n.ptgt&&n.fireCd<=0){const e=NET.emap&&NET.emap.get(n.ptgt);if(e&&!e.dead&&!e.hidden){n.fireCd=rand(.11,.2);n.shN=(n.shN|0)+1;
       const fy=Math.sin(n.yaw),fz=Math.cos(n.yaw);const o=new V3(n.pos.x-fz*.42*SOLDIER_S+fy*.98*SOLDIER_S,n.pos.y+1.42*SOLDIER_S,n.pos.z+fy*.42*SOLDIER_S+fz*.98*SOLDIER_S);
@@ -11980,7 +12231,7 @@ function drawRevive(){
   if(won){if(G.bannerT>0&&H.bBig.textContent==='戦闘不能'){G.bannerT=0;H.banner.style.opacity=0;}
     if(el.hidden||el.textContent!==WONTX){el.innerHTML=WONTX.replace(/。(.+)/,'。<span style=display:inline-block>$1</span>');el.hidden=false;}return;}
   if(!who){if(!el.hidden)el.hidden=true;return;}
-  const y=floorAt(who.pos.x,who.pos.z)+.08;reviveRing.position.set(who.pos.x,y,who.pos.z);reviveRing.material.opacity=.45+.3*Math.sin(G.time*6);
+  const y=atFloor(who.pos.x,who.pos.z)+.08;reviveRing.position.set(who.pos.x,y,who.pos.z);reviveRing.material.opacity=.45+.3*Math.sin(G.time*6);
   const f=clamp(reviveT/REV_T,0,1),key=Math.round(f*48);
   if(reviveT>0){if(key!==reviveShown){reviveShown=key;reviveFill.geometry.dispose();const g=new THREE.RingGeometry(0,REV_R-.2,48,1,Math.PI/2,-Math.PI*2*Math.max(.001,f));g.rotateX(-Math.PI/2);reviveFill.geometry=g;}
     reviveFill.position.set(who.pos.x,y+.01,who.pos.z);}
@@ -12435,16 +12686,16 @@ function tossTrail(){
 function tossThr(o){o.mesh=o.g;o.impact=true;tossFly(o);}
 function tossClink(r){if(r.vel.lengthSq()>12)playAt('swAR',r.pos,{gain:.5,rate:2.5,ref:9});}
 // 足もとの高さ：地面か、上から落ちてきた建物の屋上
-function tossGY(r){const x=r.pos.x,z=r.pos.z;let f=groundY(x,z);for(const b of bNear(x,z,.5))if(b.state===0&&r.pos.y>b.top-.8&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)f=Math.max(f,b.top);return f;}
+function tossGY(r){const x=r.pos.x,z=r.pos.z;let f=Math.max(groundY(x,z),atRough(x,z));for(const b of bNear(x,z,.5))if(b.state===0&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ){const t=atRoof(b,x,z);if(r.pos.y>t-.8)f=Math.max(f,t);}return f;}
 // 壁ではね返る。r.pos は、ぶつかる直前の場所。はね返る速さには上限を付ける（強く投げても、投げた人の足もとまで戻ってこないように）
 const tossBk=v=>-Math.sign(v)*Math.min(Math.abs(v)*.35,3);
-function tossWall(r,b){const x=r.pos.x>b.minX&&r.pos.x<b.maxX,z=r.pos.z>b.minZ&&r.pos.z<b.maxZ,v=r.vel;if(x===z){v.x=tossBk(v.x);v.z=tossBk(v.z);}else if(x){v.z=tossBk(v.z);v.x*=.7;}else{v.x=tossBk(v.x);v.z*=.7;}}
+function tossWall(r,b){if(b.shp){const n=AT_N,v=r.vel,q=v.x*n[0]+v.y*n[1]+v.z*n[2];if(q<0){v.x-=1.42*q*n[0];v.y-=1.42*q*n[1];v.z-=1.42*q*n[2];}return;}const x=r.pos.x>b.minX&&r.pos.x<b.maxX,z=r.pos.z>b.minZ&&r.pos.z<b.maxZ,v=r.vel;if(x===z){v.x=tossBk(v.x);v.z=tossBk(v.z);}else if(x){v.z=tossBk(v.z);v.x*=.7;}else{v.x=tossBk(v.x);v.z*=.7;}}
 // ---- 振らずに投げるときの、飛ぶ道すじ。白い点の列と、落ちる所の輪。爆発が敵に届きそうなら黄色
 const TARC={n:18,m:null,r:null,q:Array.from({length:18},()=>new V3()),end:new V3(),t:0,hit:false};
 function tossArcMake(){if(TARC.m)return;const g=new THREE.BufferGeometry(),I=[];for(let i=0;i<TARC.n;i++){const k=i*4;I.push(k,k+1,k+2,k,k+2,k+3);}g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(TARC.n*12),3));g.setIndex(I);TARC.m=tossFlatM(g,0xffffff,.9,49);TARC.r=tossFlatM(new THREE.RingGeometry(.8,1,32),0xffffff,.9,49);TARC.r.scale.setScalar(1e-5);scene.add(TARC.m,TARC.r);}
 function tossSim(w){ // 点線の道すじを計算する
   const p=TSV[4],v=TSV[5],h=.05;tossFrom(p);tossFlat(w,VR.aim,v);v.x+=P.vel.x*.5;v.z+=P.vel.z*.5;const L=TARC.q,T=[];let t=0;TARC.path=T;T.push(p.x,p.y,p.z);const g=w.grav||24;
-  for(;t<2.6;t+=h){v.y-=g*h;p.addScaledVector(v,h);const f=floorAt(p.x,p.z);if(p.y<=f+.05){if(p.y<f-1.2)p.addScaledVector(v,-h);else p.y=f+.05;T.push(p.x,p.y,p.z);break;}T.push(p.x,p.y,p.z);if(CAVE&&caveOut(p.x,p.y,p.z)||SLABS.length&&inSlab(p,.1)||outB(p,40))break;}
+  for(;t<2.6;t+=h){v.y-=g*h;p.addScaledVector(v,h);const f=atFloor(p.x,p.z);if(p.y<=f+.05){if(p.y<f-1.2)p.addScaledVector(v,-h);else p.y=f+.05;T.push(p.x,p.y,p.z);break;}T.push(p.x,p.y,p.z);if(CAVE&&caveOut(p.x,p.y,p.z)||SLABS.length&&inSlab(p,.1)||outB(p,40))break;}
   const n=T.length/3-1;for(let i=0;i<TARC.n;i++){const u=(i+1)/TARC.n*n,a=Math.min(n-1,Math.floor(u)),k=u-a,j=a*3;L[i].set(T[j]+(T[j+3]-T[j])*k,T[j+1]+(T[j+4]-T[j+1])*k,T[j+2]+(T[j+5]-T[j+2])*k);}
   TARC.end.copy(p);TARC.hit=false;const R=(w.radius||4)*.75;for(const e of enemies)if(!e.dead&&Math.hypot(e.pos.x-p.x,e.pos.z-p.z)<R+(e.r||1)&&Math.abs(e.pos.y-p.y)<R+2){TARC.hit=true;break;}}
 function tossArc(dt){
@@ -13781,7 +14032,7 @@ class VTank{constructor(v){this.v=v;const R=this.root=new THREE.Group(),B=this.b
         A[o]=1;A[o+1]=0;A[o+2]=0;A[o+3]=0;A[o+4]=0;A[o+5]=c;A[o+6]=-e;A[o+7]=0;A[o+8]=0;A[o+9]=e;A[o+10]=c;A[o+11]=0;A[o+12]=x;A[o+13]=(a[1]+b[1])/2;A[o+14]=(a[0]+b[0])/2;A[o+15]=1;}}
     this.l.instanceMatrix.needsUpdate=true;}
   wheel(im,i,x,y,z,a){const A=im.instanceMatrix.array,o=i*16,c=Math.cos(a),s=Math.sin(a);A[o]=1;A[o+1]=A[o+2]=A[o+3]=0;A[o+4]=0;A[o+5]=c;A[o+6]=s;A[o+7]=0;A[o+8]=0;A[o+9]=-s;A[o+10]=c;A[o+11]=0;A[o+12]=x;A[o+13]=y;A[o+14]=z;A[o+15]=1;im.instanceMatrix.needsUpdate=true;}
-  floor(x,z){let f=floorAt(x,z);for(const c of TK.cr){const dx=x-c.x,dz=z-c.z,u=dx*c.c-dz*c.s,w=dx*c.s+dz*c.c;if(Math.abs(u)<c.w&&Math.abs(w)<c.l)f=Math.max(f,c.y+c.h);}return f;}
+  floor(x,z){let f=atFloor(x,z);for(const c of TK.cr){const dx=x-c.x,dz=z-c.z,u=dx*c.c-dz*c.s,w=dx*c.s+dz*c.c;if(Math.abs(u)<c.w&&Math.abs(w)<c.l)f=Math.max(f,c.y+c.h);}return f;}
   update(dt){const v=this.v,M=TK.W.meta,me=VEH.cur===v,on=me||coAboard(v),hx=Math.sin(v.yaw),hz=Math.cos(v.yaw),lx=hz,lz=-hx,k=Math.min(1,dt*9);
     // 地面の傾き（4 か所の高さ）と、乗り越えた物の段差
     const F=(a,b)=>this.floor(v.pos.x+hx*a+lx*b,v.pos.z+hz*a+lz*b);if(Math.abs(v.spd)>.05||on||this.first!==false){this.first=false;const fl=F(2.2,1.47),fr=F(2.2,-1.47),bl=F(-2.2,1.47),br=F(-2.2,-1.47),lo=Math.min(fl,fr,bl,br),cl=q=>Math.min(q,v.pos.y+1.1);this.gh=((cl(fl)+cl(fr)+cl(bl)+cl(br))/4);this.gp=Math.atan2((cl(fl)+cl(fr)-cl(bl)-cl(br))/2,4.4);this.gr=Math.atan2((cl(fl)+cl(bl)-cl(fr)-cl(br))/2,2.94);}
@@ -14251,7 +14502,7 @@ function vstBuild(p,b){vstMats();const G_=[{p:[],n:[],c:[]},{p:[],n:[],c:[]}],W=
   {const y0=2.35,y1=3.45,A=W(se,y0,.35),B=W(se,y0,1.45),C=W(se,y1,1.45),D=W(se,y1,.35),dirS=p.flip?1:-1,vx=B[0]-A[0],vz=B[2]-A[2],nx=p.ax==='x'?0:dirS,nz=p.ax==='x'?dirS:0;((-vz)*nx+vx*nz>0)?sg(A,B,C,D):sg(B,A,D,C);
     const t=2.70,s_=p.flip?sB-1.15:sA+.05,E=W(s_,y0,t),F=W(s_+1.1,y0,t),H=W(s_+1.1,y1,t),I=W(s_,y1,t),ux=F[0]-E[0],uz=F[2]-E[2],mx=p.ax==='x'?p.sg:0,mz=p.ax==='x'?0:p.sg;((-uz)*mx+ux*mz>0)?sg(E,F,H,I):sg(F,E,I,H);}
   // 落ちないための見えない仕切り（遊ぶ人だけに効く）
-  const wl=[],WL=(s0_,s1_,t0,t1,y0,y1)=>{const a=W(s0_,0,t0),c=W(s1_,0,t1);wl.push([Math.min(a[0],c[0]),Math.max(a[0],c[0]),Math.min(a[2],c[2]),Math.max(a[2],c[2]),y0,y1]);};WL(sA-.02,sB+.02,2.60,2.68,.0,p.h+1);WL(sA+ST_G+.16,sB-ST_G-.16,1.31,1.37,0,p.h-ri*.2);const far=p.flip?sA:sB,ne=p.flip?sB:sA;WL(far-.04,far+.04,0,2.64,0,p.h+1);WL(ne-.04,ne+.04,0,2.64,ri*2-.3,p.h+1);
+  const wl=[],WL=(s0_,s1_,t0,t1,y0,y1)=>{const a=W(s0_,0,t0),c=W(s1_,0,t1);wl.push([Math.min(a[0],c[0]),Math.max(a[0],c[0]),Math.min(a[2],c[2]),Math.max(a[2],c[2]),y0,y1]);};WL(sA-.02,sB+.02,2.60,2.68,2,p.h+1);{const f=p.flip?[sA,sA+ST_G+.6]:[sB-ST_G-.6,sB];WL(f[0],f[1],1.4,2.62,0,1.1);for(const s of p.flip?[sB-ST_G,sB-.05]:[sA+.05,sA+ST_G])WL(s-.05,s+.05,2.56,2.66,0,2);}WL(sA+ST_G+.16,sB-ST_G-.16,1.31,1.37,0,p.h-ri*.2);const far=p.flip?sA:sB,ne=p.flip?sB:sA;WL(far-.04,far+.04,0,2.64,0,p.h+1);WL(ne-.04,ne+.04,0,2.64,ri*2-.3,p.h+1);
   const st={b,p,br,ms,walls:wl,path,gate:path[0].clone(),r};VST.list.push(st);b.stairs={br:[br],sl:[],ms,bx:[]};for(let x=Math.floor((r[0]-2)/16);x<=Math.floor((r[1]+2)/16);x++)for(let z=Math.floor((r[2]-2)/16);z<=Math.floor((r[3]+2)/16);z++){const k=x*4096+z;let L=VST.walls.get(k);if(!L)VST.walls.set(k,L=[]);L.push(st);}}
 // 高架道路の階段（patch_stair.py）の看板：上り口の横と、入り口の上の両面。1 つの形にまとめる
 function vstDeck(ZS,R0,xa,H){vstMats();const P=[],N=[],U=[],I=[],q=(x0,z0,x1,z1,y0,y1,up)=>{const k=P.length/3,l=Math.hypot(x1-x0,z1-z0),nx=-(z1-z0)/l,nz=(x1-x0)/l,v=up?.5:0;for(const [x,z,y,u,w] of [[x0,z0,y0,.5,0],[x1,z1,y0,1,0],[x1,z1,y1,1,.5],[x0,z0,y1,.5,.5]]){P.push(x,y,z);N.push(nx,0,nz);U.push(u,w+v);}I.push(k,k+1,k+2,k,k+2,k+3);};
@@ -14276,7 +14527,7 @@ const VRB={sum:-1,cells:new Map(),big:[],dyn:[],bp:null,cm:null,cp:null,busy:0,f
 const vrHit=(a,b)=>a.lowerBound.x<=b.upperBound.x&&a.upperBound.x>=b.lowerBound.x&&a.lowerBound.y<=b.upperBound.y&&a.upperBound.y>=b.lowerBound.y&&a.lowerBound.z<=b.upperBound.z&&a.upperBound.z>=b.lowerBound.z;
 // 体のちぎれた部分(vk=3)は建物と地面だけに当てる。動く物が多いときは、死体(1)とがれき(2)どうしも当てない（車などの物とは当てる）
 function vrPairs(w,p1,p2){const B=w.bodies,dyn=VRB.dyn;dyn.length=0;let sum=0,aw=0;
-  for(let i=0;i<B.length;i++){const b=B[i];if(b.type===CANNON.Body.STATIC)sum+=b.id*7+1;else if(b.sleepState!==2){if(b.aabbNeedsUpdate)b.computeAABB();dyn.push(b);if(b.vk!==3)aw++;}}
+  for(let i=0;i<B.length;i++){const b=B[i];if(b.type===CANNON.Body.STATIC)sum+=b.id*7+1;else if(b.sleepState!==2){if(b.aabbNeedsUpdate)b.computeAABB();if(AT.R.length)atBury(b);dyn.push(b);if(b.vk!==3)aw++;}}
   VRB.busy=aw;const na=dyn.length;for(let i=0;i<B.length;i++){const b=B[i];if(b.type!==CANNON.Body.STATIC&&b.sleepState===2&&b.vk!==3){if(b.aabbNeedsUpdate)b.computeAABB();dyn.push(b);}}
   if(sum!==VRB.sum){VRB.sum=sum;VRB.cells.clear();VRB.big.length=0;
     for(const b of B){if(b.type!==CANNON.Body.STATIC)continue;b.computeAABB();const l=b.aabb.lowerBound,u=b.aabb.upperBound;
@@ -14284,7 +14535,7 @@ function vrPairs(w,p1,p2){const B=w.bodies,dyn=VRB.dyn;dyn.length=0;let sum=0,aw
       for(let i=Math.floor(l.x/16);i<=Math.floor(u.x/16);i++)for(let j=Math.floor(l.z/16);j<=Math.floor(u.z/16);j++){const k=i*4096+j;let L=VRB.cells.get(k);if(!L)VRB.cells.set(k,L=[]);L.push(b);}}}
   const many=aw>14,N=dyn.length;if(VRB.f.length<N*4)VRB.f=new Float32Array(N*8);const F=VRB.f;for(let i=0;i<N;i++){const q=dyn[i].aabb,o=i*4;F[o]=q.lowerBound.x;F[o+1]=q.upperBound.x;F[o+2]=q.lowerBound.z;F[o+3]=q.upperBound.z;}
   for(let i=0;i<na;i++){const d=dyn[i],A=d.aabb;
-    for(const b of VRB.big)if(b.shapes[0].type===CANNON.Shape.types.PLANE?A.lowerBound.y<b.position.y+.02:vrHit(A,b.aabb)){p1.push(d);p2.push(b);}
+    for(const b of VRB.big)if(b.shapes[0].type===CANNON.Shape.types.PLANE?A.lowerBound.y<b.position.y+.02||A.lowerBound.y<b.position.y+atTopB(A)+.02:vrHit(A,b.aabb)){p1.push(d);p2.push(b);}
     const i0=Math.floor(A.lowerBound.x/16),i1=Math.floor(A.upperBound.x/16),j0=Math.floor(A.lowerBound.z/16),j1=Math.floor(A.upperBound.z/16);
     for(let ci=i0;ci<=i1;ci++)for(let cj=j0;cj<=j1;cj++){const L=VRB.cells.get(ci*4096+cj);if(L)for(const b of L)if(b._vs!==d&&vrHit(A,b.aabb)){b._vs=d;p1.push(d);p2.push(b);}}
     for(let q=p1.length-1;q>=0&&p1[q]===d;q--)p2[q]._vs=null;
@@ -14325,8 +14576,8 @@ function vrBoxBox(si,sj,xi,xj,qi,qj,bi,bj){
   if(c)bxFric(this,c);}
 function vrPlaneBox(si,sj,xi,xj,qi,qj,bi,bj){ // si=平面 sj=箱
   const {A,B}=BX,h=sj.halfExtents;bxRot(qi,A);bxRot(qj,B);const nx=A[6],ny=A[7],nz=A[8],D=(xj.x-xi.x)*nx+(xj.y-xi.y)*ny+(xj.z-xi.z)*nz;
-  const u=(B[0]*nx+B[1]*ny+B[2]*nz)*h.x,v=(B[3]*nx+B[4]*ny+B[5]*nz)*h.y,w=(B[6]*nx+B[7]*ny+B[8]*nz)*h.z;if(D-Math.abs(u)-Math.abs(v)-Math.abs(w)>0)return;let c=0;
-  for(let i=0;i<8;i++){const a=i&1?1:-1,b=i&2?1:-1,e=i&4?1:-1,dp=D+a*u+b*v+e*w;if(dp>0)continue;const x=a*h.x*B[0]+b*h.y*B[3]+e*h.z*B[6],y=a*h.x*B[1]+b*h.y*B[4]+e*h.z*B[7],z=a*h.x*B[2]+b*h.y*B[5]+e*h.z*B[8];
+  const u=(B[0]*nx+B[1]*ny+B[2]*nz)*h.x,v=(B[3]*nx+B[4]*ny+B[5]*nz)*h.y,w=(B[6]*nx+B[7]*ny+B[8]*nz)*h.z;const T=AT.R.length&&ny>.9?atTopB(bj.aabb):0;if(D-Math.abs(u)-Math.abs(v)-Math.abs(w)>T)return;let c=0; // T：がれきの山の高さ。山の上では、角ごとに、そこの高さに当てる（part_atari.js）
+  for(let i=0;i<8;i++){const a=i&1?1:-1,b=i&2?1:-1,e=i&4?1:-1;let dp=D+a*u+b*v+e*w;if(dp>T)continue;const x=a*h.x*B[0]+b*h.y*B[3]+e*h.z*B[6],y=a*h.x*B[1]+b*h.y*B[4]+e*h.z*B[7],z=a*h.x*B[2]+b*h.y*B[5]+e*h.z*B[8];if(T){const f=atRough(xj.x+x,xj.z+z)-(bj.bu||0);if(f>0)dp=Math.max(dp-f,-.12);}if(dp>0)continue;
     const r=this.createContactEquation(bi,bj,si,sj);r.ni.set(nx,ny,nz);r.ri.set(xj.x+x-nx*dp-bi.position.x,xj.y+y-ny*dp-bi.position.y,xj.z+z-nz*dp-bi.position.z);r.rj.set(xj.x+x-bj.position.x,xj.y+y-bj.position.y,xj.z+z-bj.position.z);this.result.push(r);c++;}
   if(c)bxFric(this,c);}
 function vrPhysOn(){if(!PHYS||VRB.bp)return;VRB.bp=PHYS.broadphase;VRB.cm=PHYS.collisionMatrix;VRB.cp=PHYS.collisionMatrixPrevious;VRB.sum=-1;
@@ -14338,9 +14589,9 @@ const vrAwake=b=>b&&b.sleepState!==2;
 function vrPhys(dt){ // スマホや PC も同じ計算を使う（元の部品は、物の数の 2 乗に比例して毎コマ重い）
   if(VR.on)vwPropPos();
   if(!debris.some(d=>vrAwake(d.body))&&!GIBS.some(g=>vrAwake(g.body))&&!props.some(p=>vrAwake(p.body))&&!enemies.some(e=>vrAwake(e.body))){VRB.t=0;return;}
-  VRB.t=(VRB.t||0)+dt;if(VRB.t<1/50)return;const h=Math.min(VRB.t,1/30);PHYS.step(h);VRB.t=0;
+  VRB.t=(VRB.t||0)+dt;if(VRB.t<1/50)return;const h=Math.min(VRB.t,1/30);AT.st=1;PHYS.step(h);VRB.t=0;
   // ほとんど止まっているのに揺れ続けて眠らない物は、少し待って眠らせる
-  const lim=VRB.busy>14?.4:.16,wt=VRB.busy>14?.35:.8;for(const b of PHYS.bodies){if(b.type!==CANNON.Body.DYNAMIC||b.sleepState===2)continue;const v=b.velocity,w=b.angularVelocity;if(v.x*v.x+v.y*v.y+v.z*v.z+(w.x*w.x+w.y*w.y+w.z*w.z)*.15<lim){b._q=(b._q||0)+h;if(b._q>wt){b._q=0;b.sleep();}}else b._q=0;}}
+  const lim=VRB.busy>14?.4:.16,wt=VRB.busy>14?.35:.8;for(const b of PHYS.bodies){if(b.type!==CANNON.Body.DYNAMIC)continue;if(b.sleepState===2){b._aw=0;continue;}const v=b.velocity,w=b.angularVelocity;if(v.x*v.x+v.y*v.y+v.z*v.z+(w.x*w.x+w.y*w.y+w.z*w.z)*.15<lim){b._q=(b._q||0)+h;if(b._q>wt){b._q=0;b._aw=0;b.sleep();}}else b._q=0;}}
 // 銃は通常版では遠くからでも見えるよう大きめに作ってあるので、実物に近い長さに縮める
 const VRgunK={},_vb=new THREE.Box3();
 function vrGunScale(){let g=null,key=null;for(const k in WVAR)if(WVAR[k].visible){g=WVAR[k];key=k;break;}if(!g)return 1;
@@ -14709,7 +14960,7 @@ function coFpv(dt,T,v,S,f){const eye=S.y+(v.mg?.70:.76);CO.zk=(CO.zk||0)+((G.zoo
   const asp=camera.aspect||1,minV=2*Math.atan(Math.tan(84*Math.PI/360)/asp)*180/Math.PI,fov=G.zoom?(v.mg?38:24):clamp(Math.max(70,minV),70,96);if(Math.abs(camera.fov-fov)>.1){camera.fov+=(fov-camera.fov)*Math.min(1,dt*12);camera.updateProjectionMatrix();}return true;}
 function coCam(dt){const v=VEH.cur,T=v&&VTanks.get(v);if(!T)return false;if(gnrCam(dt,T,v))return true;if(!v.mg&&!FPV)return false;const S=vkMine(T),f=aimDir(tmpF);rightV(tmpR);S.par.updateWorldMatrix(true,false);if(FPV)return coFpv(dt,T,v,S,f);const e=_k1.set(S.x,S.y,S.z).applyMatrix4(S.par.matrixWorld);
   CO.zk=(CO.zk||0)+((G.zoom?1:0)-(CO.zk||0))*Math.min(1,dt*10);const k=CO.zk;camOff.dist=2.9*(1-k)+.3;if(k>.35)player.visible=false; // のぞいている間は、自分の体を描かない
-  const ck=1-k,cb=vkD(v).cb||[2.22,1.48,.40];camera.position.set(e.x,e.y+.60+(cb[1]-.60)*ck,e.z).addScaledVector(f,-.13-cb[0]*ck).addScaledVector(tmpR,cb[2]*ck);{const gy=groundY(camera.position.x,camera.position.z)+.4;if(camera.position.y<gy)camera.position.y=gy;}
+  const ck=1-k,cb=vkD(v).cb||[2.22,1.48,.40];camera.position.set(e.x,e.y+.60+(cb[1]-.60)*ck,e.z).addScaledVector(f,-.13-cb[0]*ck).addScaledVector(tmpR,cb[2]*ck);{const gy=Math.max(groundY(camera.position.x,camera.position.z),atRough(camera.position.x,camera.position.z))+.4;if(camera.position.y<gy)camera.position.y=gy;}
   const sh=reduceMotion?G.shake*.3:G.shake*.6;if(sh>0){camera.position.x+=rand(-sh,sh)*.3;camera.position.y+=rand(-sh,sh)*.3;camera.position.z+=rand(-sh,sh)*.3;}camera.lookAt(tmpA.copy(camera.position).add(f));
   const asp=camera.aspect||1,minV=2*Math.atan(Math.tan(84*Math.PI/360)/asp)*180/Math.PI,fov=G.zoom?38:clamp(Math.max(66,minV),66,96);if(Math.abs(camera.fov-fov)>.1){camera.fov+=(fov-camera.fov)*Math.min(1,dt*12);camera.updateProjectionMatrix();}return true;}
 let COx=false; // 車両に乗っている間はクロスヘアを隠す。砲や機銃が今向いている所の印は part_sight.js
@@ -14869,7 +15120,7 @@ function frostShot(w,m,d,vis){
   for(let i=0;i<2;i++){const s=rand(20,34);sparks.emit(m.x+d.x*.6,m.y+d.y*.6,m.z+d.z*.6,d.x*s+rand(-3,3),d.y*s+rand(-1,4),d.z*s+rand(-3,3),rand(.3,.6),.45,.75,1);}
   if(vis)return;muzzleLight.position.copy(m);muzzleLight.color.setRGB(.55,.8,1);muzzleLight.intensity=1.8;const cosA=Math.cos(.26);
   for(const e of enemies){if(e.dead)continue;const c=_am1.set(e.pos.x,e.pos.y+1.2*e.s,e.pos.z).sub(m),L=c.length();if(L>w.range+e.r)continue;const q=c.dot(d)/(L||1);if(q<cosA&&L*Math.sqrt(Math.max(0,1-q*q))>e.r*.7+1)continue;
-    c.divideScalar(L||1);let bl=false;for(const b of bNear((m.x+e.pos.x)/2,(m.z+e.pos.z)/2,L/2+2)){if(b.state!==0)continue;const t=rayBox(m,c,b);if(t>=0&&t<L-e.r){bl=true;break;}}if(bl)continue;hurtEnemy(e,w.dmg*(e.frz>0?1.6:1),d,1);G.hitT=.05;armFrost(e);}}
+    c.divideScalar(L||1);let bl=false;for(const b of bNear((m.x+e.pos.x)/2,(m.z+e.pos.z)/2,L/2+2)){if(b.state!==0)continue;const t=atRayB(b,m,c,0,L);if(t>=0&&t<L-e.r){bl=true;break;}}if(bl)continue;hurtEnemy(e,w.dmg*(e.frz>0?1.6:1),d,1);G.hitT=.05;armFrost(e);}}
 // ---- 凍る：冷気を浴び続けた敵は、しばらく動けなくなる。女王とロボットは凍らず、少しのあいだ遅くなる
 const FRZN={beetle:24,acid:15};
 function armFrost(e){if(e.dead||e.frz>0||e.tum)return;const now=G.time;if(now-(e.fr0||0)>.7)e.frq=0;e.fr0=now;if(e.type==='queen'||e.type==='robot'){e.stag=Math.max(e.stag,.3);return;}if(e.frN>now)return;e.frq=(e.frq||0)+1;if(e.frq>=(FRZN[e.type]||10)){e.frq=0;if(NET.guest){guestEv('ar','fz',e.nid,3);e.frN=now+1;}else freeze(e,3);}}
@@ -15254,23 +15505,24 @@ function trInit(){
   g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
   ['iA','iB','iC','iD'].forEach((k,i)=>g.setAttribute(k,new THREE.InterleavedBufferAttribute(b,4,i*4)));g.instanceCount=0;g.userData.keep=true;
   // iA：頭の場所と光の半径、iB：尾の場所と尾の先の太さ（輪では、弾の向きと輪の太さ）、iC：色と、後ろを隠す強さ、iD：種類、芯の強さ、ちらつきの種、芯の白さ
-  const m=TRC.m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{uM:{value:.026},uT:{value:0},uV:{value:0},uR:{value:4.5},uN:{value:0},uF:{value:new THREE.Vector2(.5,2.6)}},transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,side:THREE.DoubleSide,
-    vertexShader:`attribute vec4 iA,iB,iC,iD;uniform float uM,uR,uN;uniform vec2 uF;varying vec4 vP,vC,vD;
-void main(){float K=iD.x;vC=iC;vD=iD;vP=vec4(0.);gl_Position=vec4(2.,2.,2.,1.);vec3 h=(viewMatrix*vec4(iA.xyz,1.)).xyz;
+  const m=TRC.m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{uM:{value:.026},uT:{value:0},uV:{value:0},uR:{value:4.5},uN:{value:0},uX:{value:new THREE.Vector2(.06,.04)},uF:{value:new THREE.Vector2(.5,2.6)}},transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,side:THREE.DoubleSide,
+    vertexShader:`attribute vec4 iA,iB,iC,iD;uniform float uM,uR,uN;uniform vec2 uF,uX;varying vec4 vP,vC,vD;varying float vK;
+void main(){float K=iD.x;vC=iC;vD=iD;vP=vec4(0.);vK=34.;gl_Position=vec4(2.,2.,2.,1.);vec3 h=(viewMatrix*vec4(iA.xyz,1.)).xyz;
  if(K==0.||K==2.){vec3 t=(viewMatrix*vec4(iB.xyz,1.)).xyz;const float N=-.15;
   if(h.z<N||t.z<N){if(t.z>N)t=mix(h,t,(h.z-N)/(h.z-t.z));else if(h.z>N)h=mix(t,h,(t.z-N)/(t.z-h.z));
-   float P=projectionMatrix[1][1],a=-h.z,b=-t.z,m=uM/P,rh=clamp(iA.w/(a+uN),m,mix(.13,.07,smoothstep(2.5,6.,P))/P),rt=min(max(iA.w/(b+uN),m),rh*3.);vec2 p=h.xy/a,e=p-t.xy/b;float L=length(e);e=L>1e-5?e/L:vec2(1.,0.);L=min(L,rh*9.);
+   float P=projectionMatrix[1][1],a=-h.z,b=-t.z,m=uM/P,rh=clamp(iA.w/(a+uN),m,mix(uX.x,uX.y,smoothstep(2.5,6.,P))/P),rt=min(max(iA.w/(b+uN),m),rh*3.);vec2 p=h.xy/a,e=p-t.xy/b;float L=length(e);e=L>1e-5?e/L:vec2(1.,0.);L=min(L,rh*9.);
    float w=iB.w*rt/rh,q=min(L/(rh*4.),1.);bool H=position.x>0.;vec2 o=vec2(H?rh:-max(L,rh),position.y*rh*(H?1.:mix(1.,w,q)));
-   p+=e*o.x+vec2(-e.y,e.x)*o.y;float d=H?a:b;vec4 c=projectionMatrix*vec4(p*d,-d,1.);gl_Position=vec4(c.xyz/c.w,1.);vP=vec4(o/rh,L/rh,w);vC*=smoothstep(uF.x,uF.y,a);}
+   p+=e*o.x+vec2(-e.y,e.x)*o.y;float d=H?a:b;vec4 c=projectionMatrix*vec4(p*d,-d,1.);gl_Position=vec4(c.xyz/c.w,1.);vP=vec4(o/rh,L/rh,w);vK=mix(14.,34.,clamp(rh/m*.8-.8,0.,1.));vC*=smoothstep(uF.x,uF.y,a);}
  }else if(h.z<-.4){vec2 q=position.xy;vec3 o=vec3(q,0.);
   if(K==1.){vec3 v=-normalize(h),n=mat3(viewMatrix)*iB.xyz;n*=dot(n,v)<0.?-1.:1.;n=normalize(n+v*.4);vec3 X=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.)));o=X*q.x+cross(n,X)*q.y;}
+  else{vec3 v=mat3(viewMatrix)*iB.xyz;float l=length(v.xy);vec2 e=l>1e-4?v.xy/l:vec2(1.,0.);o=vec3(e*q.x+vec2(-e.y,e.x)*q.y,0.);h+=v*(iB.w*q.x);}
   gl_Position=projectionMatrix*vec4(h+o*iA.w,1.);vP=vec4(q,iB.w,0.);vC*=smoothstep(1.2,K==1.?uR:4.5,-h.z)*(1.-smoothstep(.15,.34,iA.w/-h.z*projectionMatrix[1][1]));}
 }`,
-    fragmentShader:`uniform float uT,uV;varying vec4 vP,vC,vD;
+    fragmentShader:`uniform float uT,uV;varying vec4 vP,vC,vD;varying float vK;
 void main(){float K=vD.x,a;vec3 c;
  if(K<.5||(K>1.5&&K<2.5)){float s=clamp(-vP.x/max(vP.z,.001),0.,1.),f=1.-s;vec2 q=vP.xy+vec2(s*vP.z,0.),r=vP.xy;f*=f*f;
   if(K>1.){float n=1.12+.36*(sin(vP.x*3.1+vD.z*19.+uT*41.)*sin(vP.y*3.7-vD.z*31.+uT*33.)+.6*sin(vP.x*6.7-uT*57.+vD.z*7.)*sin(vP.y*7.3+uT*49.));q*=n;r*=n;}
-  float e=length(q)/mix(.52,vP.w,s),h=max(0.,1.-length(r)),t=max(0.,1.-e),o=exp(-dot(r,r)*34.)+exp(-e*e*7.)*f*.38;h*=h;t*=t*f;float g=h+t*.75*(1.-h);if(uV>.5)g*=g*1.2;
+  float e=length(q)/mix(.40,vP.w,s),h=max(0.,1.-length(r)),t=max(0.,1.-e),o=exp(-dot(r,r)*vK)+exp(-e*e*7.)*f*.26;h*=h;t*=t*f;float g=h+t*.75*(1.-h);if(uV>.5)g*=g*1.2;
   c=vC.rgb*g+mix(vC.rgb/max(max(vC.r,vC.g),max(vC.b,.001)),vec3(1.),vD.w)*o*vD.y;a=min(1.,(g*1.1+o)*vC.a);
  }else{float d=length(vP.xy);
   if(K<1.5){float r=(d-.80)/vP.z;a=exp(-r*r)*step(d,1.)*vC.a;c=vC.rgb*a;a*=vD.w;}
@@ -15280,22 +15532,27 @@ void main(){float K=vD.x,a;vec3 c;
 #include <encodings_fragment>
 }`}));
   m.frustumCulled=false;m.visible=false;m.renderOrder=5;m.matrixAutoUpdate=false;scene.add(m);
-  for(let i=0;i<170;i++)TRC.fx.push({k:0,t:1,T:0,x:0,y:0,z:0,dx:0,dy:0,dz:0,vx:0,vy:0,vz:0,r0:0,r1:0,c:null,a:0,l:null});}
+  for(let i=0;i<170;i++)TRC.fx.push({k:0,t:1,T:0,x:0,y:0,z:0,dx:0,dy:0,dz:0,vx:0,vy:0,vz:0,r0:0,r1:0,g:0,c:null,a:0,l:null});}
 function trPut(ax,ay,az,ar,bx,by,bz,bw,r,g,b,cv,k,i,sd,w){if(TRC.n>=TRMAX)return;const a=TRC.a,o=TRC.n++*16;a[o]=ax;a[o+1]=ay;a[o+2]=az;a[o+3]=ar;a[o+4]=bx;a[o+5]=by;a[o+6]=bz;a[o+7]=bw;a[o+8]=r;a[o+9]=g;a[o+10]=b;a[o+11]=cv;a[o+12]=k;a[o+13]=i;a[o+14]=sd;a[o+15]=w;}
-// 全体の光り方（r：光の大きさ、h：まわりのにじむ光、i：芯、c：後ろの絵を隠す強さ、g：空気の輪）。銃ごとの違いは TRL、全部をまとめて変えるときはここ
-const TRP={r:.7,h:.18,i:.22,c:.45,g:.32},TRV={r:.9,h:.35,i:.5,c:.8,g:.55};let TRG=TRP; // TRP：スマホと PC（あとで、にじむ光が足されるので弱くする）　TRV：VR（足されない。照準の輪に重なるので、少し強くする）
+// 全体の大きさと光り方。銃ごとの違いは TRL、全部をまとめて変えるときはここ。「光りすぎです」「球の軌道がまだ大きいです」と 2 回言われて小さくしたので、大きくしない
+// r：光の粒の大きさ、l：尾の長さ、w：尾の先の太さ、m：いちばん小さいときの半径（画面の高さの半分を 1 として）、x：すぐ前にあるときの、いちばん大きい半径 [ふつう, のぞいているとき]、o：輪と煙の太さ
+// h：まわりのにじむ光、i：芯、c：後ろの絵を隠す強さ、g：空気の輪の濃さ、s：煙の濃さ、p：芯の白さ（小さい粒は、芯そのものに銃の色を残す）
+const TRP={r:.30,l:.45,w:.7,m:.012,x:[.055,.035],o:.45,h:.15,i:.24,c:.45,g:.34,s:.6,p:.6},TRV={r:.36,l:.45,w:.7,m:.0038,x:[.05,.03],o:.45,h:.22,i:.45,c:.75,g:.4,s:.6,p:.75};let TRG=TRP; // TRP：スマホと PC（あとで、にじむ光が足されるので弱くする）　TRV：VR（足されない。照準の輪に重なるので、少し強くする）
+// 何にも当たらずに射程の端で終わる弾（end）は、急に消えて見えないよう、終わりの 2 割で小さく暗くなる
+const trEnd=(s,L)=>Math.max(0,Math.min(1,(L-s)/(L*.2)));
 // 弾 1 つを描く。a から d の向きへ s m 進んだ所に頭、そこから尾。sc：大きさ、br：明るさ、n：何発目か、c：色（はねた弾は、もとの弾の色）
 function trOne(l,a,d,s,sc,br,n,c){c=c||l.c;
-  const q=Math.max(0,s-l.L*sc),h=l.cl?Math.max(0,1-s/l.cl):1,sd=n%97*.137;if(l.ev&&n%l.ev){sc*=.62;br*=.34;}
+  const q=Math.max(0,s-l.L*sc*TRG.l),h=l.cl?Math.max(0,1-s/l.cl):1,sd=n%97*.137;if(l.ev&&n%l.ev){sc*=.75;br*=.45;}
   br*=1-l.fl*(.5+.5*Math.sin(TRC.t*83+n*2.4));const H=l.h*TRG.h*br*TRC.k*(.35+.65*h),I=l.i*TRG.i*br*TRC.k*TRC.i*(.12+.88*h*h);
-  trPut(a.x+d.x*s,a.y+d.y*s,a.z+d.z*s,l.r*sc*TRC.r*TRG.r,a.x+d.x*q,a.y+d.y*q,a.z+d.z*q,l.tw,c[0]*H,c[1]*H*(.45+.55*h),c[2]*H*(.25+.75*h),.9*TRG.c*Math.min(1,br*1.4),l.k,I,sd,l.w*(.4+.6*h));}
+  trPut(a.x+d.x*s,a.y+d.y*s,a.z+d.z*s,l.r*sc*TRC.r*TRG.r,a.x+d.x*q,a.y+d.y*q,a.z+d.z*q,l.tw*TRG.w,c[0]*H,c[1]*H*(.45+.55*h),c[2]*H*(.25+.75*h),.9*TRG.c*Math.min(1,br*1.4),l.k,I,sd,l.w*TRG.p*(.4+.6*h));}
 function trFx(k,x,y,z,T,r0,r1,c,a,l){const f=TRC.fx[TRC.fi=(TRC.fi+1)%TRC.fx.length];if(!f)return null;f.k=k;f.x=x;f.y=y;f.z=z;f.t=0;f.T=T;f.r0=r0;f.r1=r1;f.c=c;f.a=a;f.l=l;f.vx=f.vy=f.vz=0;return f;}
 // 弾が s0 から s1 m へ進む間に通った所へ、輪・煙・火花を残す。v：速さ（通ってからの時間を合わせる）
 const TRSM=[1,1,1];
 function trTrail(l,a,d,s0,s1,v,sc,n){if(!TRC.m)return;
-  if(l.rg&&s0<130){const g=l.rg,o=g[0]*(.35+.1*(n%5));for(let p=(Math.floor(Math.max(0,s0-o)/g[0])+(s0>=o?1:0))*g[0]+o;p<=s1;p+=g[0]){const f=trFx(1,a.x+d.x*p,a.y+d.y*p,a.z+d.z*p,g[3],g[1]*sc,g[2]*sc,l.c,g[4],l);if(f){f.t=(s1-p)/v;f.dx=d.x;f.dy=d.y;f.dz=d.z;}}}
-  if(l.sm&&s0<110){const g=l.sm;for(let p=(Math.floor(s0/g[0])+1)*g[0];p<=s1;p+=g[0]){const f=trFx(3,a.x+d.x*p,a.y+d.y*p,a.z+d.z*p,g[3]*(.8+.4*trR()),g[1]*sc,g[2]*sc*(.8+.5*trR()),TRSM,g[4],l);if(f){f.t=(s1-p)/v;f.vx=(trR()-.5)*.7+d.x*3;f.vy=trR()*.5+d.y*3;f.vz=(trR()-.5)*.7+d.z*3;}}}
-  if(l.sp&&s0<60&&trR()<(s1-s0)*l.sp){const p=s0+(s1-s0)*trR(),q=v*.25;sparks.emit(a.x+d.x*p,a.y+d.y*p,a.z+d.z*p,d.x*q+(trR()-.5)*4,d.y*q+trR()*2,d.z*q+(trR()-.5)*4,.18+trR()*.22,1,.62,.22);}}
+  if(l.rg&&s0<130){const g=l.rg,o=g[0]*(.35+.1*(n%5));for(let p=(Math.floor(Math.max(0,s0-o)/g[0])+(s0>=o?1:0))*g[0]+o;p<=s1;p+=g[0]){const f=trFx(1,a.x+d.x*p,a.y+d.y*p,a.z+d.z*p,g[3],g[1]*sc*TRG.o,g[2]*sc*TRG.o,l.c,g[4],l);if(f){f.t=(s1-p)/v;f.dx=d.x;f.dy=d.y;f.dz=d.z;}}}
+  // 煙は、銃口から 14m までの、すぐ消える短い筋だけ（通り道の全部に残すと、白い線や丸い煙の列に見えて、「球の軌道がまだ大きいです」と言われた）。向きを少しずつずらして、まっすぐな線にしない
+  if(l.sm&&s0<14){const g=l.sm,j=()=>(trR()-.5)*.16;for(let p=(Math.floor(s0/g[0])+1)*g[0];p<=s1&&p<14;p+=g[0]){const f=trFx(3,a.x+d.x*p,a.y+d.y*p,a.z+d.z*p,g[3]*(.7+.5*trR()),g[1]*sc*TRG.o,g[2]*sc*TRG.o*(.8+.5*trR()),TRSM,g[4]*TRG.s*(1-p/14)*(.7+.6*trR()),l);if(f){f.t=(s1-p)/v;f.dx=d.x+j();f.dy=d.y+j();f.dz=d.z+j();f.g=g[0]*(.45+.35*trR());f.vx=(trR()-.5)*.6+d.x*3;f.vy=trR()*.5+d.y*3;f.vz=(trR()-.5)*.6+d.z*3;}}}
+  if(l.sp&&s0<60&&trR()<(s1-s0)*l.sp){const p=s0+(s1-s0)*trR(),q=Math.min(v*.12,14);sparks.emit(a.x+d.x*p,a.y+d.y*p,a.z+d.z*p,d.x*q+(trR()-.5)*4,d.y*q+trR()*2,d.z*q+(trR()-.5)*4,.18+trR()*.22,1,.62,.22);}}
 // 弾を進める。着いたら、当たったときの計算をまとめて行う
 function updateSnipes(dt){for(let i=SNIPES.length-1;i>=0;i--){const b=SNIPES[i],s0=b.s||0;b.t+=dt;const u=Math.min(1,b.t/b.dur),s1=b.s=u*b.L;if(!b.lk){b.lk=TRL.HR;}if(!b.n){b.n=++TRC.sq;b.d=b.b.clone().sub(b.a).divideScalar(b.L||1);}
     trTrail(b.lk,b.a,b.d,s0,s1,b.L/b.dur,b.z||1,b.n);if(u>=1){TRC.end.push(b);for(const f of b.acts)f();SNIPES.splice(i,1);}}}
@@ -15316,14 +15573,14 @@ function trClear(){SNIPES.length=TRC.end.length=0;for(const f of TRC.fx)f.t=f.T+
 // 毎コマ、いまある弾と残った輪・煙を集めて描く（syncEnemyMeshes の終わりから）
 function trDraw(dt){if(!TRC.m)trInit();const m=TRC.m,U=m.material.uniforms;TRC.n=0;TRC.t=G.time||0;
   TRG=VR.on?TRV:TRP;TRC.k=1/Math.pow(Math.max(.4,VR.on?VLU.vrEx.y/.9:REALX.grade.ex/.6),.5);TRC.r=1+.12*REALU.night.x;TRC.i=1+1.6*REALU.night.x; // 夜は、照明で明るい道の上でも見えるように、芯だけを明るくする（まわりのにじむ光は増やさない）
-  U.uT.value=TRC.t%20;U.uM.value=VR.on?.0065:.026;U.uV.value=VR.on?1:0;const F=VR.on||FP.on;const Z=VR.on?ADS.on:FP.on&&G.zoom;if(Z)U.uF.value.set(4,15);else U.uF.value.set(.5,2.6);U.uR.value=Z?24:F?9:5;TRC.z=F?.65:1;U.uN.value=F?3.5:0; // 銃口が目に近い VR と一人称では、すぐ前を小さく、遠くを大きめに描く（遠ざかる光の点が、照準の輪に隠れない大きさ）。照準器をのぞいている間は、目の前の弾が的をかくすので、近くを消す
-  for(const b of SNIPES)if(b.d&&b.s>.6)trOne(b.lk,b.a,b.d,b.s,b.z||1,1,b.n);
-  for(const b of TRC.end)trOne(b.lk,b.a,b.d,b.L,b.z||1,.8,b.n);TRC.end.length=0; // 着いたコマも、着いた所に描く。近くを撃っても、1 回は見える
+  U.uT.value=TRC.t%20;{const q=VR.on?1:Math.sqrt(Math.min(1,camera.aspect));U.uM.value=VR.on?TRG.m:Math.max(TRG.m*q,5/renderer.domElement.height);U.uX.value.set(TRG.x[0]*q,TRG.x[1]*q);}U.uV.value=VR.on?1:0;const F=VR.on||FP.on;const Z=VR.on?ADS.on:FP.on&&G.zoom;if(Z)U.uF.value.set(4,15);else U.uF.value.set(.5,2.6);U.uR.value=Z?24:F?9:5;TRC.z=F?.65:1;U.uN.value=F?3.5:0; // 銃口が目に近い VR と一人称では、すぐ前を小さく、遠くを大きめに描く（遠ざかる光の点が、照準の輪に隠れない大きさ）。照準器をのぞいている間は、目の前の弾が的をかくすので、近くを消す
+  for(const b of SNIPES)if(b.d&&b.s>.6){const e=b.end?trEnd(b.s,b.L):1;if(e>.02)trOne(b.lk,b.a,b.d,b.s,(b.z||1)*(.5+.5*e),e,b.n);}
+  for(const b of TRC.end)if(!b.end)trOne(b.lk,b.a,b.d,b.L,b.z||1,.8,b.n);TRC.end.length=0; // 着いたコマも、着いた所に描く。近くを撃っても、1 回は見える
   for(let i=tracers.length-1;i>=0;i--){const r=tracers[i],v=r.l.v||380,s=1.2+r.t*v,L=r.l.L*r.z;if(r.e||r.t>.7){tracers.splice(i,1);continue;}const e=Math.min(s,r.L);trTrail(r.l,r.a,r.dir,r.s,e,v,r.z,r.n);r.s=e;if(s>=r.L)r.e=1;trOne(r.l,r.a,r.dir,e,r.z,1,r.n,r.c);}
   const A=REALU.fxA,S=REALU.fxS;for(const f of TRC.fx){if(f.t>=f.T)continue;f.t+=dt;const u=Math.min(1,f.t/f.T),e=1-u,q=f.r0+(f.r1-f.r0)*(f.k===3?Math.sqrt(u):1-e*e);
     if(f.k===0){const h=5*TRG.h*e*TRC.k;trPut(f.x,f.y,f.z,f.r0*(.5+.5*e)*TRC.r*TRG.r,f.x,f.y,f.z,1,f.c[0]*h,f.c[1]*h,f.c[2]*h,.7*TRG.c*e,0,12*TRG.i*e*e*TRC.k,0,.8);}
-    else if(f.k===1){const h=f.a*TRG.g*e*e*TRC.k*(VR.on?.8:1),w=.55;trPut(f.x,f.y,f.z,q*TRC.z,f.dx,f.dy,f.dz,.10+.10*u,(f.c[0]*(1-w)+w)*2,(f.c[1]*(1-w)+w)*2,(f.c[2]*(1-w)+w)*2,h,1,0,0,.35);}
-    else{const h=f.a*Math.min(1,f.t*30)*e;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;const g=1-dt*4;f.vx*=g;f.vy*=g;f.vz*=g;trPut(f.x,f.y,f.z,q,0,0,0,0,.42*(A.x+S.x*.45),.40*(A.y+S.y*.45),.38*(A.z+S.z*.45),h,3,0,0,0);}}
+    else if(f.k===1){const h=f.a*TRG.g*e*e*TRC.k*(VR.on?.8:1),w=.55;trPut(f.x,f.y,f.z,q*TRC.z,f.dx,f.dy,f.dz,.15+.10*u,(f.c[0]*(1-w)+w)*2,(f.c[1]*(1-w)+w)*2,(f.c[2]*(1-w)+w)*2,h,1,0,0,.35);}
+    else{const h=f.a*Math.min(1,f.t*30)*e;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;const g=1-dt*4;f.vx*=g;f.vy*=g;f.vz*=g;trPut(f.x,f.y,f.z,q,f.dx,f.dy,f.dz,f.g,.42*(A.x+S.x*.45),.40*(A.y+S.y*.45),.38*(A.z+S.z*.45),h,3,0,0,0);}}
   if(!TRC.n&&(TRC.w>0||VR.warm>0)){if(TRC.w>0)TRC.w--;trPut(0,-999,0,0,0,-999,0,0,0,0,0,0,3,0,0,0);} // はじめに 1 回、見えない大きさで描いて、計算式を先に作る
   const n=TRC.n;m.visible=n>0;if(!n)return;m.geometry.instanceCount=n;TRC.b.updateRange.offset=0;TRC.b.updateRange.count=n*16;TRC.b.needsUpdate=true;}
 // ================= 車両の照準：武器ごとの印と、狙う向きの決め方 =================
@@ -15943,7 +16200,7 @@ function duGround(x,z){if(CAVE)return DUC.cave;if(seaAt(x))return DUC.wtr;
   for(const p of parks)if(x>p[0]&&x<p[0]+32&&z>p[1]&&z<p[1]+32)return DUC.turf;const m=v=>((v-ORG)%PITCH+PITCH)%PITCH,u=m(x),w=m(z);return u<RW-.2||w<RW-.2?DUC.road:MAPTYPE==='suburb'&&u>BS+.3&&w>BS+.3&&u<PITCH-2.3&&w<PITCH-2.3?DUC.yard:DUC.pave;}
 const DUW={k:0,d:[0,0,0],c:[0,0,0],a:.95,z:1,t:.95},DU_BK={bwall:'pave',cwall:'pave',pole:'pave',planter:'pave',sbag:'sand',stump:'wood',flog:'wood',lpile:'wood',nboard:'wood',bench:'wood',sup:'wood',mtent:'cloth',tent:'cloth'};
 function duSurf(hit,p){const b=hit.obj;switch(hit.kind){
-  case 'ground':return duGround(p.x,p.z);case 'wall':return DUC.cave;case 'slab':return DUC.pave;
+  case 'ground':return duGround(p.x,p.z);case 'wall':return DUC.cave;case 'rub':return DUC.wall;case 'slab':return DUC.pave;
   case 'bld':{if(!b)return DUC.wall;if(b.insts)return b.obj?DUC.iron:DUC.wall;if(b.ty==='shed')return DUC.iron;const q=b.col,D=DUW.d,C=DUW.c;if(!q)return DUC.wall;D[0]=.24+q.r*.55;D[1]=.225+q.g*.55;D[2]=.205+q.b*.55;C[0]=q.r*.8;C[1]=q.g*.8;C[2]=q.b*.8;return DUW;} // 壁の色の粉
   case 'prop':return b&&b.kind==='scrap'?DUC.pave:DUC.iron;
   case 'bk':{const n=b&&b.d&&b.d.name;if(BK_WOOD[n])return n==='wfence'?DUC.wood:n==='hedgeW'||p.y-groundY(p.x,p.z)>2.3?DUC.leaf:DUC.wood;return DUC[DU_BK[n]||'iron'];}}
@@ -16087,7 +16344,7 @@ float rr(float t){return iC.x+iC.y*(1.-exp(-t*1.7));}
 vec3 dr(vec3 p,float t){float s=iC.y*.75*(1.-exp(-t*1.3));return p+vec3(sin(p.z*.83+p.y*1.31),sin(p.x*.71+p.z*.77)*.6,sin(p.x*.89-p.y*1.13))*s+vec3(.45,.22,.20)*t;}
 void main(){vec4 mvPosition=vec4(0.,0.,1.,1.),cp=vec4(2.,2.,2.,1.);vP=vR=vQ=vec4(0.);vH=vec3(0.);vF=vec2(1.,0.);vS=mat3(viewMatrix)*fSun;vU=viewMatrix[1].xyz;vec2 q=position.xy;float ta=uT-iA.w,tb=max(uT-iB.w,0.),px=uM/projectionMatrix[1][1];
  if(iC.z>0.&&tb<iC.z&&(aK<.5?iC.w>0.:iD.z>.5)){vec3 a,b,d=normalize(iB.xyz-iA.xyz+vec3(1e-5));float ra,rb,k=iD.w;
-  if(aK<.5){a=dr(iA.xyz,ta);b=dr(iB.xyz,tb);ra=rr(ta);rb=rr(tb);}else{bool s=iD.z>1.5;b=iB.xyz-d*(s?0.:.42*k);a=b-d*(s?2.6:1.5+.35*fract(uT*31.7+iD.x))*k;ra=rb=(s?.085:.17)*k;}
+  if(aK<.5){a=dr(iA.xyz,ta);b=dr(iB.xyz,tb);ra=rr(ta);rb=rr(tb);}else{bool s=iD.z>1.5;b=iB.xyz-d*(s?0.:.42*k);a=b-d*(s?1.2:1.5+.35*fract(uT*31.7+iD.x))*k;ra=rb=(s?.055:.17)*k;}
   a=(viewMatrix*vec4(a,1.)).xyz;b=(viewMatrix*vec4(b,1.)).xyz;const float N=-.35;
   if(a.z<N||b.z<N){if(a.z>N)a=mix(b,a,(N-b.z)/(a.z-b.z));if(b.z>N)b=mix(a,b,(N-a.z)/(b.z-a.z));
    vec2 A=a.xy/-a.z,B=b.xy/-b.z,e=B-A;float L=length(e),Ra=ra/-a.z,Rb=rb/-b.z,Wa=clamp(Ra,px*.7,.45),Wb=clamp(Rb,px*.7,.45),x=q.x>0.?L+Wb:-Wa,D=q.x>0.?-b.z:-a.z,W=q.x>0.?Wb:Wa;e=L>1e-5?e/L:vec2(1.,0.);
@@ -16296,7 +16553,7 @@ function svWorld(R){ // 1 つ戻せなくても、残りは戻す
     if(!svIn(x,y,z,1)){v.pos.set(x,y,z);v.yaw=q[4];v.turYaw=q[5];v.pitch=q[6];}
     v.hp=Math.min(v.maxhp,q[7]);v.ammo=q[8];v.mag=q[9];v.rl=q[10];v.cd=q[11];if(q[13]>=0){v.mgA=q[13];v.mgR=q[14];}
     if(q[12]){v.dead=true;v.hp=0;v.g.root.traverse(o=>{if(o.isMesh)o.material=burntMat;});}placeVeh(v);});}
-function svIn(x,y,z,r){return buildings.some(b=>b.state===0&&x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r&&y<b.top-.4&&y>(b.y0||0)-1.6);}
+function svIn(x,y,z,r){return buildings.some(b=>b.state===0&&x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r&&y<b.top-.4&&y>(b.y0||0)-1.6&&!(r<.5&&b.ap&&b.ap.length&&atSkip(b,{x,y,z})));}
 function svFree(){ // ゲームが新しくなって街が変わると、建物の中から始まることがある。近くの空いた所へ出す
   const p=P.pos;if(!svIn(p.x,p.y,p.z,.2)){p.y=Math.max(p.y,groundY(p.x,p.z));return;}
   for(let r=2;r<60;r+=2)for(let k=0,n=Math.ceil(r*2);k<n;k++){const v=clampB(new V3(p.x+Math.sin(k/n*6.2832)*r,0,p.z+Math.cos(k/n*6.2832)*r),3),y=groundY(v.x,v.z);if(!svIn(v.x,y,v.z,.8)&&!isBlocked(v.x,v.z,.8)){p.set(v.x,y,v.z);return;}}
@@ -16838,7 +17095,7 @@ function ragStart(sk,q,st){gesEnd(sk,q);q.gT=0;const O=sk.root.parent,I=q.I,S=O.
   for(let i=0;i<RN;i++){const k=i*3,x=p[k]-cx,y=p[k+1]-cy,z=p[k+2]-cz,wx=dz*w,wz=-dx*w,lim=i>6?1:0;o[k]=p[k]-h*(v.x+wy*z-wz*y+lim*R_());o[k+1]=p[k+1]-h*(v.y+wz*x-wx*z+lim*R_()*.6);o[k+2]=p[k+2]-h*(v.z+wx*y-wy*x+lim*R_());}
   R.cx=cx;R.cz=cz;q.oy=0;q.se.y=NaN;q.yo=0;q.gu=-1;q.sn=null;q.hw=q.hu=q.hq=0;q.he=null;q.fx=q.fz=q.vx=q.vz=q.dk=q.dv=0;if(q.mag)q.mag.visible=false;R.fl=st.fl;ragFloor(R,O,st);}
 // 足もとの高さ：坂では、まわり 3 点から面を作る
-function ragFloor(R,O,st){const x=O.position.x,z=O.position.z,f=st.fl===undefined?floorAt(x,z):st.fl;R.f0=f;R.gx=R.gz=0;R.fx=x;R.fz=z;if(TERR.on&&!CAVE||CAVE){const g=groundY(x,z);if(Math.abs(g-f)<.35){R.gx=cl((groundY(x+.7,z)-groundY(x-.7,z))/1.4,-1.2,1.2);R.gz=cl((groundY(x,z+.7)-groundY(x,z-.7))/1.4,-1.2,1.2);}}}
+function ragFloor(R,O,st){const x=O.position.x,z=O.position.z,f=st.fl===undefined?atFloor(x,z):st.fl;R.f0=f;R.gx=R.gz=0;R.fx=x;R.fz=z;if(AT.R.length){const a=atRough(x,z);if(a>-1&&Math.abs(a-f)<.6){const g=(u,v)=>Math.max(groundY(u,v),atRough(u,v));R.gx=cl((g(x+.7,z)-g(x-.7,z))/1.4,-.6,.6);R.gz=cl((g(x,z+.7)-g(x,z-.7))/1.4,-.6,.6);}}if(TERR.on&&!CAVE||CAVE){const g=groundY(x,z);if(Math.abs(g-f)<.35){R.gx=cl((groundY(x+.7,z)-groundY(x-.7,z))/1.4,-1.2,1.2);R.gz=cl((groundY(x,z+.7)-groundY(x,z-.7))/1.4,-1.2,1.2);}}}
 function ragStep(q,O,dt,st){const R=q.rd,p=R.p,o=R.o,c=R.c;if((R.ac+=dt)<.007)return;dt=R.ac;R.ac=0;ragFloor(R,O,st);const up=O.position.y-R.f0>.12,n=Math.max(1,Math.min(6,Math.ceil(dt/.0185))),h=dt/n,g=(up?28:R.dead?14:24)*h*h;R.air=up;
   const back=()=>{pfr(p,3,4,5,2,A0);rot(A0,0,0,1);return V[1];};let mv=0;
   for(let s=0;s<n;s++){const r=cl(h/R.h,.4,2.5);R.h=h;R.t+=h;const pk=.075*sat(back()*1.4);
@@ -16946,11 +17203,11 @@ function fired(n,wp){n.shN=(n.shN|0)+1;const M=MAGN[wp];if(!M){if(wp==='rl'){n.r
   if(wp==='ar'){if(n.burst<=0)n.fireCd=rand(.30,.75);}else n.fireCd=wp==='sg'?rand(.62,1.05):rand(1,1.75);
   if(n.mg<=0&&(wp!=='ar'||n.burst<=0)){n.mg=M;n.rlT=n.rlD=RLT[wp];n.fireCd=n.rlT+.12;if(Math.random()<.22)chatter('ammo',n.name);}}
 // 倒れた隊員：勢いのまま飛び、壁で止まり、すべって止まる。しばらく残してから、地面へ沈めて消す
-const DEADT=14;function dead(n,dt){const v=n.vel;n.deadT-=dt;v.y-=28*dt;n.pos.addScaledVector(v,dt);if(v.x*v.x+v.z*v.z>.04||v.y<-2){const c=collide(n.pos,.5,.3);n.floor=c.floor;clampB(n.pos,.5);}
+const DEADT=14;function dead(n,dt){const v=n.vel;n.deadT-=dt;v.y-=28*dt;n.pos.addScaledVector(v,dt);if(v.x*v.x+v.z*v.z>.04||v.y<-2){const c=collide(n.pos,.5,.3);n.floor=Math.max(c.floor,atMan(n.pos,groundY(n.pos.x,n.pos.z)));clampB(n.pos,.5);}
   if(n.pos.y<=n.floor){n.pos.y=n.floor;v.y=0;const k=Math.max(0,1-dt*6);v.x*=k;v.z*=k;}return sink(n);}
 function sink(n){const m=n.m;if(n.deadT<=0){if(m.root.visible)m.root.visible=m.sh.visible=false;return .9;}return n.deadT<1.4?ez(1-n.deadT/1.4)*.75:0;}
 // 自分が力尽きたとき（作戦失敗の表示が出るまでの間）：体が倒れる。一人称では目の高さを下げる
-function meDie(dt){if(VR.on||VEH.cur||!TP.sk)return;const v=P.vel;v.y-=28*dt;P.pos.addScaledVector(v,dt);const c=collide(P.pos,.55,.3);clampB(P.pos,.5);P.floorY=c.floor;if(P.pos.y<=c.floor){P.pos.y=c.floor;v.y=0;const k=Math.max(0,1-dt*6);v.x*=k;v.z*=k;}
+function meDie(dt){if(VR.on||VEH.cur||!TP.sk)return;const v=P.vel;v.y-=28*dt;P.pos.addScaledVector(v,dt);const c=collide(P.pos,.55,.3);c.floor=Math.max(c.floor,atMan(P.pos,groundY(P.pos.x,P.pos.z)));clampB(P.pos,.5);P.floorY=c.floor;if(P.pos.y<=c.floor){P.pos.y=c.floor;v.y=0;const k=Math.max(0,1-dt*6);v.x*=k;v.z*=k;}
   player.position.copy(P.pos);pShadow.position.set(P.pos.x,c.floor+.04,P.pos.z);if(FP.on){P.downT=1;return;}if(player.visible)SKIN.update(TP.sk,dt,{me:1,hs:0,dead:true,down:true,dn:9,v,fl:c.floor});}
 // 二人プレイ：隊員の構え・ひざ立ち・弾の入れかえ・銃の種類を 1 つの数で送る
 const WL=['ar','rl','sg','sr'],bits=n=>(n.aT>.4?1:0)|(n.kn?2:0)|(n.rlT>0?4:0)|Math.max(0,WL.indexOf(n.wpn||wpn(n)))<<3,wpn=n=>n.extra?['ar','ar','rl','sg'][(n.name.length+(n.grp||0))%4]:'ar';
@@ -17552,7 +17809,7 @@ function nfxFlat(x,z,s,c,R,rz){if(NFX.fw!==worldGroup.children[0]){NFX.fw=worldG
 // 足の下になった大きな岩は、割れて飛び散る（見た目と当たりの両方。二人プレイでは、それぞれの画面で）
 function nfxCrush(x,z,R,quiet){for(const b of buildings){const m=b.mesh;if(b.hp!==Infinity||!m||!m.scale.y||m.material!==nxMat(nxMoss()))continue;const X=m.position.x,Z=m.position.z;if(Math.hypot(X-x,Z-z)>R-1)continue;
   const g=groundY(X,Z),t=b.top,q=Math.max(m.scale.x,m.scale.z),n=nfxLow()?6:9;m.scale.set(0,0,0);m.visible=false;m.updateMatrixWorld(true);for(const S of TWS.L)if(S.name==='岩'&&S.hi===m.geometry)for(let i=0;i<S.n;i++)if(Math.abs(S.M[i*16+12]-X)<.01&&Math.abs(S.M[i*16+14]-Z)<.01){S.setMatrixAt(i,m.matrixWorld);TWS.dirty=true;}
-  b.top=b.h=g-.1;if(b.body){b.body.position.y-=t-b.top;b.body.aabbNeedsUpdate=true;}if(quiet)continue;
+  atGone(b);b.top=b.h=g-.1;if(b.body){b.body.position.y-=t-b.top;b.body.aabbNeedsUpdate=true;}if(quiet)continue;
   for(let i=0;i<n;i++){const a=(i+rand(-.3,.3))/n*6.283,v=rand(4,9),u=Math.sin(a),w=Math.cos(a);nfxBit(X+u*q*.7,g+rand(.5,1.6),Z+w*q*.7,u*v,rand(3,8),w*v,q*rand(.12,.30));}}}
 function nfxWipe(){NFX.fw=NFX.fl=null;if(NFX.D1&&NXG.D===NFX.D1){NFX.D1.set(NFX.D0);nfxTuft();const T=NXG.s.value;if(T&&T.image&&T.image.data===NFX.D1)T.needsUpdate=true;}NFX.D0=NFX.D1=null;}
 // ---- 体の表面の点：骨で動かしたあとの、世界での場所と向き

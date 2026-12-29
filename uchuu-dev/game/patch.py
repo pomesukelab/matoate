@@ -288,6 +288,7 @@ exec(open('patch_acid.py',encoding='utf-8').read()) # 敵が飛ばす酸・針�
 exec(open('patch_rkt.py',encoding='utf-8').read()) # ロケットとミサイルの煙と炎
 exec(open('patch_flame.py',encoding='utf-8').read()) # 火炎放射と、燃えている敵の炎
 exec(open('patch_lock.py',encoding='utf-8').read()) # 誘導ミサイルのロックオン
+exec(open('patch_atari.py',encoding='utf-8').read()) # 当たり判定を見た目に合わせる
 exec(open('patch_full.py',encoding='utf-8').read()) # 画面いっぱい（iPhone のバーを消す、「全画面」のボタン）
 exec(open('patch_post.py',encoding='utf-8').read()) # 画面の仕上げを軽くする（いつもいちばん後。山の主の直しと同じ計算式を書き直すため）
 open('t/index.html','w',encoding='utf-8').write(s)
