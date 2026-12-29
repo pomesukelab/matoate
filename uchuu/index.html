@@ -8715,7 +8715,7 @@ function updateNPCs(dt){
     if(!n.alive){
       const sink=SQ.dead(n,dt);
       m.body.rotation.x+=(-1.45-m.body.rotation.x)*Math.min(1,dt*6);m.body.position.y+=(.3-m.body.position.y)*Math.min(1,dt*6);
-      m.root.position.copy(n.pos);m.sh.position.set(n.pos.x,n.floor+.04,n.pos.z);if(m.T&&m.T.sk&&m.root.visible){const sdt=VR.on?vrAnim(n,dt):dt;if(sdt)SKIN.update(m.T.sk,sdt,{hs:0,dead:true,n,v:n.vel,fl:n.floor,sink});}
+      const sdt=VR.on?vrAnim(n,dt):dt;if(sdt||!VR.on)m.root.position.copy(n.pos);m.sh.position.set(n.pos.x,n.floor+.04,n.pos.z);if(m.T&&m.T.sk&&m.root.visible){if(sdt)SKIN.update(m.T.sk,sdt,{hs:0,dead:true,n,v:n.vel,fl:n.floor,sink});}
       m.hpFill.visible=m.hpBg.visible=false;
       continue;
     }
@@ -8746,7 +8746,7 @@ function updateNPCs(dt){
     else if(lk)ty=Math.atan2(lk.pos.x-n.pos.x,lk.pos.z-n.pos.z);
     else if(Math.hypot(n.vel.x,n.vel.z)>1)ty=Math.atan2(n.vel.x,n.vel.z);else ty=SQ.face(n,dt);
     n.yaw=angLerp(n.yaw,ty,Math.min(1,dt*8));
-    m.root.position.copy(n.pos);m.root.rotation.y=n.yaw;
+    const sdt=VR.on?vrAnim(n,dt):dt;if(VR.on&&m.root.userData.vrSkip){m.root.position.x=n.pos.x;m.root.position.z=n.pos.z;}else{m.root.position.copy(n.pos);m.root.rotation.y=n.yaw;}
     const hs=Math.hypot(n.vel.x,n.vel.z);n.walk+=dt*hs*1.6;
     const sw=n.onGround&&n.downT<=0?Math.sin(n.walk)*Math.min(1,hs/8)*.7:.4;m.lL.rotation.x=sw;m.lR.rotation.x=-sw;poseKnees(m.lL,m.lR,sw);
     const k=Math.min(1,dt*10);
@@ -8755,8 +8755,8 @@ function updateNPCs(dt){
     let gpx=0;
     if(lk&&!G.song){const e=lk;gpx=-clamp(Math.atan2(e.pos.y+1.2*e.s-(n.pos.y+1.42*SOLDIER_S),Math.hypot(e.pos.x-n.pos.x,e.pos.z-n.pos.z)),-.8,1.1);}
     else if(G.song)gpx=-1.1;
-    m.gp.rotation.x=gpx;
-    const sdt=VR.on?vrAnim(n,dt):dt;if(sdt&&m.T&&m.T.sk)SKIN.update(m.T.sk,sdt,skinSt(hs,n.vel.x,n.vel.z,n.yaw,{n,dn:n.downT,v:n.vel,fl:n.floor,air:!n.onGround,down:n.downT>0,far:camFar(n.pos)}));
+    if(sdt||!VR.on)m.gp.rotation.x=gpx;
+    if(sdt&&m.T&&m.T.sk)SKIN.update(m.T.sk,sdt,skinSt(hs,n.vel.x,n.vel.z,n.yaw,{n,dn:n.downT,v:n.vel,fl:n.floor,air:!n.onGround,down:n.downT>0,far:camFar(n.pos)}));
     m.sh.position.set(n.pos.x,c.floor+.04,n.pos.z);
     {const f=clamp(n.hp/n.maxhp,0,1);m.hpFill.scale.x=.8*Math.max(.001,f);m.hpFill.material.color.setHSL(.33*f,.75,.5);}
   }
@@ -12892,15 +12892,20 @@ function vrLod(g,k){const K=g.uuid+k;if(VLOD.has(K))return VLOD.get(K);if(!g.bou
   for(let i=0;i<p.count;i++){const q=Math.round(p.getX(i)/c)+','+Math.round(p.getY(i)/c)+','+Math.round(p.getZ(i)/c);let r=rep.get(q);if(r===undefined)rep.set(q,r=i);to[i]=r;}
   const out=[],n=ix?ix.count:p.count,G=a=>to[ix?ix.getX(a):a];for(let a=0;a<n;a+=3){const i=G(a),j=G(a+1),l=G(a+2);if(i!==j&&j!==l&&i!==l)out.push(i,j,l);}
   const h=new THREE.BufferGeometry();for(const t in g.attributes)h.setAttribute(t,g.attributes[t]);h.setIndex(out);h.boundingBox=g.boundingBox;h.boundingSphere=g.boundingSphere;VLOD.set(K,h);return h;}
-function vrNpcMat(f){if(VR.on&&!f&&this.userData.vrSkip)return;_wgu.call(this,f);}
-function vrSquad(dt){if((CULL.st=(CULL.st||0)-dt)>0)return;CULL.st=.1;_vd.set(0,0,-1).applyQuaternion(camera.quaternion);const cx=camera.position.x,cz=camera.position.z,yaw=Math.atan2(_vd.x,_vd.z),fx=Math.sin(yaw),fz=Math.cos(yaw),steep=Math.abs(_vd.y)>.72;
+// 骨の行列は、見えていない隊員が休んでいるコマだけ、描くとき（VR.mu）の計算をとばす。弾を撃つときなど、ほかから頼まれたときは計算する
+function vrNpcMat(f){const U=this.userData;if(VR.mu&&U.vrSkip&&U.vrOut)return;_wgu.call(this,f);}
+const SQD=[1.5,4.5,10,22],SQK=[.42,.22,.1,.045,.02]; // 隊員の形の細かさが替わる距離と、細かさ
+// 見えているかは毎コマ、形の細かさなどは 0.1 秒ごとに決める。どの境目にも幅を持たせて、行ったり来たりしないようにする
+function vrSquad(dt){const sl=(CULL.st=(CULL.st||0)-dt)<=0;if(sl)CULL.st=.1;_vd.set(0,0,-1).applyQuaternion(camera.quaternion);const cx=camera.position.x,cz=camera.position.z,yaw=Math.atan2(_vd.x,_vd.z),fx=Math.sin(yaw),fz=Math.cos(yaw),steep=Math.abs(_vd.y)>.72;
   for(const n of npcs){const g=n.m&&n.m.root,T=n.m&&n.m.T;if(!g||!T||!T.sk)continue;const U=g.userData;
     if(!U.vrOK){U.vrOK=true;U.vf=Math.random()*8|0;const rm=[];g.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&!o.visible&&!o.userData.lampPart&&!(o.parent&&o.parent.isBone))rm.push(o);});rm.forEach(o=>o.parent.remove(o));vrBake(T.gun);U.sk=[];g.traverse(o=>{if(o.isSkinnedMesh)U.sk.push([o,o.geometry]);});g.updateMatrixWorld=vrNpcMat;U.vrOut=null;(function f(o){let k=!!(o.isMesh||o.isSprite||o.isLight||o.isPoints||o.isLine);for(const c of o.children)if(f(c))k=true;if(o.isBone)o.vrND=!k;return k;})(g);}
-    const dx=g.position.x-cx,dz=g.position.z-cz,d=U.vd=Math.hypot(dx,dz),h=d<.7||d>110||(!steep&&d>8&&dx*fx+dz*fz<d*.3-2.2);
+    const dx=g.position.x-cx,dz=g.position.z-cz,d=U.vd=Math.hypot(dx,dz),h=U.vrOut?d<.78||d>107||(!steep&&d>7.6&&dx*fx+dz*fz<d*.34-2.2):d<.66||d>110||(!steep&&d>8&&dx*fx+dz*fz<d*.3-2.2);
     if(h!==U.vrOut){U.vrOut=h;U.vf=-1;g.traverse(o=>{if(o.isMesh){o.userData.vrHid=h;o.layers.set(h?VRHID:0);}});}
-    const k=d<1.5?.42:d<4.5?.22:d<10?.1:d<22?.045:.02;if(k!==U.lod){U.lod=k;for(const [m,g0] of U.sk){m.geometry=vwSimp(g0,k,k<.05?.12:k<.2?.05:.02);m.userData.shG=vwSimp(g0,.045,.12);}}
-    if(n.m.sh)n.m.sh.layers.set(h||d<24||d>60?VRHID:0);if(n.m.hpBg){const b=h||d<5||d>40?VRHID:0;n.m.hpBg.layers.set(b);n.m.hpFill.layers.set(b);}}}
-function vrAnim(n,dt){const U=n.m.root.userData;U.vt=(U.vt||0)+dt;const k=!U.vrOK?1:U.vrOut?8:U.vd>26?4:U.vd>12?3:U.vd>5?2:1;U.vf=(U.vf|0)+1;U.vrSkip=U.vf%k!==0;if(U.sk)for(const q of U.sk)q[0].skeleton.vrStill=U.vrSkip;if(U.vrSkip)return 0;const t=U.vt;U.vt=0;return Math.min(t,.2);}
+    if(!sl&&U.lod!==undefined)continue;let i=U.lod===undefined?4:U.lod;while(i<4&&d>SQD[i]*1.06)i++;while(i>0&&d<SQD[i-1]*.94)i--;if(i!==U.lod){const k=SQK[U.lod=i];for(const [m,g0] of U.sk){m.geometry=vwSimp(g0,k,k<.05?.12:k<.2?.05:.02);m.userData.shG=vwSimp(g0,.045,.12);}}
+    if(n.m.sh)n.m.sh.layers.set((U.bs=h||d<(U.bs?24.7:23.3)||d>(U.bs?58:62))?VRHID:0);if(n.m.hpBg){const b=(U.bh=h||d<(U.bh?5.3:4.7)||d>(U.bh?38.5:41.5))?VRHID:0;n.m.hpBg.layers.set(b);n.m.hpFill.layers.set(b);}}}
+// 隊員の動きを計算するコマか（休むコマは 0 を返す）。見えている近くの隊員は、必ず毎コマ動かす：休むと、銃と体がずれて、震えて見える（pub60 まで、5m より離れると 2〜4 コマに 1 回だった）。
+// 休むのは、見えていない隊員と、40m より遠い隊員だけ。休むコマは、体も銃も最後の姿のまま、いっしょに運ぶ（向きと高さも替えない。updateNPCs）
+function vrAnim(n,dt){const U=n.m.root.userData;U.vt=(U.vt||0)+dt;const k=!U.vrOK?1:U.vrOut?8:U.vd>70?3:U.vd>40?2:1;U.vf=(U.vf|0)+1;U.vrSkip=U.vf%k!==0;if(U.vrSkip)return 0;const t=U.vt;U.vt=0;return Math.min(t,.2);}
 // ---- 空：雲の計算は重いので、始めに 1 回だけ絵に描き、あとはそれを貼る
 const VSK={ck:{value:null},ckOn:{value:0},key:'',rt:null,mat:null,old:null,cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),sc:new THREE.Scene()};
 function vrSky(on){
@@ -14581,7 +14586,7 @@ function brNear(x,z){if(!VR.st||(!VR.on&&!VST.list.length))return bridges;if(VBR
 const VRB={sum:-1,cells:new Map(),big:[],dyn:[],bp:null,cm:null,cp:null,busy:0,f:new Float32Array(4096)};
 const vrHit=(a,b)=>a.lowerBound.x<=b.upperBound.x&&a.upperBound.x>=b.lowerBound.x&&a.lowerBound.y<=b.upperBound.y&&a.upperBound.y>=b.lowerBound.y&&a.lowerBound.z<=b.upperBound.z&&a.upperBound.z>=b.lowerBound.z;
 // 地下道のある街（都市、高層、港）では、地面が平面ではなく箱なので、がれきの山を受けもつ面を別に置く。倒れた敵(vk=1)と、ちぎれた体(vk=3)だけが乗る（ほかの物は前のまま、山の中の地面に落ちる）
-let RUBP=null;function vrRub(){RUBP=new CANNON.Body({mass:0});RUBP.addShape(new CANNON.Plane());RUBP.quaternion.setFromAxisAngle(CV(1,0,0),-Math.PI/2);PHYS.addBody(RUBP);worldBodies.push(RUBP);}
+var RUBP;function vrRub(){RUBP=new CANNON.Body({mass:0});RUBP.addShape(new CANNON.Plane());RUBP.quaternion.setFromAxisAngle(CV(1,0,0),-Math.PI/2);PHYS.addBody(RUBP);worldBodies.push(RUBP);}
 // 体のちぎれた部分(vk=3)は建物と地面だけに当てる。動く物が多いときは、死体(1)とがれき(2)どうしも当てない（車などの物とは当てる）
 function vrPairs(w,p1,p2){const B=w.bodies,dyn=VRB.dyn;dyn.length=0;let sum=0,aw=0;
   for(let i=0;i<B.length;i++){const b=B[i];if(b.type===CANNON.Body.STATIC)sum+=b.id*7+1;else if(b.sleepState!==2){if(b.aabbNeedsUpdate)b.computeAABB();if(AT.R.length)atBury(b);dyn.push(b);if(b.vk!==3)aw++;}}
@@ -14702,7 +14707,7 @@ function vrScope(){ // メインの描画の前に呼ぶ。描いたら true
   const f=s&&s.fov||clamp((s&&s.zf||w.zoomFov||13)*.4,3.5,8);if(VSC.cam.fov!==f){VSC.cam.fov=f;VSC.cam.updateProjectionMatrix();}muzzle(VSC.cam.position);VR.R.getWorldQuaternion(VSC.cam.quaternion);
   vrHide(VSC.cam);renderer.xr.enabled=false;renderer.setRenderTarget(VSC.rt);VL.env=true;try{vlDraw(VSC.cam);}finally{VL.env=false;renderer.setRenderTarget(null);renderer.xr.enabled=true;for(const o of VHD)o.visible=true;}return true;}
 if(window.MOPT)MOPT.MeshoptSimplifier.ready.then(()=>{VW.mok=true;});
-function vrDraw(){VR.fn=(VR.fn||0)+1;REALX.up();const wm=VR.warm>0;if(wm)vwmOn();fpShadow();const w=worldGroup.children;worldGroup.children=VR.lobby?[]:CULL.live;if(CULL.grp)CULL.grp.visible=!VR.lobby;try{const s=vrScope();if(s)scene.autoUpdate=false;vlDraw(VR.cam);}finally{scene.autoUpdate=true;worldGroup.children=w;if(wm)vwmOff();}} // 描く間だけ、隠した元の街を外しておく
+function vrDraw(){VR.fn=(VR.fn||0)+1;REALX.up();const wm=VR.warm>0;if(wm)vwmOn();fpShadow();const w=worldGroup.children;worldGroup.children=VR.lobby?[]:CULL.live;if(CULL.grp)CULL.grp.visible=!VR.lobby;VR.mu=true;try{const s=vrScope();if(s)scene.autoUpdate=false;vlDraw(VR.cam);}finally{VR.mu=false;scene.autoUpdate=true;worldGroup.children=w;if(wm)vwmOff();}} // 描く間だけ、隠した元の街を外しておく
 
 // ---- 毎フレーム：頭・手・ボタンを読む
 function vrRot(x,z,o){const c=Math.cos(VR.yaw),s=Math.sin(VR.yaw);o[0]=x*c+z*s;o[1]=-x*s+z*c;return o;}

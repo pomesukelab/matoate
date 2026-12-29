@@ -33,15 +33,20 @@ function vrLod(g,k){const K=g.uuid+k;if(VLOD.has(K))return VLOD.get(K);if(!g.bou
   for(let i=0;i<p.count;i++){const q=Math.round(p.getX(i)/c)+','+Math.round(p.getY(i)/c)+','+Math.round(p.getZ(i)/c);let r=rep.get(q);if(r===undefined)rep.set(q,r=i);to[i]=r;}
   const out=[],n=ix?ix.count:p.count,G=a=>to[ix?ix.getX(a):a];for(let a=0;a<n;a+=3){const i=G(a),j=G(a+1),l=G(a+2);if(i!==j&&j!==l&&i!==l)out.push(i,j,l);}
   const h=new THREE.BufferGeometry();for(const t in g.attributes)h.setAttribute(t,g.attributes[t]);h.setIndex(out);h.boundingBox=g.boundingBox;h.boundingSphere=g.boundingSphere;VLOD.set(K,h);return h;}
-function vrNpcMat(f){if(VR.on&&!f&&this.userData.vrSkip)return;_wgu.call(this,f);}
-function vrSquad(dt){if((CULL.st=(CULL.st||0)-dt)>0)return;CULL.st=.1;_vd.set(0,0,-1).applyQuaternion(camera.quaternion);const cx=camera.position.x,cz=camera.position.z,yaw=Math.atan2(_vd.x,_vd.z),fx=Math.sin(yaw),fz=Math.cos(yaw),steep=Math.abs(_vd.y)>.72;
+// 骨の行列は、見えていない隊員が休んでいるコマだけ、描くとき（VR.mu）の計算をとばす。弾を撃つときなど、ほかから頼まれたときは計算する
+function vrNpcMat(f){const U=this.userData;if(VR.mu&&U.vrSkip&&U.vrOut)return;_wgu.call(this,f);}
+const SQD=[1.5,4.5,10,22],SQK=[.42,.22,.1,.045,.02]; // 隊員の形の細かさが替わる距離と、細かさ
+// 見えているかは毎コマ、形の細かさなどは 0.1 秒ごとに決める。どの境目にも幅を持たせて、行ったり来たりしないようにする
+function vrSquad(dt){const sl=(CULL.st=(CULL.st||0)-dt)<=0;if(sl)CULL.st=.1;_vd.set(0,0,-1).applyQuaternion(camera.quaternion);const cx=camera.position.x,cz=camera.position.z,yaw=Math.atan2(_vd.x,_vd.z),fx=Math.sin(yaw),fz=Math.cos(yaw),steep=Math.abs(_vd.y)>.72;
   for(const n of npcs){const g=n.m&&n.m.root,T=n.m&&n.m.T;if(!g||!T||!T.sk)continue;const U=g.userData;
     if(!U.vrOK){U.vrOK=true;U.vf=Math.random()*8|0;const rm=[];g.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&!o.visible&&!o.userData.lampPart&&!(o.parent&&o.parent.isBone))rm.push(o);});rm.forEach(o=>o.parent.remove(o));vrBake(T.gun);U.sk=[];g.traverse(o=>{if(o.isSkinnedMesh)U.sk.push([o,o.geometry]);});g.updateMatrixWorld=vrNpcMat;U.vrOut=null;(function f(o){let k=!!(o.isMesh||o.isSprite||o.isLight||o.isPoints||o.isLine);for(const c of o.children)if(f(c))k=true;if(o.isBone)o.vrND=!k;return k;})(g);}
-    const dx=g.position.x-cx,dz=g.position.z-cz,d=U.vd=Math.hypot(dx,dz),h=d<.7||d>110||(!steep&&d>8&&dx*fx+dz*fz<d*.3-2.2);
+    const dx=g.position.x-cx,dz=g.position.z-cz,d=U.vd=Math.hypot(dx,dz),h=U.vrOut?d<.78||d>107||(!steep&&d>7.6&&dx*fx+dz*fz<d*.34-2.2):d<.66||d>110||(!steep&&d>8&&dx*fx+dz*fz<d*.3-2.2);
     if(h!==U.vrOut){U.vrOut=h;U.vf=-1;g.traverse(o=>{if(o.isMesh){o.userData.vrHid=h;o.layers.set(h?VRHID:0);}});}
-    const k=d<1.5?.42:d<4.5?.22:d<10?.1:d<22?.045:.02;if(k!==U.lod){U.lod=k;for(const [m,g0] of U.sk){m.geometry=vwSimp(g0,k,k<.05?.12:k<.2?.05:.02);m.userData.shG=vwSimp(g0,.045,.12);}}
-    if(n.m.sh)n.m.sh.layers.set(h||d<24||d>60?VRHID:0);if(n.m.hpBg){const b=h||d<5||d>40?VRHID:0;n.m.hpBg.layers.set(b);n.m.hpFill.layers.set(b);}}}
-function vrAnim(n,dt){const U=n.m.root.userData;U.vt=(U.vt||0)+dt;const k=!U.vrOK?1:U.vrOut?8:U.vd>26?4:U.vd>12?3:U.vd>5?2:1;U.vf=(U.vf|0)+1;U.vrSkip=U.vf%k!==0;if(U.sk)for(const q of U.sk)q[0].skeleton.vrStill=U.vrSkip;if(U.vrSkip)return 0;const t=U.vt;U.vt=0;return Math.min(t,.2);}
+    if(!sl&&U.lod!==undefined)continue;let i=U.lod===undefined?4:U.lod;while(i<4&&d>SQD[i]*1.06)i++;while(i>0&&d<SQD[i-1]*.94)i--;if(i!==U.lod){const k=SQK[U.lod=i];for(const [m,g0] of U.sk){m.geometry=vwSimp(g0,k,k<.05?.12:k<.2?.05:.02);m.userData.shG=vwSimp(g0,.045,.12);}}
+    if(n.m.sh)n.m.sh.layers.set((U.bs=h||d<(U.bs?24.7:23.3)||d>(U.bs?58:62))?VRHID:0);if(n.m.hpBg){const b=(U.bh=h||d<(U.bh?5.3:4.7)||d>(U.bh?38.5:41.5))?VRHID:0;n.m.hpBg.layers.set(b);n.m.hpFill.layers.set(b);}}}
+// 隊員の動きを計算するコマか（休むコマは 0 を返す）。見えている近くの隊員は、必ず毎コマ動かす：休むと、銃と体がずれて、震えて見える（pub60 まで、5m より離れると 2〜4 コマに 1 回だった）。
+// 休むのは、見えていない隊員と、40m より遠い隊員だけ。休むコマは、体も銃も最後の姿のまま、いっしょに運ぶ（向きと高さも替えない。updateNPCs）
+function vrAnim(n,dt){const U=n.m.root.userData;U.vt=(U.vt||0)+dt;const k=!U.vrOK?1:U.vrOut?8:U.vd>70?3:U.vd>40?2:1;U.vf=(U.vf|0)+1;U.vrSkip=U.vf%k!==0;if(U.vrSkip)return 0;const t=U.vt;U.vt=0;return Math.min(t,.2);}
 // ---- 空：雲の計算は重いので、始めに 1 回だけ絵に描き、あとはそれを貼る
 const VSK={ck:{value:null},ckOn:{value:0},key:'',rt:null,mat:null,old:null,cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),sc:new THREE.Scene()};
 function vrSky(on){
