@@ -3,26 +3,38 @@
 const XF={t:0,ok:false,max:120,list:[],m:null,A:null,B:null,C:null,acc:0,wind:new V3(.7,0,.35),ord:[]},XP={t:0,ok:false,m:null,w:0,g:3.2},xfOn=()=>VR.on?XF.ok:XP.ok;
 function xfLoad(){if(XF.t)return;XF.t=1;const L=async(u,fl)=>{const b=await (await fetch(u)).blob(),i=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:'flipY'}),t=new THREE.Texture(i);t.flipY=false;t.premultiplyAlpha=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;};
   Promise.all([L('fp/x/fx_a.webp'),L('fp/x/fx_b.jpg')]).then(([a,b])=>xfInit(a,b)).catch(()=>{XF.t=0;});}
-function xfGeo(){if(XF.g)return XF.g;const g=XF.g=new THREE.InstancedBufferGeometry(),n=XF.max;g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0],3));g.setIndex([0,1,2,0,2,3]);
+function xfGeo(){if(XF.g)return XF.g;const g=XF.g=new THREE.InstancedBufferGeometry(),n=XF.max;g.setAttribute('position',new THREE.Float32BufferAttribute([1,1,0,1,1,1,-1,1,1,-1,1,0,-1,-1,0,-1,-1,1,1,-1,1,1,-1,0],3));g.setIndex([0,1,2,0,2,3,0,3,4,0,4,7,7,4,5,7,5,6]);
   for(const k of ['A','B','C']){const q=XF[k]=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);q.setUsage(THREE.DynamicDrawUsage);g.setAttribute('i'+k,q);}g.instanceCount=0;g.userData.keep=true;return g;}
 const XF_VS=`attribute vec4 iA,iB,iC;uniform vec3 xH,fxSun;varying vec2 vU;varying vec4 vB;varying vec3 vT,vLl;varying float vG;
+#ifdef VRLIT
 #include <fog_pars_vertex>
+#else
+uniform vec3 realSunDir;uniform vec4 realFogA,realFogB,realFogC;uniform float fogNear,fogFar;varying vec4 vF,vC;
+#endif
 void main(){vec3 F=xH-iA.xyz;F/=max(length(F),.001);vec3 X=normalize(vec3(F.z+.00001,0.,-F.x)),Y=cross(F,X);float c=cos(iB.x),s=sin(iB.x);vec3 X2=X*c+Y*s,Y2=Y*c-X*s;float S=abs(iA.w),fl=sign(iA.w);
- vec3 P=iA.xyz+(X2*position.x+Y2*(position.y+(iB.y<36.?.185:.1)))*S;vU=vec2(position.x*fl+.5,position.y+.5);vB=iB;vT=iC.rgb;vLl=vec3(dot(fxSun,X2)*fl,dot(fxSun,Y2),dot(fxSun,F));vG=(P.y-iC.a)/(S*.10+.05);
+ // 絵のないふちは、はじめから描かない（四角の半分以上は、すけていて何も無い）。板は八角形で、コマごとに、その絵がちょうど入る大きさにする。E＝幅、上、下、ななめ（絵のまん中から）。絵を作り直したら asset/fx/fuchi.py で確かめる
+ bool K=iB.y<36.;float n=K?iB.y:iB.y-36.;vec4 E=K?vec4(.428,.533,.486-.003*max(n-10.,0.),.672)-vec4(.228,.515,.13,.232)*exp(-n*vec4(.22,.072,.5,.33)):vec4(.441,.39,.466,.668)-vec4(.1,.145,.035,.1)*exp(-n*vec4(.9,.5,1.5,.75));
+ float h=position.y>0.?E.y:E.z;vec2 u=(position.z>.5?vec2(min(E.x,E.w-h),h):vec2(E.x,min(h,E.w-E.x)))*position.xy;
+ vec3 P=iA.xyz+(X2*u.x+Y2*(u.y+(K?.185:.1)))*S;vU=vec2(u.x*fl+.5,u.y+.5);vB=iB;vT=iC.rgb;vLl=vec3(dot(fxSun,X2)*fl,dot(fxSun,Y2),dot(fxSun,F));vG=(P.y-iC.a)/(S*.10+.05);
  vec4 mvPosition=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*mvPosition;
+#ifdef VRLIT
 #include <fog_vertex>
+#else
+ // スマホと PC：1 枚の中で変わらない物（絵のます 2 つ、光の向き）と、かすみ（式は fog_fragment と同じ）は、画素ごとではなく、板の角で計算する
+ {float f=floor(iB.y),m=min(f+1.,K?35.:47.);vC=vec4(mod(f,8.),floor(f*.125+.001),mod(m,8.),floor(m*.125+.001));vB.y=iB.y-f;vLl=normalize(vLl);
+  vec3 V=P-cameraPosition;float d=length(V),b=max(realFogA.y,1e-4),y=clamp(V.y*b,-30.,30.),k=abs(y)>1e-3?(1.-exp(-y))/y:1.,O=realFogA.x*exp(-clamp((cameraPosition.y-realFogA.z)*b,-30.,30.))*k*max(d-realFogA.w,0.);
+  vF=vec4(realFogB.rgb+realFogC.rgb*pow(max(dot(V/max(d,1e-3),realSunDir),0.),7.),1.-(1.-smoothstep(fogNear,fogFar,d)*realFogB.w)*exp(-O));}
+#endif
 }`;
 // スマホと PC 用。絵は 2 枚（すけ具合も色の成分に入れてある）：xa＝右・上・左からの光、xb＝火・すけ具合・手前からの光。向こう側からの光は、うすい所ほど明るいとみなす
 function xpLoad(){if(XP.t||QUEST)return;XP.t=1;const L=async u=>{const q=await fetch(u);if(!q.ok)throw 0;const t=new THREE.Texture(await createImageBitmap(await q.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}));t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;};
   Promise.all([L('fp/x/fxp_a.webp'),L('fp/x/fxp_b.webp')]).then(([a,b])=>{const m=new THREE.ShaderMaterial({uniforms:Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog,REALFOGU]),{xa:{value:a},xb:{value:b},xG:{value:3},xH:{value:new V3()},fxSun:{value:REALU.sunDir},fxA:{value:REALU.fxA},fxS:{value:REALU.fxS}}),transparent:true,depthWrite:false,fog:true,vertexShader:XF_VS,
-    fragmentShader:`uniform sampler2D xa,xb;uniform vec3 fxA,fxS;uniform float xG;varying vec2 vU;varying vec4 vB;varying vec3 vT,vLl;varying float vG;
-#include <fog_pars_fragment>
-void main(){float f=floor(vB.y),b=vB.y-f,h=min(f+1.,vB.y<36.?35.:47.);vec2 u=clamp(vec2(vU.x,1.-vU.y),.008,.992),K=vec2(.125,.1666667),p0=(vec2(mod(f,8.),floor(f*.125+.001))+u)*K,p1=(vec2(mod(h,8.),floor(h*.125+.001))+u)*K;
+    fragmentShader:`uniform sampler2D xa,xb;uniform vec3 fxA,fxS;uniform float xG;varying vec2 vU;varying vec4 vB;varying vec3 vT,vLl;varying float vG;varying vec4 vF,vC;
+void main(){float b=vB.y;vec2 u=vec2(vU.x,1.-vU.y),K=vec2(.125,.1666667),p0=(vC.xy+u)*K,p1=(vC.zw+u)*K;
  vec3 q=mix(texture2D(xb,p0).rgb,texture2D(xb,p1).rgb,b);float al=clamp(q.g*1.04-.02,0.,1.)*vB.z*clamp(vG,0.,1.);if(al<.006)discard;vec3 a=mix(texture2D(xa,p0).rgb,texture2D(xa,p1).rgb,b);
- vec3 l=normalize(vLl),p=l*l;float s=p.x*(l.x>0.?a.r:a.b)+p.y*(l.y>0.?a.g:.2)+p.z*(l.z>0.?q.b:.5*(a.r+a.b)*(1.-.6*q.g));vec3 c=vT*(fxS*s*.95+fxA*(.34+.46*a.g+.2*q.b));
+ vec3 l=vLl,p=l*l;float s=p.x*(l.x>0.?a.r:a.b)+p.y*(l.y>0.?a.g:.2)+p.z*(l.z>0.?q.b:.5*(a.r+a.b)*(1.-.6*q.g));vec3 c=vT*(fxS*s*.95+fxA*(.34+.46*a.g+.2*q.b));
  if(vB.w>0.){float e=q.r*q.r*vB.w,k=clamp(e*3.3,0.,1.),j=clamp((e-.3)*1.6,0.,1.);c*=1.-.72*clamp(e*5.,0.,1.);c+=mix(mix(vec3(1.,.15,.01),vec3(1.,.36,.035),k),vec3(1.,.72,.32),j)*pow(e,1.12)*xG;}
- gl_FragColor=vec4(c,al);
-#include <fog_fragment>
+ gl_FragColor=vec4(mix(c,vF.rgb,vF.a),al);
 }`}),o=XP.m=new THREE.Mesh(xfGeo(),m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;o.name='boom';scene.add(o);XP.ok=true;XP.w=3;xfDots();}).catch(()=>{XP.t=2;});}
 function xfInit(a,b){
   const g=xfGeo();
