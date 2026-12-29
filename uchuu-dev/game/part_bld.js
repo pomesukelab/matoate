@@ -1,7 +1,7 @@
 // ================= ビル：遠くの外壁と、近くの形 =================
 // 遠く：前は、市松もようの絵を貼った箱だった（材質 21 種類）。近くのビルと同じ階の高さ・窓の数・壁の色で、外壁の絵（fp/x/fac.webp、asset/town/fac.py）を 1 つの材質で貼る。屋上の塔屋、柱、1 階の店も付ける
 //   絵は 1024×512 の 8 枚重ね。頂点の aux＝(何枚目, 窓明かりの分け方, 建物ごとの番号, 金属の映りこみ)
-// 近く：柱、ひさし、たての羽、階段室の壁、玄関、軒、室外機、ダクト、屋上の設備を足す。どれを付けるかは建物の大きさから決めるので、遠くの形とそろい、二人プレイでも同じになる。当たり判定は前と同じ（出っぱりは、手の届く高さでは 30cm まで）
+// 近く：柱、ひさし、たての羽、階段室の壁、玄関、軒、室外機、ダクト、屋上の設備を足す。どれを付けるかは建物の大きさから決めるので、遠くの形とそろい、二人プレイでも同じになる。敵と車両の当たり判定は箱のまま（出っぱりは、手の届く高さでは 30cm まで）。それより出た物と屋上の設備は、人だけが見えている形に当たる（atBlds）
 const BFU={t:{value:null},e:{value:new THREE.Vector2(.25,0)}};
 function bfTex(){const W=1024,H=512,N=8,p=new Uint8Array(4*4*N*4);for(let i=0;i<p.length;i+=4){p[i]=p[i+1]=p[i+2]=178;p[i+3]=70;}
   const t=new THREE.DataTexture2DArray(p,4,4,N);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;BFU.t.value=t;
