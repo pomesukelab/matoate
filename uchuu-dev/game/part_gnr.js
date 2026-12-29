@@ -1,6 +1,6 @@
 // ================= 砲手の照準器：武器を「ズーム」でのぞいたときの眺めと目盛り =================
 // 手本は、いまの戦車の砲手が見る画面。明るい線の十字と四すみのかぎ印は、画面のまん中から動かない。砲が今向いている所は小さな光る点（sgPaint の 'pip'）で出し、砲が向き終わると、まん中に重なる
-// 上は方位（北から時計まわりの度）。下は、車体と砲の向き、まん中に見えている所までの距離（m）、撃てるか（射撃可・装填中・旋回中・弾切れ）
+// 上は方位（北から時計まわりの度）。下は、車体と砲の向き、まん中に見えている所までの距離（m）、撃てるか（射撃可・装填中・旋回中・弾切れ・射程外）
 // まわりを黒くかくさない（見本を見て「黒い縁は不要」と言われた）。景色は画面いっぱいに見せる。前の黒く細い目盛りは「クロスヘアがショボいです」と言われて、作り直した
 // 横の目盛りの単位はミル（1000 m 先で 1 m）。走っている敵の少し先を狙う目安。照準も砲も、敵には寄らない
 // a＝目盛りの絵の幅（画面の短い辺の 96%）が受け持つ角度（度）、up＝のぞく高さ（ロケット砲車だけ。落とす地面が見えるよう、のばした柱の上から見る）
@@ -38,7 +38,7 @@ function gnrTape(az){if(Math.abs(az-GNR.az)<.07)return;GNR.az=az;const x=GNR.n.g
 // ---- 画面の上に重ねる物を作る
 function gnrMake(){const e=GNR.el=document.createElement('div');e.className='hud';e.id='gsight';e.hidden=true;e.innerHTML=`<style>#gsight{inset:0;overflow:hidden;animation:gsin .14s ease-out}#gsight div,#gsight canvas{position:absolute}#gsight>div{left:50%;top:50%;transform:translate(-50%,-50%)}#gsight .m{left:0;top:0;width:100%;height:100%}#gsight .hu{will-change:transform}body.gnr .wslot{display:none}@keyframes gsin{from{transform:scale(1.2);opacity:.3}}@media(prefers-reduced-motion:reduce){#gsight{animation:none}}</style><div><canvas class="m"></canvas><canvas class="hu"></canvas><canvas class="b"></canvas><canvas class="n"></canvas></div>`;
   const s=$('hudTL');s.parentNode.insertBefore(e,s);const q=n=>e.querySelector(n);GNR.c=q('.m');GNR.hu=q('.hu');GNR.b=q('.b');GNR.n=q('.n');GNR.lb=document.createElement('canvas');
-  if(document.fonts&&document.fonts.load)Promise.all([GNF(600,20),GNF(700,20),GNF(700,20,1)].map(f=>document.fonts.load(f,'0123456789m距離射撃可装填中旋回弾切北東南西').catch(()=>0))).then(()=>{GNR.key='';});return e;} // 字の形が届いたら、描き直す
+  if(document.fonts&&document.fonts.load)Promise.all([GNF(600,20),GNF(700,20),GNF(700,20,1)].map(f=>document.fonts.load(f,'0123456789m距離射撃可装填中旋回弾切程外北東南西').catch(()=>0))).then(()=>{GNR.key='';});return e;} // 字の形が届いたら、描き直す
 // 絵を置く：まん中から (X,Y) の所に、幅 w・高さ h
 const gnrPut=(e,X,Y,w,h,k,dp)=>{e.width=Math.round(w*k*dp);e.height=Math.round(h*k*dp);Object.assign(e.style,{width:w*k+'px',height:h*k+'px',left:GNR.R+(X-w/2)*k+'px',top:GNR.R+(Y-h/2)*k+'px'});const x=e.getContext('2d');x.setTransform(k*dp,0,0,k*dp,w/2*k*dp,h/2*k*dp);return x;};
 function gnrFace(v){const D=GNR.R*2,k=GNR.R/187,dp=Math.min(3,window.devicePixelRatio||1),dk=!!(CAVE||WEATHER[WX]&&WEATHER[WX].night),key=[v.kind,D,dp,dk,SG.W>SG.H].join();if(key===GNR.key)return;GNR.key=key;GNR.bk='';GNR.az=-9;GNR.k=k;GNR.dp=dp;const c=GNR.c,s=Math.round(D*dp),C=GNR.col=dk?'#c4ffd6':'#ecfff3';c.parentNode.style.width=c.parentNode.style.height=D+'px';c.width=c.height=s;
@@ -49,10 +49,10 @@ function gnrFace(v){const D=GNR.R*2,k=GNR.R/187,dp=Math.min(3,window.devicePixel
   x=gnrPut(GNR.hu,-108,Y,34,34,k,dp);gnLn(x,1.1,C,()=>{x.rect(-6.5,-9.5,13,19);x.moveTo(-6.5,-4.6);x.lineTo(6.5,-4.6);});gnrPut(GNR.b,0,Y,250,34,k,dp);}
 // ---- 下の数字と、撃てるか（1 秒に 10 回まで）。方位は、向きが変わるたびに帯をずらす
 function gnrBar(v){const C=GNR.col;gnrTape(((Math.PI-P.yaw)/(2*Math.PI)%1+1)%1*360);GNR.hu.style.transform=`rotate(${(v.turYaw-v.yaw).toFixed(3)}rad)`;GNR.c.style.transform=reduceMotion||Math.abs(SG.kk)<.02?'':`scale(${(1+.035*SG.kk).toFixed(4)})`;
-  const t=performance.now();if(t-GNR.t<100&&GNR.bk)return;GNR.t=t;const o=sgLook(),R=Math.round(v.kind==='mlrs'?SG.d:GNR.d),z=o.e?0:Math.round(o.r*28),st=o.e?3:o.r<1?1:GNR.w?2:0,key=[R,z,st].join();if(key===GNR.bk)return;GNR.bk=key;
-  const x=GNR.b.getContext('2d'),n=R>0&&R<999?String(R):'---';x.clearRect(-125,-17,250,34);gnTx(x,n,-2,0,27,C,'right',0,700);const w=x.measureText(n).width;gnTx(x,'m',2,4,14,C,'left');gnTx(x,'距離',-8-w,2.5,9.5,C,'right',1);
+  const t=performance.now();if(t-GNR.t<100&&GNR.bk)return;GNR.t=t;const o=sgLook(),R=Math.round(v.kind==='mlrs'?SG.d:GNR.d),z=o.e?0:Math.round(o.r*28),st=o.e?3:o.r<1?1:GNR.w?2:R>(RGV[v.kind]||999)?4:0,key=[R,z,st].join();if(key===GNR.bk)return;GNR.bk=key;
+  const x=GNR.b.getContext('2d'),n=R>0&&R<999?String(R):'---';x.clearRect(-125,-17,250,34);gnTx(x,n,-2,0,27,st===4?'#9fb3a6':C,'right',0,700);const w=x.measureText(n).width;gnTx(x,'m',2,4,14,st===4?'#9fb3a6':C,'left');gnTx(x,'距離',-8-w,2.5,9.5,C,'right',1);
   x.beginPath();x.moveTo(-109,-15);x.lineTo(-107,-15);x.lineTo(-107,-3);x.lineTo(-104.4,-2);x.lineTo(-104.4,4);x.lineTo(-111.6,4);x.lineTo(-111.6,-2);x.lineTo(-109,-3);x.closePath();x.lineWidth=1.2;x.strokeStyle=GNK;x.stroke();x.fillStyle=SGC;x.fill(); // 砲（いつも上向き。車体の絵のほうが回る）
-  const [b,q,l,f]=[['射撃可','#7dffa0','#63ff8b','rgba(6,22,12,.62)'],['装填中','#ffd58a',SGC,'rgba(24,14,4,.62)'],['旋回中','#ffd58a',SGC,'rgba(24,14,4,.62)'],['弾切れ','#ff9a8c','#ff4b3a','rgba(26,6,4,.62)']][st];x.fillStyle=f;x.fillRect(24,-9,56,18);if(st===1){x.fillStyle='rgba(255,181,46,.45)';x.fillRect(24,-9,2*z,18);}x.lineWidth=1.1;x.strokeStyle=l;x.strokeRect(24.5,-8.5,55,17);x.font=GNF(700,11,1);x.textAlign='center';x.textBaseline='middle';x.fillStyle=q;x.fillText(b,52,.6);}
+  const [b,q,l,f]=[['射撃可','#7dffa0','#63ff8b','rgba(6,22,12,.62)'],['装填中','#ffd58a',SGC,'rgba(24,14,4,.62)'],['旋回中','#ffd58a',SGC,'rgba(24,14,4,.62)'],['弾切れ','#ff9a8c','#ff4b3a','rgba(26,6,4,.62)'],['射程外','#c3cfc6','#9fb3a6','rgba(10,14,12,.62)']][st];x.fillStyle=f;x.fillRect(24,-9,56,18);if(st===1){x.fillStyle='rgba(255,181,46,.45)';x.fillRect(24,-9,2*z,18);}x.lineWidth=1.1;x.strokeStyle=l;x.strokeRect(24.5,-8.5,55,17);x.font=GNF(700,11,1);x.textAlign='center';x.textBaseline='middle';x.fillStyle=q;x.fillText(b,52,.6);}
 // 近く（18 m まで）にいる隊員と相方の、頭の上の体力の棒は出さない。大きくして見ているので、すぐ前に立たれると棒が目盛りをふさぐ
 function gnrTags(on){for(const n of RP?[...npcs,RP]:npcs){const g=n.m&&n.m.root;if(!g)continue;const b=on&&camera.position.distanceToSquared(n.pos)<324?VRHID:0;for(const o of g.children)if(o.isSprite)o.layers.set(b);}}
 function gnrFrame(v,on){if(!on){if(GNR.el&&!GNR.el.hidden){GNR.el.hidden=true;document.body.classList.remove('gnr');gnrTags(false);}return;}gnrTags(true);if(!GNR.el)gnrMake();gnrFace(v);

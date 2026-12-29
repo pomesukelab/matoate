@@ -12,7 +12,7 @@ const RGS={t:0,far:false};
 function rgAim(dt){if(VR.on||(RGS.t-=dt)>0)return;RGS.t=.15;let f=false;const w=W.st[W.cur];
   if(w&&G.state==='playing'&&!VEH.cur&&!P.downed&&P.downT<=0&&w.kind!=='throw'&&w.kind!=='call'&&w.rk!=='gl'){const o=camera.position,d=aimDir(_rgd),L=camOff.dist+w.range;
     for(const e of enemies){if(e.dead)continue;const x=e.pos.x-o.x,z=e.pos.z-o.z,m=L-5;if(x*x+z*z>m*m&&raySphere(o,d,e.pos,enemyReach(e))>0){f=true;break;}} // 遠くの敵に重なっているときだけ、間に壁などがないかまで調べる
-    if(f){const h=rayWorld(o,d,camOff.dist*.9,600);f=h.kind==='enemy'&&h.t>L;}}
+    if(f){const h=rayAim(o,d,camOff.dist*.9,600);f=h.kind==='enemy'&&h.t>L;}}
   if(f!==RGS.far){RGS.far=f;H.cross.classList.toggle('far',f);}}
 // ---- 屋上で止まる敵。敵は、水平の距離だけで「着いた」と決める。自分がビルのすぐそばにいると、真上の屋上のふちで止まって、いつまでも下りて来なかった（前は、そこまで弾が届いた）。真上に来たら、いちばん近いふちから飛び下りる
 const _rge=new V3();

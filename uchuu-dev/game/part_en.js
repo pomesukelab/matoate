@@ -94,7 +94,7 @@ async function enLoad(){if(EN.ld)return;EN.ld=1;const B='fp/en/',P_=B+(QUEST||VR
       EN.L[i]=lod.map((g,l)=>{const m=enInst(g,l<lo?A.m:A2.m,l<3?Math.min(n,Math.max(ENM.p[l],ENM.v[l])):n);m.receiveShadow=true;m.customDepthMaterial=A.dm;return m;});
       const s=EN.S[i]=enInst(lod[2],EN.sm,Math.min(n,ENH.p));s.customDepthMaterial=A.dm;s.onBeforeRender=()=>{s.userData.n=s.count;s.count=0;};s.onAfterRender=()=>{s.count=s.userData.n;}; // 影だけを落とす形。画面には描かない
       for(const x of [O.t?null:q.t,q.l])if(x)EN.tex.push(x.c,x.n,x.m);});
-    EN.W=enWings(await wt);EN.tex.push(EN.W[0].material.map);enLegs();EN.ld=2;if(VR.on){VKA.q.push(...EN.tex);enOn();}else{EN.wq=EN.tex.map(t=>()=>renderer.initTexture(t));for(let i=0;i<ENS.length;i++)EN.wq.push(()=>enPeek([...EN.L[i],EN.S[i],...(i===2?EN.W:[])]));EN.wq.push(enOn);}
+    EN.W=enWings(await wt);EN.tex.push(EN.W[0].material.map);enLegs();EN.ld=2;if(VR.on){VKA.q.push(...EN.tex);enOn();}else{EN.wq=EN.tex.map(t=>()=>renderer.initTexture(t));for(let i=0;i<ENS.length;i++)EN.wq.push(()=>{enPeek([...EN.L[i],EN.S[i],...(i===2?EN.W:[])]);hmGeo(i);});EN.wq.push(enOn);}
   }catch(e){EN.ld=3;console.warn('敵の模型を読めませんでした。前の形で続けます',e);}}
 function enInst(g,mt,n){const h=new THREE.BufferGeometry(),dy=(a,k)=>new THREE.InstancedBufferAttribute(a,k).setUsage(THREE.DynamicDrawUsage);for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);h.setIndex(g.index);h.boundingSphere=g.boundingSphere;h.userData.keep=true;if(g.attributes.aW)h.setAttribute('aAnim',dy(new Float32Array(n*4),4)); // 羽
   else{const ib=h.userData.ib=new THREE.InstancedInterleavedBuffer(new Float32Array(n*16),16).setUsage(THREE.DynamicDrawUsage);['aAnim','aBody','aHead','aMisc'].forEach((k,i)=>h.setAttribute(k,new THREE.InterleavedBufferAttribute(ib,4,i*4)));}
@@ -102,7 +102,7 @@ function enInst(g,mt,n){const h=new THREE.BufferGeometry(),dy=(a,k)=>new THREE.I
 // 遊んでいる途中で初めて描くと、計算式と絵の用意で一瞬止まる。読み終えたら、1 コマに 1 つずつ、大きさ 0 で描いておく
 function enPeek(L){for(const m of L){m.setMatrixAt(0,EN.z);m.instanceMatrix.needsUpdate=true;m.count=1;m.visible=true;if(m.material===EN.sm)m.castShadow=true;}EN.pk=L;}
 function enWarm(){if(EN.pk){for(const m of EN.pk){m.count=0;m.visible=false;}EN.pk=null;}for(let i=G.state==='title'?1:4;i-->0&&EN.wq&&EN.wq.length&&!EN.pk;)EN.wq.shift()();} // 出撃したあとは急いで、敵が近づく前に切り替える
-function enOn(){EN.ok=true;EN.wq=null;enHide();ENR.length=0;_lsOK=false;}
+function enOn(){for(let i=0;i<ENS.length;i++)hmGeo(i);EN.ok=true;EN.wq=null;enHide();ENR.length=0;_lsOK=false;}
 function enHide(){for(const m of [...meshes.flat(),...LODM,...VE.L.flat(),VE.wing])if(m){m.count=0;m.visible=false;}}
 const SPHQ=[[0,2.15,1.45,1.35],[0,2.2,-2.45,2.15]],enSph=e=>e.type==='queen'&&EN.ok?SPHQ:SPH[e.def.mesh];
 // 脚の付け根・ひざ・足先を、脚の当たり判定と、脚が取れる計算に渡す
