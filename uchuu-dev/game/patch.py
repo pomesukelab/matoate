@@ -22,7 +22,9 @@ r("  if(fpsAvg<40)ALIVE_CAP=","  if(VR.on){ALIVE_CAP=fpsAvg<42?Math.max(CAP_MIN,
 r("function onResize(){\n","function onResize(){if(VR.on)return;\n")
 r("  PHYS.step(1/60,dt,3);","  if(!VRB.bp)vrPhysOn();vrPhys(dt);")
 r(">LOD_D*1.2;",">(VR.on?(e.dead?9:VR.lodA||24):LOD_D*1.2);")
-r("    if(m.T&&m.T.sk)SKIN.update(m.T.sk,dt,skinSt(hs,n.vel.x,n.vel.z,n.yaw,{air:!n.onGround","    const sdt=VR.on?vrAnim(n,dt):dt;if(sdt&&m.T&&m.T.sk)SKIN.update(m.T.sk,sdt,skinSt(hs,n.vel.x,n.vel.z,n.yaw,{air:!n.onGround")
+# 隊員の体と銃は、いつも同じコマに動かす。VR で動きの計算を休むコマ（vrAnim）に、銃や向きだけを替えると、毎コマ行ったり来たりして震えて見える
+r("    m.root.position.copy(n.pos);m.root.rotation.y=n.yaw;\n    const hs=","    const sdt=VR.on?vrAnim(n,dt):dt;if(VR.on&&m.root.userData.vrSkip){m.root.position.x=n.pos.x;m.root.position.z=n.pos.z;}else{m.root.position.copy(n.pos);m.root.rotation.y=n.yaw;}\n    const hs=")
+r("    m.gp.rotation.x=gpx;\n    if(m.T&&m.T.sk)SKIN.update(m.T.sk,dt,skinSt(hs,n.vel.x,n.vel.z,n.yaw,{air:!n.onGround","    if(sdt||!VR.on)m.gp.rotation.x=gpx;\n    if(sdt&&m.T&&m.T.sk)SKIN.update(m.T.sk,sdt,skinSt(hs,n.vel.x,n.vel.z,n.yaw,{air:!n.onGround")
 # 戦車・被弾
 r("function driveVehicle(dt){\n  const v=VEH.cur;","function driveVehicle(dt){\n  const v=VEH.cur;if(VR.on&&VTanks.has(v)){tkDrive(v,dt);return;}")
 i=s.index("function vehFire(){"); a="const o=camera.position.clone(),d0=aimDir(new V3());"; j=s.index(a,i); assert j-i<700
