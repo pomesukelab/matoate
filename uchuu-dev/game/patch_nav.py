@@ -7,6 +7,6 @@ r("if(+a[12]){r.up=true;r.ap=new V3(+a[13]||0,+a[14]||0,+a[15]||0);}return r;}",
 r("1,rand(-.13,.13)+d0.z*.16).normalize();","1,rand(-.13,.13)+d0.z*.16).normalize();if(up)nvUp(mz,dir);") # 真上に上がる物は、壁ぎわでは、当たらない向きへ傾ける
 # ---- 飛んでいる間
 r("function lkFly(r,dt){const e=r.tgt;if(e.dead||e.hidden){r.tgt=null;return;}","function lkFly(r,dt){const e=r.tgt;if(e.dead||e.hidden){r.tgt=null;return;}if(nvFly(r,dt))return;")
-r("return;}\n  lkUp(r,_am1).sub(r.pos).normalize()","return;}\n  if(r.tgt&&!r.tgt.dead&&!r.tgt.hidden&&nvFly(r,dt)){r.ap.copy(_nv0);return;}lkUp(r,_am1).sub(r.pos).normalize()") # 真上に上がる物も、下りる道に高いビルがあれば、よける
+r("return;}\n  lkUp(r,_am1).sub(r.pos).normalize()","return;}\n  if(r.tgt&&!r.tgt.dead&&!r.tgt.hidden&&nvRise(r,dt)){r.ap.copy(_nv0);return;}lkUp(r,_am1).sub(r.pos).normalize()") # 真上に上がる物も、下りる道に高いビルがあれば、よける
 # ---- ロケット砲車：いつもの弧が建物に当たるときだけ
 r("function vkFly(r,dt){if(r.lo)lkPath(r,dt);","function vkFly(r,dt){if(r.lo){if(nvCar(r,dt))return false;lkPath(r,dt);}")
