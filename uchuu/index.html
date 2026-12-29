@@ -4522,6 +4522,7 @@ po.frustumCulled=false;worldGroup.add(shade(po,true,true));
 
 /* ---------- World build / teardown ---------- */
 function clearMap(){
+  if(phSeen)phSeen.length=0;
   if(VR.st)vstClear();
   twClear();for(const b of buildings)if(b.body&&PHYS)PHYS.remove(b.body);buildings=[];
   for(const b of worldBodies)if(PHYS)PHYS.remove(b);worldBodies=[];
@@ -6323,12 +6324,12 @@ function bodyMat(kind){if(bodyMats[kind])return bodyMats[kind];const S_=TROOP_SC
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vK;').replace('#include <color_fragment>','#include <color_fragment>\nif(vK>1.5)diffuseColor.rgb=vec3(.012,.012,.014);else if(vK>.5)diffuseColor.rgb='+(QUEST?'(vBP.y>1.735||(vBP.z<-.01&&vBP.y>1.62))?vec3(.069,.091,.040):':'')+'vec3(.42,.22,.14);');};
   m.customProgramCacheKey=()=>'skinbody';return bodyMats[kind]=m;}
 async function load(url){if(TPL)return TPL;if(loading)return loading;
-  loading=(async()=>{const r=await fetch(url);if(!r.ok)throw new Error('http '+r.status);const buf=await r.arrayBuffer();const G=readGLB(buf);
-    if(QLV>=2)G.geometry=subdivide(G.geometry);else{G.geometry.deleteAttribute('normal');G.geometry.computeVertexNormals();}
-    const parts=buildOutfit(G);const gear=mergeParts(parts);
-    gearMat=QUEST?triplanar(mk({map:skTex('fp/x/camo.jpg',true),vertexColors:true,skinning:true,roughness:.8,metalness:.12}),1.35,{tex:()=>skTex('fp/x/cloth.jpg'),s:2.6,k:.0035,g:1}):triplanar(mk({map:wear('#ffffff'),vertexColors:true,skinning:true,roughness:.8,metalness:.12}),2.2);gearMat.customProgramCacheKey=()=>'skingear';
+  loading=(async()=>{const hl=htLoad(),r=await fetch(url);if(!r.ok)throw new Error('http '+r.status);const buf=await r.arrayBuffer();const G=readGLB(buf),H=await hl;let gear=null;
+    if(!H){if(QLV>=2)G.geometry=subdivide(G.geometry);else{G.geometry.deleteAttribute('normal');G.geometry.computeVertexNormals();}
+    const parts=buildOutfit(G);gear=mergeParts(parts);
+    gearMat=QUEST?triplanar(mk({map:skTex('fp/x/camo.jpg',true),vertexColors:true,skinning:true,roughness:.8,metalness:.12}),1.35,{tex:()=>skTex('fp/x/cloth.jpg'),s:2.6,k:.0035,g:1}):triplanar(mk({map:wear('#ffffff'),vertexColors:true,skinning:true,roughness:.8,metalness:.12}),2.2);gearMat.customProgramCacheKey=()=>'skingear';}
     // bind-pose hand calibration (palm normal and finger curl direction)
-    const B=n=>G.bones.find(b=>b.name===n);G.root.updateMatrixWorld(true);
+    const B=n=>G.bones.find(b=>b.name===n);G.root.updateMatrixWorld(true);if(H)htAxes(G);
     const fing=(bs,s)=>['index','middle','ring','pinky'].map(f=>[1,2,3].map(k=>bs[`${f}_0${k}_${s}`]));const byName={};for(const b of G.bones)byName[b.name]=b;
     const palm={},curlS={};for(const s of ['l','r']){const h=byName['hand_'+s],fi=fing(byName,s);const fd=wp(fi[1][0]).sub(wp(h)),ac=wp(fi[0][0]).sub(wp(fi[3][0]));palm[s]=new V3().crossVectors(fd,ac).y<0?1:-1;
       const save=fi.flat().map(b=>b.quaternion.clone());const tip=()=>wp(fi[1][2].children[0]||fi[1][2]).distanceTo(wp(h));const d0=tip();curl(fi,palm[s],1);G.root.updateMatrixWorld(true);const d1=tip();fi.flat().forEach((b,i)=>b.quaternion.copy(save[i]));G.root.updateMatrixWorld(true);curlS[s]=d1<d0?1:-1;}
@@ -6336,19 +6337,19 @@ async function load(url){if(TPL)return TPL;if(loading)return loading;
     TPL={G,gear,clips,palm,curlS,fing};return TPL;})();
   return loading;}
 // one soldier: cloned skeleton, shared geometry, its own mixer
-function instance(kind){const G=TPL.G;const root=G.root.clone(true);root.updateMatrixWorld(true);const byName={};root.traverse(o=>{if(o.isBone)byName[o.name]=o;});
-  const bones=G.bones.map(b=>byName[b.name]),skel=new THREE.Skeleton(bones,G.skeleton.boneInverses.map(m=>m.clone()));
+function instance(kind,T){const G=TPL.G;const root=G.root.clone(true);root.updateMatrixWorld(true);const byName={};root.traverse(o=>{if(o.isBone)byName[o.name]=o;});
+  const bones=G.bones.map(b=>byName[b.name]),binv=G.skeleton.boneInverses.map(m=>m.clone()),H=TPL.gear?null:htDress(T,kind,bones,binv),skel=new THREE.Skeleton(bones,binv);
   let meshNode=null;root.traverse(o=>{if(o.name===G.meshNode.name&&!o.isBone)meshNode=o;});
-  const body=new THREE.SkinnedMesh(G.geometry,bodyMat(kind)),gear=new THREE.SkinnedMesh(TPL.gear,gearMat);
+  const body=H?new THREE.SkinnedMesh(H.g,H.mb):new THREE.SkinnedMesh(G.geometry,bodyMat(kind)),gear=H?new THREE.SkinnedMesh(H.h,H.mh):new THREE.SkinnedMesh(TPL.gear,gearMat);
   for(const m of [body,gear]){meshNode.add(m);m.frustumCulled=false;m.castShadow=QLV>=2&&(!MOB||kind==='player');m.receiveShadow=QLV>=1;}
   root.updateMatrixWorld(true);body.bind(skel,body.matrixWorld);gear.bind(skel,gear.matrixWorld);
   const mixer=new THREE.AnimationMixer(root);
-  return {root,byName,mixer,body,gear,cur:null,act:null,fingL:TPL.fing(byName,'l'),fingR:TPL.fing(byName,'r'),armL:{u:byName.upperarm_l,l:byName.lowerarm_l,h:byName.hand_l},armR:{u:byName.upperarm_r,l:byName.lowerarm_r,h:byName.hand_r},head:byName.Head};}
+  return {fb:H&&H.fb,hs:H?H.s:1,root,byName,mixer,body,gear,cur:null,act:null,fingL:TPL.fing(byName,'l'),fingR:TPL.fing(byName,'r'),armL:{u:byName.upperarm_l,l:byName.lowerarm_l,h:byName.hand_l},armR:{u:byName.upperarm_r,l:byName.lowerarm_r,h:byName.hand_r},head:byName.Head};}
 // put the new body on an old trooper rig: hide the old body meshes (the weapon under T.gp stays), move the weapon to the new shoulder
-function attach(parent,T,kind){if(!TPL||!T||T.sk)return null;const sk=instance(kind);parent.add(sk.root);sk.T=T;sk.gp=T.gp;T.sk=sk;
+function attach(parent,T,kind){if(!TPL||!T||T.sk)return null;const sk=instance(kind,T);parent.add(sk.root);if(sk.hs!==1)parent.scale.setScalar(SOLDIER_S*sk.hs);sk.T=T;sk.gp=T.gp;T.sk=sk;
   // headlamp follows the head bone
   sk.root.updateMatrixWorld(true);
-  for(const L of LAMPS){if(L.l.parent===T.bd){const hp=sk.head.worldToLocal(sk.root.localToWorld(new V3(0,1.74,.115)));for(const [m,dz] of [[L.l,0],[L.b,.02]]){m.userData.lampPart=true;sk.head.add(m);m.position.copy(hp);m.position.z+=dz;}}}
+  for(const L of LAMPS){if(L.l.parent===T.bd){const hp=sk.head.worldToLocal(sk.root.localToWorld(sk.fb?new V3(0,1.756,.128):new V3(0,1.74,.115)));for(const [m,dz] of [[L.l,0],[L.b,.02]]){m.userData.lampPart=true;sk.head.add(m);m.position.copy(hp);m.position.z+=dz;if(sk.fb&&!dz)m.scale.set(.42,.44,.3);}}}
   const under=new Set();for(const c of T.gp.children)if(!c.isMesh)c.traverse(o=>under.add(o));T.bd.traverse(o=>{if(o.isMesh&&!under.has(o)&&!o.userData.lampPart)o.visible=false;});
   T.gp.position.set(-.1,.54,.18);
   return sk;}
@@ -8311,9 +8312,9 @@ function updateWeapon(dt){
 
 /* ---------- Squad (NPC) ---------- */
 const NPC_DEFS=[{name:'佐伯',off:[-3.2,-2.5]},{name:'マルコ',off:[3.2,-2.5]},{name:'東',off:[-5.5,-6]},{name:'リン',off:[5.5,-6]}];
-function makeSoldier(){
+function makeSoldier(who){
   const root=new THREE.Group();root.scale.setScalar(SOLDIER_S);
-  const T=buildTrooper('squad',root,true);
+  const T=buildTrooper('squad',root,true);T.who=who===undefined?NPC_DEFS[npcs.length]?NPC_DEFS[npcs.length].name:npcs.length-NPC_DEFS.length:who;
   // small health bar above the head (always drawn on top so it stays readable)
   const bg=new THREE.Sprite(hpBarMat.bg),fill=new THREE.Sprite(new THREE.SpriteMaterial({color:0x6fdc5a,depthTest:false,depthWrite:false}));
   bg.center.set(0,.5);fill.center.set(0,.5);bg.scale.set(.86,.11,1);fill.scale.set(.8,.065,1);
@@ -8337,7 +8338,7 @@ function npcWeapon(i){
 function spawnSquad(){
   removeSquad();
   const hp=Math.round(350*DF.allyHp);
-  npcs=NPC_DEFS.map(d=>({name:d.name,off:d.off,m:makeSoldier(),pos:new V3(P.pos.x+d.off[0],0,P.pos.z+d.off[1]),vel:new V3(),
+  npcs=NPC_DEFS.map(d=>({name:d.name,off:d.off,m:makeSoldier(d.name),pos:new V3(P.pos.x+d.off[0],0,P.pos.z+d.off[1]),vel:new V3(),
     hp,maxhp:hp,alive:true,yaw:P.yaw,onGround:true,downT:0,fireCd:rand(.2,1),burst:0,tgt:null,retgt:0,walk:rand(0,6),deadT:0,floor:0,warned:false}));
   npcs.forEach((n,i)=>{n.wpn=npcWeapon(i);});
 }
@@ -12784,7 +12785,7 @@ function vwUnbatch(b){if(!VR.on)return;const L=[];for(const [mm,o,c] of b.bt||[]
   vlHurt(b.minX-6,b.maxX+6,b.minZ-6,b.maxZ+6,b.h+4);VW.aoT=.5;}
 // ---- 遠くの物を粗い形にする（meshoptimizer）
 const VSM=new Map(),VSF=typeof FinalizationRegistry==='function'?new FinalizationRegistry(k=>VSM.delete(k)):null,vsSet=(g,k,q)=>{VSM.set(k,q===g?null:q);if(VSF)VSF.register(g,k);return q;};
-function vwSimp(g,ratio,err){const LD=g.userData.lods;if(LD)return LD[ratio>.1?0:1]; // 遠くの形を自分で持っている物（車）
+function vwSimp(g,ratio,err){const LD=g.userData.lods;if(LD)return LD.length>2?LD[ratio>.3?0:ratio>.15?1:ratio>.07?2:ratio>.03?3:4]:LD[ratio>.1?0:1]; // 遠くの形を自分で持っている物（車）
   const key=g.uuid+'|'+ratio;if(VSM.has(key))return VSM.get(key)||g;let out=g;const S=window.MOPT&&MOPT.MeshoptSimplifier,A=g.attributes;
   if(S&&VW.mok&&A.position.array){const n=A.position.count,P=A.position.array instanceof Float32Array?A.position.array:Float32Array.from(A.position.array),ix=g.index?g.index.array:null,at=new Float32Array(n*6),no=A.normal,nd=no?vwDiv(no):1,co=A.color,cd=co?vwDiv(co):1;
     for(let i=0;i<n;i++){if(no)for(let c=0;c<3;c++)at[i*6+c]=no.array[i*no.itemSize+c]/nd;if(co)for(let c=0;c<3;c++)at[i*6+3+c]=co.array[i*co.itemSize+c]/cd;}
@@ -13927,9 +13928,9 @@ async function vkLoad(){if(VKA.ld)return;VKA.ld=1;const B='fp/veh/'+(QUEST||VR.o
   const one=async(k,K)=>{if(VKA.m.has(k))return;const [b,c,n,m]=await Promise.all([fetch(B+k+'.bin').then(r=>{if(!r.ok)throw new Error(k);return r.arrayBuffer();}),fpTex(B+k+'_c.jpg',8),fpTex(B+k+'_n.jpg',4),fpTex(B+k+'_m.jpg',2)]),a=vkGeo(b);a.mat=tkMat({c,n,m},K);if(k==='MLT')vkTubes(a);if(k==='MLH')vkFuse(a);VKA.m.set(k,a);VKA.q.push(c,n,m);};
   try{await one('VHW',6.1);for(const k of ['scout','apc','mlrs']){for(const q in VKD[k].parts)await one(q,VKD[k].parts[q]);if(k==='scout')VKA.man=await vkMan().catch(()=>null);VKA.ok.add(k);}VKA.ld=2;}
   catch(e){VKA.ld=0;console.warn('車両の模型を読めませんでした',e);}}
-// 機銃の席から走らせている間、運転席に座らせておく隊員（動かない形）
+// 機銃の席から走らせている間、運転席に座らせておく隊員（動かない形）。点の色は sRGB のまま渡す（線形にするのは、写実版の color_fragment。ここでも直すと、2 回かかってまっ黒になる）
 async function vkMan(){const b=await fetch('fp/veh/man_driver.bin').then(r=>{if(!r.ok)throw new Error('man');return r.arrayBuffer();}),d=new DataView(b),v=d.getUint32(0,true),n=d.getUint32(4,true),P=new Int16Array(b.slice(8,8+v*6)),p=new Float32Array(v*3),q=new Float32Array(v*3),c=new Float32Array(v*3);let o=8+v*6;const N=new Int8Array(b,o,v*3);o+=v*3;const C=new Uint8Array(b,o,v*3);o+=v*3;
-  for(let i=0;i<v*3;i++){p[i]=P[i]/8000;q[i]=N[i]/127;c[i]=Math.pow(C[i]/255,2.2);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(q,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.slice(o,o+n*2)),1));g.computeBoundingSphere();g.userData.keep=true;
+  for(let i=0;i<v*3;i++){p[i]=P[i]/8000;q[i]=N[i]/127;c[i]=C[i]/255;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(q,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.slice(o,o+n*2)),1));g.computeBoundingSphere();g.userData.keep=true;
   return {g,m:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0})};}
 // 機銃の台（部品 1）を、砲車の車体（部品 0）と同じ 1 つの形にまとめる。頂点は共有しているので、面の並びをつなぐだけ
 function vkFuse(a){const A=a.parts.get(0),B=a.parts.get(1);if(!A||!B)return;const sp=new THREE.Box3(new V3(-1.6,.3,-4),new V3(1.6,3.2,4.2)).getBoundingSphere(new THREE.Sphere());a.parts.set(0,A.map((g,i)=>{const q=B[Math.min(i,B.length-1)].index.array,I=new Uint16Array(g.index.count+q.length),h=new THREE.BufferGeometry();I.set(g.index.array);I.set(q,g.index.count);for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);h.setIndex(new THREE.BufferAttribute(I,1));h.userData.keep=true;h.boundingSphere=sp;return h;}));}
@@ -14781,7 +14782,7 @@ function phWorld(W){W.updateMatrix();const w=W.matrixWorld.elements,k0=PH.wm||(P
 // 部品の場所を使う所（弾の出る所など）は、その場で計算し直してから読んでいるので、ずれない。入れ物ごと隠れているとき（倒れた隊員）は、今までどおり全部
 function phScene(S){const C=S.children;S.updateMatrix();S.matrixWorld.copy(S.matrix);S.matrixWorldNeedsUpdate=false;for(let i=0,n=C.length;i<n;i++){const c=C[i];if(c.isGroup&&c.visible&&(c===player||c!==worldGroup&&c.updateMatrixWorld===_wgu)&&(PH.nu+i&15)!==0)phAll(c);else c.updateMatrixWorld(false);}}
 const phAll=o=>{o.updateMatrix();o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix);o.matrixWorldNeedsUpdate=false;const C=o.children;for(let i=0,n=C.length;i<n;i++)if(C[i].visible)phUp(C[i]);};
-if(PH.on){PH.vis=[];PH.ep=0;PH.wn=0;renderer.getContext().vrV=true;
+var phSeen;if(PH.on){PH.vis=phSeen=[];PH.ep=0;PH.wn=0;renderer.getContext().vrV=true;
   scene.updateMatrixWorld=function(f){PH.in=!f&&!VR.on&&!!VW.mok&&G.state!=='title'&&G.time-SV.t0>2.5;if(PH.in)phScene(this);else{PH.ep++;PH.fast=false;_wgu.call(this,f);}PH.in=false;PH.nu=(PH.nu|0)+1;};
   const ren=renderer.render;renderer.render=function(s,c){PH.ren=s===scene;try{ren.call(this,s,c);}finally{PH.ren=false;if(PH.all){worldGroup.children=PH.all;PH.all=null;}}};
   // 画面に入るか：動いていない物の球（世界での中心と半径）は、おぼえておく。形の球が変わったら計算し直す
@@ -16274,7 +16275,7 @@ function svState(R){
   W.slots=w.s.map((id,k)=>WBYID[id]?id:save.loadout[k]);W.st=W.slots.map(wstat);W.ammo=W.st.map((q,k)=>clamp(w.a[k]|0,0,q.mag));W.reloadT=W.st.map((q,k)=>clamp(+w.r[k]||0,0,q.reload));W.cur=w.c?1:0;AIR.rdy=[1,1]; // 待ち時間が終わっている支援の「準備よし」を、再開のときには鳴らさない
   showWeaponModel(W.st[W.cur]);H.w0.textContent=WBYID[W.slots[0]].name;H.w1.textContent=WBYID[W.slots[1]].name;for(const k in last)delete last[k];
   removeSquad();squadSlot=R.sl|0;NPCCMD.hold=!!R.h;if($('bCmd'))$('bCmd').textContent=R.h?'待機中':'追従';
-  for(const q of R.n){const m=makeSoldier(),al=q[5]>0,at=q[12]?new V3(q[10],q[2],q[11]):null;
+  for(const q of R.n){const m=makeSoldier(NPC_DEFS.some(d=>d.name===q[0])?q[0]:undefined),al=q[5]>0,at=q[12]?new V3(q[10],q[2],q[11]):null;
     const n={name:q[0],off:[0,-4],m,pos:new V3(q[1],q[2],q[3]),vel:new V3(),hp:q[5],maxhp:q[6],alive:al,yaw:q[4],onGround:true,downT:0,fireCd:rand(.2,1),burst:0,tgt:null,retgt:0,walk:rand(0,6),deadT:0,floor:0,warned:false};
     if(q[7])n.grp=q[7];if(q[9])n.extra=true;if(q[8]){n.wait=true;n.home=at||n.pos.clone();}else if(at)n.hold=at;if(q[13])n.wpn=q[13];if(!al)m.root.visible=m.sh.visible=false;npcs.push(n);}
   for(const q of R.e){const t=R.et[q[0]];if(!TYPES[t])continue;const e=spawnEnemy(t,q[1],q[3]);e.pos.set(q[1],q[2],q[3]);e.yaw=q[4];e.hp=Math.min(e.maxhp,q[5]);e.aggro=!!q[6];}
@@ -16957,6 +16958,63 @@ function net(n,b){if(b===undefined)return;n.aimd=b&1;n.kn=b&2?1:0;const w=WL[b>>
 function netDead(n,dt){if(!n.dsk){n.dsk=1;n.deadT=DEADT;}n.deadT-=dt;return sink(n);}
 return {say,face,fresh(){const k=TP.sk,q=k&&k.sq;if(q&&q.on)leave(k,q);},ges:(n,k,T)=>gesOn(n,k,T),RS:m=>RSN[m]||RSA,step:plStep,update,tick,can,fired,dead,bits,net,netDead,wpn,DEADT,GK,muz,fit,meDie,boom,get ok(){return ok;},dbg:{Q,P3,CP,feet}};
 })();
+// ================= 人（自分・隊員・相方）の体、服、装備、顔 =================
+// 骨組みと動きは前からの物（soldier_glb.wasm と part_sq.js）のまま、着せる形と絵だけを替える。作り方は asset/hito/README.md
+// 本人の希望：顔は布のマスクで、目はサングラスかゴーグルで隠す（「顔はある程度覆ってください」「サングラスなどで目が見えないように」）
+// 体と装備（fuku）は全員で同じ 1 つ、頭（kao）は 8 人分の点の場所を同じ面の並びで持つ。描画は 1 人 2 回（体、頭）で、前と同じ
+const HT={ok:0,ld:null,B:{},H:{},t:0,ix:{}};
+// 名前 → [顔の形, 顔の絵, 体つき（n ふつう、s 細め、b がっしり）, 背の高さ, ゴーグル]
+const HTW={'佐伯':['saeki','saeki','n',1,0],'マルコ':['marco','marco','b',1.035,1],'東':['azuma','azuma','n',.975,0],'リン':['lin','lin','s',.945,0],me:['me','me','n',1,1],mate:['marco','me','b',1.01,0]},
+// ほかの分隊と増援：形と絵を組み合わせて、同じ顔が並ばないようにする（目のゴーグルは azuma と g1 だけ。ゴーグルの形にはゴーグルの絵を組む。ヘルメットの上のゴーグルは付けない）
+HTN=[['g1','g1','b',.98,0],['g2','g2','b',1.03,1],['g3','g3','s',.95,1],['saeki','g3','n',1.015,1],['g1','azuma','n',.97,0],['me','g2','n',1,1],['lin','g3','s',.96,0],['g2','me','n',1.02,0],['me','marco','n',.985,1],['azuma','g1','n',.98,0]],
+// 色：[赤, 緑, 青, 色の濃さ]。自分は灰色がかった迷彩、相方は青みの灰色（前からの見分け方のまま）
+HTC={player:[1.12,1.12,1.10,.42],squad:[1,1,1,1],mate:[.84,.99,1.22,.26],skin:[1,1,1,1]},
+// 体つき：骨のまわりの太さ
+HTB={s:{spine_01:.93,spine_02:.92,spine_03:.93,clavicle:.92,upperarm:.87,lowerarm:.89,hand:.92,thigh:.95,calf:.92,foot:.95,ball:.95},b:{spine_01:1.05,spine_02:1.05,spine_03:1.04,clavicle:1.04,upperarm:1.10,lowerarm:1.06,hand:1.03,thigh:1.05,calf:1.04}};
+function htGeo(buf){const dv=new DataView(buf),n=dv.getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),o=4+n,B=h.b,v=h.v,A=(k,T)=>new T(buf,o+B[k][0],B[k][1]),at=(a,s,z)=>new THREE.BufferAttribute(a,s,z),q=A('p',Int16Array),N=A('n',Int8Array),S=h.s/32767,I=A('i',Uint16Array),P=[],R=[];
+  for(let k=0;k<h.per;k++){const p=new Float32Array(v*3);for(let i=0;i<v;i++)for(let c=0;c<3;c++)p[i*3+c]=q[(k*v+i)*4+c]*S+h.c[c];P.push(at(p,3));R.push(at(N.slice(k*v*4,(k+1)*v*4),4,true));}
+  return {h,P,N:R,U:A('u',Uint16Array).slice(),j:at(A('j',Uint8Array).slice(),4),w:at(A('w',Uint8Array).slice(),4,true),a:at(A('a',Uint8Array).slice(),4,true),I:h.lod.map(([a,c])=>at(I.slice(a,a+c),1))};}
+const HTR=(()=>new THREE.Sphere(new THREE.Vector3(0,1,0),1.5))();
+function htLods(D,p,n,u,I){const L=I.map(i=>{const g=new THREE.BufferGeometry();g.setAttribute('position',p);g.setAttribute('normal',n);g.setAttribute('uv',u);g.setAttribute('skinIndex',D.j);g.setAttribute('skinWeight',D.w);g.setAttribute('aH',D.a);g.setIndex(i);g.boundingSphere=HTR;g.userData.keep=true;return g;});for(const g of L)g.userData.lods=L;return L[0];} // 粗い形は 5 段とも作ってある（vwSimp が選ぶ）
+// 体つきちがい：骨の線からの遠さだけを変える（骨の長さは変えない）。えりより上は、首と合わなくなるので変えない
+function htBody(b,gog){const k=b+gog;if(HT.B[k])return HT.B[k];const D=HT.F;D.u=D.u||new THREE.BufferAttribute(D.U,2,true);let p=D.P[0];
+  if(b!=='n'){p=HT.B['p'+b];if(!p){const K=HTB[b],s=D.P[0].array,o=s.slice(),J=D.j.array,W=D.w.array,A=HT.ax.map(x=>x&&K[x.k]?[x,K[x.k]-1]:null);
+    for(let i=0,n=s.length/3;i<n;i++){const x=s[i*3],y=s[i*3+1],z=s[i*3+2],f=1-Math.min(1,Math.max(0,(y-1.40)/.07));for(let c=i*4;c<i*4+4;c++){const q=W[c]?A[J[c]]:null;if(!q)continue;const a=q[0],w=W[c]/255*q[1]*(a.t?f:1),X=x-a.x,Y=y-a.y,Z=z-a.z,d=X*a.dx+Y*a.dy+Z*a.dz;o[i*3]+=w*(X-d*a.dx);o[i*3+1]+=w*(Y-d*a.dy);o[i*3+2]+=w*(Z-d*a.dz);}}
+    p=HT.B['p'+b]=new THREE.BufferAttribute(o,3);}}
+  const I=gog?D.I:HT.B.i0||(HT.B.i0=D.I.map(i=>{const a=i.array,A=D.a.array,o=[];for(let t=0;t<a.length;t+=3)if(!A[a[t]*4+2])o.push(a[t],a[t+1],a[t+2]);return new THREE.BufferAttribute(new Uint16Array(o),1);}));return HT.B[k]=htLods(D,p,D.N[0],D.u,I);}
+function htHead(f,t){const key=f+t;if(HT.H[key])return HT.H[key];const D=HT.K,i=D.h.names.indexOf(f),j=D.h.names.indexOf(t);let u=HT.H['u'+j];if(!u){const a=D.U,o=new Uint16Array(a.length),x=j&3,y=j>>2;for(let k=0;k<a.length;k+=2){o[k]=x*16384+(a[k]>>2);o[k+1]=y*32768+(a[k+1]>>1);}u=HT.H['u'+j]=new THREE.BufferAttribute(o,2,true);}const I=D.I;return HT.H[key]=htLods(D,D.P[i],D.N[i],u,[I[0],I[0],I[1],I[2],I[3]]);} // 顔は、体より 1 段こまかい形を使う（合わせても、前の兵士より面は少ない）
+// 絵は 1 枚の模型につき 2 枚：色と、向き（赤・緑）＋つや（青）。大きな陰と金物の所は、点ごとの値（aH）で持つ
+// 顔（o=.32m）は、影を太陽の側へずらして読む：自分のヘルメットの影は、影の絵が粗いので黒いあざに見える。建物や体の影は入る
+// 裏側も描く：そで口、すそ、帯の裏から、向こうが透けて見えないように（裏は暗くする。影の作り方は前のまま）
+function htMat(t,c,o){const m=new THREE.MeshStandardMaterial({map:t[0],normalMap:t[1],roughness:1,metalness:1,skinning:true,side:THREE.DoubleSide,shadowSide:THREE.BackSide});m.onBeforeCompile=sh=>{sh.uniforms.htT={value:new THREE.Vector4(...c)};sh.uniforms.htO={value:o||0};sh.uniforms.realSunDirF={value:REALU.sunDir};
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aH;varying vec2 vH;uniform float htO;uniform vec3 realSunDirF;')
+      .replace('#include <shadowmap_vertex>','#ifdef USE_SHADOWMAP\nworldPosition.xyz+=realSunDirF*htO;\n#endif\n#include <shadowmap_vertex>\n#ifdef USE_SHADOWMAP\nworldPosition.xyz-=realSunDirF*htO;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\nvH=aH.xy;');
+    sh.fragmentShader='uniform vec4 htT;varying vec2 vH;vec3 htQ;\n'+sh.fragmentShader.replace('#include <map_fragment>','{vec3 c=mapTexelToLinear(texture2D(map,vUv)).rgb;diffuseColor.rgb*=mix(vec3(dot(c,vec3(.21,.72,.07))),c,htT.a)*htT.rgb*(gl_FrontFacing?1.:.3);}')
+      .replace('#include <roughnessmap_fragment>','htQ=texture2D(normalMap,vUv).rgb;float roughnessFactor=max(.08,htQ.b);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vH.y;')
+      .replace('#include <normal_fragment_maps>','{vec3 q=vec3(htQ.rg*2.-1.004,0.);q.z=sqrt(max(.04,1.-dot(q.xy,q.xy)));normal=perturbNormal2Arb(-vViewPosition,normal,q,faceDirection);}')
+      .replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n#ifdef VRLIT\nreflectedLight.directDiffuse*=mix(1.,vH.x,.75);reflectedLight.directSpecular*=vH.x;\n#else\nreflectedLight.directDiffuse*=mix(1.,vH.x,.30);reflectedLight.directSpecular*=vH.x;\n#endif\n')
+      .replace('#include <aomap_fragment>','#include <aomap_fragment>\n#ifndef VRLIT\nreflectedLight.indirectDiffuse*=vH.x;reflectedLight.indirectSpecular*=vH.x*vH.x;\n#endif\n');};
+  m.customProgramCacheKey=()=>'hito';return m;}
+// 読みこみ。読めないときは null（前の兵士のまま遊べる）
+function htLoad(){return HT.ld||(HT.ld=(async()=>{const B='fp/hito/',p=QUEST||!PHONE?B:B+'p/',T=async n=>{const [c,m]=await Promise.all([fpTex(p+n+'_c.jpg',8),fpTex(p+n+'_n.jpg',4)]);c.encoding=THREE.sRGBEncoding;return [c,m];};
+  const [f,k,tf,tk]=await Promise.all([enBin(B+'fuku.bin').then(htGeo),enBin(B+'kao.bin').then(htGeo),T('fuku'),T('kao')]);HT.F=f;HT.K=k;HT.T=[...tf,...tk];HT.mk=htMat(tk,HTC.skin,.32);HT.m={};for(const q of ['player','squad','mate'])HT.m[q]=htMat(tf,HTC[q]);for(const t of HT.T)renderer.initTexture(t);HT.ok=1;return HT;})().catch(e=>{console.warn('人の模型を読めませんでした。前の形で続けます',e);return null;}));}
+// 骨ごとの線（体つきを変えるため）。骨組みを読んだあとに 1 回
+function htAxes(G){const w=o=>new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);HT.ax=G.bones.map(b=>{const k=b.name.replace(/_[lr]$/,''),h=/^(thumb|index|middle|ring|pinky)/.test(k)?null:w(b),c=b.children.find(x=>x.isBone&&!/twist|thumb/.test(x.name));if(!h||!c)return null;const d=w(c).sub(h).normalize();return {k,x:h.x,y:h.y,z:h.z,dx:d.x,dy:d.y,dz:d.z,t:/^spine|clavicle/.test(k)};});}
+// 1 人分：体、頭、骨（あごを、頭の骨に足す）
+function htDress(T,kind,bones,inv){const w=kind==='player'?HTW.me:kind==='mate'?HTW.mate:HTW[T.who]||HTN[(T.who|0)%HTN.length],hi=bones.findIndex(b=>b.name==='Head'),I=inv[hi],q=new THREE.Quaternion().setFromRotationMatrix(I),p=HT.K.h.jaw,b=new THREE.Bone();
+  b.name='jaw';b.position.set(...p).applyMatrix4(I);b.quaternion.copy(q);bones[hi].add(b);b.updateMatrixWorld(true);bones.push(b);inv.push(new THREE.Matrix4().makeTranslation(-p[0],-p[1],-p[2]));
+  return {g:htBody(w[2],w[4]),h:htHead(w[0],w[1]),mb:HT.m[kind]||HT.m.squad,mh:HT.mk,s:w[3],fb:{q,jaw:b,j:0,on:0,p:Math.random()*9}};}
+// ---- 話すとき、マスクの下であごが動く。近くの人だけ（目は、めがねで隠れているので動かさない）
+const _htq=new THREE.Quaternion(),_hte=new THREE.Euler(),_htw=new THREE.Vector3();
+function htJaw(f,j){f.j=j;f.jaw.quaternion.copy(f.q).multiply(_htq.setFromEuler(_hte.set(j*.194,0,0)));}
+function htFace(sk,dt,near,o){const f=sk.fb;if(!f)return;const z=o.dead?2:near?1:0;if(z!==1){if(f.on!==z){f.on=z;htJaw(f,z?.25:0);}return;}
+  // 声が出ている間、音節の速さで開け閉めする
+  f.on=1;f.p+=dt;const q=sk.sq,w=q?q.gTw||0:0,t=f.p,a=w>.02?w*(.10+.62*Math.abs(Math.sin(t*9.7+Math.sin(t*3.1)*1.4))*(.55+.45*Math.sin(t*2.3+1))):0,j=Math.max(a,o.down?.22:0);if(Math.abs(j-f.j)>.002)htJaw(f,f.j+(j-f.j)*(1-Math.exp(-dt*26)));}
+function htTick(dt){if(!HT.ok||LITE2||G.state==='title'||G.state==='paused')return;const c=camera.position,R2=VR.on?64:PHONE?49:144;_htw.set(0,0,-1).applyQuaternion(camera.quaternion);const fx=_htw.x,fz=_htw.z;
+  const on=p=>{const x=p.x-c.x,z=p.z-c.z;return x*x+z*z<R2&&x*fx+z*fz>-.5;};
+  for(const n of npcs){const sk=n.m&&n.m.T&&n.m.T.sk;if(sk&&sk.fb)htFace(sk,dt,n.m.root.visible&&on(n.m.root.position),{dead:!n.alive,down:n.downT>0});}
+  if(RP&&RP.m.T.sk&&RP.m.T.sk.fb)htFace(RP.m.T.sk,dt,RP.m.root.visible&&on(RP.m.root.position),{dead:false,down:!!RP.downed});
+  if(TP.sk&&TP.sk.fb)htFace(TP.sk,dt,player.visible&&!FP.on&&on(player.position),{me:1,dead:false,down:P.downT>0||!!P.downed});}
 
 /* ===== 敵の声と足音 =====
    音は asset/snd/teki_snd.py が計算で作った fp/en/snd.bin。敵の種類ごとに、出てくるときに読みほどく。
@@ -17162,7 +17220,7 @@ function vrAfter(dt){
   if(!!V!==!!VR.hv){VR.hv=!!V;vrHands();if(V)VR.helpT=Math.max(VR.helpT,9);}
   vaListen();vnFrame(dt);vsFrame(dt);
   if(VR.lobby){sgOff();VRdot.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=false;vrHud(dt);hgFrame(dt);}
-  else{vrCull(dt);gsFrame(true);vrSquad(dt);vrHud(dt);vrReticle(dt);vrThreat(dt);}tossFrame(dt);
+  else{vrCull(dt);gsFrame(true);vrSquad(dt);htTick(dt);vrHud(dt);vrReticle(dt);vrThreat(dt);}tossFrame(dt);
   VR.helpT-=dt;VRhR.m.visible=VRhL.m.visible=VRS.help&&(VR.lobby||(pl&&VR.helpT>0));
 }
 function vrStill(){sgOff();fpAfter(1/72);vrPlace();mgArms(1/72);vkArms(1/72);VRhd.visible=VRvig.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=VRdot.visible=false;TOSS.arm=false;TOSS.k=0;tossArc(0);VRhR.m.visible=VRhL.m.visible=VRS.help;} // 一時停止中
@@ -17215,7 +17273,7 @@ function frame(now,xf){
     if(G.state==='playing'){G.time+=dt;updateVehicles(dt);updateDecals(dt);updateSig(dt);updatePlayer(dt);updateWeapon(dt);updateWaves(dt);updateSong();updateRadio(dt);updateChatter(dt);}
     if(G.state==='over'||G.fell&&G.state==='win')SQ.meDie(dt);updateNPCs(dt);animRP(dt);if(G.state==='playing')updateRevive(dt);drawRevive();
     updateEnemies(dt,time);updateRockets(dt);updateGlobs(dt);updateWebs(dt);
-    REALP.carFloor(props,camera.position,dt);if(VX)vrAfter(dt);else{coFrame(dt);updateCamera(dt);phLod(dt);sgFrame(dt);}armFrame(dt);
+    REALP.carFloor(props,camera.position,dt);if(VX)vrAfter(dt);else{coFrame(dt);updateCamera(dt);phLod(dt);htTick(dt);sgFrame(dt);}armFrame(dt);
     if(G.state==='playing'||G.state==='win'||G.state==='over')updateHUD(dt);
   }
   updatePhysics(dt);updateBuildings(dt);updateWater(dt);updateFireballs(dt);updateFX(dt);updateSparks(dt);updateBolts(dt);updateWeather(dt,time);
