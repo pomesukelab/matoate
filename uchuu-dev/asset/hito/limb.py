@@ -2,7 +2,7 @@
 import sys,os,pickle,numpy as np; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import hito as H, rig as R, body as B, mesh as X, kit as K, wear
 from kit import nrm,TR,frameT,resample,Wrap
-from scipy.spatial import ConvexHull
+from scipy.spatial import ConvexHull,cKDTree
 O='/home/claude/hito/'
 def build():
     g=K.Kit(); v=H.shape(wear.who()); P,W,M,pw=B.fit(v,wear.poses(2)[-1],1.07); ix=R.IX; fr={n:M[k][:3,:3] for n,k in ix.items()}
@@ -43,7 +43,7 @@ def build():
         sel=(wh[F].mean(1)>.5)|((W[F][:,:,ix['lowerarm_'+s]].mean(1)>.3)&(tt[F].mean(1)>-.055)&(np.linalg.norm(P[F].mean(1)-wr,axis=1)<.09)); u,f=X.used(F[sel]); p=P[u]; wf=W[u]; p=X.smooth(p,f,3,.35); n=X.vnorm(p,f); tu=tt[u]
         p=p+n*(.0022+.0030*np.clip((-tu-.01)/.03,0,1)+.0010*np.clip(tu/.05,0,1))[:,None]; f,S=X.cc(f,len(u)); p=S@p; wf=S@wf; g.add(p,f,'glove',('W',wf),st=np.stack([(p-wr)@nrm(np.cross([0,1.,0],ax)),(p-wr)@ax],1),name='glove_'+s,flip=vol_out(p,f),dens=1.25)
         # 手首の帯、こぶしの当て物
-        hd=fr['hand_'+s]; up=hd@[0,1.,0]; fwh=ax; sd=np.cross(up,fwh); q,nn=ringpts(p[np.abs((p-wr)@ax+.022)<.012],wr-ax*.022,ax,36,.002); g.band(q,nn,.026,.0028,'webk',('hand',s),closed=True,name='wrist')
+        hd=fr['hand_'+s]; up=hd@[0,1.,0]; fwh=ax; sd=np.cross(up,fwh); q,nn=ringpts(p[np.abs((p-wr)@ax+.022)<.012],wr-ax*.022,ax,36,.002); g.band(q,nn,.026,.0028,'webk',('hand',s),closed=True,name='wrist'); b=g.L[-1]; b['w']=('W',wf[cKDTree(p).query(b['P'],k=10)[1]].mean(1)) # 手首の帯は、すぐ下の手袋と同じ骨で動かす（別の重さにすると、手首を曲げたときに輪が浮く）
         kn=[pw[k+'_01_'+s] for k in('index','middle','ring','pinky')]; wp2=Wrap(p,f)
         c=np.mean(kn,0); xs=np.linspace(-.036,.036,17); ys=np.linspace(-.016,.013,7); a_=nrm(kn[0]-kn[3]); Bp=[]
         A,V=np.meshgrid(xs,ys); o=c+a_*A[...,None]+fwh*V[...,None]+up*.08; h=wp2.cast(o.reshape(-1,3),-up).reshape(o.shape); bad=np.isnan(h[...,0]); h[bad]=(o-up*.066)[bad]; dep=(h-c)@up; from_=K.gaussian_filter(dep,1.0); h=h+up*(from_-dep)[...,None]
