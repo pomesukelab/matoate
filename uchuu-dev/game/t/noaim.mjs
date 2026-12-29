@@ -1,8 +1,8 @@
 // 自動エイムが無いことの試験：敵がいても、狙い（視線、砲、機銃、印）と弾が、敵の方へ動かないか
-//   スマホ NODRAW=1 LAZY=1 node soloph_run.mjs ./noaim.mjs　　PC は UA=pc、一人称は FP=1。K=foot,veh,drive で場面、V=tank,scout,apc,mlrs で車両、W=HR0,LG0 で銃を選ぶ。PAGE=前の版.html で前の版
-// 歩くとき：アリの背中の 35cm 上と 1.8m 上（何も無い所）を狙って撃ち、当たらないこと。体のまん中を狙うと当たること
+//   スマホ NODRAW=1 LAZY=1 node soloph_run.mjs ./noaim.mjs　　PC は UA=pc、一人称は FP=1。K=foot,near,veh,drive で場面、V=tank,scout,apc,mlrs で車両、W=HR0,LG0 で銃を選ぶ。PAGE=前の版.html で前の版
+// 歩くとき：アリの背中の 35cm 上と 1.8m 上（何も無い所）を狙って撃ち、当たらないこと。体のまん中を狙うと当たること。目の前の敵は、照準に見えていれば当たり、自分のうしろの敵には当たらないこと
 // 車両：敵が銃の線に入っても、印、銃の向き、視線が動かないこと。印が重なっている敵には、近くても遠くても当たり、背中の 40cm 上なら当たらないこと。走っても狙いが勝手に戻らないこと
-import {J,init,step,look,gun} from './alib.mjs';const E=process.env,NG=[],K=(E.K||'foot,veh,drive').split(',');let n=0;const ok=(s,c,v)=>{n++;if(!c)NG.push(s);console.log(c?'○':'× NG',s,v===undefined?'':typeof v==='string'?v:JSON.stringify(v));};
+import {J,init,step,look,gun} from './alib.mjs';const E=process.env,NG=[],K=(E.K||'foot,near,veh,drive').split(',');let n=0;const ok=(s,c,v)=>{n++;if(!c)NG.push(s);console.log(c?'○':'× NG',s,v===undefined?'':typeof v==='string'?v:JSON.stringify(v));};
 await init();await look(0,0);await step(3);for(let i=0;i<40&&await J('VTanks.size')<4;i++){await step(1);await X.S(400);}for(let i=0;i<40&&!(await J('EN.ok'));i++){await step(1);await X.S(400);}await step(30);if(E.FP)await J('(()=>{if(!FPV)fpvToggle();return 1;})()');
 await J(`(()=>{
   // 動かない敵を 1 匹置く（考えも動きもしない）。KEEP は、作戦が終わらないように遠くへ置いておく 1 匹
@@ -30,6 +30,11 @@ if(K.includes('foot')){console.log('---- 歩くとき：20m 先の、横を向�
   if(!E.W){await gun('HR0');const m=JSON.parse(await J(`JSON.stringify((()=>{noFoe();P.yaw=0;P.pitch=0;const e=foe('ant',OX,OZ+20);let w=0;for(const z of [false,true]){G.zoom=z;for(let i=-20;i<=20;i++){const y=i*.012;P.yaw=y;P.pitch=0;look.dx=look.dy=0;STEP(2);w=Math.max(w,Math.abs(P.yaw-y)+Math.abs(P.pitch));}}G.zoom=false;return w;})())`));ok('敵のまわりへ狙いを動かしても、視線は勝手に動かない（ズームも）',near(m,0),m);
    // 指で同じだけなぞったとき、敵の上でも、敵のいない所でも、同じだけ動く（敵の上で遅くならない）
    const sw=JSON.parse(await J(`JSON.stringify((()=>{const go=()=>{P.yaw=-.2;P.pitch=0;const L=[];for(let i=0;i<40;i++){look.dx=-4;look.dy=0;STEP(1);L.push(P.yaw);}return L;};noFoe();const a=go();foe('ant',OX,OZ+20);foe('ant',OX+3,OZ+24);const b=go();return Math.max(...a.map((v,i)=>Math.abs(v-b[i])));})())`));ok('なぞった分だけ動く量が、敵の上でも同じ',near(sw,0),sw);}}
+if(K.includes('near')){console.log('---- 歩くとき：目の前（2.5〜6m）の敵');await gun('HR0');const r=JSON.parse(await J(`JSON.stringify((()=>{const pr=mulberry32(5),o={n:0,miss:0,bn:0,bh:0,ex:[]},d=new V3();P.yaw=0;P.pitch=0;for(let i=0;i<300;i++){noFoe();G.zoom=i%7===6;P.pos.set(OX,floorAt(OX,OZ),OZ);P.vel.set(0,0,0);const a=pr()*6.283,D=2.5+pr()*3.5,t=['ant','spider','beetle','robot','queen'][i%5],e=foe(t,OX+Math.sin(a)*D*(i%5>2?1.8:1),OZ+Math.cos(a)*D*(i%5>2?1.8:1),undefined,pr()*6.283);
+   const T=top_(e,(.15+pr()*1.5)*e.s,(pr()-.5)*4.4),l=(pr()-.5)*3*e.s;T.x+=Math.cos(e.yaw)*l;T.z-=Math.sin(e.yaw)*l;aimAt(T);const c=camera.position,k=camOff.dist*.9;aimDir(d);const see=rayAim(c,d,.1,60);if(see.kind!=='enemy'||see.t<1||(e.pos.x-P.pos.x)*d.x+(e.pos.z-P.pos.z)*d.z<.5)continue;o.n++;if(rayAim(c,d,k,k+80).kind!=='enemy'){o.miss++;if(o.ex.length<4)o.ex.push([t,+D.toFixed(1),+see.t.toFixed(1),+k.toFixed(1)]);}}
+  // 自分のうしろ（カメラと自分の間）の敵：照準に重なっていても、弾は前へ飛ぶ
+  G.zoom=false;for(let i=0;i<24;i++){noFoe();P.yaw=i*.26;P.pitch=-.05;STEP(12);aimDir(d);const c=camera.position.clone(),e=foe(['ant','spider'][i%2],c.x+d.x*2.4,c.z+d.z*2.4,undefined,i);e.pos.y=c.y+d.y*2.4-1.2*e.s;STEP(1);aimDir(d);const k=camOff.dist*.9;let far=0;for(let t=.1;t<k+9;){const h=rayAim(camera.position,d,t,60);if(h.kind!=='enemy')break;far=h.t;t=h.t+.02;}if(!far||far>k)continue;o.bn++;if(rayAim(camera.position,d,k,k+80).kind==='enemy')o.bh++;}
+  return o;})())`));ok('見えている敵に当たる（素通りは 1% まで）',r.n>80&&r.miss/r.n<=.01,`${r.n-r.miss}/${r.n} `+JSON.stringify(r.ex));ok('自分のうしろの敵には当たらず、弾は前へ飛ぶ',r.bn>8&&r.bh===0,`${r.bh}/${r.bn}`);}
 const ride=k=>J(`(()=>{if(VEH.cur)vehToggle();noFoe();const v=window.LV=VEH.list.find(q=>q.kind==='${k}');VEH.list.forEach((o,i)=>{if(o!==v&&Math.hypot(o.pos.x-OX,o.pos.z-OZ)<40)o.pos.z=OZ-60-i*9;});v.pos.set(OX,floorAt(OX,OZ),OZ);v.yaw=v.turYaw=0;v.spd=0;v.rl=0;P.pos.set(v.pos.x+vkD(v).hw+1.2,v.pos.y,v.pos.z);P.vel.set(0,0,0);return 1;})()`);
 const seat=mg=>J(`(()=>{if(!VEH.cur)return [G.state,P.downT,P.downed];if(!!VEH.cur.mg!==${mg})tkSeat();return 1;})()`);
 const mark=()=>J(`JSON.stringify((()=>{const q=SG.p.clone().project(camera);return {x:q.x*SG.W/2,y:-q.y*SG.H/2,d:SG.d,on:SG.on,k:SG.key.split(',')[0]};})())`).then(JSON.parse);
