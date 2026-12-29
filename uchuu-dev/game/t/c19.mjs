@@ -2,7 +2,7 @@
 // W=KB0,BK0…（使う武器）、SIDE=AB（A=Quest、B=スマホ）。最後が「全部 OK」なら通過
 // 街は、いつも同じ物を使う（SEED=1）。車が前に止まっている街だと、弾がそこで止まって、傷が 0 になるため。街の作り方を変えたあとで傷 0 が出たら、SEED を変えて見くらべる
 import {go,calm,wait} from './go.mjs';process.env.SEED??='1';const {A,B,S}=C;let ng=0;const J=(p,s)=>p.evaluate(s=>{const r=__vr.ev_(s);return r===undefined?null:r;},s);
-const ALL='KB0,BK0,KS0,GS0,MS0,EL0,VC0,XR0,DB0,RG0,NP0,VM0,CB0,MN0,TG0,LZ0,FZ0',L=(process.env.W||ALL).split(',');
+const ALL='FL0,KB0,BK0,KS0,GS0,MS0,EL0,VC0,XR0,DB0,RG0,NP0,VM0,CB0,MN0,TG0,LZ0,FZ0',L=(process.env.W||ALL).split(',');
 await go(+(process.env.ML||1));await calm();for(const p of [A,B])await J(p,`(()=>{P.invuln=1e9;P.maxhp=P.hp=1e6;return 1;})()`);
 // 隊員は撃たせない（隊員の弾で入った傷を、武器の傷と取りちがえないように）。はじめの向きの先にはビルがあるので、二人とも、車両の置いてない大通りの方（-z）を向く
 await J(A,'(()=>{VR.yaw+=Math.PI-P.yaw;P.yaw=Math.PI;P.pos.set(-2.5,0,-4);P.vel.set(0,0,0);return 1;})()');await J(B,'(()=>{P.yaw=Math.PI;P.pos.set(2.5,0,-4);P.vel.set(0,0,0);return 1;})()');await S(600);
@@ -20,9 +20,9 @@ for(const id of L)for(const side of (process.env.SIDE||'AB')){const own=side==='
  // 前の武器の爆風で押されて動いていることがあるので、毎回、はじめの場所と向きに戻す
  await J(A,'(()=>{VR.yaw+=Math.PI-P.yaw;P.yaw=Math.PI;P.pos.set(-2.5,0,-4);P.vel.set(0,0,0);P.downT=0;return 1;})()');await J(B,'(()=>{P.yaw=Math.PI;P.pos.set(2.5,0,-4);P.vel.set(0,0,0);P.downT=0;return 1;})()');
  await J(own,`(()=>{const i='${id}';if(!save.owned.includes(i))save.owned.push(i);W.slots[0]=i;W.st[0]=wstat(i);W.ammo[0]=W.st[0].mag;W.reloadT[0]=0;W.cur=0;W.fireCd=0;showWeaponModel(W.st[0]);P.vel.set(0,0,0);return 1;})()`);
- const at=JSON.parse(await J(own,'JSON.stringify([P.pos.x,P.pos.y,P.pos.z,P.yaw])')),d=sup?34:k==='FZ'||k==='DB'?11:k==='TG'?24:k==='MN'?14:26;
+ const at=JSON.parse(await J(own,'JSON.stringify([P.pos.x,P.pos.y,P.pos.z,P.yaw])')),d=sup?34:'FZDBFL'.includes(k)?11:k==='TG'?24:k==='MN'?14:26;
  await J(A,`(()=>{const a=${JSON.stringify(at)},fx=Math.sin(a[3]),fz=Math.cos(a[3]);window.XFE=[];for(let i=0;i<5;i++){const s=(i-2)*4.2,x=a[0]+fx*${d}+fz*s,z=a[2]+fz*${d}-fx*s;spawnEnemy('${k==='RG'?'beetle':'ant'}',x,z);const e=enemies[enemies.length-1];e.hp=e.maxhp=1e6;e.aggro=false;XFE.push([e,x,z]);}clearInterval(window.XFT);window.XFT=setInterval(()=>{for(const n of npcs)n.fireCd=1e9;for(const [e,x,z] of XFE){if(e.dead||e.tum)continue;e.pos.x=x;e.pos.z=z;e.vel.set(0,Math.min(0,e.vel.y),0);}},16);return 1;})()`);await S(900);
- const up='VCXRDBLZFZ'.includes(k)?Math.atan2(+(await J(A,'XFE[2][0].pos.y-groundY(XFE[2][1],XFE[2][2])')),d):0; // 敵が止まっている車などの上に立つことがある（街は毎回変わる）。その分、上をねらう
+ const up='VCXRDBLZFZFL'.includes(k)?Math.atan2(+(await J(A,'XFE[2][0].pos.y-groundY(XFE[2][1],XFE[2][2])')),d):0; // 敵が止まっている車などの上に立つことがある（街は毎回変わる）。その分、上をねらう
  if(own===B||process.env.HOST==='ph')await J(own,`(()=>{P.pitch=${call?-.10:k==='MN'?-.12:'TGRGNP'.includes(k)?-.1:sup?-.05:-.06+up};return 1;})()`);else await A.evaluate(a=>{const c=dev.controllers.right,v=__vr.VR,q=new v.hq.constructor().setFromEuler(new v.rig.rotation.constructor(a,0,0,'YXZ'));dev.quaternion.set(0,0,0,1);c.position.set(.2,1.15,-.35);c.quaternion.set(q.x,q.y,q.z,q.w);},call?-.06:k==='MN'?-.12:sup?-.05:k==='RG'?0:-.03+up); // レールガンは細い 1 発なので、体の高さをまっすぐねらう。スマホは後ろの高い所から見ているので、低めにねらわないと、アリの背中の上を通りすぎる
  if('RGNPELMSGS'.includes(k)&&(own===B||process.env.HOST==='ph')){const [x,z]=JSON.parse(await J(A,'JSON.stringify([XFE[2][1],XFE[2][2]])'));for(let i=0;i<4;i++){await S(250);await J(own,`(()=>{const c=camera.position,dx=${x}-c.x,dz=${z}-c.z;P.yaw=Math.atan2(dx,dz);P.pitch=Math.atan2(groundY(${x},${z})+1-c.y,Math.hypot(dx,dz));return 1;})()`);}} // 細い 1 発と、落ちる所が決まる物は、まん中の敵の体をまっすぐねらう。決まった角度だと、道の高さや敵の足の動きしだいで、敵の頭の上を通りすぎることがある
  await S(500);await until(own,.6);const hp0=await J(A,'XFE.reduce((s,q)=>s+q[0].hp,0)');const lp0=await A.evaluate(()=>XLP);await watch(own);await watch(mate);const T=sup?400:'RGNPVMCBMNTG'.includes(k)?300:1800;

@@ -16,6 +16,7 @@ await clear();
 await J('(()=>{const d=new V3(0,-.2,1).normalize(),m=new V3(P.pos.x,P.pos.y+2.2,P.pos.z+1);window.YT=0;for(let i=0;i<20;i++)fgJet(m,d,1);return 1;})()');await step(20);
 {const b=await big();const d=b?await hurt(b[0],b[1],1):-1;ok('相方の炎は、こちらでは傷を付けない',!!b&&d===0,JSON.stringify([b,d]));}
 await clear();
-for(const [r,w] of [[3,1],[9,1],[14,0]]){await J(`(()=>{const x=P.pos.x,z=P.pos.z+30,y=groundY(x,z),w=wstat('NP0');zoneAdd(x,y,z,w.r2,w.zt,w.dmg*w.k2,true);window.YZ=[x,z];return 1;})()`);await step(4);const [x,z]=JSON.parse(await J('JSON.stringify(YZ)'));const d=await hurt(x+r,z,1);ok(`インフェルノの火の海：まん中から ${r}m のアリは${w?'焼ける':'焼けない'}（1 秒の傷）`,w?d>40&&d<130:d===0,d);await clear();}
+// 道に沿って、手前へ離す（横へ離すと、ビルに押しもどされて、火の海に入ることがある）
+for(const [r,w] of [[3,1],[9,1],[14,0]]){await J(`(()=>{const x=P.pos.x,z=P.pos.z+30,y=groundY(x,z),w=wstat('NP0');zoneAdd(x,y,z,w.r2,w.zt,w.dmg*w.k2,true);window.YZ=[x,z];return 1;})()`);await step(4);const [x,z]=JSON.parse(await J('JSON.stringify(YZ)'));const d=await hurt(x,z-r,1);ok(`インフェルノの火の海：まん中から ${r}m のアリは${w?'焼ける':'焼けない'}（1 秒の傷）`,w?d>40&&d<130:d===0,d);await clear();}
 {const e=await J('frame.err?String(frame.err.stack).slice(0,300):""');ok('エラーなし',!e,e);}
 console.log(ng?`NG ${ng} 件`:'全部 OK');
