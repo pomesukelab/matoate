@@ -44,12 +44,13 @@ function sgState(dt){const v=VEH.cur,T=v&&VTanks.get(v),k=!T||v.dead||P.downT>0|
     if(VR.on){const C=camera.position,a=sgEye(_g1,_g2.copy(SG.p));if(nw||(SG.i^=1))SG.t=1/clamp(rayAim(C,_g2,a,a+400).t,2.5,160);SG.z=nw?SG.t:SG.z+(SG.t-SG.z)*(1-Math.exp(-dt*24));SG.d=1/SG.z;SG.p.copy(C).addScaledVector(_g2,SG.d);}} // Quest：左右の目で二重に見えないよう、奥行きだけを、印の所に見えている物に合わせる（目から見た向きは変わらない）
   return SG.on=true;}
 // ---- いつもの印。一辺を 40 に分けた単位。線の並び [太さ,x,y,x,y,…] を返す（y は下が正）。h＝当たった（赤くなって開く）、q＝Quest（遠くて細かい線が消えるので、かぎ印と点だけにする）
-function sgLines(k,h,q){const g=k!=='mg',w=h?15:13,y=h?11.5:9.5,P=[],X=(...v)=>P.push(v);
+// 四すみのかぎ印は、戦車砲と機関砲だけ。ロケット砲車には付けない（ロックオンの印 part_lock.js も四すみのかぎ形で、重なると見分けられない）
+function sgLines(k,h,q){const g=k==='tank'||k==='apc',w=h?15:13,y=h?11.5:9.5,P=[],X=(...v)=>P.push(v);
   if(g)for(const a of [-1,1])for(const b of [-1,1])X(1.25,a*w,b*(y-5),a*w,b*y,a*(w-5),b*y);
-  if(h)for(const a of [-1,1])for(const b of [-1,1])X(1.5,a*4.6,b*4.6,a*9,b*9);else if(!g){X(1.35,-11.5,0,-5,0);X(1.35,5,0,11.5,0);X(1.35,0,5,0,9);}else if(!q){X(1.15,-8.5,0,-4.5,0);X(1.15,4.5,0,8.5,0);X(1.15,0,4.5,0,7.2);}
+  if(h)for(const a of [-1,1])for(const b of [-1,1])X(1.5,a*4.6,b*4.6,a*9,b*9);else if(!g){X(1.35,-11.5,0,-5,0);X(1.35,5,0,11.5,0);X(1.35,0,5,0,9);if(k==='mlrs')X(1.35,0,-9,0,-5);}else if(!q){X(1.15,-8.5,0,-4.5,0);X(1.15,4.5,0,8.5,0);X(1.15,0,4.5,0,7.2);}
   return P;}
 // スマホと PC の絵。o＝{r 装填の進み, e 弾切れ, h 当たった}。装填の進みは下の棒
-function sgMark(x,S,k,o){const u=S/40,h=o.h,c=h?SGH:o.e?SGN:SGMC,g=k!=='mg',P=sgLines(k,h);x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,x.canvas.width,x.canvas.height);x.setTransform(u,0,0,u,x.canvas.width/2,x.canvas.height/2);x.lineCap='butt';x.lineJoin='miter';
+function sgMark(x,S,k,o){const u=S/40,h=o.h,c=h?SGH:o.e?SGN:SGMC,g=k==='tank'||k==='apc',P=sgLines(k,h);x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,x.canvas.width,x.canvas.height);x.setTransform(u,0,0,u,x.canvas.width/2,x.canvas.height/2);x.lineCap='butt';x.lineJoin='miter';
   for(const [e,s] of [[1.2,SGK0],[0,c]]){x.strokeStyle=s;for(const q of P){x.lineWidth=q[0]+e;x.beginPath();for(let i=1;i<q.length;i+=2)x[i>1?'lineTo':'moveTo'](q[i],q[i+1]);x.stroke();}}
   for(const [q,s] of [[2.3,SGK0],[1.6,h?SGH:o.e?SGN:SGC]]){x.fillStyle=s;x.beginPath();x.arc(0,0,q,0,7);x.fill();}
   if(o.r<1){const W=g?13:11.5,Y=g?13.2:11.8;x.fillStyle=SGK0;x.fillRect(-W-.6,Y-.6,W*2+1.2,3.2);x.fillStyle=SGC;x.fillRect(-W,Y,W*2*o.r,2);}}
@@ -90,11 +91,11 @@ function sgGeo(P,f,g,dot,cl){const v=[],c=[],C=new THREE.Color(),tri=(...q)=>{fo
   C.set(cl[1]);for(let i=0,n=18,R=dot+g;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832;tri(0,0,Math.cos(a)*R,Math.sin(a)*R,Math.cos(b)*R,Math.sin(b)*R);}
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(v,3));G.setAttribute('color',new THREE.Float32BufferAttribute(c,3));return G;}
 function sgvMake(){if(SG.v)return SG.v;const V=SG.v={m:{},g:new THREE.Group()},add=(g,c,a,o)=>{const m=vrFlat(g,c,a,o);V.g.add(m);return m;};
-  for(const k of ['gun','mg'])for(const h of [0,1]){const P=sgLines(k,h,1),a=add(sgGeo(P,1.6,.75,2.1,['#ffffff','#ffffff']),0x050807,.55,51),b=add(sgGeo(P,1.6,0,2.1,h?[SGH,SGH]:[SGMC,SGC]),0xffffff,1,52);b.material.vertexColors=true;V.m[(h?'h':'')+k]=[a,b];}
+  for(const k of ['tank','mg','mlrs'])for(const h of [0,1]){if(h&&k==='mlrs')continue;const P=sgLines(k,h,1),a=add(sgGeo(P,1.6,.75,2.1,['#ffffff','#ffffff']),0x050807,.55,51),b=add(sgGeo(P,1.6,0,2.1,h?[SGH,SGH]:[SGMC,SGC]),0xffffff,1,52);b.material.vertexColors=true;V.m[(h?'h':'')+k]=[a,b];}
   const bar=(c,a,o,h)=>{const m=add(new THREE.PlaneGeometry(1,h),c,a,o);m.geometry.translate(.5,0,0);m.position.set(-.65,-.76,0);return m;};V.b0=bar(0x050807,.6,53,.19);V.b1=bar(0xffc21a,1,54,.11);
   scene.add(V.g);V.g.traverse(o=>{if(o.material)o.material.toneMapped=false;});return V;}
-function sgVr(dt){const on=VEH.cur?sgState(dt):(SG.k='',SG.on=false),V=SG.v;if(!on){sgZone();if(V)V.g.visible=false;return;}sgvMake();sgZone();const g=SG.v.g,o=sgLook(),d=Math.max(.5,SG.p.distanceTo(camera.position)),M=SG.v.m,mg=SG.k==='mg',h=SG.h>0;g.visible=true;
-  const n=(h?'h':'')+(mg?'mg':'gun');for(const k in M)M[k][0].visible=M[k][1].visible=k===n;M[n][1].material.color.set(o.e?'#8f8a80':'#ffffff');g.position.copy(SG.p);g.quaternion.copy(camera.quaternion);g.scale.setScalar(d*.027*(1+.18*SG.kk));
+function sgVr(dt){const on=VEH.cur?sgState(dt):(SG.k='',SG.on=false),V=SG.v;if(!on){sgZone();if(V)V.g.visible=false;return;}sgvMake();sgZone();const g=SG.v.g,o=sgLook(),d=Math.max(.5,SG.p.distanceTo(camera.position)),M=SG.v.m,h=SG.h>0;g.visible=true;
+  const n=SG.k==='mlrs'?h?'hmg':'mlrs':(h?'h':'')+(SG.k==='mg'?'mg':'tank');for(const k in M)M[k][0].visible=M[k][1].visible=k===n;M[n][1].material.color.set(o.e?'#8f8a80':'#ffffff');g.position.copy(SG.p);g.quaternion.copy(camera.quaternion);g.scale.setScalar(d*.027*(1+.18*SG.kk));
   const b=o.r<1;SG.v.b0.visible=SG.v.b1.visible=b;if(b){SG.v.b0.scale.x=1.3;SG.v.b1.scale.x=Math.max(.001,1.3*o.r);}}
 function sgOff(){SG.on=false;gnrFrame(null,false);SG.k='';if(SG.ring)SG.ring.visible=false;if(SG.v)SG.v.g.visible=false;if(SG.cv)SG.cv.hidden=true;SG.key='';}
 function sgWarm(show,tiny){sgMake();const g=sgvMake().g;tiny(SG.ring);tiny(g);for(const o of g.children)show(o);}

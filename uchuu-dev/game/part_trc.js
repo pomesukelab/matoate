@@ -92,9 +92,10 @@ function trTrail(l,a,d,s0,s1,v,sc,n){if(!TRC.m)return;
   if(l.rg&&s0<130){const g=l.rg,o=g[0]*(.35+.1*(n%5));for(let p=(Math.floor(Math.max(0,s0-o)/g[0])+(s0>=o?1:0))*g[0]+o;p<=s1;p+=g[0]){const f=trFx(1,a.x+d.x*p,a.y+d.y*p,a.z+d.z*p,g[3],g[1]*sc,g[2]*sc,l.c,g[4],l);if(f){f.t=(s1-p)/v;f.dx=d.x;f.dy=d.y;f.dz=d.z;}}}
   if(l.sm&&s0<110){const g=l.sm;for(let p=(Math.floor(s0/g[0])+1)*g[0];p<=s1;p+=g[0]){const f=trFx(3,a.x+d.x*p,a.y+d.y*p,a.z+d.z*p,g[3]*(.8+.4*trR()),g[1]*sc,g[2]*sc*(.8+.5*trR()),TRSM,g[4],l);if(f){f.t=(s1-p)/v;f.vx=(trR()-.5)*.7+d.x*3;f.vy=trR()*.5+d.y*3;f.vz=(trR()-.5)*.7+d.z*3;}}}
   if(l.sp&&s0<60&&trR()<(s1-s0)*l.sp){const p=s0+(s1-s0)*trR(),q=v*.25;sparks.emit(a.x+d.x*p,a.y+d.y*p,a.z+d.z*p,d.x*q+(trR()-.5)*4,d.y*q+trR()*2,d.z*q+(trR()-.5)*4,.18+trR()*.22,1,.62,.22);}}
-// 弾を進める。着いたら、当たったときの計算を行う（貫通する弾は、敵を貫いた所を通ったとき。s＝銃口からの距離）
+// 弾を進める。着いたら、当たったときの計算をまとめて行う
 function updateSnipes(dt){for(let i=SNIPES.length-1;i>=0;i--){const b=SNIPES[i],s0=b.s||0;b.t+=dt;const u=Math.min(1,b.t/b.dur),s1=b.s=u*b.L;if(!b.lk){b.lk=TRL.HR;}if(!b.n){b.n=++TRC.sq;b.d=b.b.clone().sub(b.a).divideScalar(b.L||1);}
     trTrail(b.lk,b.a,b.d,s0,s1,b.L/b.dur,b.z||1,b.n);if(u<1)while(b.acts.length&&b.acts[0].s<=s1)b.acts.shift()();else{TRC.end.push(b);for(const f of b.acts)f();SNIPES.splice(i,1);}}}
+// ↑ 貫通する弾は、着くのを待たずに、敵を貫いた所を通ったときに計算する（acts の s＝銃口からの距離）
 // 見た目だけの弾（味方、相方、機銃など）
 function addTracer(a,b,l,sc){if(tracers.length>=MAXT)tracers.shift();const d=b.clone().sub(a),L=d.length();tracers.push({a:a.clone(),dir:d.divideScalar(L||1),L,t:0,s:0,l:l||TRL.ar,z:sc||1,n:++TRC.sq});}
 // 撃った向き（銃口から、ねらった所へ。散弾は平均）。二人プレイで相方に送る。スマホでは、カメラが兵士の後ろの上にあるので、体の向きだけだと 8 度ほどずれる
