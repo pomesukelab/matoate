@@ -5556,13 +5556,14 @@ function robotShell(e){
   muzzleFlash(src,tmpA.set(Math.sin(e.yaw),.3,Math.cos(e.yaw)),true);playAt('boom1',src,{gain:.5,ref:30,rate:1.6});}
 function robotStomp(e){
   const p=e.pos;explode(new V3(p.x+Math.sin(e.yaw)*3,p.y+.5,p.z+Math.cos(e.yaw)*3),0.1,0);G.shake=Math.max(G.shake,.35);
-  enemyBlast(new V3(p.x,p.y+1,p.z),e.r+6,e.def.dmg*DF.dmg*1.2);}
+  enemyBlast(new V3(p.x,p.y+1,p.z),e.r+6,e.def.dmg*DF.dmg*1.2,1);}
 // area damage from an enemy (robot shells and stomps): player, partner, squad
-function enemyBlast(p,R,dmg){
+function enemyBlast(p,R,dmg,st){const V=kmV(P),U=rpTarget()?kmV(RP):null;
   const hitT=(T,x,y,z)=>{const d=Math.hypot(x-p.x,y+1.2-p.y,z-p.z);if(d>=R)return;const f=1-d/R;const dir=tmpB.set(x-p.x,0,z-p.z);if(dir.lengthSq()<1e-3)dir.set(1,0,0);dir.normalize();
     hurtTarget(T,dmg*(.35+.65*f));knockTarget(T,dir,6+8*f,5+5*f);};
-  if(G.state==='playing'&&!P.downed)hitT(P,P.pos.x,P.pos.y,P.pos.z);
-  if(rpTarget())hitT(RP,RP.pos.x,RP.pos.y,RP.pos.z);
+  const q=(T,v)=>{const h=v&&st?kmHull(v,p,_kq):T.pos,d=dmg;if(v&&st)dmg*=kmM('stomp');hitT(T,h.x,h.y,h.z);dmg=d;};
+  if(G.state==='playing'&&!P.downed)q(P,V);
+  if(rpTarget()&&!(U&&U===V))q(RP,U);
   for(const n of npcs)if(n.alive)hitT(n,n.pos.x,n.pos.y,n.pos.z);
   for(const b of bNear(p.x,p.z,R))if(b.state===0)damageBuilding(b,dmg*2);}
 // a destroyed machine: blast, burning debris, no body
@@ -7936,6 +7937,7 @@ function updateWebs(dt){
   if(NET.guest){drawNetWebs();return;}
   for(let i=WEBS.length-1;i>=0;i--){const w=WEBS[i];
     if(w.sp.dead){WEBS.splice(i,1);continue;}  // killing the spider cuts its threads
+    const q=kmWeb(w,dt);if(q){if(q>1)WEBS.splice(i,1);continue;}
     if(!w.att){w.fly-=dt;w.pos.addScaledVector(w.vel,dt);
       let hit=null;
       if(G.state==='playing'&&P.invuln<=0&&!P.downed&&!VEH.cur&&tmpA.set(P.pos.x,P.pos.y+1.1,P.pos.z).distanceTo(w.pos)<1.5)hit=P;
@@ -7949,7 +7951,7 @@ function updateWebs(dt){
       if(w.t>DF.webLife||(T===P?G.state!=='playing'||P.downed:T===RP?(!RP||RP.down||!NET.on):!T.alive)){WEBS.splice(i,1);continue;}
       dotTarget(T,DF.webDps*dt);}
   }
-  let n=0;for(const w of WEBS){if(n>=WEBN)break;bugPoint(w.sp,0,.55,1.4,_wa);if(w.att)_wb.set(w.att.pos.x,w.att.pos.y+1.1,w.att.pos.z);else _wb.copy(w.pos);if(w.sd===undefined)w.sd=sbR();n=wbAdd(n,w.sp,_wa,_wb,w.sd,w.att?Math.min(1,w.t*5):0);}
+  let n=0;for(const w of WEBS){if(n>=WEBN)break;bugPoint(w.sp,0,.55,1.4,_wa);if(w.att)_wb.set(w.att.pos.x,w.att.pos.y+1.1,w.att.pos.z);else _wb.copy(w.pos);if(w.sd===undefined)w.sd=sbR();n=wbAdd(n,w.sp,_wa,_wb,w.sd,w.att||w.vk?Math.min(1,w.t*5):0);}
   wbDraw(n);
 }
 let splashT=0;
@@ -7976,6 +7978,82 @@ function updateGlobs(dt){
   if(globs.length>MAXG)globs.splice(0,globs.length-MAXG);
 }
 
+/* ===== 近くの敵と、人が乗っている車両：噛みつき、体当たり、踏みつけ =====
+   敵は、人が乗っている車両を、まん中の点ではなく「車体の箱の、いちばん近い所」でねらう。車体の中へは入らず、外側に立って、そこへ噛みつく。
+   傷は、部屋を作った側（一人のときは自分）だけが計算する。火花・音・車体のゆれは、動きの番号（part_act.js の A.c）から出すので、相方の画面でも同じ瞬間に出る。
+   空の車両は、これまでどおり、ねらわれず、すり抜ける。 */
+// s=立って待つ所、g=噛みついている間の所、m=これより中へは入れない（どれも、車体の外側から敵の体の中心まで、m）
+const KMD={ant:{s:6.0,g:5.0,m:3.1},acid:{m:3.1},spider:{m:3.6},beetle:{s:12,m:4.6}},KMC={ant:1,spider:1,beetle:1,robot:1}; // 女王は、前のまま（まん中から 15m の中に入ると傷を受ける）
+// 傷の量：敵の威力（TYPES の dmg）に掛ける数（そのあと、車両ごとの割合 ar も掛かる）。bite=はじめのひと噛み、gnaw=かじる 1 回ごと（KMS 秒おき）、jab=クモの牙、web=クモの糸（1 回に出す全部が当たったとき）、ram=カブトムシの体当たり、stomp=ロボットの踏みつけ（めったに当たらない分、重い）
+//   難しさの差は、人が受ける傷（DF.dmg：.35〜3.2 で 9 倍）より小さい 3 倍にする（kmD：EASY 1.0、NORMAL 1.18、HARD 1.54、HARDEST 2.19、INFERNO 3.05）。人と同じにすると、やさしいときは減っているのが見えず、むずかしいときはすぐこわれる
+const KMB={bite:.6,gnaw:.34,jab:.7,web:1.6,ram:1.8,stomp:1.8},KMS=.62,kmD=()=>.75+.72*DF.dmg,kmM=k=>kmD()/DF.dmg*KMB[k]; // kmM=人が受ける量を、車両の量に直す割合
+const KM={soft:0},_kp=new V3(),_kq=new V3(),_kj=new V3(),_ko=[0,0];
+const kmV=T=>T===P?VEH.cur:T===RP&&rpIn()?coMaV():null; // その人が乗っている車両
+// 車体の箱の、点 p にいちばん近い所（箱の中の点なら、その点）
+function kmHull(v,p,o){const D=vkD(v),s=Math.sin(v.yaw),c=Math.cos(v.yaw);vkBox(v,p,_ko);const a=clamp(_ko[0],-D.hw,D.hw),b=clamp(_ko[1],-D.hl,D.hl);return o.set(v.pos.x+a*c+b*s,v.pos.y,v.pos.z-a*s+b*c);}
+// 敵がねらう所。e.kv=ねらっている車両
+function kmTp(e,T){const v=KMC[e.type]?kmV(T):null;e.kv=v;if(!v)return T.pos;return vkDist(v,e.pos)>.05?kmHull(v,e.pos,_kp):_kp.copy(v.pos);}
+// 傷を入れる。soft=1 は、かじり続けている間の小さな傷（画面のゆれと、手のふるえを弱くする）
+function kmHurt(e,k,soft){KM.soft=soft|0;hurtTarget(e.tgt,e.def.dmg*kmD()*k);KM.soft=0;}
+function kmBuzz(){if(!KM.soft)return vrHurt();vrBuzz('sup',.3,50);vrBuzz('gun',.3,50);} // VR の手のふるえ
+const kmLet=e=>{e.gv=null;e.bwind=0;e.cd=rand(1.3,2.2)*DF.cd;};
+// 赤いアリ：車体の外側で構え、噛みついて、あごを振りながらかじる。離したら少し下がり、また構える。走っている車両には当たらない
+function kmAnt(e,dt,dist,dx,dz,want){const v=e.kv,D=KMD.ant,fy=Math.atan2(dx,dz),y=Math.abs(v.pos.y-e.pos.y),lv=y<3.2||y<3*e.s&&dist<2,sp=v.spd||0;
+  const wb=e.kb>G.time; // うしろが壁で、下がれない
+  if(e.gv){e.gvT-=dt;e.gvN-=dt;const q=wb&&dist<D.g?0:(dist-D.g)*Math.min(1,dt*9);e.pos.x+=dx*q+Math.sin(v.yaw)*sp*dt;e.pos.z+=dz*q+Math.cos(v.yaw)*sp*dt; // 車体といっしょに動く
+    if(e.gvT<=0||e.stag>.45||e.down>0||dist>D.g+2.4||Math.abs(sp)>4.5||G.state!=='playing')kmLet(e);else if(e.gvN<=0){e.gvN+=KMS;kmHurt(e,KMB.gnaw,1);}
+    return [0,fy];}
+  if(e.bwind>0){e.bwind-=dt;want=dist>D.s?e.spd*.35:0;
+    if(e.bwind<=0){e.lunge=.7;e.cd=rand(1.1,1.7)*DF.cd;e.vel.x+=dx*9;e.vel.z+=dz*9;
+      if(dist<e.r+2.6&&lv&&Math.abs(sp)<4.5&&Math.abs(wrapPi(e.yaw-fy))<.8){e.gv=v;e.gvT=DF.bite;e.gvN=KMS;kmHurt(e,KMB.bite);}
+      else playAt('bite',e.pos,{gain:.4,ref:16,rate:1.4});}
+    return [want,fy];}
+  if(!lv)return [want,null]; // 屋上や屋根など、高さが合わない所では、離れて待たずに近づき続ける（待つと、ふちで止まったまま下りて来ない）
+  if(dist<e.r+5.6&&e.cd<=0)e.bwind=BITE_WIND;
+  if(dist<D.s-.5)want=wb?0:-e.spd*.2;else if(dist<D.s+.3)want=0;
+  return [want,dist<14?fy:null];}
+// クモ：車体のそばに着いたら、牙を突き立てる
+function kmJab(e){e.jab=.42;e.cd=rand(1.5,2.1)*DF.cd;kmHurt(e,KMB.jab);}
+// クモの糸：車体に当たったら、しばらく張りつく（前は、すり抜けていた）。傷は、張りついた瞬間の 1 回だけ。車両は遅くならない。1=張りついている（ふつうの計算はしない）、2=切れた
+const KMH={tank:[1.5,2.45],scout:[1.3,1.95],apc:[2.1,2.95],mlrs:[2.8,2.9]}; // 車体の高さ [前とうしろの端、まん中（砲塔のある所）]（m。模型を測った値）
+function kmWeb(w,dt){let v=w.vk;
+  if(v){w.t+=dt;if(v.dead||w.t>1.8||G.state!=='playing')return 2;const s=Math.sin(v.yaw),c=Math.cos(v.yaw);w.pos.set(v.pos.x+w.lx*c+w.lz*s,v.pos.y+w.ly,v.pos.z-w.lx*s+w.lz*c);return 1;}
+  if(!w.att)for(let i=0;i<2;i++){v=i?rpTarget()&&kmV(RP):G.state==='playing'&&!P.downed&&P.invuln<=0&&VEH.cur;if(!v||v.dead)continue;const y=w.pos.y-v.pos.y;if(y<0||y>3||vkBox(v,w.pos,_ko)>.05)continue;const f=_ko[1]/vkD(v).hl;if(y>(KMH[v.kind]||KMH.tank)[f>-.8&&f<.4?1:0])continue;
+    w.vk=v;w.t=0;w.lx=_ko[0];w.lz=_ko[1];w.ly=y;KM.soft=1;hurtTarget(i?RP:P,w.sp.def.dmg*kmD()*KMB.web/DF.webN);KM.soft=0;return 1;}
+  return 0;}
+// カブトムシ：ぶつかったら止まってはね返り、下がってから、また突進する
+function kmRam(e){e.charging=0;e.kr=1;e.vel.set(-e.chDir.x*8,e.vel.y,-e.chDir.z*8);}
+function kmBack(e,dist,dx,dz,want){const v=e.kv,s=KMD.beetle.s;if(dist>=s+6||Math.abs(v.pos.y-e.pos.y)>=4)return [want,null]; // 高さが合わないときは、近づき続ける（屋上から下りて来る）
+  if((v.spd||0)*(dx*Math.sin(v.yaw)+dz*Math.cos(v.yaw))<-4)return [want,Math.atan2(dx,dz)]; // 向かって来る車両からは下がらない（下がると、車両といっしょに動いて、前より長くひかれる）
+  return [dist<s?(e.kb>G.time?0:-e.spd*.8):0,Math.atan2(dx,dz)];}
+// 車体の中へ入らないように、敵だけを外へ押し出す（車両は、これまでどおり止まらない）。走っている車両の前にいる敵は押し出さない（押し出すと、ひけなくなる。ひくときの傷は、これまでどおり）
+function kmSep(e,dt){const D=KMD[e.type];e.kz=null;if(!D||e.tum||e.climb)return;
+  for(let i=0;i<2;i++){const v=i?RP&&rpIn()&&coMaV():VEH.cur;if(!v||i&&v===VEH.cur)continue;const y=e.pos.y-v.pos.y;if(y>2.4||y<-2.5)continue;
+    const V=vkD(v),X=e.pos.x-v.pos.x,Z=e.pos.z-v.pos.z,R=V.hl+V.hw+D.m,s=Math.sin(v.yaw),c=Math.cos(v.yaw);if(X*X+Z*Z>R*R||Math.abs(v.spd||0)>2.5&&(X*s+Z*c)*v.spd>-1)continue;const q=vkBox(v,e.pos,_ko);if(q>=D.m)continue;
+    const a=Math.abs(_ko[0])-V.hw,b=Math.abs(_ko[1])-V.hl,A=_ko[0]<0?-1:1,B=_ko[1]<0?-1:1;let u=0,w=0;
+    if(q>.01){u=Math.max(0,a)/q*A*(D.m-q);w=Math.max(0,b)/q*B*(D.m-q);}else if(a>b)u=A*(D.m-a);else w=B*(D.m-b);
+    const k=Math.min(1,(Math.abs(v.spd||0)*1.4+8)*dt/(Math.hypot(u,w)||1));e.pos.x+=(u*c+w*s)*k;e.pos.z+=(-u*s+w*c)*k;e.kz=v;}}
+// 建物の壁に触ったとき：車両がすぐそばにいて、壁が車両とのあいだに無いなら、登らない（true を返す。登らせると、壁ぎわで跳ね続ける）。車体と壁のすきまに入りきらないときは、壁にそって、車体の近いほうの端へ出る
+function kmWall(e,b){const v=e.kz||e.kv;if(!v||!KMD[e.type]||e.tum||v!==VEH.cur&&v!==coMaV()||Math.abs(e.pos.y-v.pos.y)>3)return false;
+  const t=G.time,h=kmHull(v,e.pos,_kq),X=h.x-e.pos.x,Z=h.z-e.pos.z,l=Math.hypot(X,Z);if(l>KMD.beetle.s)return false;
+  let x=e.pos.x-clamp(e.pos.x,b.minX,b.maxX),z=e.pos.z-clamp(e.pos.z,b.minZ,b.maxZ);const n=Math.hypot(x,z)||1;x/=n;z/=n; // 壁から離れる向き
+  const f=l>.05?(x*X+z*Z)/l:1;if(f<-.25)return false;if(f>.8)e.kb=t+.4;if(!e.kz||f<.45)return true; // f=1 は壁がまうしろ、-1 は車両とのあいだ
+  const a=(e.pos.z-v.pos.z)*x-(e.pos.x-v.pos.x)*z;if(!(t-e.kl<.3)){e.kd=a;e.kt=t+1.5;e.ks=a<-.3||a<.3&&e.phase%1<.5?-1:1;}else if(t>e.kt){if(Math.abs(a-e.kd)<1.5)e.ks*=-1;e.kd=a;e.kt=t+1.5;} // 進めないときは、反対の端へ
+  e.kl=t;const w=e.ks*Math.min(8,e.spd);e.vel.x=-z*w;e.vel.z=x*w;return true;}
+// ---- 見た目と音（どの画面でも）。k=強さ
+const kmAt=(e,r)=>{let b=null,m=r;for(const v of VEH.list){if(v.dead||v!==VEH.cur&&v!==coMaV())continue;const d=vkDist(v,e.pos);if(d<m&&Math.abs(v.pos.y-e.pos.y)<6){m=d;b=v;}}return b;}; // そばにある、人が乗っている車両
+function kmRock(v,p,k){const T=VTanks.get(v);if(!T)return;const D=vkD(v),m=k*(v.kind==='tank'?.6:v.kind==='scout'?1.35:.9);vkBox(v,p,_ko);const x=clamp(_ko[0]/(D.hw+3),-1,1),z=clamp(_ko[1]/(D.hl+3),-1,1);T.rv+=x*m;T.pv+=z*m*.7;T.hv+=m*.25;}
+function kmSpark(x,y,z,dx,dz,n){for(let i=0;i<n;i++){const s=rand(-.4,.4),a=rand(1.5,8),b=rand(-5,5);sparks.emit(x-dz*s,y+rand(-.15,.15),z+dx*s,dx*a-dz*b,rand(.5,6),dz*a+dx*b,rand(.14,.38),1,.74,.36);}}
+// 動きの番号に合わせて呼ばれる（part_evo.js の evBeat）：n=0 噛みついた、1 かじっている、2 クモの牙、3 カブトムシの体当たり、4 ロボットの踏みつけ
+function kmBeat(e,n){const hit=e.remote||(n<2?!!e.gv:n!==3||!!e.kr);if(n===3)e.kr=0;if(!hit)return false; // そばの人をくわえただけ、突進が外れただけのときは出さない
+  const v=kmAt(e,n===4?e.r+6:n===3?e.r*.75+(e.remote?6:3):e.r+3.4);if(!v)return false; // 相方の画面では、敵の場所が少し遅れて届く
+  if(n===4){kmRock(v,e.pos,.8);return true;}
+  const h=kmHull(v,e.pos,_kq),X=e.pos.x-h.x,Z=e.pos.z-h.z,l=Math.hypot(X,Z)||1,y=v.pos.y+(v.kind==='scout'?1.0:1.45);if(e.remote&&n<2&&Math.abs(wrapPi(e.yaw-Math.atan2(-X,-Z)))>.75)return false; // 相方の画面：車両の方を向いていないアリは、人をくわえている
+  if(n<3){const j=bugPoint(e,0,.2,3.4,_kj,1),o=v.kind==='scout'?.9:1.15;h.set(h.x+X/l*.14,clamp(j.y,v.pos.y+o,v.pos.y+o+.6),h.z+Z/l*.14);} // 火花は、あごの当たる高さの、車体の外側から（中から出すと、車体にかくれて見えない）
+  if(n===3){kmRock(v,e.pos,1.5);kmSpark(h.x,y,h.z,X/l,Z/l,14);for(let i=0;i<8;i++)smoke.emit(h.x+rand(-1.5,1.5),v.pos.y+.3,h.z+rand(-1.5,1.5),rand(-3,3),rand(.4,2),rand(-3,3),rand(.6,1.2),.46,.42,.36);
+    if(v===VEH.cur){G.shake=Math.max(G.shake,.34);if(VR.on){vrBuzz('gun',1,220);vrBuzz('sup',1,220);}}if(!evS('iron_ram',e.pos,1.3,34,1,1)){playAt('boom1',e.pos,{gain:.6,ref:26,rate:1.3});evS('hit_m',e.pos,.8,24,.6,1);}return true;}
+  kmRock(v,e.pos,n===1?.16:.36);kmSpark(h.x,h.y,h.z,X/l,Z/l,n===1?6:14);
+  if(!evS(n===1?'iron_gnaw':'iron_bite',h,n===1?.7:1,20,n===2?1.25:1,n===1?0:v===VEH.cur))evS('hit_m',h,n===1?.4:.8,18,n===1?.7:.5,0);return true;}
 /* ---------- Enemies ---------- */
 function spawnEnemy(type,x,z){
   const d=TYPES[type];const hp=d.hp*DF.hp;
@@ -8077,12 +8155,12 @@ function pickTarget(e){
 function hurtTarget(t,d){if(t===P)hurtPlayer(d);else if(t===RP&&rpIn())coHit(d,coMaV());else if(t===RP){if(NET.host&&!RP.down)hostEv('hit',Math.round(d),0,0,0,0,0);}else hurtNPC(t,d);}
 function knockTarget(t,dir,f,up){if(t===RP&&rpIn())return;if(t===RP){if(NET.host&&!RP.down)hostEv('hit',0,+dir.x.toFixed(2),+dir.z.toFixed(2),+f.toFixed(1),+up.toFixed(1),0);return;}if(t===P){if(G.state==='playing'&&P.invuln<=0)knockPlayer(dir,f,up);}else if(t.alive)knockNPC(t,dir,f,up);}
 function chargeContacts(e,dmg){
-  const list=[P,...npcs];if(rpTarget())list.push(RP);
+  const list=[P,...npcs];if(rpTarget()&&!(VEH.cur&&kmV(RP)===VEH.cur))list.push(RP);
   for(const t of list){
     if(t!==P&&!t.alive)continue;if(t===P&&G.state!=='playing')continue;
-    if(e.hitSet.has(t))continue;
-    if(Math.hypot(t.pos.x-e.pos.x,t.pos.z-e.pos.z)<e.r*.75+1.2&&Math.abs(t.pos.y-e.pos.y)<4){
-      e.hitSet.add(t);hurtTarget(t,dmg);knockTarget(t,e.chDir,16,8);
+    if(e.hitSet.has(t))continue;const v=kmV(t);
+    if((v?vkDist(v,e.pos):Math.hypot(t.pos.x-e.pos.x,t.pos.z-e.pos.z))<e.r*.75+1.2&&Math.abs(t.pos.y-e.pos.y)<4){
+      e.hitSet.add(t);hurtTarget(t,v?dmg*kmM('ram'):dmg);if(v)kmRam(e);else knockTarget(t,e.chDir,16,8);
     }
   }
 }
@@ -8147,9 +8225,9 @@ function updateEnemies(dt,time){
     else if(fly)e.roll=angLerp(e.roll,0,dt*4);
     else if(!(e.cwind>0)&&e.roll!==0){e.roll=angLerp(wrapPi(e.roll),0,dt*6);if(Math.abs(e.roll)<.01)e.roll=0;} // a walker that is up again never stays tilted
     e.retgt-=dt;
-    if(!e.grab&&(e.retgt<=0||(e.tgt!==P&&!e.tgt.alive))){e.tgt=pickTarget(e);e.retgt=rand(.8,1.4);}
-    const T=e.tgt,tp=T.pos;
-    let dx=tp.x-e.pos.x,dz=tp.z-e.pos.z;const dist=Math.hypot(dx,dz)||1;dx/=dist;dz/=dist;
+    if(!e.grab&&!e.gv&&(e.retgt<=0||(e.tgt!==P&&!e.tgt.alive))){e.tgt=pickTarget(e);e.retgt=rand(.8,1.4);}
+    const T=e.tgt,tp=kmTp(e,T);
+    let dx=tp.x-e.pos.x,dz=tp.z-e.pos.z;const dist=Math.hypot(dx,dz)||1;if(e.gv&&e.gv!==e.kv)kmLet(e);dx/=dist;dz/=dist;
     let want=e.spd,face=null,mvx=dx,mvz=dz;
     e.cd-=dt;
     if(e.aggro&&!e.def.fly&&e.type!=='robot'&&e.type!=='queen'){ // mood: chase / pause / flank / wander, re-rolled every few seconds
@@ -8183,7 +8261,8 @@ function updateEnemies(dt,time){
       else if(dist<58&&e.cd<=0&&Math.abs(tp.y-e.pos.y)<24)e.wind=ACID_WIND;
     }else if(e.type==='ant'){
       // red ant: bites and holds its prey
-      if(e.grab){const H_=e.grab;want=0;face=Math.atan2(dx,dz);e.grabT-=dt;dotTarget(H_,dmg*.55*dt);
+      if(e.kv&&!e.grab){const r=kmAnt(e,dt,dist,dx,dz,want);want=r[0];face=r[1];}
+      else if(e.grab){const H_=e.grab;want=0;face=Math.atan2(dx,dz);e.grabT-=dt;dotTarget(H_,dmg*.55*dt);
         const mp=bitePoint(e,H_,tmpC);const k=Math.min(1,dt*8);H_.pos.x+=(mp.x-H_.pos.x)*k;H_.pos.z+=(mp.z-H_.pos.z)*k;
         if(e.grabT<=0||e.stag>.45||e.down>0||(H_===P?(G.state!=='playing'||P.downed):H_===RP?(!NET.on||RP.down):!H_.alive))releaseGrab(e,true);}
       else{const reach=e.r+1.6;
@@ -8215,10 +8294,11 @@ function updateEnemies(dt,time){
         chargeContacts(e,dmg);
       }else if(e.cwind>0){want=0;face=Math.atan2(dx,dz);e.cwind-=dt;
         if(e.cwind<=0){e.charging=1.3;e.chDir.set(dx,0,dz);e.cd=rand(4,6)*DF.cd;e.hitSet=new Set();if(!EV.v.beetle_roar)nz({f:300,f2:110,vol:.3,dur:.7,att:.05});}
-      }else if(dist<34&&dist>5&&e.cd<=0&&Math.abs(tp.y-e.pos.y)<4){e.cwind=CHARGE_WIND;if(!EV.v.beetle_snort)nz({f:120,f2:70,vol:.18,dur:.8,att:.2});}
+      }else if(dist<34&&(dist>(e.kv?9.5:5)||e.kv&&e.cd<-2)&&e.cd<=0&&Math.abs(tp.y-e.pos.y)<4){e.cwind=CHARGE_WIND;if(!EV.v.beetle_snort)nz({f:120,f2:70,vol:.18,dur:.8,att:.2});}
+      else if(e.kv){const r=kmBack(e,dist,dx,dz,want);want=r[0];face=r[1];}
     }else{
       const reach=e.r+1.0;
-      if(dist<reach&&Math.abs(tp.y-e.pos.y)<3*e.s&&e.cd<=0){hurtTarget(T,dmg);e.cd=1.05*DF.cd;}
+      if(e.jab>0)e.jab-=dt;if(dist<reach&&Math.abs(tp.y-e.pos.y)<3*e.s&&e.cd<=0){if(!e.kv){hurtTarget(T,dmg);e.cd=1.05*DF.cd;}else if(e.onGround&&!(e.landT>.12))kmJab(e);}
       if(e.type==='spider'){
         // moves only by jumping (no walking); shoots sticky threads
         want=0;face=Math.atan2(dx,dz);if(e.onGround&&!(e.jwind>0)){const k=Math.max(0,1-dt*9);e.vel.x*=k;e.vel.z*=k;} // lands, slides to a stop; no walking
@@ -8233,7 +8313,7 @@ function updateEnemies(dt,time){
             if(!EV.v.spider_leap&&RND$()<.4)playAt('web',e.pos,{gain:.35,ref:18,rate:.6});}}
         else if(e.onGround&&!(e.landT>0)&&e.webCd<=0&&e.stag<=.1&&dist>6&&dist<62)e.wwind=WEB_WIND;
         else if(e.onGround&&e.jumpT<=0&&rgOn(e,dist)&&rgUp(e,tp.y)){e.jwind=JUMP_WIND;rgEdge(e,tp.y,dx,dz);}
-        else if(e.onGround&&e.jumpT<=0&&dist>e.r+2){e.jwind=JUMP_WIND;e.jang=rand(-.35,.35)+(e.beh==='flank'?e.bSide*.7:0);}
+        else if(e.onGround&&e.jumpT<=0&&dist>e.r+(e.kv?.9:2)){e.jwind=JUMP_WIND;e.jang=rand(-.35,.35)+(e.beh==='flank'?e.bSide*.7:0);}
       }
     }
     want*=slow;
@@ -8252,9 +8332,10 @@ function updateEnemies(dt,time){
       const l=Math.sqrt(l2),push=(mr-l);const tm=e.mass+o.mass;
       e.pos.x+=sx/l*push*(o.mass/tm);e.pos.z+=sz/l*push*(o.mass/tm);o.pos.x-=sx/l*push*(e.mass/tm);o.pos.z-=sz/l*push*(e.mass/tm);
     }
+    if(VEH.cur||CO.g)kmSep(e,dt);
     const c=collide(e.pos,e.r*.75,e.r*.8),rb=AT.f===c.floor;
     if(!fly){pushFromProps(e.pos,e.r*.7,e.mass*14);if(e.moving>.2){_bkE=e;bkNear(e.pos.x,e.pos.z,e.r*.55,bkStep);}}
-    e.climb=false;
+    e.climb=false;if(c.hit&&(e.kz||e.kv)&&!(e.charging>0)&&kmWall(e,c.hit))c.hit=null;
     if(c.hit){
       if(e.type==='queen'||e.type==='robot')damageBuilding(c.hit,900*dt);
       else if(e.type==='beetle'){if(e.charging>0){damageBuilding(c.hit,600*dt);}}
@@ -8487,7 +8568,7 @@ function vehFire(){
   if(!TV)for(let i=0;i<16;i++)smoke.emit(m.x,m.y,m.z,dir.x*rand(4,12)+rand(-2,2),rand(0,2),dir.z*rand(4,12)+rand(-2,2),rand(.8,1.6),.62,.58,.52);
   if(TV)tkFired(v,m,dir);else{if(!playS('boom1',{gain:.7,rate:1.3}))sfx.rocket();G.shake=Math.max(G.shake,.3);v.spd-=Math.cos(v.turYaw-v.yaw)*1.5;}
 }
-function hurtVehicle(d){const v=VEH.cur;if(!v)return false;if(NET.on){if(!coIsG())coHit(d,v);return true;}if(VR.on)vrHurt();v.hp-=d*vkD(v).ar;G.dmgFlash=Math.min(.4,G.dmgFlash+d/250);G.shake=Math.max(G.shake,.12);
+function hurtVehicle(d){const v=VEH.cur;if(!v)return false;if(NET.on){if(!coIsG())coHit(d,v);return true;}if(VR.on)kmBuzz();v.hp-=d*vkD(v).ar;G.dmgFlash=Math.min(.4,G.dmgFlash+d/250);G.shake=Math.max(G.shake,KM.soft?.05:.12);
   if(v.hp<=0){v.dead=true;VEH.cur=null;explode(v.pos.clone().setY(v.pos.y+1.5),8,0,'veh');
     for(let i=0;i<4;i++)addDebris(v.pos.x+rand(-2,2),v.pos.y+1.5,v.pos.z+rand(-2,2),rand(1,2),.6,rand(1,2.4),rand(-6,6),rand(4,9),rand(-6,6),new THREE.Color(.25,.26,.2));
     v.g.root.traverse(o=>{if(o.isMesh){o.material=burntMat;}});
@@ -13841,7 +13922,7 @@ EN.L=[];EN.S=[];EN.U=[];EN.h=[];EN.W=[];EN.wq=null;EN.pk=null;EN.ok=false;EN.c=E
 // 見た目の動きだけを付ける（攻撃の間合い・時間・威力は、写実版の計算のまま）。足は地面に付けたまま、体・頭・前脚を別々に動かす（計算式は part_en.js の enPose）。
 // e.A.o の並び：0 体の縦の傾き（+で鼻先が下）、1 横の傾き、2 ひねり、3 左右、4 上下、5 前後、6・7 頭の縦と横、8 前脚を上げる量、9 前脚の形、10 あごの開き、11 腹の曲げ、12 腹の縮み（マイナスは、もがき）
 // 動きの番号 A.c：アリ 1 かむ構え 2 かみつく 3 くわえて振り回す／黒アリ 1 腹を前へ曲げる 2 酸を飛ばす／女王 1 のけぞる 2 吐く／クモ 1 前脚を上げる 2 糸を投げる 3・4 跳ぶ前のしゃがみ 5 着地／ハチ 1 腹を曲げる 2 針／甲虫 1 地面をかく 2 突進 3 角を振り上げる／ドローン 1 ねらう 2 撃つ／ロボット 1 構える 2 撃つ 3 足を上げる 4 踏み下ろす
-const ACT={d:{ant:[0,1,.44,0,0,.3],acid:[0,1.05,.70,0,0,.3],queen:[0,1.3,1.1,0,0,.3],spider:[0,1.05,.38,.85,.32,.46],wasp:[0,.62,0],beetle:[0,1.25,0,.70],drone:[0,.9,0],robot:[0,1.4,0,1.2,1.0]},
+const ACT={d:{ant:[0,1,.44,0,0,.3],acid:[0,1.05,.70,0,0,.3],queen:[0,1.3,1.1,0,0,.3],spider:[0,1.05,.38,.85,.32,.46,.42],wasp:[0,.62,0],beetle:[0,1.25,0,.70],drone:[0,.9,0],robot:[0,1.4,0,1.2,1.0]},
   lie:{ant:[.30,.24],acid:[.30,.24],queen:[.38,0],spider:[.12,.34],beetle:[.10,.05],robot:[.30,0]}, // 弾で倒したとき、横になる割合と、背中になる割合（残りは腹ばい）
   h:{ant:[0,0,.44],acid:[0,0,.70],queen:[0,0,1.1],spider:[0,0,.38],beetle:[0,0,0,.70],robot:[0,0,0,0,1.0]}, // 技が終わっても、しばらく続ける秒数
   // pv=のけぞるときに動かさない所（高さ、前後）、w=揺れの速さ、z=揺れのおさまり、m=撃たれたときの動きやすさ、n=頭が横を向く限度
@@ -13851,10 +13932,10 @@ function actNew(e){const f=n=>new Float32Array(n),z=1e-9;return e.A={c:0,n:0,hs:
 // いまの動きの番号と、進み（_aU。わからないときは -1）
 const aNow=(v,d)=>{_aU=1-v/d;return 1;};
 function actNow(e){const f=aNow;_aU=-1;switch(e.type){
-  case 'ant':if(e.grab)return 3;if(e.bwind>0)return f(e.bwind,BITE_WIND);if(e.lunge>0)return 2;break;
+  case 'ant':if(e.grab||e.gv)return 3;if(e.bwind>0)return f(e.bwind,BITE_WIND);if(e.lunge>0)return 2;break;
   case 'acid':if(e.wind>0)return f(e.wind,ACID_WIND);if(e.lunge>0)return 2;break;
   case 'queen':if(e.qwind>0)return f(e.qwind,QUEEN_WIND);if(e.lunge>0)return 2;break;
-  case 'spider':if(e.wwind>0)return f(e.wwind,WEB_WIND);if(e.lunge>0)return 2;if(e.jwind>0){f(e.jwind,JUMP_WIND);return 3;}if(e.hopW>0){f(e.hopW,.32);return 4;}if(e.landT>0&&e.landA)return 5;break;
+  case 'spider':if(e.jab>0)return 6;if(e.wwind>0)return f(e.wwind,WEB_WIND);if(e.lunge>0)return 2;if(e.jwind>0){f(e.jwind,JUMP_WIND);return 3;}if(e.hopW>0){f(e.hopW,.32);return 4;}if(e.landT>0&&e.landA)return 5;break;
   case 'wasp':if(e.burst>0)return e.burst>=DF.needle&&e.burstT>.17?f(e.burstT,.62):2;break;
   case 'beetle':if(e.charging>0)return 2;if(e.cwind>0)return f(e.cwind,CHARGE_WIND);break;
   case 'drone':if(e.dwind>0)return f(e.dwind,.9);if(e.burst>0)return 2;break;
@@ -13873,6 +13954,7 @@ const ACTG=[
  function(e,A,g,c,t,u,T){const p=e.phase||0; // クモ
   if(c===1){const a=aSS(0,.36,u),h=aSS(.62,1,u),s=Math.sin(T*6.6+p)*a*(1-h);g[0]=-.40*a-.10*h;g[4]=.30*a-.10*h;g[5]=-.25*a-.35*h;g[3]=.30*s;g[1]=-.10*s;g[8]=a;g[11]=(.10+.25*Math.sin(T*19))*a*(1-h)+1.15*h;g[10]=.6*a;return .065;}
   if(c===2){if(t<.17){g[0]=.22;g[5]=.70;g[4]=-.25;g[8]=.85;g[9]=1;g[11]=-.30;return .030;}return .11;}
+  if(c===6){if(t<.16){g[0]=.34;g[5]=.95;g[4]=-.34;g[8]=.6;g[9]=1;g[10]=1;g[11]=-.2;return .030;}g[0]=.12;g[5]=.3;g[10]=.1;return .10;} // 車体に牙を突き立てる
   if(c===3||c===4){const m=c===3?1:.62,a=Math.sin(Math.min(1,u*1.15)*Math.PI*.5)*m;g[4]=-.62*a;g[0]=-.05*a-.15*u*u*m;g[5]=-.28*a;g[2]=c===3?Math.sin(T*25)*.05*aSS(.30,.55,u)*(1-aSS(.82,.95,u)):0;g[11]=.12+.14*Math.sin(T*22)*a;return .055;}
   if(c===5){const k=(e.landA||.6)*Math.pow(Math.max(0,1-t/.46),1.2);g[4]=-.66*k;g[0]=.07*k;return .028;}return .14;},
  function(e,A,g,c,t,u,T){ // ハチ：腹を前へ曲げ、体を起こして、針を撃つたびに腹がはねる
@@ -14973,7 +15055,7 @@ function coOff(v){VEH.cur=null;vkExit(v,coIsG()?1:-1);G.zoom=false;}
 function coDie(quiet,v){if(!v||v.dead)return;const i=VEH.list.indexOf(v),me=coMe()&&coMyI()===i;v.dead=true;v.hp=0;v.mg=false;if(CO.h&&CO.hv===i)CO.h=0;if(CO.g&&CO.gv===i)CO.g=0;if(!coMaR())CO.mg.on=0;
   if(!quiet){if(!coIsG())explode(v.pos.clone().setY(v.pos.y+1.5),8,0,'veh');for(let i=0;i<4;i++)addDebris(v.pos.x+rand(-2,2),v.pos.y+1.5,v.pos.z+rand(-2,2),rand(1,2),.6,rand(1,2.4),rand(-6,6),rand(4,9),rand(-6,6),new THREE.Color(.25,.26,.2));}
   if(me){coOff(v);P.invuln=2;toast(v.name+'が大破した！');}if(NET.host){hostEv('tx',quiet?1:0,i);NET.evT=0;}if(VR.on)vrHands();coHud();}
-function coHit(d,v){if(!v||v.dead)return;if(v===VEH.cur){G.dmgFlash=Math.min(.4,G.dmgFlash+d/250);G.shake=Math.max(G.shake,.12);if(VR.on)vrHurt();}v.hp-=d*vkD(v).ar;if(v.hp<=0)coDie(false,v);}
+function coHit(d,v){if(!v||v.dead)return;if(v===VEH.cur){G.dmgFlash=Math.min(.4,G.dmgFlash+d/250);G.shake=Math.max(G.shake,KM.soft?.05:.12);if(VR.on)kmBuzz();}v.hp-=d*vkD(v).ar;if(v.hp<=0)coDie(false,v);}
 const rpIn=()=>NET.host&&CO.g>0;
 // ---- 送る：自分の位置の知らせ（1 秒に 20 回）に載せる。だれも乗っていない車両は、部屋を作った側が、順番にときどき知らせる
 function coPack(){if(!NET.on||G.state!=='playing'||!VEH.list.length)return;const me=coMe(),my=me?VEH.cur:null,f=(x,n)=>+x.toFixed(n),L=[],D=v=>[VEH.list.indexOf(v),f(v.pos.x,3),f(v.pos.y,3),f(v.pos.z,3),f(v.yaw,4),f(v.turYaw,4),f(v.pitch,3),f(v.spd,3),f(v.wy||0,3),f(v.thr||0,1),f(v.st||0,3)],host=NET.role==='host';CO.id=(CO.id|0)+1;
@@ -17430,7 +17512,7 @@ function htTick(dt){if(!HT.ok||LITE2||G.state==='title'||G.state==='paused')retu
    技の声は actBeat（part_act.js）と同じ瞬間に鳴らすので、VR・スマホ・相方の画面のどれでも、動きと音が合う。
    読めなかったときは、写実版の声（cry）に戻る */
 const EV={h:null,raw:null,o:0,ld:0,rt:0,got:{},v:{},nx:{},la:{},tk:6,ts:4,tf:3,th:3,id:0,ru:-1,pw:null,air:0,ro:false,ht:0,hg:0,fl:[],na:0,nc:0,st:null,sa:null,sb:null,sw:null};
-const EVG={ant:['ant_'],acid:['ant_','acid_'],queen:['queen_'],spider:['spider_','spidL'],wasp:['wasp'],beetle:['beetle'],drone:['drone'],robot:['robot_'],all:['step_','body','twitch','skitL','sol_','hit_','burst','foot_','gear']};
+const EVG={ant:['ant_'],acid:['ant_','acid_'],queen:['queen_'],spider:['spider_','spidL'],wasp:['wasp'],beetle:['beetle'],drone:['drone'],robot:['robot_'],all:['step_','body','twitch','skitL','sol_','hit_','burst','foot_','gear','iron_']};
 // v=声の名前、g=大きさ、f=半分の大きさになる距離、r=高さ、al=気づいたときの声
 const EVK={ant:{v:'ant',g:1,f:20,r:1,al:'ant_alert'},acid:{v:'ant',g:1,f:20,r:.86,al:'ant_alert'},queen:{v:'queen',g:1.7,f:60,r:1,al:'queen_roar'},spider:{v:'spider',g:.9,f:20,r:1,al:'spider_idle'},wasp:{v:'wasp',g:.9,f:22,r:1},beetle:{v:'beetle',g:1.3,f:34,r:1,al:'beetle_snort'},drone:{v:'drone',g:.85,f:24,r:1},robot:{v:'robot',g:1.4,f:45,r:1,al:'robot_horn'}};
 async function evLoad(){if(EV.ld||performance.now()<EV.rt)return;EV.ld=1;EV.rt=performance.now()+20000;try{const q=await fetch('fp/en/snd.bin');if(!q.ok)throw new Error('snd '+q.status);const b=await q.arrayBuffer(),n=new DataView(b).getUint32(0,true);EV.h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));EV.o=4+n;EV.raw=b;}catch(e){EV.ld=0;console.warn('敵の音',e);}}
@@ -17451,14 +17533,14 @@ function evCry(e,hurt,p){const K=EVK[e.type];if(!K)return false;if(!EV.v[K.v+'_d
 function evBeat(e,c,t){if(e.frz>0||e.hidden)return;const K=EVK[e.type],me=e.remote?Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z)<22:e.tgt===P,m=me?1.15:.75,a=aAt(.0001),s=(n,k,f,pr)=>evS(n,e.pos,K.g*k,K.f*(f||1),K.r*evR(e),pr);
   if(c===5){if(a){if(e.type==='spider')s('spider_land',.45+.6*(e.landA||.4));else s(e.type==='beetle'||e.type==='queen'?'step_l':'step_m',.8);}return;}
   switch(e.type){
-  case 'ant':if(c===1&&a)s('ant_wind',1.05*m,.9,me);else if(c===2&&a)s('ant_snap',.85,.9,me);else if(c===3&&Math.floor(t/.62)!==Math.floor(_b0/.62))s('ant_shake',.9*m,.8,me);break;
+  case 'ant':if(c===1&&a)s('ant_wind',1.05*m,.9,me);else if(c===2&&a)s('ant_snap',.85,.9,me);else if(c===3){if(aAt(.08))kmBeat(e,0);if(Math.floor(t/.62)!==Math.floor(_b0/.62)){if(t>.3)kmBeat(e,1);s('ant_shake',.9*m,.8,me);}}break;
   case 'acid':if(a)c===1?s('acid_wind',.95*m,1,me):c===2&&s('acid_spit',1*m,1.1,me);break;
   case 'queen':if(a)c===1?s('queen_roar',1,1,1):c===2&&s('queen_spew',.9,.8,1);break;
-  case 'spider':if(a)c===1?s('spider_rise',1*m,1,me):c===2?s('spider_throw',.9*m,1,me):c===3&&s('spider_crouch',.6*m,.8);break;
+  case 'spider':if(a)c===1?s('spider_rise',1*m,1,me):c===2?s('spider_throw',.9*m,1,me):c===3?s('spider_crouch',.6*m,.8):c===6&&(kmBeat(e,2),s('spider_crouch',.7*m,.9));break;
   case 'wasp':if(c===1&&a)s('wasp_wind',1*m,1,me);break;
-  case 'beetle':if(c===1){if(a)s('beetle_snort',.9,1,1);if(aAt(.313)||aAt(.63)||aAt(.947))s('beetle_scrape',.75,.8,1);}else if(a)c===2?s('beetle_roar',1.1,1.2,1):c===3&&s('beetle_horn',.9,1,1);break;
+  case 'beetle':if(c===1){if(a)s('beetle_snort',.9,1,1);if(aAt(.313)||aAt(.63)||aAt(.947))s('beetle_scrape',.75,.8,1);}else if(a)c===2?s('beetle_roar',1.1,1.2,1):c===3&&(kmBeat(e,3),s('beetle_horn',.9,1,1));break;
   case 'drone':if(c===1&&a)s('drone_aim',.85*m,1,me);break;
-  case 'robot':if(a)c===1?s('robot_charge',.8,.8,1):c===3?s('robot_lift',.9,.7,1):c===4&&evS('robot_step',e.pos,2,50,.78,1);break;}}
+  case 'robot':if(a)c===1?s('robot_charge',.8,.8,1):c===3?s('robot_lift',.9,.7,1):c===4&&(kmBeat(e,4),evS('robot_step',e.pos,2,50,.78,1));break;}}
 // 体が地面に落ちた音（actFall）。大きい敵は、前からある地ひびきも重ねる（false を返す）
 function evBody(e,q){if(!EV.v.body)return false;const p=e.cp,s=e.s;if(e.type==='robot'){evS('robot_step',p,1.7,50,.72,1);return false;}if(e.type==='drone')evS('drone_hurt',p,.6,18,.72);
   evS('body',p,Math.min(1.7,.45+.5*q),16+s*5,clamp(1.55/Math.sqrt(s),.55,1.25),s>2.2);return s<4;}
@@ -17634,7 +17716,7 @@ const rgFl=(x,z,m)=>{let f=groundY(x,z);for(const b of bNear(x,z,m))if(b.state==
 function rgEdge(e,y,dx,dz){let A=Math.atan2(dx,dz),D=8,bd=1e9;for(let i=0;i<16;i++){const a=i*Math.PI/8,x=Math.sin(a),z=Math.cos(a);
     for(let r=1.5;r<34;r+=1.5){const X=e.pos.x+x*r,Z=e.pos.z+z*r;clampB(_rge.set(X,0,Z),1);if(_rge.x!==X||_rge.z!==Z)break;const f=rgFl(X,Z,e.r*.8);if(f>e.pos.y+2)break;if(f<e.pos.y-6){const s=r-(x*dx+z*dz)*4+Math.max(0,f-y)*.5;if(s<bd){bd=s;A=a;D=r;}break;}}}
   e.dvA=A;e.dvD=D;}
-const rgUp=(e,y)=>e.pos.y-y>(e.type==='acid'?24:9); // 銀のアリは、24m までなら屋上から酸を飛ばして来る
+const rgUp=(e,y)=>e.pos.y-y>(e.type==='acid'?24:6); // 銀のアリは、24m までなら屋上から酸を飛ばして来る。6m は、家の屋根（7m）から。クモの前脚と牙が届くのも 6m まで
 const rgOn=(e,dist)=>dist<e.r+2.1; // クモは e.r+2 より近いと、ふつうには跳ばない
 // アリ：3 秒の間、ふちへまっすぐ歩く
 function rgDive(e,y,dist,dx,dz,dt){if(e.type==='spider')return false;if(e.grab||!rgUp(e,y)){e.dv=0;return false;}
