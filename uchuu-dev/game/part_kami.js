@@ -33,7 +33,7 @@ function kmAnt(e,dt,dist,dx,dz){const v=e.kv,D=KMD.ant,fy=Math.atan2(dx,dz),lv=M
 // クモ：車体のそばに着いたら、牙を突き立てる
 function kmJab(e){e.jab=.42;e.cd=rand(1.5,2.1)*DF.cd;kmHurt(e,KMB.jab);}
 // カブトムシ：ぶつかったら止まってはね返り、下がってから、また突進する
-function kmRam(e){e.charging=0;e.vel.set(-e.chDir.x*8,e.vel.y,-e.chDir.z*8);}
+function kmRam(e){e.charging=0;e.kr=1;e.vel.set(-e.chDir.x*8,e.vel.y,-e.chDir.z*8);}
 function kmBack(e,dist,dx,dz){const s=KMD.beetle.s;return [dist<s?-e.spd*.8:dist<s+6?0:e.spd,Math.atan2(dx,dz)];}
 // 車体の中へ入らないように、敵だけを外へ押し出す（車両は、これまでどおり止まらない）。走っている車両の前にいる敵は押し出さない（押し出すと、ひけなくなる。ひくときの傷は、これまでどおり）
 function kmSep(e,dt){const D=KMD[e.type];if(!D||e.tum||e.climb)return;
@@ -47,9 +47,10 @@ const kmAt=(e,r)=>{let b=null,m=r;for(const v of VEH.list){if(v.dead||v!==VEH.cu
 function kmRock(v,p,k){const T=VTanks.get(v);if(!T)return;const D=vkD(v),m=k*(v.kind==='tank'?.6:v.kind==='scout'?1.35:.9);vkBox(v,p,_ko);const x=clamp(_ko[0]/(D.hw+3),-1,1),z=clamp(_ko[1]/(D.hl+3),-1,1);T.rv+=x*m;T.pv+=z*m*.7;T.hv+=m*.25;}
 function kmSpark(x,y,z,dx,dz,n){for(let i=0;i<n;i++){const s=rand(-.4,.4),a=rand(1.5,8),b=rand(-5,5);sparks.emit(x-dz*s,y+rand(-.15,.15),z+dx*s,dx*a-dz*b,rand(.5,6),dz*a+dx*b,rand(.14,.38),1,.74,.36);}}
 // 動きの番号に合わせて呼ばれる（part_evo.js の evBeat）：n=0 噛みついた、1 かじっている、2 クモの牙、3 カブトムシの体当たり、4 ロボットの踏みつけ
-function kmBeat(e,n){const v=kmAt(e,n===4?e.r+6:n===3?e.r*.75+(e.remote?6:3):e.r+3.4);if(!v)return false; // 相方の画面では、敵の場所が少し遅れて届く
+function kmBeat(e,n){const hit=e.remote||(n<2?!!e.gv:n!==3||!!e.kr);if(n===3)e.kr=0;if(!hit)return false; // そばの人をくわえただけ、突進が外れただけのときは出さない
+  const v=kmAt(e,n===4?e.r+6:n===3?e.r*.75+(e.remote?6:3):e.r+3.4);if(!v)return false; // 相方の画面では、敵の場所が少し遅れて届く
   if(n===4){kmRock(v,e.pos,.8);return true;}
-  const h=kmHull(v,e.pos,_kq),X=e.pos.x-h.x,Z=e.pos.z-h.z,l=Math.hypot(X,Z)||1,y=v.pos.y+(v.kind==='scout'?1.0:1.45);
+  const h=kmHull(v,e.pos,_kq),X=e.pos.x-h.x,Z=e.pos.z-h.z,l=Math.hypot(X,Z)||1,y=v.pos.y+(v.kind==='scout'?1.0:1.45);if(e.remote&&n<2&&Math.abs(wrapPi(e.yaw-Math.atan2(-X,-Z)))>.75)return false; // 相方の画面：車両の方を向いていないアリは、人をくわえている
   if(n<3){const j=bugPoint(e,0,.2,3.4,_kj,1),o=v.kind==='scout'?.9:1.15;h.set(h.x+X/l*.14,clamp(j.y,v.pos.y+o,v.pos.y+o+.6),h.z+Z/l*.14);} // 火花は、あごの当たる高さの、車体の外側から（中から出すと、車体にかくれて見えない）
   if(n===3){kmRock(v,e.pos,1.5);kmSpark(h.x,y,h.z,X/l,Z/l,14);for(let i=0;i<8;i++)smoke.emit(h.x+rand(-1.5,1.5),v.pos.y+.3,h.z+rand(-1.5,1.5),rand(-3,3),rand(.4,2),rand(-3,3),rand(.6,1.2),.46,.42,.36);
     if(v===VEH.cur){G.shake=Math.max(G.shake,.34);if(VR.on){vrBuzz('gun',1,220);vrBuzz('sup',1,220);}}if(!evS('iron_ram',e.pos,1.3,34,1,1)){playAt('boom1',e.pos,{gain:.6,ref:26,rate:1.3});evS('hit_m',e.pos,.8,24,.6,1);}return true;}
