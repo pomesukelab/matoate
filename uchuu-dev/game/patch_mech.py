@@ -11,6 +11,8 @@ r("if(EXG.n<=8)sfx.boomAt(p,dmg>0?1:.55);","if(EXG.n<=8&&!MCH.now)sfx.boomAt(p,d
 r("if(e.def.mech){for(let i=0;i<4;i++)sparks.emit(hp.x,hp.y,hp.z,rand(-5,5),rand(1,6),rand(-5,5),rand(.12,.3),1,.85,.5);return;}","if(e.def.mech){if(e.type==='robot'&&MCH.im){if(SB.T-e.A.bt>1.9)mchSpark(hp.x,hp.y,hp.z,-dir.x,.35-dir.y,-dir.z,1.1,0);}else for(let i=0;i<4;i++)sparks.emit(hp.x,hp.y,hp.z,rand(-5,5),rand(1,6),rand(-5,5),rand(.12,.3),1,.85,.5);return;}")
 # ---- 当たった音
 r("function evHit(e,force,blast,ric){if(blast||","function evHit(e,force,blast,ric){if(e.type==='robot'&&EV.v.robot_hit){mchSnd(e,force,blast);return;}if(blast||")
+# ---- ちぎれた手足が動いている間は、物理計算を止めない（ほかの物が全部止まると計算が休みになり、手足が宙や立ったままで固まっていた）
+r("&&!enemies.some(e=>vrAwake(e.body))){VRB.t=0;return;}","&&!enemies.some(e=>vrAwake(e.body))&&!MCH.lb.some(o=>vrAwake(o.b))){VRB.t=0;return;}")
 # ---- 毎コマと、作戦のはじめ
 r("trDraw(dt);sbDraw(dt);","trDraw(dt);sbDraw(dt);mchFrame(dt);")
 r("function clearFX(){xfClear();","function clearFX(){mchClear();xfClear();")
