@@ -24,18 +24,18 @@ void main(){vec4 mvPosition=vec4(0.,0.,1.,1.);vP=vQ=vec4(0.);vC=vH=vec3(0.);vS=m
   float ph=r.x*6.2832,th=aK.x<.5?mix(.05,1.25,pow(r.y,.75)):aK.x<1.5?r.y*.9:mix(.2,1.5,r.y);ph+=.55*sin(ph*2.+iC.w*19.)+.3*sin(ph*3.+iC.w*41.);
   vec3 A=normalize(iD.xyz),X=normalize(abs(A.y)<.9?vec3(-A.z,0.,A.x):vec3(0.,A.z,-A.y)),d=A*cos(th)+(X*cos(ph)+cross(A,X)*sin(ph))*sin(th),p,b,G=vec3(0.,4.9,0.);
   // ヘッドランプの光が、ここに届く量
-  vec3 hd=iP.xyz-uLp.xyz;float hl=length(hd);if(uLd.w>0.)vH=uLc*smoothstep(uLd.w-.10,uLd.w+.06,dot(hd/max(hl,.01),uLd.xyz))*clamp(1.-hl/uLp.w,0.,1.);
+  vec3 hd=iP.xyz-uLp.xyz;float hl=length(hd);if(uLd.w>0.)vH=uLc*smoothstep(uLd.w-.10,uLd.w+.06,dot(hd/max(hl,.01),uLd.xyz))*clamp(1.-hl/uLp.w,0.,1.)*(kill?.42:1.); // 夜に、大きなしぶきが花火のように光らないように
   if(aK.x<.5){ // 筋：頭 p と、しっぽ b
    float lf=life*(.45+.55*fract(r.x*7.7+r.y)),brk=smoothstep(.04+.02*S,.08+.03*S+.18*fract(r.y*3.1+.2),t);bool on=t<lf;
    if(spark){float v=S*mix(6.,20.,r.z),s=max(0.,t-.022);p=d*(v*(1.-exp(-2.2*t))/2.2+S*.04)-G*1.2*t*t;b=d*(v*(1.-exp(-2.2*s))/2.2+S*.04)-G*1.2*s*s;w=S*mix(.003,.007,r.w);al=1.-t/lf;al*=.45+.75*r.x;}
    else if(leg){float t0=aK.y*.62,a=t-t0,s=max(0.,a-.03);on=a>0.&&a<.45;vec3 v=iD.xyz*.62+(r.xyz-.5)*2.6,o=iD.xyz*t0-G*t0*t0;v.y-=9.8*t0*.62;p=o+v*a-G*a*a;b=o+v*s*.8-G*s*s;w=Z*mix(.02,.07,r.w*r.w)*(1.-smoothstep(.3,.45,a));brk=smoothstep(.03,.16,a);}
-   else if(kill){float k=mix(2.,.6,r.w),v=Y*mix(3.5,12.5,r.z)*(1.-.3*r.y),s=max(0.,t-mix(.03,.12,fract(r.w*5.3)));p=d*(v*(1.-exp(-k*t))/k+Y*.05)-G*2.*t*t;b=d*(v*(1.-exp(-k*s))/k+Y*.05)-G*2.*s*s;w=Z*mix(.035,.19,r.w*r.w*(1.-.45*r.z))*(1.-smoothstep(.8,1.,t/lf));}
+   else if(kill){float k=mix(2.,.6,r.w),v=Y*mix(3.5,12.5,r.z)*(1.-.3*r.y),s=max(0.,t-mix(.05,.15,fract(r.w*5.3)));p=d*(v*(1.-exp(-k*t))/k+Y*.05)-G*2.*t*t;b=d*(v*(1.-exp(-k*s))/k+Y*.05)-G*2.*s*s;w=Z*mix(.032,.135,r.w*r.w*(1.-.45*r.z))*(1.+.7*smoothstep(11.,24.,-(viewMatrix*vec4(iP.xyz,1.)).z))*(1.-smoothstep(.8,1.,t/lf));}
    else{float k=mix(2.6,8.,r.w),e=Y*mix(3.2,12.5,r.z*r.z)*(1.-.4*r.y)*(1.-exp(-k*t))/k;p=d*(e+Y*.04)-G*t*t;b=d*(e*mix(.42,.86,fract(r.w*5.3))+Y*.03)-G*t*t;w=Z*mix(.018,.092,r.w*r.w*(1.-.55*r.z))*(1.-smoothstep(.72,1.,t/lf));}
    if(on){p+=iP.xyz;b+=iP.xyz;if(p.y<fy+.01){p.y=fy+.01;al*=.35;}b.y=max(b.y,fy+.01);
     vec3 h=(viewMatrix*vec4(p,1.)).xyz,o=(viewMatrix*vec4(b,1.)).xyz;
     if(h.z<-.35&&o.z<-.35){W=max(w,-px*h.z*(spark?.72:1.+.7*fa));al*=mix(1.,w/W,.5)*smoothstep(.5,1.7,-h.z);vec2 f=h.xy-o.xy;float L=length(f);f=L>1e-4?f/L:vec2(0.,1.);
      vec3 c=q.x>0.?h:o;c.xy+=f*(q.x*W)+vec2(-f.y,f.x)*(q.y*W);mvPosition.xyz=c;
-     vP=vec4(q.x>0.?L/W+1.:-1.,q.y,L/W,iE.y);vQ=vec4(spark?3.:-clamp(floor(L/W/3.2),1.,6.),brk,al,floor((r.x+r.w)*400.));vC=iC.rgb*(.8+.4*r.z);}}
+     vP=vec4(q.x>0.?L/W+1.:-1.,q.y,L/W,iE.y);vQ=vec4(spark?3.:-clamp(floor(L/W/3.2),1.,6.),brk,al,floor((r.x+r.w)*400.)+(kill?1000.:0.));vC=iC.rgb*(.8+.4*r.z);}}
   }else if(aK.x<1.5&&spark&&aK.y<.09){ // 機械：当たった瞬間の小さな火
    vec3 c=(viewMatrix*vec4(iP.xyz+A*.05*S,1.)).xyz;w=max(S*.13,-px*1.6*c.z)*(.55+t*14.);if(t<.055&&c.z<-.35){c.xy+=mat2(cos(ph),sin(ph),-sin(ph),cos(ph))*q*w;c.z+=.15*S;mvPosition.xyz=c;vP=vec4(q,0.,0.);vQ=vec4(4.,0.,1.-t/.07,0.);}
   }else if(aK.x<1.5){ // 霧と、細かいしずくの集まり（機械では黒い煙）
@@ -60,13 +60,13 @@ void main(){float al=vQ.z,ad=1.;vec3 c;
  if(vQ.x<.5){ // 頭のしずく、うしろへ細くなる糸、糸がちぎれてできる粒を、なめらかにつなぐ
   float x=vP.x,y=vP.y,R=vP.z,b=vQ.y,n=floor(.5-vQ.x),w=floor(vQ.w+.5),g=max(R,.01)/n,i=clamp(floor(x/g),0.,n-1.),h=fract(sin((i+1.3)*12.9+w*.37)*43758.5),k=fract(h*57.3);
   vec2 v=vec2(x-R,y),m=vec2((x-(i+.3+.4*k)*g)/(1.+.5*k),y),f=normalize(vec2(dFdx(x),dFdy(x))+1e-7);float l=length(v),j=length(m);
-  float o=w*2.4,u=.45+.4*fract(w*.13);vec2 v2=v-vec2(cos(o),sin(o))*(.95-u);float l2=length(v2);
+  float kl=step(999.,w),o=w*2.4,u=.45+.4*fract(w*.13);v+=kl*.20*sin(v.yx*vec2(3.3,2.7)+vec2(w,w*1.7));l=length(v);vec2 v2=v-vec2(cos(o),sin(o))*(.95-u);float l2=length(v2);
   vec3 D=sm(sm(vec3(l-u,v/max(l,1e-3)),vec3(l2-u*.72,v2/max(l2,1e-3))),sm(vec3(j-(.12+.62*h*h)*smoothstep(0.,.6,b),m/max(j,1e-3)),vec3(max(abs(y)-(.20+.30*clamp(x/max(R,.1),0.,1.))*(1.-1.6*b),max(-x,x-R)),0.,sign(y))));float d=D.x,a=max(length(vec2(dFdx(y),dFdy(y))),.02);
   al*=clamp(.5-d/a,0.,1.);if(al<.01)discard;
   // 丸みを、ふちからの距離で決める。小さくて画素に足りない粒は、平らに近づける。体液は半分すけているので、光の来る側の反対のふちが明るく、まん中は濃い
   float e=clamp(-d/.75,0.,1.),z=sqrt(e*(2.-e)),sf=clamp(.9/a-.4,0.,1.);vec2 q=f*D.y+vec2(-f.y,f.x)*D.z;vec3 N=normalize(vec3(q*(1.-e)*sf,max(z,1.-sf))),su=F_SC*vP.w;
   float th=mix(.55,z,sf),nl=dot(N,vS),tr=clamp(.5-.5*dot(N.xy,vS.xy)/max(length(vS.xy),.2),0.,1.);vec3 bd=vC*mix(vec3(1.25),vec3(.6)+vC,th);
-  c=bd*(mix(F_GD,F_SK,dot(N,vU)*.5+.5)+su*(clamp(nl*.6+.3,0.,1.)*.75+mix(.35,.95*tr*tr*tr,sf)*(1.-.4*th))+vH*(.16+.34*N.z));
+  c=bd*(mix(F_GD,F_SK,dot(N,vU)*.5+.5)+su*(clamp(nl*.6+.3,0.,1.)*.75+mix(.35,(.95-.5*kl)*tr*tr*tr,sf)*(1.-.4*th))+vH*(.16+.34*N.z));
   c=mix(c,F_SK*.8,(.02+.26*pow(1.-N.z,4.))*sf)+(su*pow(max(dot(N,normalize(vS+vec3(0.,0.,1.))),0.),60.)*.45+vH*pow(N.z,30.)*.035)*sf;al*=mix(.97,.80,(1.-th)*sf);
  }else if(vQ.x<1.5){float r=dot(vP.xy,vP.xy);if(r>1.)discard;
   if(vP.z>.5){vec2 p=vP.xy*5.2+vQ.w*7.,f=floor(p);vec3 h=fract(sin(vec3(dot(f,vec2(12.98,78.23)),dot(f,vec2(39.35,11.13)),dot(f,vec2(73.16,52.24))))*43758.5);vec2 g=p-f-.25-.5*h.xy;float w=(.025+.15*h.z*h.z*h.z)*(1.-.5*vQ.y),d=length(g)-w,a=max(fwidth(p.x)+fwidth(p.y),.02)*.7;al*=clamp(.5-d/a,0.,1.)*step(r*1.1,h.y*.9+.1);}

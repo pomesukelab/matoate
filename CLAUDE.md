@@ -73,7 +73,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_cave.js`、`patch_cave.py` | 地底（岩の壁、作業灯、水晶、巣。頂点ごとの光を先に計算する）。いちばん奥の壁の形（`cvEndD`）は、弾とカメラの当たりにも使う |
 | `part_tank.js`、`part_veh.js`、`part_crew.js` | 戦車と機銃、ほかの車両 3 台（設定は `VKD`）、二人乗りと車両の視点。偵察車の運転席に座らせておく隊員の形は `asset/hito/unten.py`。**点の色（`color`）は sRGB のまま渡す**（写実版の式が線形にする。先に直すと 2 回かかって、まっ黒になる） |
 | `part_en.js` | 敵 8 種類の模型（`uchuu/fp/en`）。読み込み、脚・触角・大あご・羽の動き（頂点の計算）、距離別の細かさ、影 |
-| `part_act.js`、`patch_act.py` | 敵の身ぶり（攻撃の構えと反動、撃たれたときの揺れ、倒れ方）。足を地面に付けたまま、体・頭・前脚・腹を動かす。攻撃の間合いと威力は変えない |
+| `part_act.js`、`patch_act.py` | 敵の身ぶり（攻撃の構えと反動、撃たれたときの揺れ、倒れ方）。足を地面に付けたまま、体・頭・前脚・腹を動かす。攻撃の間合いと威力は変えない。弾で倒した瞬間は、体が後ろへ軽く跳ね、落ちた所でくずれる（`actHop`、高さと速さは `HOP`。強い弾ほど高い。火と冷気、女王、ロボットは跳ねない） |
 | `part_sq.js`、`patch_sq.py` | 隊員・三人称の自分・相方の体の動き（撃つ構えと反動、弾の入れかえ、足の踏みかえ、アリにくわえられる、飛ばされて転がる、倒れる、起き上がる）。見た目だけで、当たりと強さには関わらない（撃つのは、銃が敵の方へ向いてから）。二人プレイでは、相方の画面でも同じ計算で動く。身ぶり（敵を指さす、「待て」、手招き、耳の無線など）は、無線の声が出る瞬間に始まる。手の動きは `GQS`、どの台詞でどの身ぶりかは `GM`（`LINES` の並びのまま）、会話の言葉は `GTX`、作戦 26 の台詞は `GMN`。**台詞を足したら、`GM` にも足す**（無い台詞は、うなずいて話すだけになる） |
 | `part_hito.js`、`patch_hito.py` | 人（自分・隊員・相方）の体、服、装備、顔。骨組みと動き（`part_sq.js`）は前のまま、形と絵（`uchuu/fp/hito`）だけを着せる。だれがどの顔・体つき・背の高さかは `HTW`・`HTN`、近くの人が話すときのあごの動きは `htFace`。距離別の形は 5 段とも作ってある。読めないときは前の兵士のまま。作り方と決まりは `asset/hito/README.md` |
 | `part_evo.js`、`patch_evo.py` | 敵の声と足音、弾の当たる音、人の足音、自分の弾の入れかえと傷の音、大きい敵の足もとの土ぼこり。音は `uchuu/fp/en/snd.bin`（全部計算で作った物。作り方は `asset/snd/teki_snd.py`、約 15 秒）。敵の種類と声の表は `EVK`、土ぼこりは `EVU`。**敵の種類を足したら、`EVK` にも足す**（無い種類は、前からの声になる） |
@@ -84,7 +84,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_hit.js`、`patch_hit.py` | 機銃・機関砲・戦車砲・ロケット砲の発射の煙（`mgSmoke`、`mgWisp`、`cannonSmoke`、`tankSmoke`、`backBlast`）と、爆発の光の強さ。**煙は砲口の左右へ流し、照準の先に残さない** |
 | `part_rut.js`、`patch_rut.py` | 地下道の上を通る大通りをあける（`vtDip`）、車両が通った所の草と笹を倒す（`vtFlat`）、車両の走った跡（履帯とタイヤ。舗装の上は薄く、土の上は濃く。1 つの形に輪のように書くので描画は 1 回、古い所から消える。セーブには入れない）と、走ったときの砂ぼこり、水しぶき（雨の日と川の中）、排気 |
 | `part_vlamp.js` | 夕方・夜・雨の作戦で、人が乗っている車両だけに点く前照灯と尾灯（ブレーキで尾灯が明るくなる）。にじみと光の筋を 1 回で描く。道は照らさない。つなぎ方は `patch_rut.py` |
-| `part_spl.js`、`patch_spl.py` | 弾が敵に当たったときのしぶき（`bleed`。体液の色は `SBC`）と、地面と壁に残るしみ（`stFloor`、`stWall`、`stRest`）。**敵の種類を足したら、`SBC` にも足す**（無い種類はアリの色になる）。しみの絵の作り方は `asset/fx/stain.py` |
+| `part_spl.js`、`patch_spl.py` | 弾が敵に当たったときのしぶき（`bleed`。体液の色は `SBC`）、倒した瞬間の大きなしぶき（`bleed` の `big`。種類 4、色は `SBK`）、体が落ちた瞬間のはね（`sbLand`）と、地面と壁に残るしみ（`stFloor`、`stWall`、`stRest`）。**敵の種類を足したら、`SBC` にも足す**（無い種類はアリの色になる）。しみの絵の作り方は `asset/fx/stain.py` |
 | `part_dust.js`、`patch_dust.py` | 弾が壁・道・土・鉄・木・水に当たった所の粉じんと破片。材質の表は `DUC`、物の名前と材質の対応は `DU_BK`（**街に置く物を足したら、鉄でない物はここにも足す**）。粉じんの絵は、流れの計算 `asset/fx/jet.c` → `pack_j.py`。火花（`sparks`）を光の筋で描くのもここ（`skInit`） |
 | `part_acid.js`、`patch_acid.py` | 敵が飛ばす物の見た目（酸、ハチの針、ドローンの光線、ロボットの砲弾、クモの糸 `WBM`）と、落ちた所、虫が地面から出るときの土けむり（`acDig`）。当たりと速さは変えていない |
 | `part_rkt.js`、`patch_rkt.py` | ロケット、ミサイル、ロケット砲車、巡航ミサイルの煙の筋と噴射の炎、砲弾とてき弾の光の尾。飛んだ道すじを区切って、板 1 枚ずつで描く（描画は全部で 1 回）。`rockets` に入れた物には自動で付く（`smoke:false` で煙なし）。ほかの物に付けるときは `RKT.x.push([{pos,vel,spd},大きさ,秒,濃さ])` を毎コマ |
@@ -164,7 +164,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 敵が 80 体いるときのスマホの重さ | `NE=80 node wt.mjs 前の版.html index.html`。小さな差は `NE=80 M=1 N=9 node wab.mjs 前の版.html index.html`（`DRAW=1` で描く側、`PROF=1` で関数ごと） |
 | 街・森・地下を、好きな場所から撮る（作戦ごとに 13 か所。場所は `mapviews.json` に足す） | `MODE=ph ML=0,9 TS=7 node mapshot.mjs`（`MODE=vr` で VR、`pc` で PC。`PAGE=前の版.html` で前の版、`ONLY=a00,a20` で場所、`LS=hf.q:low` で画質「低」）。絵は `/tmp/sh/` |
 | 敵の見た目を、街の中で 1 匹ずつ撮る | `T=ant,spider V=front,side node eg.mjs 名前`（`PAGE=前の版.html` で前の版、`VR=1` で VR の光）|
-| 敵の動きの連続写真（攻撃、ひるみ、倒れ方） | `T=ant A=atk SEED=7 ML=7 AT=80,-25,1.2 CLR=48 node mv.mjs 名前`（`A=atk,hold,jump,stomp,hit,die,blast`、`PAGE=前の版.html`）。倒れ方の割合は `T=ant,spider N=12 V=1 node dv.mjs` |
+| 敵の動きの連続写真（攻撃、ひるみ、倒れ方） | `T=ant A=atk SEED=7 ML=7 AT=80,-25,1.2 CLR=48 node mv.mjs 名前`（`A=atk,hold,jump,stomp,hit,die,blast`、`PAGE=前の版.html`） |
+| 敵を倒した瞬間の、体の跳ね方、しぶき、しみの連続写真（倒れ方、しぶき、銃の強さを変えたとき） | `LAZY=1 ML=1 SEED=7 REPL='R?R.seed:(Math.random()*1e9)\|0=>R?R.seed:7' T=ant,spider F=4 node soloph_run.mjs ./kill.mjs`（`F` は弾の強さ：隊員 3、小銃 4、散弾銃 6、狙撃銃 12。`W=HR0 HP=3` で本物の銃、`CAM=1.57,.1,17,2.4,46` で横から、`FPS=30 SEC=2` で動画用、`PAGE=前の版.html`）。倒れ方の割合、跳ねた高さ、止まるまでの秒数は、`NODRAW=1 STAT=16` を足す（約 20 秒） |
 | 二人プレイで、敵の動きが相方の画面にも出るか（`part_act.js` を変えたとき） | `node coop.mjs ./mvnet.mjs`（「違う種類の数」が 0 なら通過）|
 | 隊員の動きの連続写真（隊員、銃を変えたとき） | `AT=-75,-70,4.95 A=fire,reload,turn,grab,knock,die WP=ar,sg,sr,rl FW=1 node sq.mjs 名前`（`WHO=me` で三人称の自分、`PAGE=前の版.html`、カメラは `CAM=`。使い方はファイルの頭）|
 | 隊員の身ぶりと会話の連続写真（台詞、身ぶり、隊員の動きを変えたとき） | `L=q_tidle_A_3,q_tidle_S_4 N=12 DT=.7 node ges.mjs 名前`（`L` は無線の声の番号。`AIM=1` で敵がいるとき、`ANG=1` で腕の向きと敵の向きの数字も出す）。二人プレイの両方の画面に出るかは `HOST=ph node coop.mjs ./gesnet.mjs`（「全部 OK」なら通過）|
