@@ -20,3 +20,5 @@ r("aggro:type==='queen'||!PASSIVE[stageIdx],","aggro:type==='queen'||!alCalm(),"
 r("sightLine(g.type,!PASSIVE[stageIdx]?false:true);","sightLine(g.type,alCalm());")
 # 作戦と、敵の波・無線の入れ違い：10「森の異変」は森、12「甲殻の行進」は渓谷の甲虫型、13「地底への入口」は第一層、15「女王の間」は女王の波にする
 r("const EPILOGUE=\"","for(const [m,k] of [[9,7],[11,5],[12,8],[14,6]])MISSIONS[m].src=k;\nconst EPILOGUE=\"")
+# 待ち伏せの出る所：決めた出現点が近くに無いとき、出方を選び直す所で止まっていた（const に入れ直していた。そのコマの残りの計算がとぶ）
+r("const kind=opts[RND$()*opts.length|0],back=","let kind=opts[RND$()*opts.length|0];const back=")
