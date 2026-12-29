@@ -3,7 +3,7 @@ const VRB={sum:-1,cells:new Map(),big:[],dyn:[],bp:null,cm:null,cp:null,busy:0,f
 const vrHit=(a,b)=>a.lowerBound.x<=b.upperBound.x&&a.upperBound.x>=b.lowerBound.x&&a.lowerBound.y<=b.upperBound.y&&a.upperBound.y>=b.lowerBound.y&&a.lowerBound.z<=b.upperBound.z&&a.upperBound.z>=b.lowerBound.z;
 // 体のちぎれた部分(vk=3)は建物と地面だけに当てる。動く物が多いときは、死体(1)とがれき(2)どうしも当てない（車などの物とは当てる）
 function vrPairs(w,p1,p2){const B=w.bodies,dyn=VRB.dyn;dyn.length=0;let sum=0,aw=0;
-  for(let i=0;i<B.length;i++){const b=B[i];if(b.type===CANNON.Body.STATIC)sum+=b.id*7+1;else if(b.sleepState!==2){if(b.aabbNeedsUpdate)b.computeAABB();dyn.push(b);if(b.vk!==3)aw++;}}
+  for(let i=0;i<B.length;i++){const b=B[i];if(b.type===CANNON.Body.STATIC)sum+=b.id*7+1;else if(b.sleepState!==2){if(b.aabbNeedsUpdate)b.computeAABB();if(AT.R.length)atBury(b);dyn.push(b);if(b.vk!==3)aw++;}}
   VRB.busy=aw;const na=dyn.length;for(let i=0;i<B.length;i++){const b=B[i];if(b.type!==CANNON.Body.STATIC&&b.sleepState===2&&b.vk!==3){if(b.aabbNeedsUpdate)b.computeAABB();dyn.push(b);}}
   if(sum!==VRB.sum){VRB.sum=sum;VRB.cells.clear();VRB.big.length=0;
     for(const b of B){if(b.type!==CANNON.Body.STATIC)continue;b.computeAABB();const l=b.aabb.lowerBound,u=b.aabb.upperBound;
@@ -65,6 +65,6 @@ const vrAwake=b=>b&&b.sleepState!==2;
 function vrPhys(dt){ // スマホや PC も同じ計算を使う（元の部品は、物の数の 2 乗に比例して毎コマ重い）
   if(VR.on)vwPropPos();
   if(!debris.some(d=>vrAwake(d.body))&&!GIBS.some(g=>vrAwake(g.body))&&!props.some(p=>vrAwake(p.body))&&!enemies.some(e=>vrAwake(e.body))){VRB.t=0;return;}
-  VRB.t=(VRB.t||0)+dt;if(VRB.t<1/50)return;const h=Math.min(VRB.t,1/30);atBury();PHYS.step(h);VRB.t=0;
+  VRB.t=(VRB.t||0)+dt;if(VRB.t<1/50)return;const h=Math.min(VRB.t,1/30);AT.st=1;PHYS.step(h);VRB.t=0;
   // ほとんど止まっているのに揺れ続けて眠らない物は、少し待って眠らせる
-  const lim=VRB.busy>14?.4:.16,wt=VRB.busy>14?.35:.8;for(const b of PHYS.bodies){if(b.type!==CANNON.Body.DYNAMIC||b.sleepState===2)continue;const v=b.velocity,w=b.angularVelocity;if(v.x*v.x+v.y*v.y+v.z*v.z+(w.x*w.x+w.y*w.y+w.z*w.z)*.15<lim){b._q=(b._q||0)+h;if(b._q>wt){b._q=0;b.sleep();}}else b._q=0;}}
+  const lim=VRB.busy>14?.4:.16,wt=VRB.busy>14?.35:.8;for(const b of PHYS.bodies){if(b.type!==CANNON.Body.DYNAMIC)continue;if(b.sleepState===2){b._aw=0;continue;}const v=b.velocity,w=b.angularVelocity;if(v.x*v.x+v.y*v.y+v.z*v.z+(w.x*w.x+w.y*w.y+w.z*w.z)*.15<lim){b._q=(b._q||0)+h;if(b._q>wt){b._q=0;b.sleep();}}else b._q=0;}}

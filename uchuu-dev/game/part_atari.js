@@ -81,7 +81,7 @@ function atRay(o,d,t0,t1){let best=t1;for(const q of AT.R){const top=q.mx*.01*q.
 // がれきの山の上に乗せる：vrPairs と vrPlaneBox（part_phys.js）が使う。箱 A の近くの、がれきのいちばん高い所
 function atTopB(A){if(!AT.R.length)return 0;let f=0;const l=A.lowerBound,u=A.upperBound;for(const q of AT.R){if(l.x>q.x1||u.x<q.x0||l.z>q.z1||u.z<q.z0)continue;const y=q.mx*.01*q.k;if(y>f)f=y;}return f;}
 // 山が大きくなる前からそこにあって、埋まった物は、埋まったままにする（動きだしたときの深さ bu までは、押し上げない）
-function atBury(){AT.st=1;if(!AT.R.length)return;for(const b of PHYS.bodies){if(b.type!==CANNON.Body.DYNAMIC)continue;if(b.sleepState===2){b._aw=0;continue;}if(b.aabbNeedsUpdate)b.computeAABB();const n=Math.max(0,atRough(b.position.x,b.position.z)-b.aabb.lowerBound.y);b.bu=b._aw?Math.min(b.bu,n):n;b._aw=1;}}
+function atBury(b){const n=Math.max(0,atRough(b.position.x,b.position.z)-b.aabb.lowerBound.y);b.bu=b._aw?Math.min(b.bu,n):n;b._aw=1;}
 const _aR=[1,0,0,0,1,0,0,0,1];
 function atRot(q){const x=q.x,y=q.y,z=q.z,w=q.w,R=_aR;R[0]=1-2*(y*y+z*z);R[1]=2*(x*y-z*w);R[2]=2*(x*z+y*w);R[3]=2*(x*y+z*w);R[4]=1-2*(x*x+z*z);R[5]=2*(y*z-x*w);R[6]=2*(x*z-y*w);R[7]=2*(y*z+x*w);R[8]=1-2*(x*x+y*y);return R;} // 列が、箱の軸の向き
 // 高さ y のすぐ下の床（地面、がれき、建物の屋上）
@@ -95,7 +95,7 @@ function atBox(b,hx,hy,hz){const p=b.position,R=atRot(b.quaternion),H=[hx,hy,hz]
 const atBig=(x,y,z)=>{const a=Math.max(x,y,z),c=Math.min(x,y,z);return x+y+z-a-c>.2&&a>.3;}; // 体が埋もれて見える大きさか（半分の長さで）
 // 車の形（ボンネット、窓、屋根、荷台）。車種ごとに 1 回だけ作る。P,I：見えている形（箱の中心から）
 const ATC_=new Map();function atProf(key,P,I,he){let q=ATC_.get(key);if(q)return q;const s=.12,nx=Math.ceil(he[0]*2/s)+1,nz=Math.ceil(he[2]*2/s)+1,ox=-nx*s/2,oz=-nz*s/2,F=new Float32Array(nx*nz).fill(-1e3);atRast(P,I,0,I.length,F,nx,nz,s,ox,oz);const h=new Uint8Array(nx*nz);for(let i=0;i<h.length;i++)h[i]=F[i]<-900?0:clamp((F[i]+he[1])*50+.5,1,250);q=new AtP(h,nx,nz,s,ox,oz,.02);q.r=.34;ATC_.set(key,q);return q;}
-function atPhys(dt){if(!AT.st&&(AT.t-=dt)>0)return;AT.st=0;AT.t=.25;const B=AT.B; // 物理の計算をしたあと（動いている物があるとき）だけ。ほかは .25 秒に 1 回
+function atPhys(dt){if((AT.t-=dt)>0)return;AT.t=AT.st?.08:.25;AT.st=0;const B=AT.B; // 動いている物があるときは .08 秒に 1 回、ほかは .25 秒に 1 回
   for(let i=B.length-1;i>=0;i--){const o=B[i];if(o.b.sleepState===2&&o.b.world)continue;atDel(o.q);o.b.at=null;B.splice(i,1);} // 動いたら、消す。止まったら、また作る
   for(const d of debris){const b=d.body;if(b.at){if(d.life<2)b.at.on=false;continue;}const s=d.s;if(b.sleepState===2&&b.world&&d.life>2&&atBig(s.x/2,s.y/2,s.z/2)){b.at=atBox(b,s.x/2,s.y/2,s.z/2);B.push({b,q:b.at});}}
   for(const p of props){const b=p.body;if(!b||b.at||b.sleepState!==2||!b.world)continue;const Q=b.quaternion,flat=Q.x*Q.x+Q.z*Q.z<.003,h=p.he;let q=null;
@@ -189,7 +189,14 @@ function atYt(B){const M=new THREE.Matrix4().makeTranslation(-2,2.845,0);for(con
 // L：その箱（敵と車両は、前のまま箱で当てる）、G：[形, 置き方] の一覧（x,z がまん中）、s：人の地図のますの大きさ（0 なら、人は前からの物のまま）。AT.S の物は、建物の形をしているので、弾の計算が建物と同じに扱える
 function atLook(key,L,G,x,z,s){let q=null;if(s){q=AT_MC.get(key);if(q===undefined){let n=0;for(const [g,m] of G)n=atTris(g,{m,add:n});q=atGrid(n,s,{});AT_MC.set(key,q);}if(q){q=atAdd(q.put(x,0,z,0));q.r=.34;}}
   const S=new AtS(atSoup(key,G),x,0,z,0),o={mesh:L[0].mesh,minX:S.minX,maxX:S.maxX,minZ:S.minZ,maxZ:S.maxZ,y0:S.y0,top:S.top,state:0,hp:Infinity,shp:[S],col:L[0].col,b:L[0]};AT.S.push(o);for(const b of L){b.shp=[];b.sl=o;if(q){b.ap=[q];b.ay=2.6;}}}
-const atN=()=>buildings.length+AT.S.length,atI=k=>k<buildings.length?buildings[k]:AT.S[k-buildings.length]; // 建物と AT.S を続けて調べるとき
+// 弾が調べる、建物と AT.S の一覧（24m 角ごと。形がはみ出す軒先の分も入れる）。前は、弾 1 発ごと、ロケット 1 発の 1 コマごとに、街の建物を全部（700 軒くらい）調べていた
+let ATB=new Map();const _at0=[],atPt=(x,z)=>ATB.get(Math.floor(x/BGC)*8192+Math.floor(z/BGC))||_at0;
+function atIdx(){ATB=new Map();for(const b of [...buildings,...AT.S]){let x0=b.minX,x1=b.maxX,z0=b.minZ,z1=b.maxZ;if(b.shp)for(const q of b.shp){x0=Math.min(x0,q.minX);x1=Math.max(x1,q.maxX);z0=Math.min(z0,q.minZ);z1=Math.max(z1,q.maxZ);}
+  for(let i=Math.floor(x0/BGC);i<=Math.floor(x1/BGC);i++)for(let j=Math.floor(z0/BGC);j<=Math.floor(z1/BGC);j++){const k=i*8192+j;let L=ATB.get(k);if(!L)ATB.set(k,L=[]);L.push(b);}}}
+// 弾の道すじの上の建物を、近い角から順に調べる。当たった所までの長さ（当たらなければ tmax）を返す。AH.b：当たった物、AH.n：当たった面の向き（形の無い建物は null）
+const AH={b:null,n:null};function atHitB(o,d,tmin,tmax){let best=tmax,i=Math.floor(o.x/BGC),j=Math.floor(o.z/BGC),t=0;AH.b=AH.n=null;const sx=d.x>0?1:-1,sz=d.z>0?1:-1,ax=Math.abs(d.x),az=Math.abs(d.z),dx=ax>1e-9?BGC/ax:1e9,dz=az>1e-9?BGC/az:1e9;let tx=ax>1e-9?((i+(sx>0?1:0))*BGC-o.x)/d.x:1e9,tz=az>1e-9?((j+(sz>0?1:0))*BGC-o.z)/d.z:1e9;bgStamp++;
+  for(let n=0;n<200&&t<=best;n++){const L=ATB.get(i*8192+j);if(L)for(const b of L){if(b._bs===bgStamp)continue;b._bs=bgStamp;if(b.state!==0)continue;const h=b.shp?atRayB(b,o,d,tmin,best):rayBox(o,d,b);if(h>=0&&h>tmin&&h<best){best=h;AH.b=b;AH.n=b.shp?AT_N.slice():null;}}
+    if(tx<tz){t=tx;tx+=dx;i+=sx;}else{t=tz;tz+=dz;j+=sz;}}return best;}
 function atLand(k,cx,cz,n0,m0){const L=buildings.slice(n0).filter(b=>!b.mesh.geometry||!b.mesh.visible);if(!L.length)return;
   if(k==='shrine')return atLook('la:'+k,L,[[shGeo(),new THREE.Matrix4().makeRotationY(Math.PI)]],cx,cz,0);if(k==='water')return atLook('la:'+k,L,[[wtGeo()]],cx,cz,0);if(k==='school')return;
   const T=new THREE.Matrix4().makeTranslation(-cx,0,-cz),G=[];for(let i=m0;i<worldGroup.children.length;i++){const m=worldGroup.children[i];if(!m.isMesh||m.isInstancedMesh||!m.visible||!m.geometry)continue;m.updateMatrix();G.push([m.geometry,T.clone().multiply(m.matrix)]);}atLook('la:'+k,L,G,cx,cz,.15);}

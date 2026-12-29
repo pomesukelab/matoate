@@ -37,7 +37,8 @@ r("case 'wall':return DUC.cave;","case 'wall':return DUC.cave;case 'rub':return 
 # 飛び散ったかけら、倒れた木や電柱、車：止まっている間は、見えている形の高さの地図で当てる（人だけ。敵と車両は前のまま、押しのける）
 r("p.src=d.name;\n","p.src=d.name;if(!d.box)p.rr=Math.max(it.rr,.08);\n")
 r("  if(!VRB.bp)vrPhysOn();vrPhys(dt);\n","  if(!VRB.bp)vrPhysOn();vrPhys(dt);atPhys(dt);\n")
-r("for(let pi=0;pi<props.length;pi++){if(PV&&","for(let pi=0;pi<props.length;pi++){if(strength===1.5&&(props[pi].kind==='scrap'||props[pi].body&&props[pi].body.at))continue;if(PV&&")
+r("PHYS=new CANNON.World();","PHYS=new CANNON.World();{const f=PHYS.addBody;PHYS.addBody=b=>{if(b.at===undefined){b.at=null;b.bu=b._q=1e-9;b._aw=0;}f.call(PHYS,b);};}") # 箱に覚える値は、はじめに全部作る（あとから足すと、箱ごとに形が変わって、物理の計算が遅くなる）
+r("const reach=p.r+r+.4;\n    if(dx0*dx0+dz0*dz0>reach*reach)continue;","const reach=p.r+r+.4;\n    if(dx0*dx0+dz0*dz0>reach*reach||strength===1.5&&(p.kind==='scrap'||p.body&&p.body.at))continue;")
 r("const t=rayProp(o,d,p);if(t>tmin&&t<best){best=t;kind='prop';obj=p;}","let t=rayProp(o,d,p);if(t>=0&&p.body&&p.body.at)t=atRayQ(p.body.at,o,d,t);if(t>tmin&&t<best){best=t;kind='prop';obj=p;}")
 # 街に置いた飾り（庭、畑、公園、生け垣、神社、給水塔、照明塔、車止め、校庭）
 r("function twTake(im,o){if(!twOn()","function twTake(im,o){atDeco(im,o);if(!twOn()")
@@ -54,11 +55,12 @@ r("b.body.position.set(x,yb+hh,z);PHYS.addBody(b.body);}\n  buildings.push(b);re
 r("b.body.addShape(new CANNON.Box(CV(hx,h/2,hx)));b.body.position.set(x,h/2,z);PHYS.addBody(b.body);}\n  buildings.push(b);return b;","b.body.addShape(new CANNON.Box(CV(hx,h/2,hx)));b.body.position.set(x,h/2,z);PHYS.addBody(b.body);}\n  atRock(m,b);buildings.push(b);return b;")
 r("  b.top=b.h=g-.1;if(b.body){","  atGone(b);b.top=b.h=g-.1;if(b.body){")
 r("  let best=tmax,kind=null,obj=null;\n  for(const e of enemies){\n    if(e.dead){if(e.body){","  let best=tmax,kind=null,obj=null,N=null;\n  for(const e of enemies){\n    if(e.dead){if(e.body){")
-r("if(b.state!==0)continue;const t=rayBox(o,d,b);if(t>tmin&&t<best){best=t;kind='bld';obj=b;}}","if(b.state!==0)continue;if(b.shp){const t=atRayB(b,o,d,tmin,best);if(t>=0){best=t;kind='bld';obj=b;N=AT_N.slice();}continue;}const t=rayBox(o,d,b);if(t>tmin&&t<best){best=t;kind='bld';obj=b;}}\n  for(const q of AT.S){if(q.state!==0)continue;const t=atRayB(q,o,d,tmin,best);if(t>=0){best=t;kind=q.cv?'wall':'bld';obj=q.b||null;N=AT_N.slice();}}")
+r("for(const b of buildings){if(b.state!==0)continue;const t=rayBox(o,d,b);if(t>tmin&&t<best){best=t;kind='bld';obj=b;}}","{const t=atHitB(o,d,tmin,best),q=AH.b;if(q){best=t;kind=q.cv?'wall':'bld';obj=q.cv?null:q.b||q;N=AH.n;}}")
 r("  return {t:best,kind,obj};\n}\n","  return {t:best,kind,obj,n:kind==='bld'&&obj.shp?N:null};\n}\n")
 r("function hitNormal(hit,hp,out){\n","function hitNormal(hit,hp,out){if(hit.n)return out.set(hit.n[0],hit.n[1],hit.n[2]);\n")
-r("const h=rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}","const h=b.shp&&!VEH.cur&&(b.ay>1e8||pivot.y<b.top&&pivot.x>b.minX-.6&&pivot.x<b.maxX+.6&&pivot.z>b.minZ-.6&&pivot.z<b.maxZ+.6)?atRayB(b.sl||b,pivot,dir,0,t+.35):rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}")
-r("const t=rayBox(m,c.clone().divideScalar(L||1),b);if(t>=0&&t<L-e.r){blocked=true;break;}","const t=atRayB(b,m,c.clone().divideScalar(L||1),0,L);if(t>=0&&t<L-e.r){blocked=true;break;}")
+r("let t=L;for(const b of buildings){if(b.state!==0)continue;const h=rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}",
+  "let t=L,hm=L;for(const b of bNear((pivot.x+desired.x)/2,(pivot.z+desired.z)/2,L/2+1)){if(b.state!==0)continue;const h=b.shp&&!VEH.cur&&(b.ay>1e8||pivot.y<b.top&&pivot.x>b.minX-.6&&pivot.x<b.maxX+.6&&pivot.z>b.minZ-.6&&pivot.z<b.maxZ+.6)?atRayB(b.sl||b,pivot,dir,0,hm):rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<hm)hm=h;}if(hm<L)t=Math.max(.4,hm-.35);") # 前は、街の建物を毎コマ全部（700 軒くらい）調べていた
+r("let blocked=false;for(const b of buildings){if(b.state!==0)continue;const t=rayBox(m,c.clone().divideScalar(L||1),b);if(t>=0&&t<L-e.r){blocked=true;break;}}","const blocked=atHitB(m,c.clone().divideScalar(L||1),-1e-9,L)<L-e.r;")
 r("if(b.state!==0)continue;const t=rayBox(m,c,b);if(t>=0&&t<L-e.r){bl=true;break;}}","if(b.state!==0)continue;const t=atRayB(b,m,c,0,L);if(t>=0&&t<L-e.r){bl=true;break;}}")
 r("r.pos.y<b.top-.3&&r.pos.y>(b.y0||0)-.2){if(r.impact)boom=true;","r.pos.y<b.top-.3&&r.pos.y>(b.y0||0)-.2&&(!b.shp||atSeg(b,r.pos,r.vel,dt/steps)&&(r.impact||Math.abs(AT_N[1])<.6))){if(r.impact)boom=true;")
 r("r.pos.y<b.top&&r.pos.y>(b.y0||0)-.2){boom=true;break;}}","r.pos.y<b.top&&r.pos.y>(b.y0||0)-.2&&(!b.shp||atSeg(b,r.pos,r.vel,dt/steps))){boom=true;break;}}")
@@ -73,8 +75,8 @@ r("cx=x0+16,cz=z0+16,k=LAND[key];","cx=x0+16,cz=z0+16,k=LAND[key],n0_=buildings.
 r("      }\n  }\n}\nfunction addFlatBuilding(","      }\n    atLand(k,cx,cz,n0_,m0_);}\n}\nfunction addFlatBuilding(")
 r("b.body.position.set(x,17,z);PHYS.addBody(b.body);}buildings.push(b);}}\n","b.body.position.set(x,17,z);PHYS.addBody(b.body);}buildings.push(b);}atLook('crane',buildings.slice(-4),[[cg]],B-12,cz,.12);}\n")
 r("add(cx,cz+sz*hs,wb+1.6,1.15,.55);}\n","add(cx,cz+sz*hs,wb+1.6,1.15,.55);}atLook('rtg',buildings.slice(-6),[[g]],cx,cz,.12);\n")
-for a,n in (("for(const b of buildings){if(b.state===0&&r.pos.x>b.minX",2),("for(const b of buildings){if(b.state===0&&w.pos.x>b.minX",1),("for(const b of buildings){if(b.state===0&&g.pos.x>b.minX",1),("let blocked=false;for(const b of buildings){if(b.state!==0)continue;const t=atRayB(b,m,",1)):
-  r(a,a.replace("for(const b of buildings){","for(let k_=0,n_=atN();k_<n_;k_++){const b=atI(k_);"),n)
+for v,n in (("r",2),("w",1),("g",1)):r("for(const b of buildings){if(b.state===0&&%s.pos.x>b.minX"%v,"for(const b of atPt(%s.pos.x,%s.pos.z)){if(b.state===0&&%s.pos.x>b.minX"%(v,v,v),n)
+r("finalizeAO();bgBuild();","finalizeAO();bgBuild();atIdx();")
 # 「続きから」の置き場所：見えている形の外（玄関先など）なら、そのまま
 r("return buildings.some(b=>b.state===0&&x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r&&y<b.top-.4&&y>(b.y0||0)-1.6);}","return buildings.some(b=>b.state===0&&x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r&&y<b.top-.4&&y>(b.y0||0)-1.6&&!(r<.5&&b.ap&&b.ap.length&&atSkip(b,{x,y,z})));}")
 r("_m.makeTranslation(B-1.1,0,Z0+9+i*18);bm.setMatrixAt(i,_m);}worldGroup.add(shade(bm,true,false));","_m.makeTranslation(B-1.1,0,Z0+9+i*18);bm.setMatrixAt(i,_m);}worldGroup.add(shade(bm,true,false));atIn('係船柱',bm,.06);")
