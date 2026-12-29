@@ -1,0 +1,125 @@
+// ================= 当たり判定を、見た目に合わせる =================
+// 前は、こわれた建物のがれき、道に落ちた大きなかけら、倒れた木や電柱に、立てる床もぶつかる壁も無く、体が埋もれていた
+// 高さの地図（AtP）：物を真上から見て、ます目ごとに、地面から続いている部分のいちばん上の高さを持つ。形 1 つに 1 枚で、同じ形は、置いた数だけ使い回す
+//   がれき：建物がこわれたときに、見えている形（part_rub.js の ruBuild）から作る（atRub）
+//   かけらと、倒れた木：物理計算の箱が止まったときに作る（atBox）
+// 人（自分、隊員）は atMan で、AT_UP より低い所へは上がり、高い所からは押し出される。敵と車両は、ならした高さ（atRough）に乗る。どちらも高さと場所を直すだけで、速さと強さは変えない
+const ATC=16,AT_UP=.5,AT_UR=1,AT_UB=.85,AT_R=.30,AT={g:new Map(),R:[],B:[],hit:0,hh:0,nx:0,nz:0,sp:0,f:-1e9,ff:-1e9,st:0,t:0}; // g：16m 角ごとの一覧、R：がれきの一覧
+class AtP{constructor(h,nx,nz,s,ox,oz,u,mx){this.h=h;this.nx=nx;this.nz=nz;this.s=this.t=s;this.ox=ox;this.oz=oz;this.u=u;if(mx===undefined){mx=0;for(let i=0;i<h.length;i++)if(h[i]>mx)mx=h[i];}this.mx=mx; // s,t：ますの横と奥行き（m）、ox,oz：ます目の始まり（形の座標）、u：1 の高さ（m）、mx：いちばん高います
+  this.x=0;this.y=0;this.z=0;this.c=1;this.n=0;this.k=1;this.r=AT_R;this.up=AT_UP;this.on=true;this.w=null;this.b=null;this.it=null;this.K=null;this.x0=this.x1=this.z0=this.z1=0;}
+  // x,y,z：置いた所、c,n：向き、k：高さの倍率、r：人の体の半径、up：走っているとき、これより低い所へは上がる、w：ならした高さ（がれきだけ）、b：建物、it：壊れる物（壊れたら効かない）
+  // 同じ形を、ほかの所に置く（a,b：横と奥行きの倍率）
+  put(x,y,z,yaw,a,b){const q=new AtP(this.h,this.nx,this.nz,this.s,this.ox,this.oz,this.u,this.mx);q.x=x;q.y=y;q.z=z;q.c=Math.cos(yaw);q.n=Math.sin(yaw);q.r=this.r;q.up=this.up;if(a){q.s*=a;q.t*=b;q.ox*=a;q.oz*=b;}return q;}}
+const atKey=(i,j)=>(i+2048)*4096+j+2048;
+function atAdd(q){const W=q.nx*q.s,D=q.nz*q.t;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<4;i++){const a=q.ox+(i&1?W:0),b=q.oz+(i&2?D:0),x=q.x+a*q.c+b*q.n,z=q.z-a*q.n+b*q.c;x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);}
+  q.K=[];const m=.6;for(let i=Math.floor((x0-m)/ATC);i<=Math.floor((x1+m)/ATC);i++)for(let j=Math.floor((z0-m)/ATC);j<=Math.floor((z1+m)/ATC);j++){const k=atKey(i,j);let L=AT.g.get(k);if(!L)AT.g.set(k,L=[]);L.push(q);q.K.push(k);}
+  q.x0=x0;q.x1=x1;q.z0=z0;q.z1=z1;return q;}
+function atDel(q){if(!q||!q.K)return;q.on=false;for(const k of q.K){const L=AT.g.get(k),i=L?L.indexOf(q):-1;if(i>=0)L.splice(i,1);}q.K=null;const i=AT.R.indexOf(q);if(i>=0)AT.R.splice(i,1);}
+function atClear(){AT.g.clear();AT.R.length=0;for(const o of AT.B)o.b.at=null;AT.B.length=0;}
+const atCell=(x,z)=>AT.g.get(atKey(Math.floor(x/ATC),Math.floor(z/ATC)));
+// 三角形を、真上から見た高さの表 F へ写す（ますの中心で測る。同じますでは高いほうを残す）
+function atRast(P,I,a,b,F,nx,nz,s,ox,oz){const q=1/s;for(let t=a;t<b;t+=3){const A=I[t]*3,B=I[t+1]*3,C=I[t+2]*3,ax=(P[A]-ox)*q-.5,az=(P[A+2]-oz)*q-.5,bx=(P[B]-ox)*q-.5,bz=(P[B+2]-oz)*q-.5,cx=(P[C]-ox)*q-.5,cz=(P[C+2]-oz)*q-.5,d=(bx-ax)*(cz-az)-(cx-ax)*(bz-az);if(d<1e-5&&d>-1e-5)continue;
+    const i0=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),i1=Math.min(nx-1,Math.floor(Math.max(ax,bx,cx))),j0=Math.max(0,Math.ceil(Math.min(az,bz,cz))),j1=Math.min(nz-1,Math.floor(Math.max(az,bz,cz)));if(i0>i1||j0>j1)continue;
+    const ay=P[A+1],e1=P[B+1]-ay,e2=P[C+1]-ay,w=1/d;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const X=i-ax,Z=j-az,u=(X*(cz-az)-(cx-ax)*Z)*w,v=((bx-ax)*Z-X*(bz-az))*w;if(u<-1e-6||v<-1e-6||u+v>1.000001)continue;const y=ay+e1*u+e2*v,k=j*nx+i;if(y>F[k])F[k]=y;}}}
+// ---- がれき 1 軒ぶん。P,I：見えている形の頂点と三角形（建物の中心から）
+function atRub(b,P,I,x,z){const s=.25,ex=3.2,nx=Math.ceil((b.w+ex*2)/s),nz=Math.ceil((b.d+ex*2)/s),ox=-nx*s/2,oz=-nz*s/2,F=new Float32Array(nx*nz);atRast(P,I,0,I.length,F,nx,nz,s,ox,oz);
+  const h=new Uint8Array(nx*nz);for(let i=0;i<h.length;i++)h[i]=Math.min(250,F[i]*100+.5);const q=new AtP(h,nx,nz,s,ox,oz,.01);q.x=x;q.z=z;q.k=.02;q.b=b;q.up=AT_UR;
+  q.w=atSoft(h,nx,nz);AT.R.push(atAdd(q));b.rm=q;}
+// 走るときの面：小さなでこぼこをならした高さ。まわりより .6m より高く突き出た所は、まわり＋.6m までとして数え、となりのますの高いほうを取ってから、ぼかす
+function atBlur(A,nx,nz,r){const B=new Float32Array(A.length),C=new Float32Array(A.length),n=2*r+1;for(let j=0;j<nz;j++){const o=j*nx;let a=0;for(let i=-r;i<=r;i++)a+=A[o+Math.max(0,Math.min(nx-1,i))];for(let i=0;i<nx;i++){B[o+i]=a/n;a+=A[o+Math.min(nx-1,i+r+1)]-A[o+Math.max(0,i-r)];}}
+  for(let i=0;i<nx;i++){let a=0;for(let j=-r;j<=r;j++)a+=B[Math.max(0,Math.min(nz-1,j))*nx+i];for(let j=0;j<nz;j++){C[j*nx+i]=a/n;a+=B[Math.min(nz-1,j+r+1)*nx+i]-B[Math.max(0,j-r)*nx+i];}}return C;}
+function atSoft(h,nx,nz){const n=nx*nz,A=atBlur(h,nx,nz,3),C=new Float32Array(n);for(let i=0;i<n;i++)A[i]=Math.min(h[i],A[i]+60);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){let m=0;for(let v=j?-1:0;v<=(j<nz-1?1:0);v++)for(let u=i?-1:0;u<=(i<nx-1?1:0);u++){const k=A[(j+v)*nx+i+u];if(k>m)m=k;}C[j*nx+i]=m;}
+  const B=atBlur(atBlur(C,nx,nz,2),nx,nz,2),w=new Uint8Array(n);for(let i=0;i<n;i++)w[i]=B[i]+.5;return w;}
+function atSoftAt(q,x,z){const u=(x-q.x-q.ox)/q.s-.5,v=(z-q.z-q.oz)/q.s-.5,i=Math.floor(u),j=Math.floor(v);if(i<0||j<0||i>=q.nx-1||j>=q.nz-1)return 0;const a=u-i,b=v-j,o=j*q.nx+i,W=q.w;return ((W[o]*(1-a)+W[o+1]*a)*(1-b)+(W[o+q.nx]*(1-a)+W[o+q.nx+1]*a)*b)*q.u*q.k;}
+// ならした高さ（敵、車両、死がい、落ちた品物など）。がれきが無ければ -1e9
+function atRough(x,z){if(!AT.R.length)return -1e9;const L=atCell(x,z);if(!L)return -1e9;let f=-1e9;for(const q of L)if(q.w){const y=atSoftAt(q,x,z);if(y>f)f=y;}return f<.03?-1e9:f;}
+// 見えている面の高さ（弾、ロケット、カメラ）
+function atTop(x,z){if(!AT.R.length)return 0;const L=atCell(x,z);if(!L)return 0;let f=0;for(const q of L){if(!q.w)continue;const i=Math.floor((x-q.x-q.ox)*4),j=Math.floor((z-q.z-q.oz)*4);if(i<0||j<0||i>=q.nx||j>=q.nz)continue;const y=q.h[j*q.nx+i]*.01*q.k;if(y>f)f=y;}return f;}
+const atFloor=(x,z)=>Math.max(floorAt(x,z),atRough(x,z));
+// ---- 人。pos を、つっかえる所から押し出して、足もとの高さを返す（何も無ければ -1e9）。gy：その場の地面
+// AT.hit：押された回数、AT.hh：つっかえた物の高さ（足もとから。隊員が、飛びこえられるかを決める）、AT.ff：返した高さ
+function atMan(pos,gy,vel){AT.hit=0;AT.hh=0;AT.ff=-1e9;const sp=AT.sp=vel?Math.min(1,Math.hypot(vel.x,vel.z)/3.5):0,L=atCell(pos.x,pos.z);if(!L||!L.length)return -1e9;
+  let wd=0;for(let t=0;t<4;t++){let mv=false;for(const q of L){if(!q.on||q.it&&!q.it.alive)continue;const a=AT.nx,b=AT.nz;if(atPush(q,pos)){if(mv||t)if(a*AT.nx+b*AT.nz<-.3)wd++;mv=true;}}if(!mv)break;AT.hit++;}
+  let f=-1e9;for(const q of L){if(!q.on||q.it&&!q.it.alive)continue;let y=atFoot(q,pos,gy);if(q.w){const a=Math.max(gy,q.y+atSoftAt(q,pos.x,pos.z));y=Math.max(y,gy);y+=(a-y)*sp;if(y<=gy)continue;}if(y>f)f=y;}
+  if(wd>1&&pos.y>f)f=pos.y; // 体の入らないすきま（塀と生け垣の間など）には、落ちずに、はさまった高さで止まる
+  if(AT.hit)collide(pos,.28,.3); // 押し出された先が、建物の中にならないように
+  return AT.ff=f;}
+function atPush(q,pos){const R=q.r;if(pos.x<q.x0-R||pos.x>q.x1+R||pos.z<q.z0-R||pos.z>q.z1+R)return false;const lim=(pos.y+AT_UP+(q.up-AT_UP)*AT.sp-q.y)/(q.u*q.k);if(lim>=q.mx)return false;
+  const X=pos.x-q.x,Z=pos.z-q.z,s=q.s,t=q.t,lx=X*q.c-Z*q.n-q.ox,lz=X*q.n+Z*q.c-q.oz,nx=q.nx,nz=q.nz;if(lx<-R||lz<-R||lx>nx*s+R||lz>nz*t+R)return false;
+  const H=q.h,i0=Math.max(0,Math.floor((lx-R)/s)),i1=Math.min(nx-1,Math.floor((lx+R)/s)),j0=Math.max(0,Math.floor((lz-R)/t)),j1=Math.min(nz-1,Math.floor((lz+R)/t));let bp=1e-4,bx=0,bz=0,ins=false,hh=0;
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const v=H[j*nx+i];if(v<=lim)continue;const ax=i*s,az=j*t,dx=lx<ax?lx-ax:lx>ax+s?lx-ax-s:0,dz=lz<az?lz-az:lz>az+t?lz-az-t:0,d2=dx*dx+dz*dz;if(d2>=R*R)continue;if(d2<1e-9){ins=true;hh=v;continue;}const d=Math.sqrt(d2);if(R-d>bp){bp=R-d;bx=dx/d;bz=dz/d;if(!ins)hh=v;}}
+  if(ins){ // 体のまん中が中に入っている（飛ばされて突っこんだ、瞬間移動した）：いちばん近い空いた所へ、少しずつ出す
+    let bd=1e9;const ci=Math.floor(lx/s),cj=Math.floor(lz/t),m=Math.min(s,t),N=Math.ceil(2.2/m);for(let r=1;r<=N&&r*m-m<bd;r++)for(let j=cj-r;j<=cj+r;j++)for(let i=ci-r;i<=ci+r;i+=j===cj-r||j===cj+r?1:2*r){if(i>=0&&j>=0&&i<nx&&j<nz&&H[j*nx+i]>lim)continue;const dx=(i+.5)*s-lx,dz=(j+.5)*t-lz,d=Math.hypot(dx,dz);if(d<bd){bd=d;bx=dx/d;bz=dz/d;}}
+    if(bd>1e8)return false;bp=Math.min(bd,.12);}
+  if(bp<=1e-4)return false;const px=bx*q.c+bz*q.n,pz=bz*q.c-bx*q.n;pos.x+=px*bp;pos.z+=pz*bp;AT.nx=px;AT.nz=pz;AT.hh=Math.max(AT.hh,q.y+hh*q.u*q.k-pos.y);return true;}
+// 足もと：体のまん中に近いますほど、そのままの高さで数える。離れるほど地面の高さへ寄せるので、段に近づくと、なめらかに上がる。地面から高い物（塀の上など）は、足の真下にあるときだけ
+function atFoot(q,pos,gy){const R=.40;if(pos.x<q.x0-R||pos.x>q.x1+R||pos.z<q.z0-R||pos.z>q.z1+R)return -1e9;const X=pos.x-q.x,Z=pos.z-q.z,s=q.s,t=q.t,lx=X*q.c-Z*q.n-q.ox,lz=X*q.n+Z*q.c-q.oz,nx=q.nx,nz=q.nz;if(lx<-R||lz<-R||lx>nx*s+R||lz>nz*t+R)return -1e9;
+  const uk=q.u*q.k,lim=(pos.y+AT_UP+(q.up-AT_UP)*AT.sp-q.y)/uk,H=q.h,rub=q.w!==null,i0=Math.max(0,Math.floor((lx-R)/s)),i1=Math.min(nx-1,Math.floor((lx+R)/s)),j0=Math.max(0,Math.floor((lz-R)/t)),j1=Math.min(nz-1,Math.floor((lz+R)/t));let f=-1e9;
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const v=H[j*nx+i];if(!v||v>lim)continue;const y=q.y+v*uk-gy;if(y<=0||gy+y<=f)continue;const ax=i*s,az=j*t,dx=lx<ax?ax-lx:lx>ax+s?lx-ax-s:0,dz=lz<az?az-lz:lz>az+t?lz-az-t:0,d=Math.sqrt(dx*dx+dz*dz);if(d>=R)continue;let w=1;if(d>.12){if(!rub&&y>.56)continue;w=1-(d-.12)/(R-.12);w*=2-w;}const h=gy+y*w;if(h>f)f=h;}
+  return f;}
+// 下りの段や坂：足が地面に付いていて、すぐ下に床があるなら、落ちるのを待たずに床へ付ける（前は、下るたびに少し浮いて、足が地面から離れていた）
+const atStick=(o,f)=>o.onGround&&o.vel.y<=0&&o.pos.y-f<.42;
+// 床へ上がる：がれきや低い物へは、1 秒に AT_VU m までの速さで上がる（よじ登る間は、進みも遅くなる）。ほかの床へは、すぐに付ける
+const AT_VU=5.5;function atRise(p,f,v,dt){const d=f-p.y;if(f!==AT.ff||d<=AT_VU*dt||d>1.4){p.y=f;return;}p.y+=AT_VU*dt;const l=d-AT_VU*dt;if(l>.12){const k=Math.exp(-dt*Math.min(1,(l-.12)*2.5)*22);v.x*=k;v.z*=k;}}
+// くずれている途中の建物：屋上の高さ。人は、下りきるまで中へ入れない
+function atSink(b){const p=Math.min(1,b.t/2.6);return b.top-(Math.max(b.h,b.top||0)+.2)*p*p;}
+// 弾：がれきの面に当たるか。当たらなければ t1 を返す
+function atRay(o,d,t0,t1){let best=t1;for(const q of AT.R){const top=q.mx*.01*q.k;if(top<.05)continue;let a=t0,b=best;
+    if(Math.abs(d.y)>1e-6){const u=(top-o.y)/d.y,v=(-.1-o.y)/d.y;a=Math.max(a,Math.min(u,v));b=Math.min(b,Math.max(u,v));}else if(o.y>top)continue;if(a>=b)continue;
+    if(Math.abs(d.x)>1e-6){const u=(q.x0-o.x)/d.x,v=(q.x1-o.x)/d.x;a=Math.max(a,Math.min(u,v));b=Math.min(b,Math.max(u,v));}else if(o.x<q.x0||o.x>q.x1)continue;if(a>=b)continue;
+    if(Math.abs(d.z)>1e-6){const u=(q.z0-o.z)/d.z,v=(q.z1-o.z)/d.z;a=Math.max(a,Math.min(u,v));b=Math.min(b,Math.max(u,v));}else if(o.z<q.z0||o.z>q.z1)continue;if(a>=b)continue;
+    const st=.16/Math.max(Math.hypot(d.x,d.z),.25),uk=.01*q.k;let ins=a<=t0;for(let t=a+st*.5;t<b;t+=st){const i=Math.floor((o.x+d.x*t-q.x-q.ox)*4),j=Math.floor((o.z+d.z*t-q.z-q.oz)*4);if(i<0||j<0||i>=q.nx||j>=q.nz)continue;const y=q.h[j*q.nx+i]*uk;if(y>.04&&o.y+d.y*t<y){if(ins&&t-t0<.8)continue;best=Math.max(a,t-st*.5);break;}ins=false;}}
+  return best;}
+// ---- 物理計算の箱（飛び散ったかけら、倒れた木や電柱、車、死がい）
+// がれきの山の上に乗せる：vrPairs と vrPlaneBox（part_phys.js）が使う。箱 A の近くの、がれきのいちばん高い所
+function atTopB(A){if(!AT.R.length)return 0;let f=0;const l=A.lowerBound,u=A.upperBound;for(const q of AT.R){if(l.x>q.x1||u.x<q.x0||l.z>q.z1||u.z<q.z0)continue;const y=q.mx*.01*q.k;if(y>f)f=y;}return f;}
+// 山が大きくなる前からそこにあって、埋まった物は、埋まったままにする（動きだしたときの深さ bu までは、押し上げない）
+function atBury(){AT.st=1;if(!AT.R.length)return;for(const b of PHYS.bodies){if(b.type!==CANNON.Body.DYNAMIC)continue;if(b.sleepState===2){b._aw=0;continue;}if(b.aabbNeedsUpdate)b.computeAABB();const n=Math.max(0,atRough(b.position.x,b.position.z)-b.aabb.lowerBound.y);b.bu=b._aw?Math.min(b.bu,n):n;b._aw=1;}}
+const _aR=[1,0,0,0,1,0,0,0,1];
+function atRot(q){const x=q.x,y=q.y,z=q.z,w=q.w,R=_aR;R[0]=1-2*(y*y+z*z);R[1]=2*(x*y-z*w);R[2]=2*(x*z+y*w);R[3]=2*(x*y+z*w);R[4]=1-2*(x*x+z*z);R[5]=2*(y*z-x*w);R[6]=2*(x*z-y*w);R[7]=2*(y*z+x*w);R[8]=1-2*(x*x+y*y);return R;} // 列が、箱の軸の向き
+// 止まった箱に、高さの地図を付ける（寝かせた向きのまま、長いほうを地図の横に合わせる）
+function atBox(b,hx,hy,hz){const p=b.position,R=atRot(b.quaternion),H=[hx,hy,hz];let m=0,ml=-1;for(let i=0;i<3;i++){const l=H[i]*Math.hypot(R[i],R[6+i]);if(l>ml){ml=l;m=i;}}const hl=Math.hypot(R[m],R[6+m])||1,c=R[m]/hl,n=-R[6+m]/hl,X=[0,0,0],Z=[0,0,0],Y=[0,0,0];let ex=0,ey=0,ez=0;
+  for(let i=0;i<3;i++){X[i]=R[i]*c-R[6+i]*n;Z[i]=R[i]*n+R[6+i]*c;Y[i]=R[3+i];ex+=Math.abs(X[i])*H[i];ez+=Math.abs(Z[i])*H[i];ey+=Math.abs(Y[i])*H[i];}
+  const s=clamp(Math.min(ex,ez)*.5,.08,.2),nx=Math.max(1,Math.ceil(2*ex/s)),nz=Math.max(1,Math.ceil(2*ez/s)),h=new Uint8Array(nx*nz),ox=-nx*s/2,oz=-nz*s/2,hi=1.6-Math.max(0,p.y-ey-groundY(p.x,p.z));
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=ox+(i+.5)*s,z=oz+(j+.5)*s;let a=-1e9,e=1e9;for(let k=0;k<3;k++){const u=X[k]*x+Z[k]*z,d=Y[k],g=H[k]+s*.3;if(Math.abs(d)<1e-5){if(Math.abs(u)>g){a=1;e=0;break;}continue;}const t0=(-g-u)/d,t1=(g-u)/d;a=Math.max(a,Math.min(t0,t1));e=Math.min(e,Math.max(t0,t1));}if(a>=e||a+ey>hi)continue;h[j*nx+i]=clamp((Math.min(e,ey)+ey)*50+.5,1,250);} // 1.6m より高い所にだけある部分（立てかけた電柱の先など）は、下を通れる
+  const q=new AtP(h,nx,nz,s,ox,oz,.02);q.x=p.x;q.y=p.y-ey;q.z=p.z;q.c=c;q.n=n;q.up=AT_UB;return atAdd(q);}
+const atBig=(x,y,z)=>{const a=Math.max(x,y,z),c=Math.min(x,y,z);return x+y+z-a-c>.2&&a>.3;}; // 体が埋もれて見える大きさか（半分の長さで）
+// 車の形（ボンネット、窓、屋根、荷台）。車種ごとに 1 回だけ作る。P,I：見えている形（箱の中心から）
+const ATC_=new Map();function atProf(key,P,I,he){let q=ATC_.get(key);if(q)return q;const s=.12,nx=Math.ceil(he[0]*2/s)+1,nz=Math.ceil(he[2]*2/s)+1,ox=-nx*s/2,oz=-nz*s/2,F=new Float32Array(nx*nz).fill(-1e3);atRast(P,I,0,I.length,F,nx,nz,s,ox,oz);const h=new Uint8Array(nx*nz);for(let i=0;i<h.length;i++)h[i]=F[i]<-900?0:clamp((F[i]+he[1])*50+.5,1,250);q=new AtP(h,nx,nz,s,ox,oz,.02);q.r=.34;ATC_.set(key,q);return q;}
+function atPhys(dt){if(!AT.st&&(AT.t-=dt)>0)return;AT.st=0;AT.t=.25;const B=AT.B; // 物理の計算をしたあと（動いている物があるとき）だけ。ほかは .25 秒に 1 回
+  for(let i=B.length-1;i>=0;i--){const o=B[i];if(o.b.sleepState===2&&o.b.world)continue;atDel(o.q);o.b.at=null;B.splice(i,1);} // 動いたら、消す。止まったら、また作る
+  for(const d of debris){const b=d.body;if(b.at){if(d.life<2)b.at.on=false;continue;}const s=d.s;if(b.sleepState===2&&b.world&&d.life>2&&atBig(s.x/2,s.y/2,s.z/2)){b.at=atBox(b,s.x/2,s.y/2,s.z/2);B.push({b,q:b.at});}}
+  for(const p of props){const b=p.body;if(!b||b.at||b.sleepState!==2||!b.world)continue;const Q=b.quaternion,flat=Q.x*Q.x+Q.z*Q.z<.003,h=p.he;let q=null;
+    if(p.kind==='scrap'){const t=p.rr||9;q=atBox(b,Math.min(h.x,t),h.y,Math.min(h.z,t));}
+    else if(!flat)q=atBox(b,h.x,h.y,h.z);
+    else if(p.mesh.geometry.userData.prof)q=atAdd(p.mesh.geometry.userData.prof.put(b.position.x,b.position.y-h.y,b.position.z,Math.atan2(2*(Q.w*Q.y+Q.x*Q.z),1-2*(Q.y*Q.y+Q.x*Q.x))));
+    if(q){b.at=q;B.push({b,q});}}}
+// 弾：箱に当たったあと、形に当たるかを見る。当たらなければ -1
+function atRayQ(q,o,d,t){const h=Math.hypot(d.x,d.z),g=Math.min(q.s,q.t)*.7,st=Math.min(g/Math.max(h,1e-3),g/Math.max(Math.abs(d.y),1e-3)),X=o.x-q.x,Z=o.z-q.z,lx=X*q.c-Z*q.n-q.ox,lz=X*q.n+Z*q.c-q.oz,dx=d.x*q.c-d.z*q.n,dz=d.x*q.n+d.z*q.c,uk=q.u*q.k,W=q.nx*q.s,D=q.nz*q.t;
+  for(let i=0;i<220;i++,t+=st){const x=lx+dx*t,z=lz+dz*t,y=o.y+d.y*t-q.y;if(i>2&&(x<0&&dx<=0||x>W&&dx>=0||z<0&&dz<=0||z>D&&dz>=0||y<-.1&&d.y<=0||y>q.mx*uk&&d.y>=0))return -1;const a=Math.floor(x/q.s),b=Math.floor(z/q.t);if(a<0||b<0||a>=q.nx||b>=q.nz)continue;const v=q.h[b*q.nx+a];if(v&&y<=v*uk&&y>-.1)return t;}return -1;}
+// ---- 街に置いた飾り（庭、公園、生け垣、神社など）：見えている形から、高さの地図を作る
+// 地面から続いている部分のいちばん上の高さ。すきまが 1.6m より広い所（木の枝、軒、鉄棒の下）は、下を通れるので数えない。屋根のある囲い（物置など）の中は、屋根の高さまで埋める
+const AT_HU=.0125,AT_NB=32;let atMb=new Uint32Array(0),atTb=new Float32Array(0);
+function atMap(g,s,o){o=o||{};const p=g.attributes.position,n=p.count,I=g.index?g.index.array:null,N=I?I.length:n,E=o.m&&o.m.elements,V=new Float32Array(n*3),y0=o.y||0,HI=o.hi||3.1,G=o.grp,G0=G?G.start:0,G1=G?Math.min(N,G.start+G.count):N;
+  for(let i=0,j=0;i<n;i++,j+=3){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(E){V[j]=E[0]*x+E[4]*y+E[8]*z+E[12];V[j+1]=E[1]*x+E[5]*y+E[9]*z+E[13]-y0;V[j+2]=E[2]*x+E[6]*y+E[10]*z+E[14];}else{V[j]=x;V[j+1]=y-y0;V[j+2]=z;}}
+  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let t=G0;t<G1;t+=3){const a=(I?I[t]:t)*3,b=(I?I[t+1]:t+1)*3,c=(I?I[t+2]:t+2)*3,lo=Math.min(V[a+1],V[b+1],V[c+1]),hi=Math.max(V[a+1],V[b+1],V[c+1]);if(hi<.06||lo>HI)continue;for(const q of [a,b,c]){x0=Math.min(x0,V[q]);x1=Math.max(x1,V[q]);z0=Math.min(z0,V[q+2]);z1=Math.max(z1,V[q+2]);}}
+  if(!(x1>x0-1e-6))return null;x0-=s*1.5;z0-=s*1.5;const nx=Math.ceil((x1-x0)/s+1.5),nz=Math.ceil((z1-z0)/s+1.5),C=nx*nz;if(atMb.length<C){atMb=new Uint32Array(C);atTb=new Float32Array(C*AT_NB);}const M=atMb,T=atTb;M.fill(0,0,C);
+  const st=s*.62;for(let t=G0;t<G1;t+=3){const a=(I?I[t]:t)*3,b=(I?I[t+1]:t+1)*3,c=(I?I[t+2]:t+2)*3;let ax=V[a],ay=V[a+1],az=V[a+2],bx=V[b],by=V[b+1],bz=V[b+2],cx=V[c],cy=V[c+1],cz=V[c+2];if(ay<.06&&by<.06&&cy<.06||ay>HI&&by>HI&&cy>HI)continue;
+    const ab=(bx-ax)**2+(by-ay)**2+(bz-az)**2,bc=(cx-bx)**2+(cy-by)**2+(cz-bz)**2,ca=(ax-cx)**2+(ay-cy)**2+(az-cz)**2;let u,l=ab;if(bc>=ab&&bc>=ca){u=ax;ax=bx;bx=cx;cx=u;u=ay;ay=by;by=cy;cy=u;u=az;az=bz;bz=cz;cz=u;l=bc;}else if(ca>ab&&ca>bc){u=cx;cx=bx;bx=ax;ax=u;u=cy;cy=by;by=ay;ay=u;u=cz;cz=bz;bz=az;az=u;l=ca;} // いちばん長い辺を ab にする
+    const L=Math.sqrt(l);if(L<1e-6)continue;const wx=cx-ax,wy=cy-ay,wz=cz-az,d=(wx*(bx-ax)+wy*(by-ay)+wz*(bz-az))/L,h=Math.sqrt(Math.max(0,wx*wx+wy*wy+wz*wz-d*d)),R=Math.ceil(h/st);
+    for(let r=0;r<=R;r++){const v=R?r/R:0,X=ax+wx*v,Y=ay+wy*v,Z=az+wz*v,ex=(bx-ax)*(1-v),ey=(by-ay)*(1-v),ez=(bz-az)*(1-v),K=Math.ceil(L*(1-v)/st);for(let k=0;k<=K;k++){const w=K?k/K:0,y=Y+ey*w;if(y<0||y>HI)continue;const q=((Z+ez*w-z0)/s|0)*nx+((X+ex*w-x0)/s|0),e=y*10|0,m=1<<e;if(M[q]&m){if(T[q*AT_NB+e]<y)T[q*AT_NB+e]=y;}else{M[q]|=m;T[q*AT_NB+e]=y;}}}}
+  const F=new Float32Array(C),A=new Float32Array(C);if(o.trunk){let any=false;const H=new Uint8Array(C);for(let q=0;q<C;q++)if(M[q]>>>2){H[q]=250;any=true;}return any?new AtP(H,nx,nz,s,x0,z0,AT_HU):null;} // 木：.2〜1.2m の高さにある幹だけを、高い柱として数える
+  for(let q=0;q<C;q++){let m=M[q],t=0;if(!m)continue;let a=0;for(let e=0;e<AT_NB-1;e++){if(!(m>>>e&1))continue;const y=T[q*AT_NB+e];a=y;if(t>=0){if(e*.1-t<1.6)t=y;else t=-1-t;}}F[q]=t<0?-1-t:t;A[q]=a;}
+  // 外から歩いて入れない所を探す（1m より高い所は壁）。上に屋根があれば、中を屋根の高さまで埋める
+  const S=new Uint8Array(C),Q=[];const go=q=>{if(!S[q]&&F[q]<1){S[q]=1;Q.push(q);}};for(let i=0;i<nx;i++){go(i);go((nz-1)*nx+i);}for(let j=0;j<nz;j++){go(j*nx);go(j*nx+nx-1);}
+  const fl=Q=>{for(let a=0;a<Q.length;a++){const q=Q[a],i=q%nx;if(i)go(q-1);if(i<nx-1)go(q+1);if(q>=nx)go(q-nx);if(q<C-nx)go(q+nx);}};fl(Q);
+  for(let q=0;q<C;q++){if(S[q]||F[q]>=1)continue;Q.length=0;go(q);fl(Q);let r=0;for(const c of Q)if(A[c]>=1.6)r++;if(r>Q.length*.5)for(const c of Q)F[c]=Math.max(A[c],1.6);}
+  const H=new Uint8Array(C);let any=false;for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const q=j*nx+i,f=F[q];if(f<.07)continue;if(o.cut&&o.cut(x0+(i+.5)*s,z0+(j+.5)*s))continue;H[q]=Math.min(250,f/AT_HU+.5);any=true;}
+  return any?new AtP(H,nx,nz,s,x0,z0,AT_HU):null;}
+// 飾りの名前ごとの、ますの大きさ。ここに無い物には付けない。形は毎回同じなので、作った地図は作戦をまたいで使い回す（key：同じ名前で形がちがう物）
+const AT_DE={庭:.15,畑:.15,公園:.15,生け垣:.12,神社:.18,給水塔:.18,照明塔:.15,車止め:.1,校庭:.12,高架の街灯:.12},AT_MC=new Map(),_atm=new THREE.Matrix4();
+function atShape(key,g,s,o){let q=AT_MC.get(key);if(q===undefined){q=atMap(g,s,o);AT_MC.set(key,q);}return q;}
+function atDeco(im,o){const s=o&&AT_DE[o.name];if(!s||!im||!im.count)return;const q=atShape(o.name+(o.at===undefined?'':o.at),im.geometry,s);if(!q)return;const A=im.instanceMatrix.array;for(let i=0;i<im.count;i++)atSet(q,A,i*16);}
+function atSet(q,A,o){const a=Math.hypot(A[o],A[o+2]),b=Math.hypot(A[o+8],A[o+10]);if(a<.01||b<.01)return null;const y=A[o+13],p=q.put(A[o+12],y,A[o+14],Math.atan2(-A[o+2],A[o]),a,b);p.k=Math.hypot(A[o+4],A[o+5],A[o+6]);return atAdd(p);}
+// 壊れる物（塀、柵、ベンチ、自転車、街灯、木など）：形ごとの地図を、置いた数だけ使う
+function atBks(){for(const n in BK){const d=BK[n],L=d.items;if(!L.length)continue;const tree=!!d.baseLo||!!TREEX.sp&&TREEX.sp[n],br=d.he[0]*d.he[2]*4;const q=atShape('bk:'+n,d.base,tree?.09:br>9?.12:.08,tree?{hi:1.2,trunk:1,grp:d.base.groups[0]}:undefined);if(!q)continue;q.r=.34;for(const it of L){if(!it.alive)continue;const p=q.put(it.x,groundY(it.x,it.z),it.z,it.yaw,it.s,it.s);p.k=it.s;p.it=it;atAdd(p);}}}

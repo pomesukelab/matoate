@@ -1,0 +1,48 @@
+# 当たり判定を見た目に合わせる（part_atari.js）。patch_post.py のすぐ前に読み込む
+r("/* ---------- Collision ---------- */\n",open('part_atari.js',encoding='utf-8').read()+"/* ---------- Collision ---------- */\n") # はじめの画面の街も作るので、ほかの部品より前に置く
+r("function clearMap(){","function clearMap(){atClear();")
+# 建物：くずれている間は、下がっていく屋上の高さで人を受けとめる（敵と車両と弾は、前のまま通す）。敵と車両は、がれきの、ならした高さに乗る
+r("    if(b.state!==0)continue;if(b.y0>0&&pos.y+1.7<b.y0)continue; // raised boxes (railings) do not block anyone passing underneath\n    if(pos.x<b.minX-r-1||pos.x>b.maxX+r+1||pos.z<b.minZ-r-1||pos.z>b.maxZ+r+1)continue;\n    if(pos.y>=b.top-.35){\n      if(pos.x>b.minX-floorR&&pos.x<b.maxX+floorR&&pos.z>b.minZ-floorR&&pos.z<b.maxZ+floorR)floor=Math.max(floor,b.top);",
+  "    let bt=b.top;if(b.state!==0){if(b.state!==1||r>=.6||(bt=atSink(b))<.1)continue;}if(b.y0>0&&pos.y+1.7<b.y0)continue; // raised boxes (railings) do not block anyone passing underneath\n    if(pos.x<b.minX-r-1||pos.x>b.maxX+r+1||pos.z<b.minZ-r-1||pos.z>b.maxZ+r+1)continue;\n    if(pos.y>=bt-.35){\n      if(pos.x>b.minX-floorR&&pos.x<b.maxX+floorR&&pos.z>b.minZ-floorR&&pos.z<b.maxZ+floorR)floor=Math.max(floor,bt);")
+r("pos.y>=pl.top-.62)floor=Math.max(floor,pl.top);}\n  return {floor,hit};","pos.y>=pl.top-.62)floor=Math.max(floor,pl.top);}\n  AT.f=r>=.6?atRough(pos.x,pos.z):-1e9;if(AT.f>floor)floor=AT.f;\n  return {floor,hit};")
+# 自分
+r("c.floor=Math.max(c.floor,pushFromProps(P.pos,.55,1.5));\n  if(P.pos.y<=c.floor){P.pos.y=c.floor;","c.floor=Math.max(c.floor,pushFromProps(P.pos,.55,1.5));c.floor=Math.max(c.floor,atMan(P.pos,groundY(P.pos.x,P.pos.z),P.vel));\n  if(P.pos.y<=c.floor&&!(P.vel.y>3&&c.floor===AT.ff)||atStick(P,c.floor)){atRise(P.pos,c.floor,P.vel,dt);")
+# 隊員
+r("c.floor=Math.max(c.floor,pushFromProps(n.pos,.55,1.5));\n    if(c.hit&&n.onGround","c.floor=Math.max(c.floor,pushFromProps(n.pos,.55,1.5));c.floor=Math.max(c.floor,atMan(n.pos,groundY(n.pos.x,n.pos.z),n.vel));\n    if((c.hit||AT.hit&&AT.hh<1.9)&&n.onGround")
+r("if(n.pos.y<=c.floor){n.pos.y=c.floor;if(n.vel.y<0)n.vel.y=0;","if(n.pos.y<=c.floor||atStick(n,c.floor)){atRise(n.pos,c.floor,n.vel,dt);if(n.vel.y<0)n.vel.y=0;")
+# 倒れた隊員と、力尽きた自分
+r("const c=collide(n.pos,.5,.3);n.floor=c.floor;clampB(n.pos,.5);}","const c=collide(n.pos,.5,.3);n.floor=Math.max(c.floor,atMan(n.pos,groundY(n.pos.x,n.pos.z)));clampB(n.pos,.5);}")
+r("const c=collide(P.pos,.55,.3);clampB(P.pos,.5);P.floorY=c.floor;if(P.pos.y<=c.floor){","const c=collide(P.pos,.55,.3);c.floor=Math.max(c.floor,atMan(P.pos,groundY(P.pos.x,P.pos.z)));clampB(P.pos,.5);P.floorY=c.floor;if(P.pos.y<=c.floor){")
+# 敵：がれきの山を下りるときも、足を付けたまま歩く
+r("    const c=collide(e.pos,e.r*.75,e.r*.8);\n","    const c=collide(e.pos,e.r*.75,e.r*.8),rb=AT.f===c.floor;\n")
+r("    if(e.pos.y<=c.floor){e.pos.y=c.floor;if(!fly&&!e.onGround","    if(e.pos.y<=c.floor||rb&&!fly&&!e.climb&&atStick(e,c.floor)){e.pos.y=c.floor;if(!fly&&!e.onGround")
+r("e.onGround=e.pos.y<=floorAt(e.pos.x,e.pos.z)+.9;","e.onGround=e.pos.y<=atFloor(e.pos.x,e.pos.z)+.9;")
+r("const f=floorAt(e.pos.x+ux*D*k/4,e.pos.z+uz*D*k/4)-e.pos.y;if(f>top)top=f;","const f=atFloor(e.pos.x+ux*D*k/4,e.pos.z+uz*D*k/4)-e.pos.y;if(f>top)top=f;")
+# 落ちた品物、二人プレイの相方と隊員の影、助け起こす輪、投げる道すじ、車両の傾き、倒れた体
+r("clampB(m.position,1);const fl=floorAt(m.position.x,m.position.z);","clampB(m.position,1);const fl=atFloor(m.position.x,m.position.z);")
+r("pk.chk=.4;const f=floorAt(pk.m.position.x,pk.m.position.z);if(f<pk.fl-.2){","pk.chk=.4;const f=atFloor(pk.m.position.x,pk.m.position.z);if(f>pk.fl+.05&&pk.rest)pk.m.position.y=f+pk.h;if(f<pk.fl-.2){")
+r("m.sh.position.set(RP.pos.x,floorAt(RP.pos.x,RP.pos.z)+.04,RP.pos.z);","m.sh.position.set(RP.pos.x,atFloor(RP.pos.x,RP.pos.z)+.04,RP.pos.z);")
+r("m.sh.position.set(n.pos.x,floorAt(n.pos.x,n.pos.z)+.04,n.pos.z);","m.sh.position.set(n.pos.x,atFloor(n.pos.x,n.pos.z)+.04,n.pos.z);")
+r("const y=floorAt(who.pos.x,who.pos.z)+.08;reviveRing","const y=atFloor(who.pos.x,who.pos.z)+.08;reviveRing")
+r("p.addScaledVector(v,h);const f=floorAt(p.x,p.z);","p.addScaledVector(v,h);const f=atFloor(p.x,p.z);")
+r("floor(x,z){let f=floorAt(x,z);for(const c of TK.cr)","floor(x,z){let f=atFloor(x,z);for(const c of TK.cr)")
+r("f=st.fl===undefined?floorAt(x,z):st.fl;R.f0=f;R.gx=R.gz=0;R.fx=x;R.fz=z;","f=st.fl===undefined?atFloor(x,z):st.fl;R.f0=f;R.gx=R.gz=0;R.fx=x;R.fz=z;if(AT.R.length){const a=atRough(x,z);if(a>-1&&Math.abs(a-f)<.6){const g=(u,v)=>Math.max(groundY(u,v),atRough(u,v));R.gx=cl((g(x+.7,z)-g(x-.7,z))/1.4,-.6,.6);R.gz=cl((g(x,z+.7)-g(x,z-.7))/1.4,-.6,.6);}}")
+r("let f=groundY(x,z);for(const b of bNear(x,z,.5))if(b.state===0&&r.pos.y>b.top-.8","let f=Math.max(groundY(x,z),atRough(x,z));for(const b of bNear(x,z,.5))if(b.state===0&&r.pos.y>b.top-.8")
+# 弾、ロケット、カメラ
+r("  if(BKGRID.size){const rb=rayBk(o,d,best,tmin);","  if(AT.R.length){const t=atRay(o,d,tmin,best);if(t<best){best=t;kind='rub';obj=null;}}\n  if(BKGRID.size){const rb=rayBk(o,d,best,tmin);")
+r("if(r.pos.y<=groundY(r.pos.x,r.pos.z)+.2||(CAVE","if(r.pos.y<=Math.max(groundY(r.pos.x,r.pos.z),atTop(r.pos.x,r.pos.z))+.2||(CAVE")
+r("{const gy=groundY(camera.position.x,camera.position.z)+.4;if(camera.position.y<gy)camera.position.y=gy;}","{const gy=Math.max(groundY(camera.position.x,camera.position.z),atRough(camera.position.x,camera.position.z))+.4;if(camera.position.y<gy)camera.position.y=gy;}",2)
+r("case 'wall':return DUC.cave;","case 'wall':return DUC.cave;case 'rub':return DUC.wall;")
+# 飛び散ったかけら、倒れた木や電柱、車：止まっている間は、見えている形の高さの地図で当てる（人だけ。敵と車両は前のまま、押しのける）
+r("p.src=d.name;\n","p.src=d.name;if(!d.box)p.rr=Math.max(it.rr,.08);\n")
+r("  if(!VRB.bp)vrPhysOn();vrPhys(dt);\n","  if(!VRB.bp)vrPhysOn();vrPhys(dt);atPhys(dt);\n")
+r("for(let pi=0;pi<props.length;pi++){if(PV&&","for(let pi=0;pi<props.length;pi++){if(strength===1.5&&(props[pi].kind==='scrap'||props[pi].body&&props[pi].body.at))continue;if(PV&&")
+r("const t=rayProp(o,d,p);if(t>tmin&&t<best){best=t;kind='prop';obj=p;}","let t=rayProp(o,d,p);if(t>=0&&p.body&&p.body.at)t=atRayQ(p.body.at,o,d,t);if(t>tmin&&t<best){best=t;kind='prop';obj=p;}")
+# 街に置いた飾り（庭、畑、公園、生け垣、神社、給水塔、照明塔、車止め、校庭）
+r("function twTake(im,o){if(!twOn()","function twTake(im,o){atDeco(im,o);if(!twOn()")
+r("{name:'庭',d1:MOB?80:150,cast:false}","{name:'庭',at:k,d1:MOB?80:150,cast:false}")
+r("{name:'公園',d1:MOB?150:260,cast:!MOB}","{name:'公園',at:t,d1:MOB?150:260,cast:!MOB}")
+r("const m=shade(new THREE.Mesh(Y.done(),gyMat()),true,true);m.position.set(cx,0,z0+22);worldGroup.add(m);}","const m=shade(new THREE.Mesh(Y.done(),gyMat()),true,true);m.position.set(cx,0,z0+22);worldGroup.add(m);const q=atShape('校庭',m.geometry,AT_DE.校庭);if(q)atAdd(q.put(cx,0,z0+22,0));}")
+# 壊れる物：人は、見えている形で当てる（敵と車両は前のまま）。.55 は人（自分と隊員）の呼びだし
+r("function collideBk(pos,r){\n","function collideBk(pos,r){if(r===.55)return;\n")
+r("function finalizeBks(){\n","function finalizeBks(){finalizeBks0();atBks();}\nfunction finalizeBks0(){\n")
