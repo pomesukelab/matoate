@@ -424,5 +424,5 @@ function meDie(dt){if(VR.on||VEH.cur||!TP.sk)return;const v=P.vel;v.y-=28*dt;P.p
 const WL=['ar','rl','sg','sr'],bits=n=>(n.aT>.4?1:0)|(n.kn?2:0)|(n.rlT>0?4:0)|Math.max(0,WL.indexOf(n.wpn||wpn(n)))<<3,wpn=n=>n.extra?['ar','ar','rl','sg'][(n.name.length+(n.grp||0))%4]:'ar';
 function net(n,b){if(b===undefined)return;n.aimd=b&1;n.kn=b&2?1:0;const w=WL[b>>3&3];n.wpn=w;if(b&4){if(!n.rlF){n.rlF=1;n.rlT=n.rlD=RLT[w]||2.4;}}else n.rlF=0;}
 function netDead(n,dt){if(!n.dsk){n.dsk=1;n.deadT=DEADT;}n.deadT-=dt;return sink(n);}
-return {say,face,ges:(n,k,T)=>gesOn(n,k,T),RS:m=>RSN[m]||RSA,step:plStep,update,tick,can,fired,dead,bits,net,netDead,wpn,DEADT,GK,muz,fit,meDie,boom,get ok(){return ok;},dbg:{Q,P3,CP,feet}};
+return {say,face,fresh(){const k=TP.sk,q=k&&k.sq;if(q&&q.on)leave(k,q);},ges:(n,k,T)=>gesOn(n,k,T),RS:m=>RSN[m]||RSA,step:plStep,update,tick,can,fired,dead,bits,net,netDead,wpn,DEADT,GK,muz,fit,meDie,boom,get ok(){return ok;},dbg:{Q,P3,CP,feet}};
 })();

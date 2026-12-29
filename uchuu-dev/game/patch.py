@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','mon','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','save','sync','ally','sq','evo','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','mon','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','save','sync','ally','sq','hito','evo','full','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -279,12 +279,16 @@ exec(open('patch_ally.py',encoding='utf-8').read()) # 隊員は、気づいて�
 exec(open('patch_sq.py',encoding='utf-8').read()) # 隊員の撃つ・倒れる・起き上がる動き
 exec(open('patch_evo.py',encoding='utf-8').read()) # 敵の声と足音
 exec(open('patch_link.py',encoding='utf-8').read()) # 二人プレイのつなぎ方（VPN ごし、止まった所の文）
+exec(open('patch_won.py',encoding='utf-8').read()) # 勝ったあとに力尽きても、作戦は成功のまま
 exec(open('patch_free.py',encoding='utf-8').read()) # 出撃をくり返しても、前の街と隊員が残らないように
 exec(open('patch_nushi.py',encoding='utf-8').read()) # 山の主と作戦 26
+exec(open('patch_hito.py',encoding='utf-8').read()) # 人の体、服、装備、顔
 exec(open('patch_spl.py',encoding='utf-8').read()) # 敵に当たったときのしぶき
 exec(open('patch_dust.py',encoding='utf-8').read()) # 壁・道・土・鉄・木・水に当たった所
 exec(open('patch_acid.py',encoding='utf-8').read()) # 敵が飛ばす酸・針・光線・砲弾
 exec(open('patch_rkt.py',encoding='utf-8').read()) # ロケットとミサイルの煙と炎
 exec(open('patch_flame.py',encoding='utf-8').read()) # 火炎放射と、燃えている敵の炎
+exec(open('patch_full.py',encoding='utf-8').read()) # 画面いっぱい（iPhone のバーを消す、「全画面」のボタン）
+exec(open('patch_noaim.py',encoding='utf-8').read()) # 自動エイムを全部なくす（弾が当たる広さ、稲妻の銃、車両の印）
 exec(open('patch_post.py',encoding='utf-8').read()) # 画面の仕上げを軽くする（いつもいちばん後。山の主の直しと同じ計算式を書き直すため）
 open('t/index.html','w',encoding='utf-8').write(s)

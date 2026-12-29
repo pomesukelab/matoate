@@ -54,7 +54,7 @@ body.touch #pkeys{display:none}.pkeys{margin-top:14px;text-align:left}.pkeys h2{
 .cx{border:1px solid rgba(196,236,255,.18);padding:6px 8px;background:rgba(0,0,0,.25);display:flex;flex-direction:column;gap:2px;opacity:.55}
 .cx.on{opacity:1;border-color:rgba(255,203,46,.45)}.cx b{font-size:13px}.cx span{font-size:11px;color:var(--hazard)}.cx small{font-size:11px;opacity:.85}
 .cxtab{width:100%;border-collapse:collapse;font-size:12px}.cxtab th,.cxtab td{border-bottom:1px solid rgba(196,236,255,.12);padding:4px 6px;text-align:left;vertical-align:top}.cxtab td.dim{opacity:.4}
-#codexBody{max-height:calc(100vh - 170px);overflow:auto}
+#codexBody{max-height:calc(100vh - 170px);max-height:calc(100dvh - 170px);overflow:auto}
 #sigMark{position:fixed;left:0;top:0;z-index:7;pointer-events:none;display:flex;flex-direction:column;align-items:center;color:#7dffb0;font:700 12px/1.2 system-ui,sans-serif;text-shadow:0 0 3px #000,0 0 6px #000}
 #sigMark b{width:0;height:0;border:9px solid transparent;border-top:14px solid #7dffb0;border-bottom:0;margin-top:3px;order:2}
 #sigPop{position:fixed;z-index:30;right:calc(240px + env(safe-area-inset-right,0px));bottom:calc(200px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -93,10 +93,10 @@ body.touch #pkeys{display:none}.pkeys{margin-top:14px;text-align:left}.pkeys h2{
 #reviveTip{left:50%;top:calc(50% + 70px);transform:translateX(-50%);background:rgba(20,40,24,.85);border:1px solid #5fe07a;color:#dfffe6;padding:6px 12px;font-weight:700;font-size:14px;max-width:calc(100vw - 32px);text-align:center}
 #extract{left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--panel);border:1px solid var(--hazard);padding:6px 14px;font-weight:700;font-size:15px;color:var(--ink);white-space:nowrap}
 #scope{inset:0;pointer-events:none}
-#scope .sc-ring{position:absolute;left:50%;top:50%;width:min(86vh,86vw);height:min(86vh,86vw);transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 200vmax rgba(0,0,0,.94),inset 0 0 40px 8px rgba(0,0,0,.85);border:2px solid #000}
-#scope .sc-h{position:absolute;left:calc(50% - min(43vh,43vw));top:50%;width:min(86vh,86vw);height:1px;background:rgba(10,10,10,.9)}
-#scope .sc-v{position:absolute;top:calc(50% - min(43vh,43vw));left:50%;height:min(86vh,86vw);width:1px;background:rgba(10,10,10,.9)}
-#scope .sc-lbl{position:absolute;left:50%;top:calc(50% + min(36vh,36vw));transform:translateX(-50%);color:#d6c9a6;font-size:12px;letter-spacing:.1em;font-weight:700}
+#scope .sc-ring{position:absolute;left:50%;top:50%;width:min(86vh,86vw);height:min(86vh,86vw);width:min(86dvh,86vw);height:min(86dvh,86vw);transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 200vmax rgba(0,0,0,.94),inset 0 0 40px 8px rgba(0,0,0,.85);border:2px solid #000}
+#scope .sc-h{position:absolute;left:calc(50% - min(43vh,43vw));top:50%;width:min(86vh,86vw);left:calc(50% - min(43dvh,43vw));width:min(86dvh,86vw);height:1px;background:rgba(10,10,10,.9)}
+#scope .sc-v{position:absolute;top:calc(50% - min(43vh,43vw));left:50%;height:min(86vh,86vw);top:calc(50% - min(43dvh,43vw));height:min(86dvh,86vw);width:1px;background:rgba(10,10,10,.9)}
+#scope .sc-lbl{position:absolute;left:50%;top:calc(50% + min(36vh,36vw));top:calc(50% + min(36dvh,36vw));transform:translateX(-50%);color:#d6c9a6;font-size:12px;letter-spacing:.1em;font-weight:700}
 .coop{margin:10px 0;padding:10px 12px;border:1px solid var(--line);background:rgba(4,14,27,.72)}
 .coopRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .coopRow input{flex:1 1 140px;min-width:0;background:rgba(4,14,27,.85);color:var(--ink);border:1px solid var(--line);padding:8px;font:inherit;font-size:14px}
@@ -458,7 +458,7 @@ body.ready #title .tkey{opacity:0}
 body:not(.ready) #title .hero{cursor:progress}
 #title .lock{display:grid;gap:clamp(6px,1.5vh,14px);justify-items:start;min-width:0;padding:0 0 clamp(2px,2.2vh,24px) clamp(0px,1.2vw,20px)}
 #title .lgh{margin:0;font-size:0;line-height:0;max-width:100%}
-#title .lgsvg{display:block;width:min(clamp(290px,54vw,1500px),112vh);max-width:100%;height:auto;aspect-ratio:1120/372;overflow:visible;margin-left:-1.6%;
+#title .lgsvg{display:block;width:min(clamp(290px,54vw,1500px),112vh);width:min(clamp(290px,54vw,1500px),112dvh);max-width:100%;height:auto;aspect-ratio:1120/372;overflow:visible;margin-left:-1.6%;
   filter:drop-shadow(0 0 24px rgba(255,140,32,.42)) drop-shadow(0 12px 20px rgba(0,0,0,.55))}
 #title .hero .subt{margin:0;display:flex;align-items:center;gap:clamp(8px,1.1vw,16px);font-family:var(--f-jp);font-weight:900;font-size:clamp(13px,1.75vw,31px);letter-spacing:.46em;color:#fff;
   text-shadow:0 0 14px rgba(58,214,255,.9),0 2px 3px rgba(0,4,10,.85);white-space:nowrap}
@@ -527,7 +527,7 @@ body:not(.ready) #title .tfeed{opacity:0}
   padding:calc(clamp(8px,1.6vh,18px) + env(safe-area-inset-top,0px)) max(var(--pad),env(safe-area-inset-right,0px)) calc(clamp(8px,1.4vh,16px) + env(safe-area-inset-bottom,0px)) max(var(--pad),env(safe-area-inset-left,0px))}
 #title .mhead{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;flex-wrap:wrap}
 #title .blogo{display:flex;align-items:center;gap:14px;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;font-family:var(--f-jp);text-align:left;-webkit-tap-highlight-color:transparent}
-#title .lgmini{display:block;height:clamp(40px,7.2vh,60px);width:auto;aspect-ratio:1078/291;overflow:visible;filter:drop-shadow(0 0 10px rgba(255,140,32,.35))}
+#title .lgmini{display:block;height:clamp(40px,7.2vh,60px);height:clamp(40px,7.2dvh,60px);width:auto;aspect-ratio:1078/291;overflow:visible;filter:drop-shadow(0 0 10px rgba(255,140,32,.35))}
 #title .blogo .bk{position:relative;font-weight:700;font-size:12px;letter-spacing:.12em;color:var(--dim);padding-left:16px;transition:color .12s}
 #title .blogo .bk::before{content:"";position:absolute;left:0;top:50%;margin-top:-5px;border:5px solid rgba(0,0,0,0);border-left-width:0;border-right:8px solid currentColor}
 @media (hover:hover){#title .blogo:hover .bk{color:#fff}}
@@ -781,6 +781,56 @@ html{overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-se
 .overlay,#codexBody,#title .mfoot{overscroll-behavior:contain}
 #title .mlist ol,#title .mdetail,#title .msortie,#title .tpanel,#title .mright,#title .mfoot,#codexBody{touch-action:pan-x pan-y}
 input,textarea{-webkit-user-select:text;user-select:text}
+/* ---- 画面いっぱい（part_full.js） ---- */
+@supports (height:1dvh){@media (orientation:landscape){:root{--u:clamp(.82px,.2564dvh,1.14px)}}}
+html.fs{height:auto;scrollbar-width:none}
+html.fs body{height:calc(100lvh + 6000px);overflow:visible}
+html.fsa,html.fsa body,html.fsa .overlay,html.fsa #touchUI{touch-action:pan-y}
+html.fsa .overlay,html.fsa #title .mlist ol,html.fsa #title .mdetail,html.fsa #title .msortie,html.fsa #title .tpanel,html.fsa #title .mright,html.fsa #title .mfoot,html.fsa #codexBody{overscroll-behavior:auto}
+html.fsa .overlay,html.fsa #title[data-view="brief"],html.fsa #title .mlist ol,html.fsa #title .mright,html.fsa #title .tpanel,html.fsa #codexBody{overflow-y:hidden}
+/* 画面のいちばん上の帯にさわると、Safari のバーが戻る。いちばん下はホームの線。横向きでは、押す物をどちらからも離す */
+@media (orientation:landscape){
+  html.fs{--sb:max(env(safe-area-inset-bottom,0px),21px)}
+  html.fs #bPause{top:calc(26px + var(--st))}
+  html.fs #bSing{top:calc(24px + var(--st))}
+  html.fs #boss,html.fs #extract{top:calc(68px + var(--st))}
+  html.fs body.touch #radio{top:calc(102px + var(--st))}
+}
+/* 板（二人プレイ、引き継ぎ、操作方法、クレジット）：余白の分だけ高くなり、上の「×」が画面の端に半分かくれていた。左右は、カメラの切り欠きをよける */
+@media (max-width:900px),(max-height:520px){
+  #title .tpanel,#title #credits{box-sizing:border-box;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px))}
+}
+@media (orientation:landscape) and (min-height:341px) and (max-height:520px){html.fs #title .menu{padding-top:calc(14px + env(safe-area-inset-top,0px))}}
+/* バーが出ていて縦に狭いとき：装甲の表示と左の輪、題字と上の小さな文字が重ならないように */
+@media (orientation:landscape) and (max-height:340px){
+  #title .tfeed .fl,#title .tfeed .fr{display:none}
+  body.touch #armor{top:calc(80px + env(safe-area-inset-top,0px));width:160px}
+  body.touch #radio{max-width:46vw;font-size:12px}
+  #joyBase{bottom:calc(var(--sb) + 50*var(--u))}
+}
+#fsTip{display:none;position:fixed;z-index:65;left:50%;top:calc(6px + env(safe-area-inset-top,0px));transform:translateX(-50%);box-sizing:border-box;align-items:center;gap:9px;padding:5px 15px 6px 13px;pointer-events:none;
+  font-family:var(--f-jp);font-weight:700;font-size:12px;line-height:1.4;letter-spacing:.03em;white-space:nowrap;color:#fff;text-shadow:0 1px 2px #000;
+  background:linear-gradient(180deg,rgba(16,66,102,.95),rgba(5,20,36,.95));border:1px solid var(--cy);border-radius:17px;box-shadow:0 0 14px rgba(58,214,255,.38)}
+#fsTip i{flex:none;width:8px;height:8px;margin-top:4px;border:solid var(--hazard);border-width:3px 0 0 3px;transform:rotate(45deg);animation:fsup 1.2s ease-out infinite}
+@keyframes fsup{0%{translate:0 5px;opacity:0}40%{opacity:1}100%{translate:0 -5px;opacity:0}}
+#fsTip span{display:none}
+html.fsa body:not(.playing) #fsTip,html.fsn body:not(.playing) #fsTip,html.fsa #pause:not([hidden])~#fsTip,html.fsn #pause:not([hidden])~#fsTip,html.fsa.fst body.playing #fsTip{display:flex}
+@media (orientation:landscape){#fsTip{left:calc(50% + 14px)}}
+html.fsa.fst #pause[hidden]~#fsTip{left:50%;top:auto;bottom:calc(8px + var(--sb))}
+@media (orientation:portrait){html.fsa.fst #pause[hidden]~#fsTip{bottom:calc(2px + var(--sb));padding:3px 13px 4px;font-size:11px}}
+html.fsa.fst body.playing #pause[hidden]~#fsTip .g,html.fsn #fsTip .n{display:inline}
+html.fsn #fsTip i{display:none}
+body.layoutEdit #fsTip{display:none!important}
+body.playing #reviveTip:not([hidden])~#pause[hidden]~#fsTip{display:none!important}
+@media (max-width:740px) and (orientation:landscape){#fsTip{font-size:11px;letter-spacing:0;padding-left:10px;padding-right:11px}}
+@media (orientation:landscape){html.fsa body:not(.playing) #fsTip .l,html.fsa #pause:not([hidden])~#fsTip .l{display:inline}}
+@media (orientation:portrait){
+  html.fsa body:not(.playing) #fsTip .p,html.fsa #pause:not([hidden])~#fsTip .p{display:inline}
+  #fsTip{top:calc(84px + env(safe-area-inset-top,0px));text-align:center}
+  html #title[data-view="brief"]:not([hidden])~#fsTip{display:none!important}
+  html #pause:not([hidden])~#fsTip{top:auto;bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+}
+@media (prefers-reduced-motion:reduce){#fsTip i{animation:none}}
 </style>
 
 <div id="game"></div>
@@ -938,7 +988,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     </div>
     <footer class="mfoot">
       <div class="btns fmain"><button class="ghost small" id="coopBtn" aria-expanded="false" type="button">二人プレイ</button><button class="ghost small" id="codexBtn" type="button">武器図鑑・記録</button><button class="ghost small" id="syBtn" aria-expanded="false" type="button">データ引き継ぎ</button><button class="ghost small" id="howBtn" aria-expanded="false" type="button">装備・操作方法</button></div>
-      <div class="btns fset"><button class="ghost small" id="voiceBtn" aria-pressed="true" type="button">隊員の音声 ON</button><button class="ghost small" id="vvolBtn" type="button">音声の音量 200%</button><button class="ghost small" id="bgmBtn" aria-pressed="true" type="button">BGM ON</button><button class="ghost small" id="qualBtn" type="button">画質：自動</button><button class="ghost small" id="layoutBtn" type="button">ボタン配置</button><button class="ghost small" id="resetBtn" type="button">記録を消去</button><button class="ghost small" id="creditBtn" aria-expanded="false" type="button">クレジット</button></div>
+      <div class="btns fset"><button class="ghost small" id="voiceBtn" aria-pressed="true" type="button">隊員の音声 ON</button><button class="ghost small" id="vvolBtn" type="button">音声の音量 200%</button><button class="ghost small" id="bgmBtn" aria-pressed="true" type="button">BGM ON</button><button class="ghost small" id="qualBtn" type="button">画質：自動</button><button class="ghost small" id="fsBtn" aria-pressed="false" type="button" hidden>全画面 OFF</button><button class="ghost small" id="layoutBtn" type="button">ボタン配置</button><button class="ghost small" id="resetBtn" type="button">記録を消去</button><button class="ghost small" id="creditBtn" aria-expanded="false" type="button">クレジット</button></div>
     </footer>
 
     <section class="coop tpanel" id="coop" hidden>
@@ -1001,6 +1051,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
       <button class="ghost" id="saveBtn">セーブ</button>
       <button class="ghost" id="fpvBtn">視点：三人称</button>
       <button class="ghost" id="vvolBtn2">音声の音量 200%</button>
+      <button class="ghost" id="fsBtn2" aria-pressed="false" type="button" hidden>全画面 OFF</button>
       <button class="ghost" id="layoutBtn2">ボタン配置</button>
       <button class="ghost" id="quitBtn">作戦を中止</button>
     </div>
@@ -4471,6 +4522,7 @@ po.frustumCulled=false;worldGroup.add(shade(po,true,true));
 
 /* ---------- World build / teardown ---------- */
 function clearMap(){
+  if(phSeen)phSeen.length=0;
   if(VR.st)vstClear();
   twClear();for(const b of buildings)if(b.body&&PHYS)PHYS.remove(b.body);buildings=[];
   for(const b of worldBodies)if(PHYS)PHYS.remove(b);worldBodies=[];
@@ -6272,12 +6324,12 @@ function bodyMat(kind){if(bodyMats[kind])return bodyMats[kind];const S_=TROOP_SC
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vK;').replace('#include <color_fragment>','#include <color_fragment>\nif(vK>1.5)diffuseColor.rgb=vec3(.012,.012,.014);else if(vK>.5)diffuseColor.rgb='+(QUEST?'(vBP.y>1.735||(vBP.z<-.01&&vBP.y>1.62))?vec3(.069,.091,.040):':'')+'vec3(.42,.22,.14);');};
   m.customProgramCacheKey=()=>'skinbody';return bodyMats[kind]=m;}
 async function load(url){if(TPL)return TPL;if(loading)return loading;
-  loading=(async()=>{const r=await fetch(url);if(!r.ok)throw new Error('http '+r.status);const buf=await r.arrayBuffer();const G=readGLB(buf);
-    if(QLV>=2)G.geometry=subdivide(G.geometry);else{G.geometry.deleteAttribute('normal');G.geometry.computeVertexNormals();}
-    const parts=buildOutfit(G);const gear=mergeParts(parts);
-    gearMat=QUEST?triplanar(mk({map:skTex('fp/x/camo.jpg',true),vertexColors:true,skinning:true,roughness:.8,metalness:.12}),1.35,{tex:()=>skTex('fp/x/cloth.jpg'),s:2.6,k:.0035,g:1}):triplanar(mk({map:wear('#ffffff'),vertexColors:true,skinning:true,roughness:.8,metalness:.12}),2.2);gearMat.customProgramCacheKey=()=>'skingear';
+  loading=(async()=>{const hl=htLoad(),r=await fetch(url);if(!r.ok)throw new Error('http '+r.status);const buf=await r.arrayBuffer();const G=readGLB(buf),H=await hl;let gear=null;
+    if(!H){if(QLV>=2)G.geometry=subdivide(G.geometry);else{G.geometry.deleteAttribute('normal');G.geometry.computeVertexNormals();}
+    const parts=buildOutfit(G);gear=mergeParts(parts);
+    gearMat=QUEST?triplanar(mk({map:skTex('fp/x/camo.jpg',true),vertexColors:true,skinning:true,roughness:.8,metalness:.12}),1.35,{tex:()=>skTex('fp/x/cloth.jpg'),s:2.6,k:.0035,g:1}):triplanar(mk({map:wear('#ffffff'),vertexColors:true,skinning:true,roughness:.8,metalness:.12}),2.2);gearMat.customProgramCacheKey=()=>'skingear';}
     // bind-pose hand calibration (palm normal and finger curl direction)
-    const B=n=>G.bones.find(b=>b.name===n);G.root.updateMatrixWorld(true);
+    const B=n=>G.bones.find(b=>b.name===n);G.root.updateMatrixWorld(true);if(H)htAxes(G);
     const fing=(bs,s)=>['index','middle','ring','pinky'].map(f=>[1,2,3].map(k=>bs[`${f}_0${k}_${s}`]));const byName={};for(const b of G.bones)byName[b.name]=b;
     const palm={},curlS={};for(const s of ['l','r']){const h=byName['hand_'+s],fi=fing(byName,s);const fd=wp(fi[1][0]).sub(wp(h)),ac=wp(fi[0][0]).sub(wp(fi[3][0]));palm[s]=new V3().crossVectors(fd,ac).y<0?1:-1;
       const save=fi.flat().map(b=>b.quaternion.clone());const tip=()=>wp(fi[1][2].children[0]||fi[1][2]).distanceTo(wp(h));const d0=tip();curl(fi,palm[s],1);G.root.updateMatrixWorld(true);const d1=tip();fi.flat().forEach((b,i)=>b.quaternion.copy(save[i]));G.root.updateMatrixWorld(true);curlS[s]=d1<d0?1:-1;}
@@ -6285,19 +6337,19 @@ async function load(url){if(TPL)return TPL;if(loading)return loading;
     TPL={G,gear,clips,palm,curlS,fing};return TPL;})();
   return loading;}
 // one soldier: cloned skeleton, shared geometry, its own mixer
-function instance(kind){const G=TPL.G;const root=G.root.clone(true);root.updateMatrixWorld(true);const byName={};root.traverse(o=>{if(o.isBone)byName[o.name]=o;});
-  const bones=G.bones.map(b=>byName[b.name]),skel=new THREE.Skeleton(bones,G.skeleton.boneInverses.map(m=>m.clone()));
+function instance(kind,T){const G=TPL.G;const root=G.root.clone(true);root.updateMatrixWorld(true);const byName={};root.traverse(o=>{if(o.isBone)byName[o.name]=o;});
+  const bones=G.bones.map(b=>byName[b.name]),binv=G.skeleton.boneInverses.map(m=>m.clone()),H=TPL.gear?null:htDress(T,kind,bones,binv),skel=new THREE.Skeleton(bones,binv);
   let meshNode=null;root.traverse(o=>{if(o.name===G.meshNode.name&&!o.isBone)meshNode=o;});
-  const body=new THREE.SkinnedMesh(G.geometry,bodyMat(kind)),gear=new THREE.SkinnedMesh(TPL.gear,gearMat);
+  const body=H?new THREE.SkinnedMesh(H.g,H.mb):new THREE.SkinnedMesh(G.geometry,bodyMat(kind)),gear=H?new THREE.SkinnedMesh(H.h,H.mh):new THREE.SkinnedMesh(TPL.gear,gearMat);
   for(const m of [body,gear]){meshNode.add(m);m.frustumCulled=false;m.castShadow=QLV>=2&&(!MOB||kind==='player');m.receiveShadow=QLV>=1;}
   root.updateMatrixWorld(true);body.bind(skel,body.matrixWorld);gear.bind(skel,gear.matrixWorld);
   const mixer=new THREE.AnimationMixer(root);
-  return {root,byName,mixer,body,gear,cur:null,act:null,fingL:TPL.fing(byName,'l'),fingR:TPL.fing(byName,'r'),armL:{u:byName.upperarm_l,l:byName.lowerarm_l,h:byName.hand_l},armR:{u:byName.upperarm_r,l:byName.lowerarm_r,h:byName.hand_r},head:byName.Head};}
+  return {fb:H&&H.fb,hs:H?H.s:1,root,byName,mixer,body,gear,cur:null,act:null,fingL:TPL.fing(byName,'l'),fingR:TPL.fing(byName,'r'),armL:{u:byName.upperarm_l,l:byName.lowerarm_l,h:byName.hand_l},armR:{u:byName.upperarm_r,l:byName.lowerarm_r,h:byName.hand_r},head:byName.Head};}
 // put the new body on an old trooper rig: hide the old body meshes (the weapon under T.gp stays), move the weapon to the new shoulder
-function attach(parent,T,kind){if(!TPL||!T||T.sk)return null;const sk=instance(kind);parent.add(sk.root);sk.T=T;sk.gp=T.gp;T.sk=sk;
+function attach(parent,T,kind){if(!TPL||!T||T.sk)return null;const sk=instance(kind,T);parent.add(sk.root);if(sk.hs!==1)parent.scale.setScalar(SOLDIER_S*sk.hs);sk.T=T;sk.gp=T.gp;T.sk=sk;
   // headlamp follows the head bone
   sk.root.updateMatrixWorld(true);
-  for(const L of LAMPS){if(L.l.parent===T.bd){const hp=sk.head.worldToLocal(sk.root.localToWorld(new V3(0,1.74,.115)));for(const [m,dz] of [[L.l,0],[L.b,.02]]){m.userData.lampPart=true;sk.head.add(m);m.position.copy(hp);m.position.z+=dz;}}}
+  for(const L of LAMPS){if(L.l.parent===T.bd){const hp=sk.head.worldToLocal(sk.root.localToWorld(sk.fb?new V3(0,1.756,.128):new V3(0,1.74,.115)));for(const [m,dz] of [[L.l,0],[L.b,.02]]){m.userData.lampPart=true;sk.head.add(m);m.position.copy(hp);m.position.z+=dz;if(sk.fb&&!dz)m.scale.set(.42,.44,.3);}}}
   const under=new Set();for(const c of T.gp.children)if(!c.isMesh)c.traverse(o=>under.add(o));T.bd.traverse(o=>{if(o.isMesh&&!under.has(o)&&!o.userData.lampPart)o.visible=false;});
   T.gp.position.set(-.1,.54,.18);
   return sk;}
@@ -6730,9 +6782,9 @@ canvas.addEventListener('wheel',e=>{if(G.state==='playing'){swap();e.preventDefa
 document.addEventListener('gesturestart',e=>e.preventDefault());
 // 指でなぞり始めた所が、送れる一覧の中でなければ、画面ごと動かさない（端で弾む・下に引いて読み直す・つまんで拡大する）
 {let inList=false;const list=n=>{for(;n&&n.nodeType===1&&n!==document.body;n=n.parentElement){if(/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName))return true;const y=n.scrollHeight>n.clientHeight+1,x=n.scrollWidth>n.clientWidth+1;if(x||y){const s=getComputedStyle(n);if(y&&/auto|scroll/.test(s.overflowY)||x&&/auto|scroll/.test(s.overflowX))return true;}}return false;};
- document.addEventListener('touchstart',e=>{if(e.touches.length===1)inList=list(e.target);},{passive:true,capture:true});
- document.addEventListener('touchmove',e=>{if(e.cancelable&&(e.touches.length>1||!inList))e.preventDefault();},{passive:false,capture:true});
- addEventListener('focusout',()=>setTimeout(()=>{if(scrollX||scrollY)scrollTo(0,0);},80));} // 文字を入れ終えてキーボードが閉じたら、ずれを戻す
+ document.addEventListener('touchstart',e=>{if(e.touches.length===1){inList=list(e.target);FS.start(e);}},{passive:true,capture:true});
+ document.addEventListener('touchmove',e=>{if(e.cancelable&&(e.touches.length>1||!FS.let(e,inList)))e.preventDefault();},{passive:false,capture:true});
+ addEventListener('focusout',e=>setTimeout(()=>{const y=FS.y(e);if(scrollX||scrollY!==y)scrollTo(0,y);},80));} // 文字を入れ終えてキーボードが閉じたら、ずれを戻す
 
 // Touch layer
 const tUI=$('touchUI'),joyBase=$('joyBase'),joyKnob=$('joyKnob');
@@ -7523,16 +7575,16 @@ function dropPickup(x,z,kind,big,y0,pid){
   pickups.push({m,kind,big:!!big,vy:rand(3,6),rest:false,fl,h:.55*sz,pid});
   while(pickups.length>MAX_PICK){const o=pickups.shift();scene.remove(o.m);}
 }
-function knockPlayer(dir,force,up){if(VEH.cur)return;
+function knockPlayer(dir,force,up){if(VEH.cur||VR.on&&G.state!=='playing')return;
   if(VR.on){force*=.4;up*=.5;}P.vel.set(dir.x*force,up,dir.z*force);P.onGround=false;P.downT=1.1;P.rollT=0;G.shake=Math.max(G.shake,.4);
 }
 function hurtPlayer(d){
   if(G.state!=='playing'||P.invuln>0||P.downed)return;
   if(VEH.cur&&hurtVehicle(d))return;
-  G.dmgTaken=(G.dmgTaken||0)+d;
+  if(!G.cleared)G.dmgTaken=(G.dmgTaken||0)+d;
   if(d>=P.maxhp*.12)chatter('phurt');
   P.hp-=d;if(VR.on)vrHurt();G.dmgFlash=Math.min(1,G.dmgFlash+d/55);G.shake=Math.max(G.shake,.22);sfx.hurt(d);
-  if(P.hp<=0){P.hp=0;if(NET.on)downSelf();else endGame(false);}
+  if(P.hp<=0){P.hp=0;if(NET.on||isWon())downSelf();else endGame(false);}
 }
 function spit(e,count,spread,speedK,big){
   const T=e.tgt;
@@ -7564,7 +7616,7 @@ function bugPoint(e,lx,ly,lz,out,pt){if(EN.ok&&e.A&&!e.dead)return actPoint(e,pt
   _bv.set(lx*e.s,ly*e.s,lz*e.s).applyQuaternion(_bq);return out.set(e.pos.x+_bv.x,e.pos.y+1.2*e.s+_bv.y,e.pos.z+_bv.z);}
 function dotTarget(T,d){ // damage over time without hit flashes or knockback
   if(G.state!=='playing')return;
-  if(T===P){if(P.invuln>0||P.downed)return;if(VEH.cur){hurtVehicle(d);return;}P.hp-=d;G.dmgTaken=(G.dmgTaken||0)+d;G.dmgFlash=Math.min(.5,G.dmgFlash+d/120);if(P.hp<=0){P.hp=0;if(NET.on)downSelf();else endGame(false);}}
+  if(T===P){if(P.invuln>0||P.downed)return;if(VEH.cur){hurtVehicle(d);return;}P.hp-=d;if(!G.cleared)G.dmgTaken=(G.dmgTaken||0)+d;G.dmgFlash=Math.min(.5,G.dmgFlash+d/120);if(P.hp<=0){P.hp=0;if(NET.on||isWon())downSelf();else endGame(false);}}
   else if(T===RP&&rpIn())coHit(d,coMaV());
   else if(T===RP){NET.rpDot=(NET.rpDot||0)+d;if(NET.rpDot>=2){hostEv('hit',Math.round(NET.rpDot),0,0,0,0,1);NET.rpDot=0;}}
   else if(T.alive)hurtNPC(T,d);
@@ -8197,7 +8249,7 @@ function updatePlayer(dt){
   moveInput(wish);
   VST.on=VST.list.length?vstOn():null;const spd=(G.zoom?4.8:8.8)*(VR.on?VRC.speed*(VST.on?.42:1):VST.on?.5:1)*bindK(P);
   if(NET.guest&&NET.held&&!P.downed){const k=Math.min(1,dt*8);P.pos.x+=(NET.held[0]-P.pos.x)*k;P.pos.z+=(NET.held[1]-P.pos.z)*k;}
-  if(P.downed){P.downT=1e9;P.vel.x*=.8;P.vel.z*=.8;}
+  if(P.downed){P.downT=1e9;if(!isWon()){P.vel.x*=.8;P.vel.z*=.8;}}
   P.rollCd-=dt;P.invuln-=dt;
   if(P.downT>0){
     P.downT-=dt;
@@ -8260,9 +8312,9 @@ function updateWeapon(dt){
 
 /* ---------- Squad (NPC) ---------- */
 const NPC_DEFS=[{name:'佐伯',off:[-3.2,-2.5]},{name:'マルコ',off:[3.2,-2.5]},{name:'東',off:[-5.5,-6]},{name:'リン',off:[5.5,-6]}];
-function makeSoldier(){
+function makeSoldier(who){
   const root=new THREE.Group();root.scale.setScalar(SOLDIER_S);
-  const T=buildTrooper('squad',root,true);
+  const T=buildTrooper('squad',root,true);T.who=who===undefined?NPC_DEFS[npcs.length]?NPC_DEFS[npcs.length].name:npcs.length-NPC_DEFS.length:who;
   // small health bar above the head (always drawn on top so it stays readable)
   const bg=new THREE.Sprite(hpBarMat.bg),fill=new THREE.Sprite(new THREE.SpriteMaterial({color:0x6fdc5a,depthTest:false,depthWrite:false}));
   bg.center.set(0,.5);fill.center.set(0,.5);bg.scale.set(.86,.11,1);fill.scale.set(.8,.065,1);
@@ -8286,7 +8338,7 @@ function npcWeapon(i){
 function spawnSquad(){
   removeSquad();
   const hp=Math.round(350*DF.allyHp);
-  npcs=NPC_DEFS.map(d=>({name:d.name,off:d.off,m:makeSoldier(),pos:new V3(P.pos.x+d.off[0],0,P.pos.z+d.off[1]),vel:new V3(),
+  npcs=NPC_DEFS.map(d=>({name:d.name,off:d.off,m:makeSoldier(d.name),pos:new V3(P.pos.x+d.off[0],0,P.pos.z+d.off[1]),vel:new V3(),
     hp,maxhp:hp,alive:true,yaw:P.yaw,onGround:true,downT:0,fireCd:rand(.2,1),burst:0,tgt:null,retgt:0,walk:rand(0,6),deadT:0,floor:0,warned:false}));
   npcs.forEach((n,i)=>{n.wpn=npcWeapon(i);});
 }
@@ -8955,7 +9007,7 @@ function sayLines(list,pre){
 function updateWaves(dt){
   if(NET.guest)return;
   svTick(dt);
-  if(NET.host&&P.downed&&RP&&RP.down&&G.state==='playing'){endGame(false);return;}
+  if(NET.host&&P.downed&&RP&&RP.down&&G.state==='playing'&&!isWon()){endGame(false);return;}
   if(G.extract>0){updateExtract(dt);return;}
   G.waveT+=dt;
   const anyAlive=enemies.some(e=>!e.dead);
@@ -9003,7 +9055,7 @@ function clearWorld(){
 }
 function resetGame(){
   clearWorld();buildWorld(MISSIONS[stageIdx].map);setWeather(MISSION_WEATHER[stageIdx]||'clear');spawnVehicles();
-  EXG.t=0;EXG.n=0;P.pos.copy(SPAWN);P.vel.set(0,0,0);makeSites();P.maxhp=BASE_HP+save.armor;P.hp=P.maxhp;P.yaw=CAVE?0:Math.PI*.25;P.pitch=-.08;P.rollT=0;P.invuln=0;P.downT=0;
+  EXG.t=0;EXG.n=0;P.pos.copy(SPAWN);P.vel.set(0,0,0);makeSites();P.maxhp=BASE_HP+save.armor;P.hp=P.maxhp;P.yaw=CAVE?0:Math.PI*.25;P.pitch=-.08;P.rollT=0;P.invuln=0;P.downT=0;SQ.fresh();
   body.rotation.set(0,0,0);body.position.y=.95;
   G.newW=[];ensureOwned();
   W.cur=0;W.slots=save.loadout.slice();W.st=W.slots.map(wstat);W.ammo=W.st.map(w=>w.mag);W.reloadT=[0,0];W.fireCd=0;W.burstN=0;
@@ -9011,13 +9063,13 @@ function resetGame(){
   G.kills=0;G.dmgTaken=0;G.time=0;G.shake=0;G.dmgFlash=0;G.zoom=false;G.armorGain=0;for(const k in last)delete last[k];
   spawnSquad();spawnWaitSquads();NPCCMD.hold=false;if($('bCmd'))$('bCmd').textContent='追従';
 }
-function showHUD(v){if(!v){sgOff();$('scope').hidden=true;$('reviveTip').hidden=true;$('extract').hidden=true;}for(const el of hudEls)el.hidden=!v;document.body.classList.toggle('playing',v);if(!v){H.boss.hidden=true;H.banner.style.opacity=0;H.vig.style.opacity=0;joy.id=lk.id=null;joy.vx=joy.vy=0;joyKnob.style.transform='';}}
+function showHUD(v){if(!v){sgOff();$('scope').hidden=true;$('reviveTip').hidden=true;$('extract').hidden=true;}for(const el of hudEls)el.hidden=!v;document.body.classList.toggle('playing',v);if(v)setTimeout(()=>{fsSize();FS.say();},1500);if(!v){H.boss.hidden=true;H.banner.style.opacity=0;H.vig.style.opacity=0;joy.id=lk.id=null;joy.vx=joy.vy=0;joyKnob.style.transform='';}}
 function startGame(i,fromNet){
   if(NET.role==='guest'&&!fromNet)return;
   if(typeof i==='number'&&MISSIONS[i])stageIdx=i;selMission=stageIdx;
   if(NET.role==='host')netStart(stageIdx);else if(!fromNet){NET.on=false;NET.seed=null;}
   svBegin();
-  removeRP();NET.emap=new Map();NET.held=0;NET.webs=[];P.downed=false;NET.fireN=0;
+  removeRP();NET.emap=new Map();NET.held=0;NET.webs=[];P.downed=false;NET.won=NET.extract=0;NET.fireN=0;
   const M=MISSIONS[stageIdx];ST={name:M.name,waves:STAGES[M.src].waves};WAVES=ST.waves;DF=DIFFS[diffIdx];
   initAudio();warmVoice();enLoad();if(!VR.on)tkLoad().then(vkLoad);resetGame();svBase();if(NET.guest){P.pos.x+=3;P.pos.z-=3;}
   $('title').hidden=true;$('result').hidden=true;$('pause').hidden=true;titleOff();
@@ -9129,7 +9181,7 @@ function updateSig(dt){const el=$('sigMark');if(SIG.t<=0||G.state!=='playing'){i
 
 function endGame(win){$('mateMark').hidden=true;$('sigMark').hidden=true;
   if(G.state!=='playing'&&G.state!=='paused')return;
-  svEnd(win);hostEv('end',win?1:0);P.downed=false;NET.evT=0;coH(0);
+  svEnd(win);hostEv('end',win?1:0);G.fell=P.downed;P.downed=false;if(VR.on)P.downT=0;NET.evT=0;coH(0);
   G.state=win?'win':'over';input.fire=false;stopSong();stopVoice();
   if(win&&!G.extDone){const M=MISSIONS[stageIdx];radioQ=[];showSub(SAY_NAME[M.close[0][0]],M.close[0][1]);radioEl.classList.add('hq');playClip(`cl_${stageIdx}_0`,true);setTimeout(hideSub,6500);}
   if(document.pointerLockElement)try{document.exitPointerLock();}catch(e){}
@@ -11565,11 +11617,11 @@ vec3 wnRoom(vec2 X,vec2 S,float ty,vec3 d,float px,float ds,float day){bool of=t
 
 /* ---------- Loop ---------- */
 function onResize(){if(VR.on)return;
-  const [w,h]=viewSize();SG.W=w;SG.H=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();REALX.resize();
+  const [w,h]=viewSize();SG.W=w;SG.H=h;if(FS.bar)renderer.setDrawingBufferSize(w,h,PR*FS.k);else renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();REALX.resize();
 }
-addEventListener('resize',onResize);
-if(window.visualViewport)visualViewport.addEventListener('resize',onResize);
-if(window.ResizeObserver)new ResizeObserver(onResize).observe(gameEl);
+addEventListener('resize',()=>fsSize());
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>fsSize());
+if(window.ResizeObserver)new ResizeObserver(()=>fsSize()).observe(gameEl);
 buildWorld(MOB?'suburb':'city');setWeather('dusk');player.visible=false;titleReset();
 if(QLV>=2){for(const pr of meshes)for(const m of pr)m.castShadow=true;for(const m of LODM)m.castShadow=true;debrisMesh.castShadow=true;rebarMesh.castShadow=true;shadowMesh.visible=false;pShadow.visible=false;
   player.traverse(o=>{if(o.isMesh)o.castShadow=true;});}
@@ -11642,7 +11694,7 @@ async function leaveRoom(){NET.jn=(NET.jn|0)+1;NET.away=NET.late=0;
 function mateLeft(by){
   const wasOn=NET.on;NET.matePeer=null;
   if(NET.role==='guest'){if(G.state==='playing'||G.state==='paused'){NET.on=false;toastSafe(by===2?'相方が部屋を出ました':by?'相方の画面が閉じました':'相方との接続が切れました');setTimeout(()=>{if(!NET.on&&G.state!=='title')toTitle();},1500);}if(by===2){leaveRoom().then(()=>coopMsg('相方が部屋を出ました。'));return;}coopMsg(by?'相方の画面が閉じました。相方が開き直して「部屋を作る」を押すと、自動でつながります。':'相方との接続が切れました。つなぎ直しています…');}
-  else{if(wasOn){NET.on=false;removeRP();CO.g=0;CO.mg.on=0;toastSafe(by?'相方が部屋を出ました':'相方との接続が切れました');if(P.downed&&G.state==='playing'){P.downed=false;endGame(false);}}coopMsg((by?'相方が部屋を出ました。':'')+`部屋番号は ${NET.code} です。相手を待っています。`);}
+  else{if(wasOn){NET.on=false;removeRP();CO.g=0;CO.mg.on=0;toastSafe(by?'相方が部屋を出ました':'相方との接続が切れました');if(P.downed&&G.state==='playing'&&!isWon()){P.downed=false;endGame(false);}}coopMsg((by?'相方が部屋を出ました。':'')+`部屋番号は ${NET.code} です。相手を待っています。`);}
   renderCoop();
 }
 function toastSafe(t){try{toast(t);}catch(e){}}
@@ -11889,7 +11941,7 @@ function applyHostEv(e){
   else if(k==='br'){const br=bridges[e[2]|0];if(br&&br.alive){br.hp=0;br.alive=false;if(br.mesh)br.mesh.visible=false;dropRails(br);if(!e[3])sfx.rumble(br.c.x,br.c.z);}}
   else if(k==='nu')m26Ev(e);
   else if(k==='wv'){G.wave=e[2]|0;if(G.wave===0&&!e[3])banner(ST.name,MISSIONS[stageIdx].area,3.4);}
-  else if(k==='cl'){chatter('clear');if(e[2])setTimeout(()=>{if(G.state==='playing')missionCleared();},3400);}
+  else if(k==='cl'){chatter('clear');if(e[2])NET.won=1;if(e[2])setTimeout(()=>{if(G.state==='playing')missionCleared();},3400);}
   else if(k==='rv'){if(P.downed)reviveSelf();}
   else if(k==='end'){NET.endWin=!!e[2];G.extDone=true;endGame(!!e[2]);}
   else if(k==='song'){startSong(clamp(e[2]|0,0,SONGS.length-1),false);}
@@ -11905,9 +11957,15 @@ function netHit(d,kx,kz,force,up,dot){
   if(force>0&&P.invuln<=0){const dir=tmpA.set(kx,0,kz);if(dir.lengthSq()<1e-4)dir.set(0,0,1);knockPlayer(dir.normalize(),force,up);}
   if(P.hp<=0&&!P.downed)downSelf();
 }
-// ---- downed / revive (co-op only)
-function downSelf(){P.hp=0;P.downed=true;P.downT=1e9;input.fire=false;banner('戦闘不能','仲間がそばに3秒いると救助されます',3);
-  if(NET.host&&RP&&RP.down)setTimeout(()=>{if(NET.on&&P.downed&&RP&&RP.down)endGame(false);},300);}
+// ---- 勝ちが決まったか：最後の群れまで全部倒した。このあとに倒れても失敗にしない（倒れたまま、無線の終わりを待つ）
+function isWon(){if(G.state!=='playing'&&G.state!=='paused')return false;if(G.cleared||G.extract>0)return true;
+  if(M26.on)return false; // 山の主の作戦は、途中にも敵のいない場面がある
+  if(NET.guest)return !!NET.won||NET.extract>0;
+  return WAVES.length>0&&G.wave+1>=WAVES.length&&!G.pending.length&&!enemies.some(e=>!e.dead);}
+const downWon=()=>P.downed&&isWon()&&!(NET.on&&RP&&!RP.down),WONTX='作戦は成功。このまま回収を待ちます'; // 勝ったあとに倒れていて、起こしてくれる相方がいない
+// ---- downed / revive
+function downSelf(){P.hp=0;P.downed=true;P.downT=1e9;input.fire=false;if(!downWon())banner('戦闘不能','仲間がそばに3秒いると救助されます',3); // 勝ったあとは、「MISSION CLEAR」の字を消さない
+  if(NET.host&&RP&&RP.down)setTimeout(()=>{if(NET.on&&P.downed&&RP&&RP.down&&!isWon())endGame(false);},300);}
 function reviveSelf(){P.downed=false;P.downT=0;P.hp=Math.round(P.maxhp*.35);P.invuln=2.5;toastSafe('救助された！');chatter('revive',null,true);}
 let reviveT=0;
 const REV_R=3.2,REV_T=3;
@@ -11916,9 +11974,11 @@ const reviveRing=(()=>{const g=new THREE.RingGeometry(REV_R-.18,REV_R,64);g.rota
 const reviveFill=(()=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0x9dffb0,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide}));m.renderOrder=7;m.visible=false;scene.add(m);return m;})();
 let reviveShown=-1;
 function drawRevive(){
-  const who=NET.on&&RP&&RP.down?RP:NET.on&&P.downed?P:null;
+  const won=downWon(),who=won?null:NET.on&&RP&&RP.down?RP:NET.on&&P.downed?P:null;
   reviveRing.visible=!!who;reviveFill.visible=!!who&&reviveT>0;
   const el=$('reviveTip');
+  if(won){if(G.bannerT>0&&H.bBig.textContent==='戦闘不能'){G.bannerT=0;H.banner.style.opacity=0;}
+    if(el.hidden||el.textContent!==WONTX){el.innerHTML=WONTX.replace(/。(.+)/,'。<span style=display:inline-block>$1</span>');el.hidden=false;}return;}
   if(!who){if(!el.hidden)el.hidden=true;return;}
   const y=floorAt(who.pos.x,who.pos.z)+.08;reviveRing.position.set(who.pos.x,y,who.pos.z);reviveRing.material.opacity=.45+.3*Math.sin(G.time*6);
   const f=clamp(reviveT/REV_T,0,1),key=Math.round(f*48);
@@ -12051,10 +12111,11 @@ function vrMessage(dt){
   if(VR.loading){a='出撃準備中';b='街を作っています。少しお待ちください';}
   else if(VR.noPad>1.5){a='コントローラーを持ってください';b='手だけでは操作できません';}
   else if(UI.view){}
-  else if(G.state==='playing'&&P.downed){a='戦闘不能';b=NET.mateRev>0?'救助中…　'+Math.round(NET.mateRev*100)+'%':'相方がそばに3秒いると、起き上がれます';}
+  else if(G.state==='playing'&&P.downed&&!downWon()){a='戦闘不能';b=NET.mateRev>0?'救助中…　'+Math.round(NET.mateRev*100)+'%':'相方がそばに3秒いると、起き上がれます';}
   else if(G.state==='playing'&&NET.on&&RP&&RP.down&&reviveT>0)b='救助中…　'+Math.round(reviveT/REV_T*100)+'%';
   else if(G.bannerT>0&&H.banner.style.opacity!=='0'){a=H.bBig.textContent;b=H.bSub.hidden?'':H.bSub.textContent;}
   else if(G.toastT>0)b=H.toast.textContent;
+  else if(G.state==='playing'&&P.downed)b=WONTX;
   else if(G.state==='playing'&&NET.on&&RP&&RP.down)b=(NET.mateNick||'相方')+' が戦闘不能。緑の円に3秒いると救助';
   else if(G.state==='playing'&&VEH.near&&!VEH.cur)b=(VRS.lefty?'A':'X')+' で'+VEH.near.name+'に乗る'+(coMaV()===VEH.near?`（${NET.mateNick||'相方'}と二人で）`:'');
   else if(G.state==='playing'&&!VEH.cur&&VST.near)b='非常階段から屋上へ上がれる';
@@ -12189,7 +12250,7 @@ function fpGun(key){ // 読み込み済みならすぐ返す。まだなら読�
     for(const [k,o] of FPR.cache){if(FPR.cache.size<=5)break;if(o.ok&&o!==c&&o!==FPR.cur){FPR.inn.remove(o.g);o.m.geometry.dispose();for(const t of ['tC','tN','tM'])o.mat.uniforms[t].value.dispose();o.mat.dispose();FPR.cache.delete(k);}}}).catch(e=>{console.warn('銃',key,e);FPR.cache.delete(key);});return null;}
 const fpKey=w=>w&&(w.series||null);
 function fpPlace(){ // 右手の位置に銃を置く（反動・リロードの動きつき）
-  const c=FPR.cur;FPR.gun.visible=!!c&&!FPR.hide;if(!VR.R.visible){FPR.gun.visible=false;return;}
+  const c=FPR.cur;FPR.gun.visible=!!c&&!FPR.hide&&!P.downed;if(!VR.R.visible){FPR.gun.visible=false;return;}
   const k=FPR.rcl,r=FPR.rl||0;FXV[0].set(0,-r*.015,k*.030*(1-.6*ADS.k)).applyQuaternion(VR.R.quaternion);FPR.gun.position.copy(VR.R.position).add(FXV[0]).add(ADS.off);FPR.gun.quaternion.copy(VR.R.quaternion);FXQ[1].setFromEuler(FPR.eu||(FPR.eu=new THREE.Euler()));FPR.eu.set(k*.045*(1-.75*ADS.k)+r*.16,0,r*.34*(VRS.lefty?-1:1),'YXZ');FPR.gun.quaternion.multiply(FXQ[1]);
 }
 const fpEase=t=>t*t*(3-2*t);
@@ -12724,7 +12785,7 @@ function vwUnbatch(b){if(!VR.on)return;const L=[];for(const [mm,o,c] of b.bt||[]
   vlHurt(b.minX-6,b.maxX+6,b.minZ-6,b.maxZ+6,b.h+4);VW.aoT=.5;}
 // ---- 遠くの物を粗い形にする（meshoptimizer）
 const VSM=new Map(),VSF=typeof FinalizationRegistry==='function'?new FinalizationRegistry(k=>VSM.delete(k)):null,vsSet=(g,k,q)=>{VSM.set(k,q===g?null:q);if(VSF)VSF.register(g,k);return q;};
-function vwSimp(g,ratio,err){const LD=g.userData.lods;if(LD)return LD[ratio>.1?0:1]; // 遠くの形を自分で持っている物（車）
+function vwSimp(g,ratio,err){const LD=g.userData.lods;if(LD)return LD.length>2?LD[ratio>.3?0:ratio>.15?1:ratio>.07?2:ratio>.03?3:4]:LD[ratio>.1?0:1]; // 遠くの形を自分で持っている物（車）
   const key=g.uuid+'|'+ratio;if(VSM.has(key))return VSM.get(key)||g;let out=g;const S=window.MOPT&&MOPT.MeshoptSimplifier,A=g.attributes;
   if(S&&VW.mok&&A.position.array){const n=A.position.count,P=A.position.array instanceof Float32Array?A.position.array:Float32Array.from(A.position.array),ix=g.index?g.index.array:null,at=new Float32Array(n*6),no=A.normal,nd=no?vwDiv(no):1,co=A.color,cd=co?vwDiv(co):1;
     for(let i=0;i<n;i++){if(no)for(let c=0;c<3;c++)at[i*6+c]=no.array[i*no.itemSize+c]/nd;if(co)for(let c=0;c<3;c++)at[i*6+3+c]=co.array[i*co.itemSize+c]/cd;}
@@ -13867,9 +13928,9 @@ async function vkLoad(){if(VKA.ld)return;VKA.ld=1;const B='fp/veh/'+(QUEST||VR.o
   const one=async(k,K)=>{if(VKA.m.has(k))return;const [b,c,n,m]=await Promise.all([fetch(B+k+'.bin').then(r=>{if(!r.ok)throw new Error(k);return r.arrayBuffer();}),fpTex(B+k+'_c.jpg',8),fpTex(B+k+'_n.jpg',4),fpTex(B+k+'_m.jpg',2)]),a=vkGeo(b);a.mat=tkMat({c,n,m},K);if(k==='MLT')vkTubes(a);if(k==='MLH')vkFuse(a);VKA.m.set(k,a);VKA.q.push(c,n,m);};
   try{await one('VHW',6.1);for(const k of ['scout','apc','mlrs']){for(const q in VKD[k].parts)await one(q,VKD[k].parts[q]);if(k==='scout')VKA.man=await vkMan().catch(()=>null);VKA.ok.add(k);}VKA.ld=2;}
   catch(e){VKA.ld=0;console.warn('車両の模型を読めませんでした',e);}}
-// 機銃の席から走らせている間、運転席に座らせておく隊員（動かない形）
+// 機銃の席から走らせている間、運転席に座らせておく隊員（動かない形）。点の色は sRGB のまま渡す（線形にするのは、写実版の color_fragment。ここでも直すと、2 回かかってまっ黒になる）
 async function vkMan(){const b=await fetch('fp/veh/man_driver.bin').then(r=>{if(!r.ok)throw new Error('man');return r.arrayBuffer();}),d=new DataView(b),v=d.getUint32(0,true),n=d.getUint32(4,true),P=new Int16Array(b.slice(8,8+v*6)),p=new Float32Array(v*3),q=new Float32Array(v*3),c=new Float32Array(v*3);let o=8+v*6;const N=new Int8Array(b,o,v*3);o+=v*3;const C=new Uint8Array(b,o,v*3);o+=v*3;
-  for(let i=0;i<v*3;i++){p[i]=P[i]/8000;q[i]=N[i]/127;c[i]=Math.pow(C[i]/255,2.2);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(q,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.slice(o,o+n*2)),1));g.computeBoundingSphere();g.userData.keep=true;
+  for(let i=0;i<v*3;i++){p[i]=P[i]/8000;q[i]=N[i]/127;c[i]=C[i]/255;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(q,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.slice(o,o+n*2)),1));g.computeBoundingSphere();g.userData.keep=true;
   return {g,m:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0})};}
 // 機銃の台（部品 1）を、砲車の車体（部品 0）と同じ 1 つの形にまとめる。頂点は共有しているので、面の並びをつなぐだけ
 function vkFuse(a){const A=a.parts.get(0),B=a.parts.get(1);if(!A||!B)return;const sp=new THREE.Box3(new V3(-1.6,.3,-4),new V3(1.6,3.2,4.2)).getBoundingSphere(new THREE.Sphere());a.parts.set(0,A.map((g,i)=>{const q=B[Math.min(i,B.length-1)].index.array,I=new Uint16Array(g.index.count+q.length),h=new THREE.BufferGeometry();I.set(g.index.array);I.set(q,g.index.count);for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);h.setIndex(new THREE.BufferAttribute(I,1));h.userData.keep=true;h.boundingSphere=sp;return h;}));}
@@ -14522,9 +14583,9 @@ function coGrace(ms){if(NET.room&&NET.room.grace)NET.room.grace(ms);}
 function coGiveUp(){leaveRoom().then(()=>{coopMsg('相手とつながらなくなりました。もう一度、番号を入れてください。');});}
 function coGuestMsg(){NET.msg=NET.hostBusy?`部屋 ${NET.code}：ホストは作戦中です。`:`部屋 ${NET.code} に参加しました。ホストの出撃を待っています。`;}
 function coJoined(){try{sfx.pickup();}catch(e){}if(coBusy()&&!NET.on)coRejoin();else toastSafe(`${NET.mateNick||'相方'} が参加した`);}
-function coMateOut(){NET.on=false;removeRP();CO.g=0;CO.mg.on=0;toastSafe(`${NET.mateNick||'相方'} が作戦を離れた`);if(P.downed&&G.state==='playing'){P.downed=false;endGame(false);}renderCoop();}
+function coMateOut(){NET.on=false;removeRP();CO.g=0;CO.mg.on=0;toastSafe(`${NET.mateNick||'相方'} が作戦を離れた`);if(P.downed&&G.state==='playing'&&!isWon()){P.downed=false;endGame(false);}renderCoop();}
 // ホストが作戦室へ戻った
-function coLobby(){SV.seed=SV.res=SV.cur=SV.ride=null;SV.vs=0;SV.busy=false;SV.due=0;if(NET.role==='host'&&NET.room){if(NET.on)NET.room.emit('ctl',{t:'title'}).catch(()=>{});coH(0);}NET.on=false;NET.late=0;NET.seed=null;NET.startMsg=null;removeRP();P.downed=false;coReset();if(!VR.on){VEH.cur=null;if(VTanks.size)tkOff();coHud();}}
+function coLobby(){SV.seed=SV.res=SV.cur=SV.ride=null;SV.vs=0;SV.busy=false;SV.due=0;if(NET.role==='host'&&NET.room){if(NET.on)NET.room.emit('ctl',{t:'title'}).catch(()=>{});coH(0);}NET.on=false;NET.late=0;NET.seed=null;NET.startMsg=null;removeRP();P.downed=false;P.downT=0;coReset();if(!VR.on){VEH.cur=null;if(VTanks.size)tkOff();coHud();}}
 // 参加した側が、自分で作戦室へ戻った（「途中から参加」で戻れる）
 function coOut(){if(NET.role==='guest'&&NET.room)NET.room.presence({g:{nick:nickOf(),mn:MISSIONS.length,out:NET.ep|0||1}}).catch(()=>{});}
 function coGo(){const b=$('goBtn'),g=NET.role==='guest';if(!b)return;b.disabled=g;if(g)b.textContent='ホストの出撃を待っています';else if(NET.role==='host'&&NET.matePeer&&b.className==='go')b.textContent=`二人で出撃（${DIFFS[diffIdx].name}）`;}
@@ -14721,7 +14782,7 @@ function phWorld(W){W.updateMatrix();const w=W.matrixWorld.elements,k0=PH.wm||(P
 // 部品の場所を使う所（弾の出る所など）は、その場で計算し直してから読んでいるので、ずれない。入れ物ごと隠れているとき（倒れた隊員）は、今までどおり全部
 function phScene(S){const C=S.children;S.updateMatrix();S.matrixWorld.copy(S.matrix);S.matrixWorldNeedsUpdate=false;for(let i=0,n=C.length;i<n;i++){const c=C[i];if(c.isGroup&&c.visible&&(c===player||c!==worldGroup&&c.updateMatrixWorld===_wgu)&&(PH.nu+i&15)!==0)phAll(c);else c.updateMatrixWorld(false);}}
 const phAll=o=>{o.updateMatrix();o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix);o.matrixWorldNeedsUpdate=false;const C=o.children;for(let i=0,n=C.length;i<n;i++)if(C[i].visible)phUp(C[i]);};
-if(PH.on){PH.vis=[];PH.ep=0;PH.wn=0;renderer.getContext().vrV=true;
+var phSeen;if(PH.on){PH.vis=phSeen=[];PH.ep=0;PH.wn=0;renderer.getContext().vrV=true;
   scene.updateMatrixWorld=function(f){PH.in=!f&&!VR.on&&!!VW.mok&&G.state!=='title'&&G.time-SV.t0>2.5;if(PH.in)phScene(this);else{PH.ep++;PH.fast=false;_wgu.call(this,f);}PH.in=false;PH.nu=(PH.nu|0)+1;};
   const ren=renderer.render;renderer.render=function(s,c){PH.ren=s===scene;try{ren.call(this,s,c);}finally{PH.ren=false;if(PH.all){worldGroup.children=PH.all;PH.all=null;}}};
   // 画面に入るか：動いていない物の球（世界での中心と半径）は、おぼえておく。形の球が変わったら計算し直す
@@ -16172,7 +16233,7 @@ function svSnap(){
     k:pickups.map(q=>[SVPK.indexOf(q.kind),R(q.m.position.x,10),R(q.m.position.y,10),R(q.m.position.z,10),q.big?1:0]),
     V:VEH.list.map(v=>[v.kind,R(v.pos.x,100),R(v.pos.y,100),R(v.pos.z,100),R(v.yaw,1e3),R(v.turYaw,1e3),R(v.pitch,1e3),R(v.hp,10),v.ammo|0,v.mag|0,R(v.rl||0,10),R(v.cd||0,10),v.dead?1:0,v.mgA===undefined?-1:v.mgA,R(Math.max(0,v.mgR||0),10)]),vc:V?VEH.list.indexOf(V):-1,vm:V&&V.mg?1:0,
     b,bd,r:bridges.map((q,i)=>q.alive||q.fixed?null:[i,Math.round(q.c.x*10),Math.round(q.c.z*10)]).filter(Boolean),s,c,arm:armSave()};}
-function svCan(){return (G.state==='playing'||G.state==='paused')&&!SV.busy&&!VR.loading&&NET.role!=='guest'&&!P.downed&&P.hp>0;}
+function svCan(){return (G.state==='playing'||G.state==='paused')&&!SV.busy&&!VR.loading&&NET.role!=='guest'&&(!P.downed&&P.hp>0||isWon());}
 function svPut(k){ // 保存する。できたら見出しを返す
   if(!svCan())return null;let s,h;
   try{const o=svSnap();h={v:1,t:Date.now(),m:o.m,d:o.d,w:o.g.w,n:WAVES.length,x:o.g.x>=0?1:0,vr:VR.on?1:0,run:o.run};s=JSON.stringify(h)+'\n'+JSON.stringify(o);}catch(e){console.warn('セーブ',e);return null;}
@@ -16214,7 +16275,7 @@ function svState(R){
   W.slots=w.s.map((id,k)=>WBYID[id]?id:save.loadout[k]);W.st=W.slots.map(wstat);W.ammo=W.st.map((q,k)=>clamp(w.a[k]|0,0,q.mag));W.reloadT=W.st.map((q,k)=>clamp(+w.r[k]||0,0,q.reload));W.cur=w.c?1:0;AIR.rdy=[1,1]; // 待ち時間が終わっている支援の「準備よし」を、再開のときには鳴らさない
   showWeaponModel(W.st[W.cur]);H.w0.textContent=WBYID[W.slots[0]].name;H.w1.textContent=WBYID[W.slots[1]].name;for(const k in last)delete last[k];
   removeSquad();squadSlot=R.sl|0;NPCCMD.hold=!!R.h;if($('bCmd'))$('bCmd').textContent=R.h?'待機中':'追従';
-  for(const q of R.n){const m=makeSoldier(),al=q[5]>0,at=q[12]?new V3(q[10],q[2],q[11]):null;
+  for(const q of R.n){const m=makeSoldier(NPC_DEFS.some(d=>d.name===q[0])?q[0]:undefined),al=q[5]>0,at=q[12]?new V3(q[10],q[2],q[11]):null;
     const n={name:q[0],off:[0,-4],m,pos:new V3(q[1],q[2],q[3]),vel:new V3(),hp:q[5],maxhp:q[6],alive:al,yaw:q[4],onGround:true,downT:0,fireCd:rand(.2,1),burst:0,tgt:null,retgt:0,walk:rand(0,6),deadT:0,floor:0,warned:false};
     if(q[7])n.grp=q[7];if(q[9])n.extra=true;if(q[8]){n.wait=true;n.home=at||n.pos.clone();}else if(at)n.hold=at;if(q[13])n.wpn=q[13];if(!al)m.root.visible=m.sh.visible=false;npcs.push(n);}
   for(const q of R.e){const t=R.et[q[0]];if(!TYPES[t])continue;const e=spawnEnemy(t,q[1],q[3]);e.pos.set(q[1],q[2],q[3]);e.yaw=q[4];e.hp=Math.min(e.maxhp,q[5]);e.aggro=!!q[6];}
@@ -16895,8 +16956,65 @@ function meDie(dt){if(VR.on||VEH.cur||!TP.sk)return;const v=P.vel;v.y-=28*dt;P.p
 const WL=['ar','rl','sg','sr'],bits=n=>(n.aT>.4?1:0)|(n.kn?2:0)|(n.rlT>0?4:0)|Math.max(0,WL.indexOf(n.wpn||wpn(n)))<<3,wpn=n=>n.extra?['ar','ar','rl','sg'][(n.name.length+(n.grp||0))%4]:'ar';
 function net(n,b){if(b===undefined)return;n.aimd=b&1;n.kn=b&2?1:0;const w=WL[b>>3&3];n.wpn=w;if(b&4){if(!n.rlF){n.rlF=1;n.rlT=n.rlD=RLT[w]||2.4;}}else n.rlF=0;}
 function netDead(n,dt){if(!n.dsk){n.dsk=1;n.deadT=DEADT;}n.deadT-=dt;return sink(n);}
-return {say,face,ges:(n,k,T)=>gesOn(n,k,T),RS:m=>RSN[m]||RSA,step:plStep,update,tick,can,fired,dead,bits,net,netDead,wpn,DEADT,GK,muz,fit,meDie,boom,get ok(){return ok;},dbg:{Q,P3,CP,feet}};
+return {say,face,fresh(){const k=TP.sk,q=k&&k.sq;if(q&&q.on)leave(k,q);},ges:(n,k,T)=>gesOn(n,k,T),RS:m=>RSN[m]||RSA,step:plStep,update,tick,can,fired,dead,bits,net,netDead,wpn,DEADT,GK,muz,fit,meDie,boom,get ok(){return ok;},dbg:{Q,P3,CP,feet}};
 })();
+// ================= 人（自分・隊員・相方）の体、服、装備、顔 =================
+// 骨組みと動きは前からの物（soldier_glb.wasm と part_sq.js）のまま、着せる形と絵だけを替える。作り方は asset/hito/README.md
+// 本人の希望：顔は布のマスクで、目はサングラスかゴーグルで隠す（「顔はある程度覆ってください」「サングラスなどで目が見えないように」）
+// 体と装備（fuku）は全員で同じ 1 つ、頭（kao）は 8 人分の点の場所を同じ面の並びで持つ。描画は 1 人 2 回（体、頭）で、前と同じ
+const HT={ok:0,ld:null,B:{},H:{},t:0,ix:{}};
+// 名前 → [顔の形, 顔の絵, 体つき（n ふつう、s 細め、b がっしり）, 背の高さ, ゴーグル]
+const HTW={'佐伯':['saeki','saeki','n',1,0],'マルコ':['marco','marco','b',1.035,1],'東':['azuma','azuma','n',.975,0],'リン':['lin','lin','s',.945,0],me:['me','me','n',1,1],mate:['marco','me','b',1.01,0]},
+// ほかの分隊と増援：形と絵を組み合わせて、同じ顔が並ばないようにする（目のゴーグルは azuma と g1 だけ。ゴーグルの形にはゴーグルの絵を組む。ヘルメットの上のゴーグルは付けない）
+HTN=[['g1','g1','b',.98,0],['g2','g2','b',1.03,1],['g3','g3','s',.95,1],['saeki','g3','n',1.015,1],['g1','azuma','n',.97,0],['me','g2','n',1,1],['lin','g3','s',.96,0],['g2','me','n',1.02,0],['me','marco','n',.985,1],['azuma','g1','n',.98,0]],
+// 色：[赤, 緑, 青, 色の濃さ]。自分は灰色がかった迷彩、相方は青みの灰色（前からの見分け方のまま）
+HTC={player:[1.12,1.12,1.10,.42],squad:[1,1,1,1],mate:[.84,.99,1.22,.26],skin:[1,1,1,1]},
+// 体つき：骨のまわりの太さ
+HTB={s:{spine_01:.93,spine_02:.92,spine_03:.93,clavicle:.92,upperarm:.87,lowerarm:.89,hand:.92,thigh:.95,calf:.92,foot:.95,ball:.95},b:{spine_01:1.05,spine_02:1.05,spine_03:1.04,clavicle:1.04,upperarm:1.10,lowerarm:1.06,hand:1.03,thigh:1.05,calf:1.04}};
+function htGeo(buf){const dv=new DataView(buf),n=dv.getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),o=4+n,B=h.b,v=h.v,A=(k,T)=>new T(buf,o+B[k][0],B[k][1]),at=(a,s,z)=>new THREE.BufferAttribute(a,s,z),q=A('p',Int16Array),N=A('n',Int8Array),S=h.s/32767,I=A('i',Uint16Array),P=[],R=[];
+  for(let k=0;k<h.per;k++){const p=new Float32Array(v*3);for(let i=0;i<v;i++)for(let c=0;c<3;c++)p[i*3+c]=q[(k*v+i)*4+c]*S+h.c[c];P.push(at(p,3));R.push(at(N.slice(k*v*4,(k+1)*v*4),4,true));}
+  return {h,P,N:R,U:A('u',Uint16Array).slice(),j:at(A('j',Uint8Array).slice(),4),w:at(A('w',Uint8Array).slice(),4,true),a:at(A('a',Uint8Array).slice(),4,true),I:h.lod.map(([a,c])=>at(I.slice(a,a+c),1))};}
+const HTR=(()=>new THREE.Sphere(new THREE.Vector3(0,1,0),1.5))();
+function htLods(D,p,n,u,I){const L=I.map(i=>{const g=new THREE.BufferGeometry();g.setAttribute('position',p);g.setAttribute('normal',n);g.setAttribute('uv',u);g.setAttribute('skinIndex',D.j);g.setAttribute('skinWeight',D.w);g.setAttribute('aH',D.a);g.setIndex(i);g.boundingSphere=HTR;g.userData.keep=true;return g;});for(const g of L)g.userData.lods=L;return L[0];} // 粗い形は 5 段とも作ってある（vwSimp が選ぶ）
+// 体つきちがい：骨の線からの遠さだけを変える（骨の長さは変えない）。えりより上は、首と合わなくなるので変えない
+function htBody(b,gog){const k=b+gog;if(HT.B[k])return HT.B[k];const D=HT.F;D.u=D.u||new THREE.BufferAttribute(D.U,2,true);let p=D.P[0];
+  if(b!=='n'){p=HT.B['p'+b];if(!p){const K=HTB[b],s=D.P[0].array,o=s.slice(),J=D.j.array,W=D.w.array,A=HT.ax.map(x=>x&&K[x.k]?[x,K[x.k]-1]:null);
+    for(let i=0,n=s.length/3;i<n;i++){const x=s[i*3],y=s[i*3+1],z=s[i*3+2],f=1-Math.min(1,Math.max(0,(y-1.40)/.07));for(let c=i*4;c<i*4+4;c++){const q=W[c]?A[J[c]]:null;if(!q)continue;const a=q[0],w=W[c]/255*q[1]*(a.t?f:1),X=x-a.x,Y=y-a.y,Z=z-a.z,d=X*a.dx+Y*a.dy+Z*a.dz;o[i*3]+=w*(X-d*a.dx);o[i*3+1]+=w*(Y-d*a.dy);o[i*3+2]+=w*(Z-d*a.dz);}}
+    p=HT.B['p'+b]=new THREE.BufferAttribute(o,3);}}
+  const I=gog?D.I:HT.B.i0||(HT.B.i0=D.I.map(i=>{const a=i.array,A=D.a.array,o=[];for(let t=0;t<a.length;t+=3)if(!A[a[t]*4+2])o.push(a[t],a[t+1],a[t+2]);return new THREE.BufferAttribute(new Uint16Array(o),1);}));return HT.B[k]=htLods(D,p,D.N[0],D.u,I);}
+function htHead(f,t){const key=f+t;if(HT.H[key])return HT.H[key];const D=HT.K,i=D.h.names.indexOf(f),j=D.h.names.indexOf(t);let u=HT.H['u'+j];if(!u){const a=D.U,o=new Uint16Array(a.length),x=j&3,y=j>>2;for(let k=0;k<a.length;k+=2){o[k]=x*16384+(a[k]>>2);o[k+1]=y*32768+(a[k+1]>>1);}u=HT.H['u'+j]=new THREE.BufferAttribute(o,2,true);}const I=D.I;return HT.H[key]=htLods(D,D.P[i],D.N[i],u,[I[0],I[0],I[1],I[2],I[3]]);} // 顔は、体より 1 段こまかい形を使う（合わせても、前の兵士より面は少ない）
+// 絵は 1 枚の模型につき 2 枚：色と、向き（赤・緑）＋つや（青）。大きな陰と金物の所は、点ごとの値（aH）で持つ
+// 顔（o=.32m）は、影を太陽の側へずらして読む：自分のヘルメットの影は、影の絵が粗いので黒いあざに見える。建物や体の影は入る
+// 裏側も描く：そで口、すそ、帯の裏から、向こうが透けて見えないように（裏は暗くする。影の作り方は前のまま）
+function htMat(t,c,o){const m=new THREE.MeshStandardMaterial({map:t[0],normalMap:t[1],roughness:1,metalness:1,skinning:true,side:THREE.DoubleSide,shadowSide:THREE.BackSide});m.onBeforeCompile=sh=>{sh.uniforms.htT={value:new THREE.Vector4(...c)};sh.uniforms.htO={value:o||0};sh.uniforms.realSunDirF={value:REALU.sunDir};
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aH;varying vec2 vH;uniform float htO;uniform vec3 realSunDirF;')
+      .replace('#include <shadowmap_vertex>','#ifdef USE_SHADOWMAP\nworldPosition.xyz+=realSunDirF*htO;\n#endif\n#include <shadowmap_vertex>\n#ifdef USE_SHADOWMAP\nworldPosition.xyz-=realSunDirF*htO;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\nvH=aH.xy;');
+    sh.fragmentShader='uniform vec4 htT;varying vec2 vH;vec3 htQ;\n'+sh.fragmentShader.replace('#include <map_fragment>','{vec3 c=mapTexelToLinear(texture2D(map,vUv)).rgb;diffuseColor.rgb*=mix(vec3(dot(c,vec3(.21,.72,.07))),c,htT.a)*htT.rgb*(gl_FrontFacing?1.:.3);}')
+      .replace('#include <roughnessmap_fragment>','htQ=texture2D(normalMap,vUv).rgb;float roughnessFactor=max(.08,htQ.b);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vH.y;')
+      .replace('#include <normal_fragment_maps>','{vec3 q=vec3(htQ.rg*2.-1.004,0.);q.z=sqrt(max(.04,1.-dot(q.xy,q.xy)));normal=perturbNormal2Arb(-vViewPosition,normal,q,faceDirection);}')
+      .replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n#ifdef VRLIT\nreflectedLight.directDiffuse*=mix(1.,vH.x,.75);reflectedLight.directSpecular*=vH.x;\n#else\nreflectedLight.directDiffuse*=mix(1.,vH.x,.30);reflectedLight.directSpecular*=vH.x;\n#endif\n')
+      .replace('#include <aomap_fragment>','#include <aomap_fragment>\n#ifndef VRLIT\nreflectedLight.indirectDiffuse*=vH.x;reflectedLight.indirectSpecular*=vH.x*vH.x;\n#endif\n');};
+  m.customProgramCacheKey=()=>'hito';return m;}
+// 読みこみ。読めないときは null（前の兵士のまま遊べる）
+function htLoad(){return HT.ld||(HT.ld=(async()=>{const B='fp/hito/',p=QUEST||!PHONE?B:B+'p/',T=async n=>{const [c,m]=await Promise.all([fpTex(p+n+'_c.jpg',8),fpTex(p+n+'_n.jpg',4)]);c.encoding=THREE.sRGBEncoding;return [c,m];};
+  const [f,k,tf,tk]=await Promise.all([enBin(B+'fuku.bin').then(htGeo),enBin(B+'kao.bin').then(htGeo),T('fuku'),T('kao')]);HT.F=f;HT.K=k;HT.T=[...tf,...tk];HT.mk=htMat(tk,HTC.skin,.32);HT.m={};for(const q of ['player','squad','mate'])HT.m[q]=htMat(tf,HTC[q]);for(const t of HT.T)renderer.initTexture(t);HT.ok=1;return HT;})().catch(e=>{console.warn('人の模型を読めませんでした。前の形で続けます',e);return null;}));}
+// 骨ごとの線（体つきを変えるため）。骨組みを読んだあとに 1 回
+function htAxes(G){const w=o=>new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);HT.ax=G.bones.map(b=>{const k=b.name.replace(/_[lr]$/,''),h=/^(thumb|index|middle|ring|pinky)/.test(k)?null:w(b),c=b.children.find(x=>x.isBone&&!/twist|thumb/.test(x.name));if(!h||!c)return null;const d=w(c).sub(h).normalize();return {k,x:h.x,y:h.y,z:h.z,dx:d.x,dy:d.y,dz:d.z,t:/^spine|clavicle/.test(k)};});}
+// 1 人分：体、頭、骨（あごを、頭の骨に足す）
+function htDress(T,kind,bones,inv){const w=kind==='player'?HTW.me:kind==='mate'?HTW.mate:HTW[T.who]||HTN[(T.who|0)%HTN.length],hi=bones.findIndex(b=>b.name==='Head'),I=inv[hi],q=new THREE.Quaternion().setFromRotationMatrix(I),p=HT.K.h.jaw,b=new THREE.Bone();
+  b.name='jaw';b.position.set(...p).applyMatrix4(I);b.quaternion.copy(q);bones[hi].add(b);b.updateMatrixWorld(true);bones.push(b);inv.push(new THREE.Matrix4().makeTranslation(-p[0],-p[1],-p[2]));
+  return {g:htBody(w[2],w[4]),h:htHead(w[0],w[1]),mb:HT.m[kind]||HT.m.squad,mh:HT.mk,s:w[3],fb:{q,jaw:b,j:0,on:0,p:Math.random()*9}};}
+// ---- 話すとき、マスクの下であごが動く。近くの人だけ（目は、めがねで隠れているので動かさない）
+const _htq=new THREE.Quaternion(),_hte=new THREE.Euler(),_htw=new THREE.Vector3();
+function htJaw(f,j){f.j=j;f.jaw.quaternion.copy(f.q).multiply(_htq.setFromEuler(_hte.set(j*.194,0,0)));}
+function htFace(sk,dt,near,o){const f=sk.fb;if(!f)return;const z=o.dead?2:near?1:0;if(z!==1){if(f.on!==z){f.on=z;htJaw(f,z?.25:0);}return;}
+  // 声が出ている間、音節の速さで開け閉めする
+  f.on=1;f.p+=dt;const q=sk.sq,w=q?q.gTw||0:0,t=f.p,a=w>.02?w*(.10+.62*Math.abs(Math.sin(t*9.7+Math.sin(t*3.1)*1.4))*(.55+.45*Math.sin(t*2.3+1))):0,j=Math.max(a,o.down?.22:0);if(Math.abs(j-f.j)>.002)htJaw(f,f.j+(j-f.j)*(1-Math.exp(-dt*26)));}
+function htTick(dt){if(!HT.ok||LITE2||G.state==='title'||G.state==='paused')return;const c=camera.position,R2=VR.on?64:PHONE?49:144;_htw.set(0,0,-1).applyQuaternion(camera.quaternion);const fx=_htw.x,fz=_htw.z;
+  const on=p=>{const x=p.x-c.x,z=p.z-c.z;return x*x+z*z<R2&&x*fx+z*fz>-.5;};
+  for(const n of npcs){const sk=n.m&&n.m.T&&n.m.T.sk;if(sk&&sk.fb)htFace(sk,dt,n.m.root.visible&&on(n.m.root.position),{dead:!n.alive,down:n.downT>0});}
+  if(RP&&RP.m.T.sk&&RP.m.T.sk.fb)htFace(RP.m.T.sk,dt,RP.m.root.visible&&on(RP.m.root.position),{dead:false,down:!!RP.downed});
+  if(TP.sk&&TP.sk.fb)htFace(TP.sk,dt,player.visible&&!FP.on&&on(player.position),{me:1,dead:false,down:P.downT>0||!!P.downed});}
 
 /* ===== 敵の声と足音 =====
    音は asset/snd/teki_snd.py が計算で作った fp/en/snd.bin。敵の種類ごとに、出てくるときに読みほどく。
@@ -16992,6 +17110,98 @@ function evFrame(dt){if(!AC)return;if(!EV.raw){if(EN.ok)evLoad();return;}const S
  sfx.reload=()=>{if(!EV.v.sol_mag0)l.call(sfx);}; // 手の動きに合わせて evMe が鳴らす
  sfx.spit=()=>{if(!EV.v.acid_spit&&!EV.v.queen_spew)q.call(sfx);};
  sfx.roar=()=>{if(EV.v.queen_roar){if(!enemies.some(e=>e.type==='queen'&&e.dead&&e.deathT>13))playS(EV.v.queen_roar[0],{gain:.6,rate:.82,lp:2400});}else r.call(sfx);};}
+// ================= 画面いっぱい：iPhone の Safari は、上へなぞるとバーが消える。PC と Android は「全画面」のボタン =================
+// iPhone の Safari には、動画のほかを全画面にする機能が無い（iOS 27.3 でも）。バーが畳まれるのは、文書そのものが指で上へ送られたときだけ。
+// そこで、文書を画面よりずっと長くしておき（ゲームの物は全部 position:fixed なので、送られても動かない）、バーが出ている間だけ、
+// 上へなぞる指を Safari に渡す（html に fsa が付く。一覧の中でも渡す）。バーが消えたら、前のように画面を固定する。
+// 文書の長さと送った場所は、消えたあとも変えない（下の端まで送られるか、上へ戻ると、バーがまた出る）。
+// html に付く印：fs この仕組みを使う　fsa なぞるのを待っている　fsn なぞっても消えなかった　fst 作戦中の案内を出している
+const FS=(()=>{
+  const D=document,de=D.documentElement,cl=de.classList,ua=navigator.userAgent,ip=/iPhone|iPod/.test(ua),
+    home=navigator.standalone===true||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches, // ホーム画面から開いたとき（はじめからバーが無い）
+    pad=/iPad/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1, // iPad の全画面は、指を下へ動かすと必ず終わる（WebKit の決まり。264215）。視点を動かすたびに終わるので、ボタンを出さない
+    rq=de.requestFullscreen||de.webkitRequestFullscreen,
+    F={bar:ip&&!home&&!!(window.CSS&&CSS.supports&&CSS.supports('height','1svh')),api:!QUEST&&!pad&&!!rq&&!!(D.fullscreenEnabled||D.webkitFullscreenEnabled),
+      out:false,arm:false,k:1,or:'',miss:{},no:{},lo:0,want:false};
+  F.check=F.start=F.say=()=>{};F.let=(e,inL)=>inL;F.y=()=>0; // iPhone のほかは、これまでどおり
+
+  // ---------- iPhone：上へなぞると、バーが消える ----------
+  if(F.bar){
+    const rul=D.createElement('div');rul.setAttribute('aria-hidden','true');rul.style.cssText='position:absolute;left:0;top:0;width:0;height:100lvh;visibility:hidden;pointer-events:none';
+    rul.innerHTML='<i style="display:block;width:0;height:100svh"></i>'; // バーが消えたときと出たときの、画面の高さの目盛り
+    const tip=D.createElement('div');tip.id='fsTip';
+    const saf=/Version\/[\d.]+.*Safari\//.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPT\/|GSA\/|Line\/|DuckDuckGo/.test(ua);
+    tip.innerHTML='<i></i><span class="l">まん中を上へスワイプで、画面いっぱいに</span><span class="p">横向きにして、まん中を上へ<br>スワイプすると、画面いっぱいになります</span><span class="g">まん中を上へスワイプで、バーが消えます</span><span class="n">'+(saf?'アドレス欄の左のボタン →<br>「ツールバーを非表示」で、画面いっぱい':'Safari で開くと、<br>画面いっぱいで遊べます')+'</span>';
+    D.body.appendChild(rul);D.body.appendChild(tip);
+    try{history.scrollRestoration='manual';}catch(e){}
+    cl.add('fs');
+    let g=0,id=0,x0=0,y0=0,s0=0,li=null,lt=0,sT=0,hT=0; // g：この指の動きを 1 Safari に渡す　2 止める　3 止めて、一覧を自分で送る（はじめの動きで決める）
+    const isT=n=>!!n&&(n.tagName==='TEXTAREA'||n.tagName==='INPUT'&&!/^(range|checkbox|radio|button)$/.test(n.type)),typ=()=>isT(D.activeElement)&&D.activeElement.getClientRects().length>0; // 文字を入れている間
+    F.y=e=>isT(e.target)?s0:scrollY; // 文字を入れ終えたとき、送った場所を元へ（ほかの物のときは動かさない）
+    // バーが出ているか。出ていれば、なぞるのを待つ
+    F.check=()=>{
+      if(VR.on||typ())return;
+      const h=innerHeight,w=innerWidth,or=w>h?'land':'port';let l=rul.offsetHeight,s=rul.firstChild.offsetHeight;const was=F.out&&F.or===or;
+      if(l-s<=8&&or==='land'){l=Math.min(screen.width,screen.height);s=F.lo=Math.min(F.lo||h,h);} // 高さの目盛りが同じブラウザ（iPhone の Chrome など）は、端末の画面の大きさと比べる
+      F.or=or;F.out=l-h>8&&h<s+(l-s)*.25+1;
+      F.k=F.out?1:Math.max(.85,Math.min(1,Math.sqrt(s/h))); // 広くなった分だけ絵を粗くして、描く画素の数（＝重さ）を、バーが出ているときと同じにする
+      if(!F.out)F.miss[or]=F.no[or]=0;
+      const a=F.out&&!F.no[or];if(a&&!F.arm&&de.scrollHeight-h-scrollY<2500)scrollTo(0,0); // 送る余りが少なくなっていたら、上へ戻しておく
+      F.arm=a;cl.toggle('fsa',a);cl.toggle('fsn',F.out&&!a);if(F.out&&!was)F.say();if(!F.out)cl.remove('fst');
+    };
+    // 作戦の途中でバーが戻ったときと、バーが出たまま出撃したとき、少しの間だけ案内を出す
+    F.say=()=>{if(!F.out||G.state!=='playing')return;cl.add('fst');clearTimeout(hT);hT=setTimeout(()=>cl.remove('fst'),4500);};
+    F.start=e=>{const t=e.touches[0];g=0;id=t.identifier;x0=t.clientX;y0=t.clientY;s0=scrollY;};
+    // 指の動きを Safari に渡してよいか。文書が長いので、渡すと、一覧の端や送れない向きでも画面ごと動いて、バーが戻ってしまう。その向きへ送れる一覧の上のときと、バーを消したいときだけ渡す
+    F.let=e=>{
+      if(g===3){li.scrollTop=lt+y0-e.touches[0].clientY;return false;}
+      if(g)return g===1;
+      const t=e.touches[0],q=e.target&&e.target.closest?e.target:null,dx=t.clientX-x0,dy=t.clientY-y0,up=dy<0&&-dy>Math.abs(dx)*.8;g=2;
+      if(q&&/^(INPUT|SELECT|TEXTAREA)$/.test(q.tagName)){g=1;return true;}
+      if(t.identifier!==id||D.body.classList.contains('layoutEdit'))return false;
+      if(roll(q,dx,dy))g=1;
+      else if(!F.arm)return false;
+      else if(G.state==='playing'&&$('pause').hidden){if(up&&joy.id===null&&!(q&&q.closest('.tbtn,#sigPop')))g=1;} // 作戦中は、視点を上へなぞったときだけ
+      else if(dy<=0)g=1;
+      else if(dy>Math.abs(dx)&&(li=back(q))){g=3;lt=li.scrollTop;} // バーを待つ間は一覧を止めてあるので、上へ戻すのは自分で送る
+      return g===1;
+    };
+    // その向きへ、まだ送れる一覧があるか。ななめのなぞり始めは、もう片方の向きも見る
+    const can=(n,v,d)=>{for(;d&&n&&n!==D.body;n=n.parentElement){const r=v?n.scrollHeight-n.clientHeight:n.scrollWidth-n.clientWidth,p=v?n.scrollTop:n.scrollLeft;
+      if(r>1&&(d<0?p<r-1:p>0)){const c=getComputedStyle(n);if(/auto|scroll/.test(v?c.overflowY:c.overflowX))return true;}}return false;};
+    const roll=(n,dx,dy)=>{const X=Math.abs(dx),Y=Math.abs(dy),v=Y>=X;return can(n,v,v?dy:dx)||(v?X>Y*.35:Y>X*.35)&&can(n,!v,v?dx:dy);};
+    const back=n=>{for(;n&&n!==D.body;n=n.parentElement)if(n.scrollTop>0&&n.scrollHeight>n.clientHeight+1)return n;return null;};
+    // なぞったのに消えなければ数えておき、3 回続いたら、その向きではやめる（別のアプリの中の画面など。一覧や視点の動きのじゃまをしない）
+    const done=e=>{if(e.touches.length)return;if(g===1){const y=s0,or=F.or;let n=0;const see=()=>{if(performance.now()-sT<250&&n++<12){setTimeout(see,250);return;}
+      F.check();if(F.arm&&F.or===or&&Math.abs(scrollY-y)>80&&(F.miss[or]=(F.miss[or]||0)+1)>=3){F.no[or]=1;F.check();}};setTimeout(see,700);}g=0;};
+    addEventListener('scroll',()=>{sT=performance.now();},{passive:true});
+    D.addEventListener('touchend',done,{passive:true,capture:true});D.addEventListener('touchcancel',done,{passive:true,capture:true});
+    // 文字を入れている間はさわらない
+    D.addEventListener('focusin',e=>{if(!isT(e.target))return;s0=scrollY;F.arm=false;cl.remove('fsa');});
+    D.addEventListener('focusout',e=>{if(isT(e.target))setTimeout(fsSize,350);});
+    const again=()=>{for(const t of [60,350,1000])setTimeout(fsSize,t);};
+    addEventListener('orientationchange',again);addEventListener('pageshow',again);D.addEventListener('visibilitychange',()=>{if(!D.hidden)again();});
+    F.check();again();
+  }
+
+  // ---------- PC、Android：「全画面」のボタン ----------
+  if(F.api){
+    const el=()=>D.fullscreenElement||D.webkitFullscreenElement,ids=['fsBtn','fsBtn2'],
+      lab=()=>{for(const i of ids){const b=$(i);b.textContent='全画面 '+(F.want?'ON':'OFF');b.setAttribute('aria-pressed',String(F.want));}},
+      go=(f,o)=>{try{const r=f.call(o,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{F.want=!!el();lab();});}catch(e){F.want=!!el();lab();}};
+    for(const i of ids){$(i).hidden=false;$(i).addEventListener('click',()=>{F.want=!F.want;lab();if(F.want)go(rq,de);else if(el())go(D.exitFullscreen||D.webkitExitFullscreen,D);});}
+    // Esc は一時停止と全画面の終わりを兼ねる（ブラウザの決まり）。作戦の途中で外れたら、再開を押したときに戻す。題字や作戦を選ぶ画面で外したら、そのまま終わり
+    const ch=()=>{if(!el()&&G.state!=='playing'&&G.state!=='paused')F.want=false;else if(el())F.want=true;lab();};
+    D.addEventListener('fullscreenchange',ch);D.addEventListener('webkitfullscreenchange',ch);
+    D.addEventListener('click',()=>{if(F.want&&!el()&&G.state==='playing'&&!VR.on)go(rq,de);});
+    lab();
+  }
+  return F;
+})();
+// 画面の大きさが変わったとき。同じ大きさなら、絵の入れ物を作り直さない（前は、1 回変わるたびに 3 つの合図で 3 回作り直していた）
+let fsT=0;
+function fsSize(){if(VR.on)return;FS.check();const [w,h]=viewSize();if(w===SG.W&&h===SG.H)return;
+  clearTimeout(fsT);if(FS.bar)fsT=setTimeout(onResize,90);else onResize();} // iPhone は、バーが動き終わるまで少し待つ（待つ間は、前の絵が伸びて見える）
 // ---- ゲームの更新のあと：視点と表示を合わせる
 function vrAfter(dt){
   camOff.dist=0;FP.on=true;G.zoom=false;player.visible=false;const V=VEH.cur,pl=G.state==='playing';
@@ -17006,11 +17216,11 @@ function vrAfter(dt){
   if(!vkEye(V,dt))VR.seat+=((V?(VTanks.has(V)?TK.seat+(VTanks.get(V).h*.7):1.95):P.downed?-.72:0)-VR.seat)*Math.min(1,dt*(V&&VR.seat>1.2?14:P.downed||VR.seat<-.05?2.2:4)); // 戦車では、砲塔の上から身を乗り出した高さ
   vrPlace();mgArms(dt);vkArms(dt);
   const hs=Math.hypot(P.vel.x,P.vel.z),mv=pl?clamp(hs/(reduceMotion?3:6),0,1):0,U=VRvig.material.uniforms;
-  U.k.value+=(mv*VRC.vign-U.k.value)*Math.min(1,dt*8);U.r.value=pl?Math.min(1,G.dmgFlash+(P.downed?.6:P.hp/P.maxhp<.3?.3:0)):0;VRvig.visible=U.k.value>.02||U.r.value>.02;
+  U.k.value+=(mv*VRC.vign-U.k.value)*Math.min(1,dt*8);U.r.value=pl?Math.min(1,G.dmgFlash+(P.downed&&!downWon()?.6:P.hp/P.maxhp<.3?.3:0)):0;VRvig.visible=U.k.value>.02||U.r.value>.02;
   if(!!V!==!!VR.hv){VR.hv=!!V;vrHands();if(V)VR.helpT=Math.max(VR.helpT,9);}
   vaListen();vnFrame(dt);vsFrame(dt);
   if(VR.lobby){sgOff();VRdot.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=false;vrHud(dt);hgFrame(dt);}
-  else{vrCull(dt);gsFrame(true);vrSquad(dt);vrHud(dt);vrReticle(dt);vrThreat(dt);}tossFrame(dt);
+  else{vrCull(dt);gsFrame(true);vrSquad(dt);htTick(dt);vrHud(dt);vrReticle(dt);vrThreat(dt);}tossFrame(dt);
   VR.helpT-=dt;VRhR.m.visible=VRhL.m.visible=VRS.help&&(VR.lobby||(pl&&VR.helpT>0));
 }
 function vrStill(){sgOff();fpAfter(1/72);vrPlace();mgArms(1/72);vkArms(1/72);VRhd.visible=VRvig.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=VRdot.visible=false;TOSS.arm=false;TOSS.k=0;tossArc(0);VRhR.m.visible=VRhL.m.visible=VRS.help;} // 一時停止中
@@ -17061,9 +17271,9 @@ function frame(now,xf){
     if(VX){P.pos.set(0,600,0);P.vel.set(0,0,0);P.onGround=true;vrAfter(dt);}else{titleAmbience(dt);updateEnemies(dt,time);}
   }else{
     if(G.state==='playing'){G.time+=dt;updateVehicles(dt);updateDecals(dt);updateSig(dt);updatePlayer(dt);updateWeapon(dt);updateWaves(dt);updateSong();updateRadio(dt);updateChatter(dt);}
-    if(G.state==='over')SQ.meDie(dt);updateNPCs(dt);animRP(dt);if(G.state==='playing')updateRevive(dt);drawRevive();
+    if(G.state==='over'||G.fell&&G.state==='win')SQ.meDie(dt);updateNPCs(dt);animRP(dt);if(G.state==='playing')updateRevive(dt);drawRevive();
     updateEnemies(dt,time);updateRockets(dt);updateGlobs(dt);updateWebs(dt);
-    REALP.carFloor(props,camera.position,dt);if(VX)vrAfter(dt);else{coFrame(dt);updateCamera(dt);phLod(dt);sgFrame(dt);}armFrame(dt);
+    REALP.carFloor(props,camera.position,dt);if(VX)vrAfter(dt);else{coFrame(dt);updateCamera(dt);phLod(dt);htTick(dt);sgFrame(dt);}armFrame(dt);
     if(G.state==='playing'||G.state==='win'||G.state==='over')updateHUD(dt);
   }
   updatePhysics(dt);updateBuildings(dt);updateWater(dt);updateFireballs(dt);updateFX(dt);updateSparks(dt);updateBolts(dt);updateWeather(dt,time);

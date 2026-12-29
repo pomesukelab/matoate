@@ -65,7 +65,7 @@ function armFire(w,m,d,hp,pi){
   if(w.ex==='rg'){ARM.rail.push({a:m.clone(),b:hp.clone(),t:0});aPlay('rg',{gain:1.1,rate:rand(.97,1.03)});G.shake=Math.max(G.shake,.24);{const v=VR.on||FPV?1:0,n=v?2:6,k=v*1.8;for(let i=0;i<n;i++)smoke.emit(m.x+d.x*k,m.y+d.y*k,m.z+d.z*k,d.x*rand(2,7)+rand(-1.5,1.5),rand(0,2)-v,d.z*rand(2,7)+rand(-1.5,1.5),rand(.5,.9)*(1-v*.45),.62,.68,.75);}} // VR と一人称では、煙が目の前をふさがないように少なく、先のほうに出す
   else if(w.ex==='db'&&pi<3){const s=rand(20,34);addFX(FIRE,m.x+d.x*.7,m.y+d.y*.7,m.z+d.z*.7,d.x*s,d.y*s+rand(-.5,1),d.z*s,.2,rand(.6,1.1),rand(.16,.28),'hot');}}
 // ---- 連射する光（プリズム）と、冷気（ブリザード）
-function beamShot(w,o,m,d){const c0=VR.on?0:camOff.dist,hit=rayWorld(o,d,c0*.9,c0+w.range),hp=_am4.copy(o).addScaledVector(d,hit.t),L=ARM.beam;
+function beamShot(w,o,m,d){const c0=VR.on?0:camOff.dist,hit=rayAim(o,d,c0*.9,c0+w.range),hp=_am4.copy(o).addScaledVector(d,hit.t),L=ARM.beam;
   if(hit.kind==='enemy'){hurtEnemy(hit.obj,w.dmg,d,2);G.hitT=.05;if(RND$()<.35)bleed(hit.obj,hp,d,3,false);}
   else if(hit.kind==='corpse')corpseHit(hit.obj,hp,d,w.dmg,2);else if(hit.kind==='bk')bkShot(hit.obj,hp,d,w.dmg);else if(hit.kind==='prop')hitProp(hit.obj,hp,d,w.dmg,.5);else if(hit.kind==='bld')objShot(hit.obj,w.dmg);
   if(hit.kind){for(let i=0;i<2;i++)sparks.emit(hp.x,hp.y,hp.z,rand(-6,6)-d.x*4,rand(0,8),rand(-6,6)-d.z*4,rand(.12,.3),.55,1,.85);if(RND$()<.3)puff.emit(hp.x,hp.y,hp.z,0,rand(.8,2),0,rand(.4,.7),.5,.5,.5);if(RND$()<.25)bulletHole(hit,hp,false);}
@@ -164,7 +164,7 @@ function armFrame(dt){if(!AD.m)adInit();const w=W.st[W.cur],pl=G.state==='playin
   airFrame(dt);if(AC)aLoopEnd(false);adFlush();}
 function armClear(){for(const o of ARM.thr)scene.remove(o.g);for(const m of ARM.mines)scene.remove(m.g);for(const T of ARM.turs)scene.remove(T.g);ARM.thr.length=ARM.mines.length=ARM.turs.length=ARM.zones.length=ARM.rail.length=0;ARM.beam=ARM.rp=null;ARM.spin=0;ARM.son=false;ARM.ld=0;ARM.bt=0;if(AC)aLoopEnd(true);AD.n=0;if(AD.m)AD.m.visible=false;airClear();}
 // ---- 相方が撃ったときの見た目
-function rpArm(k,o,d){if(k==='beam'){const h=rayWorld(o,d,.3,120);ARM.rp={t:.12,a:o.clone(),b:o.clone().addScaledVector(d,h.t),hit:!!h.kind};}else if(k==='frost'){frostShot(null,o,d,true);}else if(k==='rail'){const h=rayWorld(o,d,.3,400);ARM.rail.push({a:o.clone(),b:o.clone().addScaledVector(d,h.t),t:0});aPlayAt('rg',o,{gain:.9,ref:40});}else return false;return true;}
+function rpArm(k,o,d){if(k==='beam'){const h=rayAim(o,d,.3,120);ARM.rp={t:.12,a:o.clone(),b:o.clone().addScaledVector(d,h.t),hit:!!h.kind};}else if(k==='frost'){frostShot(null,o,d,true);}else if(k==='rail'){const h=rayAim(o,d,.3,400);ARM.rail.push({a:o.clone(),b:o.clone().addScaledVector(d,h.t),t:0});aPlayAt('rg',o,{gain:.9,ref:40});}else return false;return true;}
 // 相方からの知らせ
 function airNet(a){const k=a[0],w=x=>WBYID[x]?wstat(x):null;
   if(k==='fz'){const e=NET.guest?NET.emap&&NET.emap.get(a[1]):enemies.find(x=>x.nid===a[1]);if(e)freeze(e,clamp(+a[2]||0,0,4));}

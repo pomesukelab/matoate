@@ -14,6 +14,7 @@ await c.route('**/*',r=>{const u=r.request().url();
  if(u.includes('cannon'))return r.fulfill({contentType:'text/javascript',body:cannon,headers:{'access-control-allow-origin':'*'}});
  if(u.includes('soldier_glb'))return r.fulfill({contentType:'application/wasm',body:rd('soldier_glb.wasm')});return r.abort();});
 await c.addInitScript(iwer+";window.dev=new IWER.XRDevice(IWER.metaQuest3,{stereoEnabled:true});dev.installRuntime({forceInstall:true});dev.position.set(0,1.2,0);dev.primaryInputMode='controller';dev.controllers.right.position.set(.2,1.0,-.35);dev.controllers.left.position.set(-.2,1.0,-.35);");
+if(process.env.NODRAW)await c.addInitScript(`for(const P of [window.WebGL2RenderingContext])if(P){for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','generateMipmap','texImage2D','texSubImage2D','texStorage2D','bufferData','bufferSubData'])P.prototype[k]=function(){};}`); // 描かずに速く動かす（絵を撮らない試験だけ）
 if(process.env.SEED)await c.addInitScript(s=>{let a=s>>>0;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};},+process.env.SEED); // SEED=7 で、いつも同じ街
 const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push('PE '+e.stack?.slice(0,400)));p.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,400));});
 const ev=(f,a)=>p.evaluate(f,a),S=ms=>p.waitForTimeout(ms);

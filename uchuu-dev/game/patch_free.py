@@ -5,6 +5,8 @@ r("if(VSM.has(key))return VSM.get(key);let out=g;","if(VSM.has(key))return VSM.g
 r("const key=g.uuid+'|t';if(VSM.has(key))return VSM.get(key);","const key=g.uuid+'|t';if(VSM.has(key))return VSM.get(key)||g;")
 r("out.userData.keep=true;VSM.set(key,out);return out;}","out.userData.keep=true;return vsSet(g,key,out);}")
 r("\n  VSM.set(key,out);return out;}","\n  return vsSet(g,key,out);}",2)
+# スマホの「見えている物だけの一覧」（part_phone.js の PH.vis）が、捨てた街をつかんだままだった（作戦から戻ったあとも、街 1 つ分、約 78MB が残っていた）
+r("function clearMap(){\n","function clearMap(){\n  if(phSeen)phSeen.length=0;\n")
 # ヘルメットの明かりの一覧（LAMPS）が、いなくなった隊員をつかんだままだった
 r("function removeSquad(){for(const n of npcs){scene.remove(n.m.root);scene.remove(n.m.sh);}npcs=[];}",
   "function lampCut(o){for(let i=LAMPS.length-1;i>=0;i--){let p=LAMPS[i].l;while(p&&p!==o)p=p.parent;if(p)LAMPS.splice(i,1);}}\nfunction removeSquad(){for(const n of npcs){scene.remove(n.m.root);scene.remove(n.m.sh);lampCut(n.m.root);}npcs=[];}")

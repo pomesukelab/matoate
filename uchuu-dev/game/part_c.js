@@ -9,7 +9,7 @@ const VRdot=(()=>{const m=vrFlat(new THREE.RingGeometry(.55,1,24),0xffffff,.9,50
 const _bo=new V3(),_bd=new V3();
 function vrReticle(dt){sgVr(dt); // 車両の印は part_sight.js
   const show=G.state==='playing'&&P.downT<=0&&!VSC.on&&!VEH.cur;VRdot.visible=show;if(!show)return;muzzle(_vo);
-  if((VR.rayT^=1)){const h=rayWorld(_vo,VR.aim,.2,320);VR.rd=h.t;VRdot.material.color.setHex(G.hitT>0?0xff4b3a:h.kind==='enemy'?0xffc21a:0xffffff);}
+  if((VR.rayT^=1)){const h=rayAim(_vo,VR.aim,.2,320);VR.rd=h.t;VRdot.material.color.setHex(G.hitT>0?0xff4b3a:h.kind==='enemy'?0xffc21a:0xffffff);}
   const d=Math.min(VR.rd||60,120);VRdot.position.copy(_vo).addScaledVector(VR.aim,d);VRdot.quaternion.copy(camera.quaternion);VRdot.scale.setScalar(Math.max(.012,VRdot.position.distanceTo(camera.position)*.011));
 }
 // ---- 視野の端：移動中は暗く、被弾で赤く
