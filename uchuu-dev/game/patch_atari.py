@@ -103,3 +103,19 @@ r("const m=put(at(i).m,x,y,z,fx,fz);for(const [a,b] of","const m=atCv(put(at(i).
 r("const m=at(i).m.at([0,0,0],[1,0],[0,1]),P_=k=>{","const m=atCv(at(i).m.at([0,0,0],[1,0],[0,1]),-1),P_=k=>{")
 r("m=at(i).m.at([0,0,0],[1,0],[0,1]),P_=a=>{","m=atCv(at(i).m.at([0,0,0],[1,0],[0,1])),P_=a=>{")
 r("  // 明るさを計算して、区画ごとの形にする\n","  atCvDeco(C,ch); // 明るさを計算して、区画ごとの形にする\n")
+# ---- ロケット弾：筒のすぐ先だけがふさがっているときは、少しずらした所から飛ばす（atMz）。飛んでいる間に当たる物の決まりは、atRkt にまとめた
+r("    const cnt=w.count||1;","    const cnt=w.count||1,mz=atMz(w,o,m,d0);")
+r("const dir=hp.clone().sub(m).normalize();if(w.grav)dir.y+=.08;","const dir=hp.clone().sub(mz).normalize();if(w.grav)dir.y+=.08;")
+r("const mesh=makeRocket();mesh.position.copy(m);if(w.rk!=='rl'||cnt>1)","const mesh=makeRocket();mesh.position.copy(mz);if(w.rk!=='rl'||cnt>1)")
+r("rockets.push({mesh,pos:m.clone().addScaledVector(d,k*.2)","rockets.push({mesh,pos:mz.clone().addScaledVector(d,k*.2)")
+r("const a=[+m.x.toFixed(2),+m.y.toFixed(2),+m.z.toFixed(2),+dir.x.toFixed(2),+dir.y.toFixed(2),+dir.z.toFixed(2),w.rk||'rl'","const a=[+mz.x.toFixed(2),+mz.y.toFixed(2),+mz.z.toFixed(2),+dir.x.toFixed(2),+dir.y.toFixed(2),+dir.z.toFixed(2),w.rk||'rl'")
+i=s.index("      if(r.pos.y<=Math.max(groundY(r.pos.x,r.pos.z),atTop(r.pos.x,r.pos.z))+.2||(CAVE"); j=s.index("      if(!boom)for(const e of enemies){",i); assert j-i<1200,j-i
+s=s[:i]+"      if(atRkt(r.pos,r.vel,dt/steps,props))boom=true;\n"+s[j:]
+# ---- 地底の狙い：三人称では、計算を始める所（自分の横）がもう岩の中なら、そこで当たる
+r("  if(CAVE){const t=caveRayLimit(o,d,best);if(t>tmin&&t<best)","  if(CAVE){const t=tmin>.5?atCaveT(o,d,tmin,best):caveRayLimit(o,d,best);if(t>tmin&&t<best)")
+# ---- カメラが壁に押されて近づいたら、狙いの計算を始める所も近づける（atCam）
+r("  camOff.dist+=(tgtDist-camOff.dist)*Math.min(1,dt*10);\n","  atCamW().w+=(tgtDist-camOff.w)*Math.min(1,dt*10);\n")
+r("const desired=tmpB.copy(pivot).addScaledVector(f,-camOff.dist).addScaledVector(tmpR,side);desired.y+=lift;","const desired=tmpB.copy(pivot).addScaledVector(f,-camOff.w).addScaledVector(tmpR,side);desired.y+=lift;")
+r("  camera.position.copy(pivot).addScaledVector(dir,t);if(VEH.cur&&t<8)","  t=atCamT(pivot,dir,f,t,L,dt);\n  camera.position.copy(pivot).addScaledVector(dir,t);if(VEH.cur&&t<8)")
+i=s.index("// keep the camera inside the perimeter wall\n"); j=s.index("  const sh=reduceMotion?",i); assert j-i<330,j-i
+s=s[:j]+"  atCam(pivot,f,lift);\n"+s[j:]
