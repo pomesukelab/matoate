@@ -1,19 +1,21 @@
 // 爆発と、敵に弾が当たっている間の重さを、2 つの版で比べる（スマホ表示）。描く側は、描く命令 1 つごとに終わるのを待って測り、効果の分と画面全体に分ける
 // 使い方: K=boom,volley,mg N=2 M=作戦 SEED=7 node wfx.mjs 前の版.html index.html （ほかの重い作業を止めてから）
 //   boom＝大きな爆発 1 つ　volley＝ロケット 4 発　mg＝虫 2 匹に毎秒 20 発　rob＝同じことをロボットに　fire＝火炎放射器で、燃えている虫 8 匹を撃つ　gnd＝火炎放射器で、地面を左右になめる　np＝インフェルノ 1 発（燃え終わるまで）　wall＝道を毎秒 20 発　fall＝近くのビルを 1 つこわす　car＝燃える車 1 台　kill＝虫 8 匹を、0.15 秒に 1 匹ずつたおす
+//   FPV=1 で一人称（炎や煙がすぐ目の前に来るので、画面いっぱいに広がって、いちばん重い）。FPV=0,1 で両方　ONE=1 で、ページを 1 回だけ開いて全部の場面を続けて測る（版 1 つで約 2 分。計算式を作る時間が、はじめの場面にしか入らない）
 // SwiftShader（CPU で描く）の時間なので、実機の時間ではない。画素の計算の量の目安
 import {createRequire} from 'module';import fs from 'fs';
 const {chromium}=createRequire('/opt/npm-tools/node_modules/')('playwright');const R='/home/claude/uvr2/t/',rd=f=>fs.readFileSync(R+f),N=+(process.env.N||2),SD=+(process.env.SEED||7),KS=(process.env.K||'boom,volley,mg').split(','),F=process.argv.slice(2);
 const three0=fs.readFileSync('/home/claude/uvr2/tv/three-vr.min.js'),cannon=rd('node_modules/cannon/build/cannon.min.js');
-const JOB=K=>`(async()=>{const K=${JSON.stringify(K)},R=renderer,o=R.renderBufferDirect,g=R.getContext(),b=new Uint8Array(4),tf=g.createFramebuffer(),tt=g.createTexture();try{removeSquad();}catch(e){}
+const VW=(process.env.FPV||'0').split(',').map(Number),ONE=+(process.env.ONE||0);
+const JOB=(K,V)=>`(async()=>{const K=${JSON.stringify(K)},R=renderer,o=R.renderBufferDirect,g=R.getContext(),b=new Uint8Array(4),tf=g.createFramebuffer(),tt=g.createTexture();try{removeSquad();}catch(e){}
 {const pt=g.getParameter(g.TEXTURE_BINDING_2D),pf=g.getParameter(g.FRAMEBUFFER_BINDING);g.bindTexture(g.TEXTURE_2D,tt);g.texStorage2D(g.TEXTURE_2D,1,g.RGBA8,1,1);g.bindFramebuffer(g.FRAMEBUFFER,tf);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,tt,0);g.bindFramebuffer(g.FRAMEBUFFER,pf);g.bindTexture(g.TEXTURE_2D,pt);}
 const sync=()=>{const p=g.getParameter(g.READ_FRAMEBUFFER_BINDING);g.bindFramebuffer(g.READ_FRAMEBUFFER,tf);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b);g.bindFramebuffer(g.READ_FRAMEBUFFER,p);};
 for(let i=0;i<220;i++){TWS.dirty=true;twFrame();PH.t=0;phLod(.3);}
 const rr=REALX.render;let q=lastT;const JS=[],go=(n,f)=>{REALX.render=()=>{};for(let i=0;i<n;i++){G.state='playing';G.pending=[{type:'ant',n:1,t:1e9}];P.invuln=1e9;P.hp=1e6;if(f)f();const t=performance.now();frame(q+=16.7);JS.push(performance.now()-t);}REALX.render=rr;};
 if(typeof fgLoad==='function'&&['fire','gnd','np'].includes(K)){fgLoad();for(let i=0;i<200&&FG.t===1;i++)await new Promise(q=>setTimeout(q,50));}
-enemies.length=0;const f=[Math.sin(P.yaw),Math.cos(P.yaw)],at=(D,s,y)=>new V3(P.pos.x+f[0]*D-f[1]*s,y,P.pos.z+f[1]*D+f[0]*s);P.pitch=0;go(6);rr();
+enemies.length=0;const f=[Math.sin(P.yaw),Math.cos(P.yaw)],at=(D,s,y)=>new V3(P.pos.x+f[0]*D-f[1]*s,y,P.pos.z+f[1]*D+f[0]*s);P.pitch=0;if(${V}!==(window.__fp||0)&&typeof fpvToggle==='function'){fpvToggle();window.__fp=${V};}go(${ONE?420:6});rr();
 const isFx=(ob,m)=>/boom|spl|stain|flame|fire/.test(ob.name||'')||m.transparent&&(ob.isPoints||ob.geometry.isInstancedBufferGeometry||(typeof FIRE!=='undefined'&&(ob===FIRE.m||ob===SMOKE.m||ob===GLOW.m)));
-const T=[];const meas=()=>{const e={fx:0,all:0,n:0,L:{}};R.renderBufferDirect=function(cam,sc,ge,m,ob,gr){sync();const t=performance.now(),x=o.apply(this,arguments);sync();const d=performance.now()-t;e.all+=d;if(isFx(ob,m)){e.fx+=d;e.n++;const k=(ob===FIRE.m?'火':ob===SMOKE.m?'煙':ob===GLOW.m?'光':ob.name||ob.type)+' '+(ge.instanceCount||ob.count||0);e.L[k]=(e.L[k]||0)+d;}return x;};rr();R.renderBufferDirect=o;T.push(e);};
+const T=[];const meas=()=>{const e={fx:0,all:0,n:0,L:{}};R.renderBufferDirect=function(cam,sc,ge,m,ob,gr){sync();const t=performance.now(),x=o.apply(this,arguments);sync();const d=performance.now()-t;e.all+=d;if(isFx(ob,m)){e.fx+=d;e.n++;const k=(ob===FIRE.m?'火':ob===SMOKE.m?'煙':ob===GLOW.m?'光':ob.name||ob.type)+' '+(ge.instanceCount||ob.count||0);e.L[k]=(e.L[k]||0)+d;}return x;};rr();R.renderBufferDirect=o;if(typeof FG!=='undefined'&&FG.ok)e.L['炎の広さ（画面何枚分）']=FG.ar;T.push(e);};
 meas();const base=T.pop();JS.length=0;const out={};
 if(K==='boom'||K==='volley'){const TS=[5,12,24,42,66,96,132,180];if(K==='boom')explode(at(22,0,.4),9,0,'me');else for(const s of [-9,-3,3,9])explode(at(22+Math.abs(s)*.4,s,1.2),6,0,'me');let t=0;for(const k of TS){go(k-t);t=k;meas();}}
 else if(K==='fire'){const w=wstat('FL0'),E=[...Array(8).keys()].map(i=>{const p=at(12+(i%3)*4,(i-3.5)*3.5,0),e=spawnEnemy('ant',p.x,p.z);e.pos.y=groundY(e.pos.x,e.pos.z);e.yaw=P.yaw+Math.PI;e.hp=e.maxhp=1e9;return e;});let c=0,t=0;const sh=()=>{for(const e of E)e.burnT=1;if(c++%3)return;flameShot(w,new V3(P.pos.x+f[0]*.8,P.pos.y+1.4,P.pos.z+f[1]*.8),new V3(f[0],.01,f[1]).normalize());};for(const k of [20,40,60,90,120]){go(k-t,sh);t=k;meas();}}
@@ -26,7 +28,7 @@ else if(K==='wall'){P.pitch=-.12;const w=wstat('HR0');W.st[W.cur]=w;let c=0,t=0;
 else{const E=[-3,3].map(s=>{const p=at(13,s,0),e=spawnEnemy(K==='rob'?'robot':'ant',p.x,p.z);e.pos.y=groundY(e.pos.x,e.pos.z);e.yaw=P.yaw+Math.PI;e.hp=e.maxhp=1e9;return e;});const en=0;let c=0;const hit=()=>{if(c++%3)return;const e=E[(c/3|0)%2],n=enemySpheres(e,sphBuf),s=sphBuf[(Math.random()*n)|0].c,o=new V3(P.pos.x,P.pos.y+1.5,P.pos.z),d=s.clone().sub(o).normalize(),h=rayWorld(o,d,.3,200);if(h.kind!=='enemy')return;const p=o.clone().addScaledVector(d,h.t);bleed(e,p,d,14,false);if(typeof fluidSplash==='function'&&Math.random()<.3)fluidSplash(e,p,d);};
  let t=0;for(const k of [20,40,60,90,120]){go(k-t,hit);t=k;meas();}}
 return {base,T,js:JS,err:frame.err?String(frame.err):0};})()`;
-async function one(pg,ml,K){const t3=R+pg.replace('.html','.three.js'),three=fs.existsSync(t3)?fs.readFileSync(t3):three0,b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
+async function one(pg,ml,Js){const t3=R+pg.replace('.html','.three.js'),three=fs.existsSync(t3)?fs.readFileSync(t3):three0,b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
  const c=await b.newContext({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',viewport:{width:1266,height:585},deviceScaleFactor:1,isMobile:true,hasTouch:true});
  await c.route('**/*',r=>{const u=r.request().url(),Q=(o,t)=>r.fulfill({contentType:t,body:o,headers:{'access-control-allow-origin':'*'}});
   if(u==='https://game.test/')return Q(rd(pg).toString().replace('NET.on=false;NET.seed=null;','NET.on=false;NET.seed='+SD+';').replace('window.__vr={','window.__vr={ev_:s=>eval(s),startGame,'),'text/html; charset=utf-8');
@@ -34,9 +36,10 @@ async function one(pg,ml,K){const t3=R+pg.replace('.html','.three.js'),three=fs.
   if(u.includes('meshopt'))return Q(rd('meshopt.js'),'text/javascript');if(u.includes('three'))return Q(three,'text/javascript');if(u.includes('cannon'))return Q(cannon,'text/javascript');if(u.includes('soldier_glb'))return Q(rd('soldier_glb.wasm'),'application/wasm');return r.abort();});
  const p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message.slice(0,200)));try{await p.goto('https://game.test/',{timeout:120000});for(let i=0;i<90;i++){await p.waitForTimeout(700);if(await p.evaluate(()=>!!window.__vr&&document.body.classList.contains('ready')))break;}
   await p.evaluate(m=>{document.querySelector('#title').hidden=true;__vr.startGame(m);},ml);await p.waitForTimeout(3500);await p.evaluate(()=>{__vr.renderer.setAnimationLoop(null);});await p.waitForTimeout(2500);
-  const r=await p.evaluate(s=>__vr.ev_(s),JOB(K));if(errs.length)console.log(pg,'エラー',errs.slice(0,2));return r;}finally{await b.close();}}
+  const r=[];for(const [k,v] of Js)r.push(await p.evaluate(s=>__vr.ev_(s),JOB(k,v)));if(errs.length)console.log(pg,'エラー',errs.slice(0,2));return r;}finally{await b.close();}}
 const av=a=>a.reduce((x,y)=>x+y,0)/a.length;
-for(const K of KS){const S=F.map(()=>[]);for(let i=0;i<N;i++)for(const k of i%2?[...F.keys()].reverse():[...F.keys()])S[k].push(await one(F[k],+(process.env.M||1),K));
- console.log('==',K);F.forEach((n,k)=>{const L=S[k],m=L[0].T.length,bj=av(L.map(r=>av(r.js))),top=av(L.map(r=>r.js.slice().sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b)/3));
+const AL=[];for(const v of VW)for(const K of KS)AL.push([K,v]);const SS=AL.map(()=>F.map(()=>[])),GR=ONE?[AL.map((_,j)=>j)]:AL.map((_,j)=>[j]);
+for(const G of GR){for(let i=0;i<N;i++)for(const k of i%2?[...F.keys()].reverse():[...F.keys()]){const r=await one(F[k],+(process.env.M||1),G.map(j=>AL[j]));G.forEach((j,n)=>SS[j][k].push(r[n]));}
+ for(const j of G){const [K,v]=AL[j],S=SS[j];console.log('==',K,v?'一人称':'');F.forEach((n,k)=>{const L=S[k],m=L[0].T.length,bj=av(L.map(r=>av(r.js))),top=av(L.map(r=>r.js.slice().sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b)/3));
   console.log(' ',n,'効果だけ(ms)',[...Array(m).keys()].map(i=>av(L.map(r=>r.T[i].fx)).toFixed(0)).join(' '),'平均',av(L.map(r=>av(r.T.map(t=>t.fx)))).toFixed(1),'｜効果の描画',av(L.map(r=>av(r.T.map(t=>t.n)))).toFixed(1)+'回','｜何もないときの画面',av(L.map(r=>r.base.all)).toFixed(0),'｜計算 平均',bj.toFixed(2)+'ms','重い 3 コマ',top.toFixed(1)+'ms',L.some(r=>r.err)?'エラー '+L.map(r=>r.err):'');
-  if(process.env.V)console.log('   ',L[0].T.map(t=>JSON.stringify(Object.fromEntries(Object.entries(t.L).map(([a,b])=>[a,+b.toFixed(1)])))).join('\n    '));});}
+  if(process.env.V)console.log('   ',L[0].T.map(t=>JSON.stringify(Object.fromEntries(Object.entries(t.L).map(([a,b])=>[a,+b.toFixed(1)])))).join('\n    '));});}}

@@ -3,7 +3,7 @@
 // 流れの計算で作った、すすの混じった大きな炎の絵（自作。asset/fx/kaen.c → pack_k.py → uchuu/fp/x/kaen.webp）を、目のほうを向く板に貼り、まとめて 1 回で描く。小さい炎（燃える車など）は part_flame.js
 // 種類 k：0＝その場で燃え続ける炎（同じ板を燃やし続けるので、粒を出し続けるより、ずっと軽い）、1＝飛んでいく火の雲（広がって、ちぎれて消える）
 // 傷：火炎放射器の直撃（flameShot）、火の海（zoneStep）、ドラゴン（armHit）は前からの計算。火炎放射器で燃えた地面は、ここの fgHot が敵を焼く（12/30 に「燃える広さも広げる」と決まった。インフェルノの火の海も、半径 6m → 10m）
-const FG={t:0,ok:false,max:84,list:[],ord:[],m:null,A:null,B:null,C:null,w:0,on:[null,null],gt:[0,0],lp:new V3(),li:0,st:0,ht:0,hot:[],oc:new Uint8Array(1024),ar:0};
+const FG={t:0,ok:false,max:84,list:[],ord:[],m:null,A:null,B:null,C:null,w:0,on:[null,null],gt:[0,0],lp:new V3(),li:0,st:0,ht:0,hot:[],oc:new Float32Array(512),ar:0};
 const fgUses=w=>!!w&&(w.kind==='flame'||w.ex==='np'||w.ex==='db'||w.sup==='el');
 // 描くときに絵を読む回数を 1 回ですませるため、同じ所にとなりのコマも入れた絵を、はじめに 1 回だけ GPU で作る（赤緑＝このコマ、青と濃さ＝次のコマ。地面の炎は、1 コマで上へ流れる分だけずらしておく）
 function fgBake(src){const rt=new THREE.WebGLRenderTarget(2048,2048,{depthBuffer:false,stencilBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapNearestFilter}),sc=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{t:{value:src}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -16,8 +16,8 @@ function fgLoad(){if(FG.t)return;FG.t=1;armSnd();(async()=>{const q=await fetch(
   const g=new THREE.InstancedBufferGeometry(),n=FG.max;g.setAttribute('position',new THREE.Float32BufferAttribute([-.475,.13,0,-.38,.01,0,.38,.01,0,.475,.13,0,.475,.70,0,.27,.95,0,-.27,.95,0,-.475,.70,0],3));g.setIndex([0,1,2,0,2,3,0,3,4,0,4,7,7,4,5,7,5,6]); // 絵のない角は、はじめから描かない
   for(const k of ['A','B','C']){const a=FG[k]=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('i'+k,a);}g.instanceCount=0;g.userData.keep=true;
   const m=new THREE.ShaderMaterial({uniforms:Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog,REALFOGU]),{xa:{value:t},xG:{value:1},xH:{value:new V3()},xD:{value:null},xS:{value:new V3()},fxA:{value:REALU.fxA},fxS:{value:REALU.fxS}}),transparent:true,depthWrite:false,fog:true,
-    // vU＝絵の中の場所と、絵のます　vB＝燃えつきた分の割りもどし、次のコマの割合、燃えつきた分、目からの奥行き（その場の炎は負）　vC＝濃さ、すすの濃さ、1／厚み、1／足もとをぼかす高さ
-    // iA＝場所（0 は地面、1 はまん中）と大きさ m（負なら左右を裏返す）　iB＝傾き、コマ、燃えつきた割合、種類（その場の炎は負、火の雲は正。大きさから 1 を引いた値は、下から描かない割合）　iC＝濃さ、すすの濃さ、炎の厚み m、足もとをぼかす高さ
+    // vU＝絵の中の場所と、絵のます　vB＝燃えつきた分の割りもどし、次のコマの割合、燃えつきた分、目からの奥行き（その場の炎は負）　vC＝濃さ、すすの濃さ、1／厚み、下のふちのぼかし（ふちで 0、ぼかす高さで 1）
+    // iA＝場所（0 は地面、1 はまん中）と大きさ m（負なら左右を裏返す）　iB＝傾き、コマ、燃えつきた割合、種類（その場の炎は負、火の雲は正。大きさから 1 を引いた値は、下から描かない割合）　iC＝濃さ、すすの濃さ、炎の厚み m、足もとをぼかす高さ（火の雲は、地面の高さ。奥行きの絵がない VR では、地面に近いほど、うすくする）
     // 炎には厚みがあるとみなして、板をその分だけ手前に置く。スマホと PC は、ひとつ前のコマの奥行き（すき間の影の絵）を読み、地面・壁・敵の体に近い所をぼかす（板がまっすぐ切れて見えない）。VR は奥行きの絵がないので、手前に置くだけ
     vertexShader:`attribute vec4 iA,iB,iC;uniform vec3 xH,xS;varying vec4 vU,vB,vC;
 #ifdef VRLIT
@@ -26,8 +26,8 @@ function fgLoad(){if(FG.t)return;FG.t=1;armSnd();(async()=>{const q=await fetch(
 uniform vec3 realSunDir;uniform vec4 realFogA,realFogB,realFogC;uniform float fogNear,fogFar;varying vec4 vF;
 #endif
 void main(){vec3 F=xH-iA.xyz;float D=max(length(F),.001),S=abs(iA.w),k=step(0.,iB.w),c=cos(iB.x),s=sin(iB.x);F/=D;vec3 X=normalize(vec3(F.z+.00001,0.,-F.x)),Y=normalize(mix(mix(cross(F,X),vec3(0.,1.,0.),.8),cross(F,X),k));
- vec2 u=mix(position.xy,vec2(position.x+.005,position.y+.04),k);u.y=max(u.y,abs(iB.w)-1.);vec2 q=vec2(u.x,u.y-mix(.0625,.47,k));vec3 P=iA.xyz+((X*c+Y*s)*q.x+(Y*c-X*s)*q.y)*S;float f=floor(iB.y),h=min(iC.z*mix(mix(1.,.3,smoothstep(0.,.5,u.y)),1.,xS.z),D*.6);vU=vec4(u.x*sign(iA.w)+.5,1.-u.y,mod(f,8.),floor(f*.125+.001));vB=vec4(1./(1.-iB.z*.62),iB.y-f,iB.z*.62,0.);vC=vec4(iC.xy,1./max(h,.01),1./(max(iC.w,(1.-xS.z)*(1.-k)*.075)+.001));
- vec4 mvPosition=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*mvPosition;vec4 z=projectionMatrix*viewMatrix*vec4(P+F*h,1.);gl_Position.z=z.z/z.w*gl_Position.w;vB.w=-mvPosition.z*(k*2.-1.);
+ vec2 u=mix(position.xy,vec2(position.x+.005,position.y+.04),k);float b=abs(iB.w)-1.;u.y=max(u.y,b);vec2 q=vec2(u.x,u.y-mix(.0625,.47,k));vec3 P=iA.xyz+((X*c+Y*s)*q.x+(Y*c-X*s)*q.y)*S;float f=floor(iB.y),h=min(iC.z*mix(mix(1.,.3,smoothstep(0.,.5,u.y)),1.,xS.z),D*.6);vU=vec4(u.x*sign(iA.w)+.5,1.-u.y,mod(f,8.),floor(f*.125+.001));vB=vec4(1./(1.-iB.z*.62),iB.y-f,iB.z*.62,0.);vC=vec4(iC.xy,1./max(h,.01),k>.5?xS.z>.5?1.:(P.y-iC.w)/(S*.11):(u.y-b)/(max(max(iC.w,(1.-xS.z)*.075),step(.001,b)*.14)+.001));
+ vec4 mvPosition=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*mvPosition;float d=-mvPosition.z,e=max(d-h,d*.4);if(d>.02)gl_Position.z=(projectionMatrix[3][2]/e-projectionMatrix[2][2])*gl_Position.w;vB.w=d*(k*2.-1.);vC.x*=clamp((d-.35)*.9,0.,1.); // 手前に置いた角が、目より後ろへ行かないようにする（板が、まっすぐ切れて見えていた）。目のすぐ前の角は、うすくする
 #ifdef VRLIT
 #include <fog_vertex>
 #else
@@ -45,7 +45,7 @@ varying vec4 vF;
 void main(){
  // となりのコマへ、なめらかに移る。炎は上へ流れるので、流れる分だけずらして重ねる（二重に見えない）。2 コマ分が 1 枚に入っている（fgBake）
  vec4 w=texture2D(xa,(vU.zw+vec2(vU.x,vU.y+(vB.w>0.?0.:.026*vB.y*clamp(2.14-2.326*vU.y,0.,1.))))*.125);vec2 q=mix(w.rg,w.ba,vB.y);
- float a=q.r,e=max(q.g-vB.z*a,0.)*vB.x,l=min(a,e*1.7),t=e/(a+.004);a=(l+(a-l)*vC.y)*vC.x*min((1.-vU.y)*vC.w,1.);if(a<.01)discard;if(xS.z>.5){float z=texture2D(xD,gl_FragCoord.xy*xS.xy).g;if(z>0.)a*=clamp((z-abs(vB.w))*vC.z+1.,0.,1.);}
+ float a=q.r,e=max(q.g-vB.z*a,0.)*vB.x,l=min(a,e*1.7),t=e/(a+.004);a=(l+(a-l)*vC.y)*vC.x*min(vC.w,1.);if(a<.01)discard;if(xS.z>.5){float z=texture2D(xD,gl_FragCoord.xy*xS.xy).g;if(z>0.)a*=clamp((z-abs(vB.w))*vC.z+1.,0.,1.);}
  vec3 c=mix(vec3(.50,.066,.007),vec3(1.75,.46,.062),clamp(t*2.5-.5,0.,1.));c=mix(c,vec3(2.35,1.12,.27),clamp(t*2.38-1.38,0.,1.))*clamp(t*3.6-.07,0.,1.)*xG;
  c+=(fxA*.050+fxS*.022)*(1.-.6*t);gl_FragColor=vec4(c,a);
 #ifdef VRLIT
@@ -103,20 +103,23 @@ function fgAround(dt,w,f){const g=FG;g.li+=((f?Math.min(1,w/260):0)-g.li)*Math.m
   if((g.st-=dt)>0)return;g.st=flR(.85,1.2);const L=g.list,c=L[Math.random()*L.length|0];if(!c||c.k||c.dl>0||c.D>150)return;
   for(let i=0;i<3;i++)sparks.emit(c.x+flR(-.3,.3)*c.q,c.y+c.q*flR(.2,.5),c.z+flR(-.3,.3)*c.q,flR(-2.5,2.5),flR(8,15),flR(-2.5,2.5),flR(.6,1.1),1,.5,.16);
   if(!xfOn()||c.e||c.q<5||XF.list.length>50)return;const b=flR(.03,.05);xfAdd({k:1,f0:.04,x:c.x,y:c.y+c.q*.74,z:c.z,vx:flR(-.5,.5),vy:flR(3.4,5),vz:flR(-.5,.5),drag:.3,rise:.3,s0:c.q*flR(.5,.65),s1:c.q*flR(.95,1.3),life:flR(2.4,3.4),al:VR.on?.6:.46,roll:flR(-3,3),spin:flR(-.2,.2),r:b,g:b*.95,b:b*.9,gy:-1e4});}
-// 手前の炎で隠れる所は描かない。画面を 32×32 のますに分け、近い炎から順に、濃い所（9 割より濃い）に印を付けていく。全部隠れる炎は描かず（急に消えないよう .1 秒かけて消す）、下のほうだけ隠れる炎は、隠れない高さから上だけを描く。O は遠い順に並べて返す
-// 描く広さの合計（画面何枚分か）にも上限を付ける。炎がたくさん重なっても、重くならない（遠い炎から消す）
-function fgHide(O,dt){const E=camera.matrixWorld.elements,M=camera.projectionMatrix.elements,kx=VR.on?.62:M[0],ky=VR.on?.62:M[5],C=FG.oc,q=Math.min(1,dt*10),cl=v=>v<0?0:v>31?31:v|0,cap=VR.on?3:4;C.fill(0);O.sort((a,b)=>b.D-a.D);let w=0,S=0;
+// 手前の炎で隠れる炎は描かない。画面を 32×16 のますに分け、近い炎から順に「うしろが、どれだけ透けて見えるか」（oc。1＝全部、0＝見えない）を減らしていく。ほとんど見えない炎は描かず（急に消えないよう .06 秒かけて消す）、下のほうだけ見えない、その場の炎は、見える高さから上だけを描く
+// 描く広さの合計（画面何枚分か）が増えるほど、見えにくい炎から先にやめる。炎のすぐ近くや、炎がたくさん重なる所でも、重くならない。O は遠い順に並べて返す
+// 炎の絵の濃さのおよその形：FGO＝その場の炎（下の段から 8 段、外からまん中へ 4 つ）、FGR＝火の雲（まん中から外へ 8 つ。広がるほど、うすくなる）
+const FGO=[.02,.39,.72,.76,.08,.64,.91,.94,.1,.67,.91,.95,.14,.72,.92,.98,.14,.62,.84,.93,.14,.47,.66,.76,.03,.22,.33,.36,0,.01,.03,.03],FGR=[[.97,.98,.96,.74,.31,.09,.02,0],[.89,.87,.86,.76,.54,.29,.13,.02],[.72,.67,.61,.57,.48,.29,.15,.04],[.44,.38,.33,.33,.28,.2,.1,.02]];
+function fgHide(O,dt){const E=camera.matrixWorld.elements,M=camera.projectionMatrix.elements,kx=VR.on?.62:M[0],ky=VR.on?.62:M[5],C=FG.oc,cap=2.2;C.fill(1);O.sort((a,b)=>b.D-a.D);let w=0,S=0;
   for(let i=O.length-1;i>=0;i--){const f=O[i],X=f.x-E[12],Y=f.y+(f.k?0:f.q*.4375)-E[13],Z=f.z-E[14],z=-(X*E[8]+Y*E[9]+Z*E[10]);let s=1;f.u=0;if(f.h===undefined)f.h=1;
-    if(z>f.q*.6){const a=16*kx/z,b=16*ky/z,px=(X*E[0]+Y*E[1]+Z*E[2])*a+16,py=(X*E[4]+Y*E[5]+Z*E[6])*b+16,R=f.q*.5,rx=R*a,ry=R*b;
-      if(px-rx>32.5||px+rx<-.5||py-ry>32.5||py+ry<-.5){f.o2=0;continue;} // 画面の外
-      const x0=cl(px-rx*.88),x1=cl(px+rx*.88),y0=cl(py-ry*.9),y1=cl(py+ry*(f.k?.86:.7));let n=0,h=0,u=0,g=true;
-      for(let v=y0;v<=y1;v++){let e=0;for(let c=x0;c<=x1;c++)if(!C[v*32+c])e++;n+=x1-x0+1;h+=e;if(g){if(e)g=false;else u=v+1;}}
-      if(h<n*.08)s=0;else if(u&&u>py-ry)f.u=clamp((u-py+ry)/(2*ry),0,.8); // 下から u の行までは、全部隠れている
-      if(f.n>.8&&f.b<.2&&(!f.k||f.c<46)){const X0=Math.ceil(px-rx*(f.k?.42:.6)),X1=Math.floor(px+rx*(f.k?.42:.6))-1,Y0=Math.ceil(py-ry*(f.k?.42:.9)),Y1=Math.floor(py+ry*(f.k?.42:0))-1;for(let v=Math.max(0,Y0);v<=Y1&&v<32;v++)for(let c=Math.max(0,X0);c<=X1&&c<32;c++)C[v*32+c]=1;}
-      f.o2=(Math.min(px+rx,32)-Math.max(px-rx,0))*(Math.min(py+ry,32)-Math.max(py-ry+2*ry*f.u,0))/1024;}
+    if(z>f.q*.3){const a=16*kx/z,b=8*ky/z,px=(X*E[0]+Y*E[1]+Z*E[2])*a+16,py=(X*E[4]+Y*E[5]+Z*E[6])*b+8,R=f.q*.5,rx=R*a,ry=R*b;
+      if(px-rx>32.5||px+rx<-.5||py-ry>16.25||py+ry<-.25){f.o2=0;continue;} // 画面の外
+      const x0=Math.max(0,px-rx|0),x1=Math.min(31,px+rx|0),y0=Math.max(0,py-ry|0),y1=Math.min(15,py+ry|0),T=f.k?FGR[f.c<38?0:f.c<44?1:f.c<50?2:3]:FGO,m=f.n*(1-.5*f.b);let V=0,A=0,u=0,g=!f.k;
+      const at=(c,v)=>{const nx=Math.abs(c+.5-px)/rx,ny=(v+.5-py)/ry;return f.k?T[Math.min(7,Math.sqrt(nx*nx+ny*ny)*8|0)]:nx>1||ny<-1||ny>1?0:T[Math.min(7,(ny+1)*4|0)*4+Math.min(3,(1-nx)*4|0)];};
+      for(let v=y0;v<=y1;v++){let e=0,t=0;for(let c=x0;c<=x1;c++){const p=at(c,v);t+=p;e+=p*C[v*32+c];}if(g){if(e>t*.14)g=false;else{u=v+1;continue;}}V+=e;A+=x1-x0+1;} // V／A＝描く所の、見える濃さの平均
+      if(!A||A>1&&V*m<A*(S>1.9?.3:S>1.4?.2:S>1||f.k?.1:.03)*(f.h<.5?1.4:1))s=0;else if(u){const c=(u-py+ry)/(2*ry)-.14;f.u=c>.05?Math.min(c,.7):0;} // 下から u の段までは、見えない。ふちは、その下でぼかす（.14）
+      f.o2=(Math.min(px+rx,32)-Math.max(px-rx,0))*(Math.min(py+ry,16)-Math.max(py-ry+2*ry*f.u,0))/512;
+      if(s&&S<=cap&&m>.05)for(let v=Math.max(y0,u);v<=y1;v++)for(let c=x0;c<=x1;c++)C[v*32+c]*=1-at(c,v)*m;}
     else f.o2=z<-f.q*.5?0:.6;
-    if(s&&f.o2>0){if(S>cap)s=0;else S+=f.o2;}
-    f.h+=(s-f.h)*q;}
+    if(s&&f.o2>0){if(S>cap*(f.h<.5?.85:1))s=0;else S+=f.o2;}
+    f.h=clamp(f.h+(s?dt*10:-dt*16),0,1);}
   for(let i=0;i<O.length;i++){const f=O[i];if(f.o2>0&&f.h>.03){f.n*=f.h;O[w++]=f;}}O.length=w;FG.ar=S;}
 function fgUpdate(dt){if(!FG.t){if(G.state==='playing'&&(NET.on||W.st.some(fgUses)))fgLoad();return;}if(!FG.ok)return;
   fgStream(dt);fgHot(dt);const L=FG.list,m=FG.m,O=FG.ord,U=m.material.uniforms,H=U.xH.value;if(!L.length&&!(FG.w>0||VR.warm>0)){m.visible=false;return;}H.copy(camera.position);O.length=0;U.xS.value.set(0,0,0);
@@ -124,14 +127,14 @@ function fgUpdate(dt){if(!FG.t){if(G.state==='playing'&&(NET.on||W.st.some(fgUse
   for(let i=L.length-1;i>=0;i--){const f=L[i];if(f.dl>0){f.dl-=dt;continue;}f.age+=dt;
     if(f.k){const t=f.age/f.life;if(t>=1){L.splice(i,1);continue;}const q=Math.exp(-f.drag*dt);f.vx*=q;f.vz*=q;f.vy=f.vy*q+f.rise*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;
       if(f.L!==undefined&&(f.L-=Math.hypot(f.vx,f.vy,f.vz)*dt)<0){f.L=1e9;f.drag=2.4;if(f.wall){f.vx=flR(-5,5);f.vz=flR(-5,5);f.vy=flR(1,6);}else{f.vx=f.vx*.34+flR(-3,3);f.vz=f.vz*.34+flR(-3,3);f.vy=flR(2,4.5);}} // 壁では横と上へ、地面では前へ広がる
-      f.q=f.s0+(f.s1-f.s0)*Math.pow(t,.82);f.c=32+(f.cx||27)*Math.pow(t,.86);f.b=0;f.a=clamp((1-t)/.18,0,1);f.d=f.q*.3;}
+      f.q=f.s0+(f.s1-f.s0)*Math.pow(t,.82);f.c=32+(f.cx||27)*Math.pow(t,.86);f.b=0;f.a=clamp((1-t)/.18,0,1);f.d=f.q*.3;if(f.q>1.5&&!(f.gt>f.age)){f.gt=f.age+.12;const y=floorAt(f.x,f.z);f.gy=y>f.y+2?-1e4:y;}}
     else{if((f.t-=dt)<=0){if(f.e&&f.e.fgP===f)f.e.fgP=null;L.splice(i,1);continue;}
       if(f.e){const p=f.e.pos;f.x+=p.x-f.ex;f.y+=p.y-f.ey;f.z+=p.z-f.ez;f.ex=p.x;f.ey=p.y;f.ez=p.z;if(f.e.dead&&f.t>.5)f.t=.5;}
       f.s+=(f.S-f.s)*(1-Math.exp(-f.g*dt));const o=clamp(f.t/f.o,0,1);f.q=f.s*(.62+.38*o);f.f=(f.f+dt*clamp(48/Math.sqrt(f.q),12,30))%32;f.c=f.f;f.b=(1-o)*.85;f.a=clamp(o*2.2,0,1);f.d=f.b0||f.q*.26;}
-    f.D=Math.hypot(f.x-H.x,f.y+(f.k?0:f.q*.3)-H.y,f.z-H.z);f.n=clamp((f.D-f.q*.16)/(f.q*.30),0,1)*f.a;if(f.n>.01)O.push(f);
+    f.D=Math.hypot(f.x-H.x,f.y+(f.k?0:f.q*.3)-H.y,f.z-H.z);f.n=clamp(f.e?(f.D/f.q-.2)/.42:(f.D/f.q-.16)/.3,0,1)*f.a;if(f.n>.01)O.push(f);
     if(!f.k){const w=f.q*f.q*f.a,q=w/(f.D+12);gw+=w;if(q>gb){gb=q;gf=f;}}}
   fgAround(dt,gw,gf);
   fgHide(O,dt);const A=FG.A.array,B=FG.B.array,C=FG.C.array;let n=0; // 遠い炎から先に
-  for(const f of O){const o=n++*4;A[o]=f.x;A[o+1]=f.y;A[o+2]=f.z;A[o+3]=f.q*f.fl;B[o]=f.roll;B[o+1]=f.c;B[o+2]=f.b;B[o+3]=(f.k?1:-1)*(1+f.u);C[o]=f.n;C[o+1]=f.so;C[o+2]=f.d;C[o+3]=f.w||0;}
+  for(const f of O){const o=n++*4;A[o]=f.x;A[o+1]=f.y;A[o+2]=f.z;A[o+3]=f.q*f.fl;B[o]=f.roll;B[o+1]=f.c;B[o+2]=f.b;B[o+3]=(f.k?1:-1)*(1+f.u);C[o]=f.n;C[o+1]=f.so;C[o+2]=f.d;C[o+3]=f.k?f.gy===undefined?-1e4:f.gy:f.w||0;}
   if(!n&&(FG.w>0||VR.warm>0)){if(FG.w>0)FG.w--;A.set([0,-999,0,1]);B.set([0,0,0,1]);C.set([1,1,0,0]);n=1;} // はじめに 1 回、見えない所で描いて、計算式を先に作る
   m.geometry.instanceCount=n;m.visible=n>0;if(n)for(const k of ['A','B','C']){FG[k].updateRange.count=n*4;FG[k].needsUpdate=true;}}
