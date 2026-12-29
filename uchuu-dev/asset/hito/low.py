@@ -73,7 +73,7 @@ def run():
         at=np.concatenate([d['Ns'][vi]*1.0,N[vi]*1.0,d['UV'][ui]*0],1); lo,e=simp(P[vi],T,300,errc,at[:,:6],[.004,.004,.004,.010,.010,.010]); u,t=np.unique(lo,return_inverse=True); t=t.reshape(-1,3); print(kind,'面',len(T),'→',len(t),'点',len(u),'隠れた点',int(hv.sum()),round(time.time()-t0,1),flush=True)
         parts.append(dict(name=kind,P=P[vi[u]],N=d['Ns'][vi[u]],T=t,uv=d['UV'][ui[u]],W=d['W'][vi[u]],dens=1.,opt=0,mat=0,hv=vi[u],puv=d['UV'][ui[u]].copy(),pl=ul_[ui[u]],own=-1))
     # ---- 装備。左右で同じ物は、左だけ型紙を作る
-    full=tmesh([q for q in allg if q['lo']]+[dict(P=np.load(O+f'p_{k}.npz')['P'],F=np.load(O+f'h_{k}.npz')['F']) for k in('jacket','pants')]); hfull=tmesh([q for q in HD if q['lo']])
+    full=tmesh([q for q in allg if q['lo']]+[dict(P=np.load(O+f'p_{k}.npz')['P'],F=np.load(O+f'h_{k}.npz')['F']) for k in('jacket','pants')]); hfull=tmesh([q for q in HD if q['lo'] and not q['opt']])
     for own,q in enumerate(G+LB+HD):
         if not q['lo']: continue
         P=np.asarray(q['P'],float); W=wt.get(q['w'],P,q['name']); i,F=weld(P,q['F']); P=P[i]; W=W[i]; T=X.tri(F); T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]
