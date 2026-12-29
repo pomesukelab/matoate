@@ -27,7 +27,7 @@ def write(f,h,parts):
     for k,a in parts: 
         while len(b)%4: b+=b'\0'
         h.setdefault('b',{})[k]=[len(b),a.size]; b+=a.tobytes()
-    j=json.dumps(h,separators=(',',':')).encode(); j+=b' '*(-(4+len(j))%4); open(f,'wb').write(gzip.compress(struct.pack('<I',len(j))+j+b,9)); print(f,os.path.getsize(f))
+    j=json.dumps(h,separators=(',',':')).encode(); j+=b' '*(-(4+len(j))%4); open(f,"wb").write(gzip.compress(struct.pack("<I",len(j))+j+b,9,mtime=0)); print(f,os.path.getsize(f))
 def quant(P): c=(P.reshape(-1,3).max(0)+P.reshape(-1,3).min(0))/2; s=np.abs(P-c).max(); return c,s,np.round((P-c)/s*32767).astype(np.int16)
 def vtx(M,uv,T,P): # 絵の値を、点ごとの平均にする（面の少し内側で読む）
     q=uv[T]; c=q.mean(1,keepdims=True); ar=np.linalg.norm(np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]),axis=1)+1e-12; o=np.zeros((len(uv),M.shape[2])); w=np.zeros(len(uv))

@@ -25,7 +25,7 @@ def build():
         zz=(rim[:,1]-rim[:,1].min())/np.ptp(rim[:,1]); rim[:,0]=c[0]+(rim[:,0]-c[0])*(1-.13*np.exp(-((zz-.40)/.14)**2)); 
         lv=[(.55,.0,0),(.96,.0,0),(1.0,.004,0),(1.012,.012,0),(1.012,.021,0),(1.0,.028,0),(.93,.030,0)]; toe=np.clip((zz-.80)/.2,0,1)**2*.010; V=[]
         for k,hh,_ in lv: q2=c+(rim-c)*k; V.append(np.stack([q2[:,0],np.full(56,hh)+toe*(1 if hh<.02 else .5)+(.0025*np.sign(np.sin(a*28)) if False else 0),q2[:,1]],1))
-        V=np.concatenate(V); Fs=K.gridF(56,len(lv),True); m=len(V); V=np.vstack([V,[c[0],.0,c[1]]]); Fs=np.concatenate([Fs,np.array([[i,(i+1)%56,m,m] for i in range(56)])]); q=back(V); wb=np.zeros((len(V),65)); z=V[:,2]; tb=np.clip((z-.115)/.05,0,1); wb[:,ix['ball_'+s]]=tb; wb[:,ix['foot_'+s]]=1-tb; g.add(q,Fs,'sole',('W',wb),st=V[:,[0,2]],name='sole_'+s,flip=vol_out(q,Fs),dens=.7)
+        V=np.concatenate(V); Fs=K.gridF(56,len(lv),True); m=len(V); V=np.vstack([V,[c[0],.0,c[1]]]); Fs=np.concatenate([Fs,np.array([[(i+1)%56,i,m,m] for i in range(56)])]); q=back(V); wb=np.zeros((len(V),65)); z=V[:,2]; tb=np.clip((z-.115)/.05,0,1); wb[:,ix['ball_'+s]]=tb; wb[:,ix['foot_'+s]]=1-tb; g.add(q,Fs,'sole',('W',wb),st=V[:,[0,2]],name='sole_'+s,flip=vol_out(q,Fs),dens=.7)
         # くつひも：前の合わせ目に、左右交互。鳩目と舌
         wp=Wrap(q0:=back(L)*0+g.L[-2]['P'],f); 
         def on(x,y_,out=.003,side=0): # すねの前の表面（x は左右、y_ は高さ）

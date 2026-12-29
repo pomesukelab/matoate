@@ -18,7 +18,7 @@ def build():
     N=np.array([snorm(th,V[k][:,1]) for k in range(nv)]); N[-1]=[0,1,0]; A=np.broadcast_to(th,(nv,nu)); T=np.linspace(0,1,nv)[:,None]; w=(np.sin(A*9+np.sin(A*3)*1.5+T*4)+.6*np.sin(A*17-T*7))*.0011*np.exp(-((T-.10)/.13)**2); V=V+N*w[...,None]
     inn=[]; # 内側へ折り返す
     for d,dy in((.004,-.0035),(.009,-.001),(.012,.010),(.014,.030)): inn.append(shell(th,r+max(dy,0),-d)+[0,min(dy,0),0])
-    P=np.concatenate([np.array(inn)[::-1].reshape(-1,3),V.reshape(-1,3)]); F=K.gridF(nu,nv+4,True); g.add(P,F,'hcam',W,st=np.stack([np.tile(th*.11,nv+4),P[:,1]],1),name='helmet',dens=1.5,flip=K.orient(P[4*nu:],K.gridF(nu,nv,True),N.reshape(-1,3)))
+    P=np.concatenate([np.array(inn)[::-1].reshape(-1,3),V.reshape(-1,3),[[0,top,C[2]]]]); F=K.gridF(nu,nv+4,True); j=(nv+3)*nu; F=np.concatenate([F,[[j+i,j+(i+1)%nu,len(P)-1,len(P)-1] for i in range(nu)]]); g.add(P,F,'hcam',W,st=np.stack([np.r_[np.tile(th*.11,nv+4),0],P[:,1]],1),name='helmet',dens=1.5,flip=K.orient(P[4*nu:],K.gridF(nu,nv,True),N.reshape(-1,3)))
     # 内側のパッド：頭とヘルメットのすき間をふさぐ（無いと、こめかみの横から向こうの空が見える）
     Lq=np.array([shell(th,r+dy,-d) for d,dy in((.0125,.020),(.026,.030),(.040,.032),(.056,.026))]); Lf=K.gridF(nu,4,True); g.add(Lq.reshape(-1,3),Lf,'foam',W,st=np.stack([np.tile(th*.08,4),Lq.reshape(-1,3)[:,1]],1),name='liner',dens=.5,flip=K.orient(Lq.reshape(-1,3),Lf,np.tile([0,-1.,0],(nu*4,1))))
     # ふちの黒い帯
