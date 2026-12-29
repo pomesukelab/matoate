@@ -18,7 +18,7 @@ float rr(float t){return iC.x+iC.y*(1.-exp(-t*1.7));}
 vec3 dr(vec3 p,float t){float s=iC.y*.75*(1.-exp(-t*1.3));return p+vec3(sin(p.z*.83+p.y*1.31),sin(p.x*.71+p.z*.77)*.6,sin(p.x*.89-p.y*1.13))*s+vec3(.45,.22,.20)*t;}
 void main(){vec4 mvPosition=vec4(0.,0.,1.,1.),cp=vec4(2.,2.,2.,1.);vP=vR=vQ=vec4(0.);vH=vec3(0.);vF=vec2(1.,0.);vS=mat3(viewMatrix)*fSun;vU=viewMatrix[1].xyz;vec2 q=position.xy;float ta=uT-iA.w,tb=max(uT-iB.w,0.),px=uM/projectionMatrix[1][1];
  if(iC.z>0.&&tb<iC.z&&(aK<.5?iC.w>0.:iD.z>.5)){vec3 a,b,d=normalize(iB.xyz-iA.xyz+vec3(1e-5));float ra,rb,k=iD.w;
-  if(aK<.5){a=dr(iA.xyz,ta);b=dr(iB.xyz,tb);ra=rr(ta);rb=rr(tb);}else{bool s=iD.z>1.5;b=iB.xyz-d*(s?0.:.42*k);a=b-d*(s?2.6:1.5+.35*fract(uT*31.7+iD.x))*k;ra=rb=(s?.085:.17)*k;}
+  if(aK<.5){a=dr(iA.xyz,ta);b=dr(iB.xyz,tb);ra=rr(ta);rb=rr(tb);}else{bool s=iD.z>1.5;b=iB.xyz-d*(s?0.:.42*k);a=b-d*(s?1.2:1.5+.35*fract(uT*31.7+iD.x))*k;ra=rb=(s?.055:.17)*k;}
   a=(viewMatrix*vec4(a,1.)).xyz;b=(viewMatrix*vec4(b,1.)).xyz;const float N=-.35;
   if(a.z<N||b.z<N){if(a.z>N)a=mix(b,a,(N-b.z)/(a.z-b.z));if(b.z>N)b=mix(a,b,(N-a.z)/(b.z-a.z));
    vec2 A=a.xy/-a.z,B=b.xy/-b.z,e=B-A;float L=length(e),Ra=ra/-a.z,Rb=rb/-b.z,Wa=clamp(Ra,px*.7,.45),Wb=clamp(Rb,px*.7,.45),x=q.x>0.?L+Wb:-Wa,D=q.x>0.?-b.z:-a.z,W=q.x>0.?Wb:Wa;e=L>1e-5?e/L:vec2(1.,0.);

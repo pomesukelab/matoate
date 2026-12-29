@@ -1,0 +1,19 @@
+// ロックオンの印と、撃ったあとを撮る（スマホ・PC）：LAZY=1 SEED=7 DSF=2 K=hm,mx,vm,car,carz node soloph_run.mjs ./lockshot.mjs
+//   hm＝ハンター、mx＝マルチロック、vm＝スカイフォール、car＝ロケット砲車（後ろから）、carz＝のぞいたとき。BW=390 BH=844 で縦、UA=pc で PC、FPV=1 で一人称、FO=敵、ML=23 で夜、T=撃ってからの秒。絵は /tmp/sh/lk_*
+import {J,init,step,shot,gun,look} from './alib.mjs';const {p,S}=X,E=process.env,O=E.O||'lk',FO=E.FO||'ant',T=(E.T||'.35,.8').split(',').map(Number);
+await init();await p.addStyleTag({content:'#banner,#toast{opacity:0!important}'});await step(3);await J('(()=>{updateWaves=()=>{};for(const n of npcs)n.fireCd=1e9;window.FX=[];return 1;})()');if(E.FPV)await J('(()=>{fpvToggle();return 1;})()');
+await J(`(()=>{window.HOLD=()=>{for(const e of FX)if(!e.dead){e.pos.x=e.fix[0];e.pos.z=e.fix[1];}};window.RUN=n=>{window.__draw=false;for(let i=0;i<n;i++){HOLD();frame(lastT+16.667);}window.__draw=true;};
+ window.PUT=(d,a,y,o={})=>{const f=[Math.sin(y),Math.cos(y)],e=spawnEnemy(o.t||'${FO}',P.pos.x+f[0]*d+f[1]*a,P.pos.z+f[1]*d-f[0]*a);e.aggro=true;e.emT=0;e.maxhp=e.hp=1e6;e.yaw=y+Math.PI+(o.w||0);e.fix=[e.pos.x,e.pos.z];FX.push(e);};
+ window.AIM=(i,dy=0,dp=0)=>{const e=FX[i],q=new THREE.Vector3();for(let k=0;k<6;k++){lkAt(e,q);q.sub(camera.position);P.yaw=Math.atan2(q.x,q.z)+dy;P.pitch=Math.asin(q.y/q.length())+dp;updateCamera(.5);}};
+ window.CLR=()=>{for(const e of enemies)scene.remove&&0,e.dead=true;enemies=[];FX.length=0;for(const r of rockets)scene.remove(r.mesh);rockets.length=0;lkOff();W.reloadT=[0,0];W.ammo=W.st.map(w=>w.mag);W.fireCd=0;input.fire=false;G.hitT=0;G.shake=0;};return 1;})()`);
+const Y=+(E.YAW||0),fly=/wasp|drone/.test(FO);
+const pose=E.POSE?JSON.parse(E.POSE):[[52,-9,.4],[60,4,-.3],[70,17,.8],[78,-20,-.6]];
+for(const k of (E.K||'hm,mx').split(',')){await J('(()=>{CLR();G.zoom=false;return 1;})()');
+  if(k==='car'||k==='carz'){for(let i=0;i<40&&await J('VTanks.size')<4;i++){await step(1);await S(400);}
+    await J(`(()=>{if(VEH.cur)vehToggle();const v=VEH.list.find(q=>q.kind==='mlrs'),Q=${E.POS?`(q=>[q[0],q[2]])([${E.POS}])`:'GRIDMAP[MAPTYPE]?[RW/2,BS+14]:[v.pos.x,v.pos.z]'};VEH.list.forEach((o,i)=>{if(o!==v&&Math.hypot(o.pos.x-Q[0],o.pos.z-Q[1])<24)o.pos.z=Q[1]-60-i*9;});v.pos.set(Q[0],floorAt(Q[0],Q[1]),Q[1]);v.yaw=v.turYaw=${Y};v.spd=0;P.pos.set(v.pos.x+VKD.mlrs.hw+1.2,v.pos.y,v.pos.z);P.vel.set(0,0,0);P.yaw=${Y};RUN(3);vehToggle();RUN(3);if(VEH.cur&&VEH.cur.mg)tkSeat();v.hp=v.maxhp;return 1;})()`);
+    await J(`(()=>{for(const [d,a,w] of ${JSON.stringify(E.POSE?pose:[[60,-3,.5],[72,8,-.7],[84,-7,.9]])})PUT(d,a,${Y},{w});${k==='carz'?'G.zoom=true;':''}RUN(80);AIM(0,.012,.004);RUN(26);return 1;})()`);await S(600);await shot(`${O}_${k}_0`);await J('(()=>{AIM(0,.012,.004);RUN(70);return 1;})()');await shot(`${O}_${k}_1`);}
+  else{const id={hm:'HM0',mx:'MX0',vm:'VM0'}[k];await gun(id);await J('(()=>{last.cur=null;H.w0.textContent=W.st[0].name;return 1;})()');await step(4);await S(900);if(E.POS)await J(`(()=>{P.pos.set(${E.POS});return 1;})()`);await look(Y,-.03);await step(20);await J(`(()=>{for(const [d,a,w] of ${JSON.stringify(pose)})PUT(d,a,${Y},{w});RUN(6);AIM(1);return 1;})()`);
+    if(k==='hm'){await J('(()=>{RUN(20);return 1;})()');await shot(`${O}_${k}_0`);await J('(()=>{RUN(40);return 1;})()');await shot(`${O}_${k}_1`);}
+    else{await J('(()=>{for(const i of [0,3,1]){AIM(i);RUN(24);}AIM(2);RUN(9);return 1;})()');await shot(`${O}_${k}_0`);await J('(()=>{RUN(20);AIM(1,.04,-.01);RUN(4);return 1;})()');await shot(`${O}_${k}_1`);}}
+  await J('(()=>{input.fire=true;RUN(1);return 1;})()');let t=0,n=2;for(const q of T){while(t<q-.001){const m=Math.min(6,Math.max(1,Math.round((q-t)*60)));await J(`(()=>{RUN(${m});${k==='hm'||k==='car'||k==='carz'?'':'input.fire=false;'}return 1;})()`);t+=m/60;}await shot(`${O}_${k}_${n++}`);}
+  console.log(k,await J('JSON.stringify({L:LK.L.length,c:!!LK.c,t:+LK.t.toFixed(2),rk:rockets.length,on:LK.el.map(m=>[m.c.hidden?0:1,m.S,m.key]),err:frame.err?String(frame.err.stack).slice(0,300):null})'));}

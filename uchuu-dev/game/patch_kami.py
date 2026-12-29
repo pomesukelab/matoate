@@ -4,7 +4,7 @@ r("/* ---------- Enemies ---------- */\nfunction spawnEnemy(",open('part_kami.js
 r("    if(!e.grab&&(e.retgt<=0||(e.tgt!==P&&!e.tgt.alive))){","    if(!e.grab&&!e.gv&&(e.retgt<=0||(e.tgt!==P&&!e.tgt.alive))){")
 r("    const T=e.tgt,tp=T.pos;\n    let dx=tp.x-e.pos.x,dz=tp.z-e.pos.z;const dist=Math.hypot(dx,dz)||1;","    const T=e.tgt,tp=kmTp(e,T);\n    let dx=tp.x-e.pos.x,dz=tp.z-e.pos.z;const dist=Math.hypot(dx,dz)||1;if(e.gv&&e.gv!==e.kv)kmLet(e);")
 # 赤いアリ
-r("      // red ant: bites and holds its prey\n      if(e.grab){","      // red ant: bites and holds its prey\n      if(e.kv&&!e.grab){const r=kmAnt(e,dt,dist,dx,dz);want=r[0];face=r[1];}\n      else if(e.grab){")
+r("      // red ant: bites and holds its prey\n      if(e.grab){","      // red ant: bites and holds its prey\n      if(e.kv&&!e.grab){const r=kmAnt(e,dt,dist,dx,dz,want);want=r[0];face=r[1];}\n      else if(e.grab){")
 r("case 'ant':if(e.grab)return 3;","case 'ant':if(e.grab||e.gv)return 3;")
 # クモ
 r("if(dist<reach&&Math.abs(tp.y-e.pos.y)<3*e.s&&e.cd<=0){hurtTarget(T,dmg);e.cd=1.05*DF.cd;}","if(e.jab>0)e.jab-=dt;if(dist<reach&&Math.abs(tp.y-e.pos.y)<3*e.s&&e.cd<=0){if(!e.kv){hurtTarget(T,dmg);e.cd=1.05*DF.cd;}else if(e.onGround&&!(e.landT>.12))kmJab(e);}")
@@ -19,7 +19,7 @@ r("  const list=[P,...npcs];if(rpTarget())list.push(RP);\n","  const list=[P,...
 r("    if(e.hitSet.has(t))continue;\n    if(Math.hypot(t.pos.x-e.pos.x,t.pos.z-e.pos.z)<e.r*.75+1.2&&Math.abs(t.pos.y-e.pos.y)<4){\n      e.hitSet.add(t);hurtTarget(t,dmg);knockTarget(t,e.chDir,16,8);",
   "    if(e.hitSet.has(t))continue;const v=kmV(t);\n    if((v?vkDist(v,e.pos):Math.hypot(t.pos.x-e.pos.x,t.pos.z-e.pos.z))<e.r*.75+1.2&&Math.abs(t.pos.y-e.pos.y)<4){\n      e.hitSet.add(t);hurtTarget(t,v?dmg*kmM('ram'):dmg);if(v)kmRam(e);else knockTarget(t,e.chDir,16,8);")
 r("      }else if(dist<34&&dist>5&&e.cd<=0&&Math.abs(tp.y-e.pos.y)<4){e.cwind=CHARGE_WIND;","      }else if(dist<34&&(dist>(e.kv?9.5:5)||e.kv&&e.cd<-2)&&e.cd<=0&&Math.abs(tp.y-e.pos.y)<4){e.cwind=CHARGE_WIND;")
-r("if(!EV.v.beetle_snort)nz({f:120,f2:70,vol:.18,dur:.8,att:.2});}\n","if(!EV.v.beetle_snort)nz({f:120,f2:70,vol:.18,dur:.8,att:.2});}\n      else if(e.kv){const r=kmBack(e,dist,dx,dz);want=r[0];face=r[1];}\n")
+r("if(!EV.v.beetle_snort)nz({f:120,f2:70,vol:.18,dur:.8,att:.2});}\n","if(!EV.v.beetle_snort)nz({f:120,f2:70,vol:.18,dur:.8,att:.2});}\n      else if(e.kv){const r=kmBack(e,dist,dx,dz,want);want=r[0];face=r[1];}\n")
 # 踏みつけ：車体の箱までの距離で計算する。同じ車両に二人で乗っていても、傷は 1 回（砲弾も）
 r("function enemyBlast(p,R,dmg){\n","function enemyBlast(p,R,dmg,st){const V=kmV(P),U=rpTarget()?kmV(RP):null;\n")
 r("  if(G.state==='playing'&&!P.downed)hitT(P,P.pos.x,P.pos.y,P.pos.z);\n  if(rpTarget())hitT(RP,RP.pos.x,RP.pos.y,RP.pos.z);\n",
@@ -27,6 +27,8 @@ r("  if(G.state==='playing'&&!P.downed)hitT(P,P.pos.x,P.pos.y,P.pos.z);\n  if(rp
 r("e.r+6,e.def.dmg*DF.dmg*1.2);}","e.r+6,e.def.dmg*DF.dmg*1.2,1);}")
 # 車体の中へ入れない（敵どうしを離したあと、建物に当てる前）
 r("(e.mass/tm);o.pos.z-=sz/l*push*(e.mass/tm);\n    }\n","(e.mass/tm);o.pos.z-=sz/l*push*(e.mass/tm);\n    }\n    if(VEH.cur||CO.g)kmSep(e,dt);\n")
+# うしろが壁で、すぐ前が車両なら、登らない
+r("    e.climb=false;\n    if(c.hit){","    e.climb=false;if(c.hit&&(e.kz||e.kv)&&!(e.charging>0)&&kmWall(e,c.hit))c.hit=null;\n    if(c.hit){")
 # かじられている間は、画面のゆれと手のふるえを弱くする
 r("if(!coIsG())coHit(d,v);return true;}if(VR.on)vrHurt();v.hp-=d*vkD(v).ar;G.dmgFlash=Math.min(.4,G.dmgFlash+d/250);G.shake=Math.max(G.shake,.12);","if(!coIsG())coHit(d,v);return true;}if(VR.on)kmBuzz();v.hp-=d*vkD(v).ar;G.dmgFlash=Math.min(.4,G.dmgFlash+d/250);G.shake=Math.max(G.shake,KM.soft?.05:.12);")
 r("function coHit(d,v){if(!v||v.dead)return;if(v===VEH.cur){G.dmgFlash=Math.min(.4,G.dmgFlash+d/250);G.shake=Math.max(G.shake,.12);if(VR.on)vrHurt();}","function coHit(d,v){if(!v||v.dead)return;if(v===VEH.cur){G.dmgFlash=Math.min(.4,G.dmgFlash+d/250);G.shake=Math.max(G.shake,KM.soft?.05:.12);if(VR.on)kmBuzz();}")

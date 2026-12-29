@@ -40,6 +40,8 @@ r("  if(!VRB.bp)vrPhysOn();vrPhys(dt);\n","  if(!VRB.bp)vrPhysOn();vrPhys(dt);at
 r("PHYS=new CANNON.World();","PHYS=new CANNON.World();{const f=PHYS.addBody;PHYS.addBody=b=>{if(b.at===undefined){b.at=null;b.bu=b._q=1e-9;b._aw=0;}f.call(PHYS,b);};}") # 箱に覚える値は、はじめに全部作る（あとから足すと、箱ごとに形が変わって、物理の計算が遅くなる）
 r("const reach=p.r+r+.4;\n    if(dx0*dx0+dz0*dz0>reach*reach)continue;","const reach=p.r+r+.4;\n    if(dx0*dx0+dz0*dz0>reach*reach||strength===1.5&&(p.kind==='scrap'||p.body&&p.body.at))continue;")
 r("const t=rayProp(o,d,p);if(t>tmin&&t<best){best=t;kind='prop';obj=p;}","let t=rayProp(o,d,p);if(t>=0&&p.body&&p.body.at)t=atRayQ(p.body.at,o,d,t);if(t>tmin&&t<best){best=t;kind='prop';obj=p;}")
+# 地下道のある街は、地面が平面ではなく箱なので、がれきの山を受けもつ面を足す（part_phys.js の vrRub）
+r("if(PHYS){PHYS.remove(PGROUND);const add=","if(PHYS){PHYS.remove(PGROUND);vrRub();const add=")
 # 街に置いた飾り（庭、畑、公園、生け垣、神社、給水塔、照明塔、車止め、校庭）
 r("function twTake(im,o){if(!twOn()","function twTake(im,o){atDeco(im,o);if(!twOn()")
 r("{name:'庭',d1:MOB?80:150,cast:false}","{name:'庭',at:k,d1:MOB?80:150,cast:false}")
@@ -103,3 +105,24 @@ r("const m=put(at(i).m,x,y,z,fx,fz);for(const [a,b] of","const m=atCv(put(at(i).
 r("const m=at(i).m.at([0,0,0],[1,0],[0,1]),P_=k=>{","const m=atCv(at(i).m.at([0,0,0],[1,0],[0,1]),-1),P_=k=>{")
 r("m=at(i).m.at([0,0,0],[1,0],[0,1]),P_=a=>{","m=atCv(at(i).m.at([0,0,0],[1,0],[0,1])),P_=a=>{")
 r("  // 明るさを計算して、区画ごとの形にする\n","  atCvDeco(C,ch); // 明るさを計算して、区画ごとの形にする\n")
+# ---- ロケット弾：筒のすぐ先だけがふさがっているときは、少しずらした所から飛ばす（atMz）。飛んでいる間に当たる物の決まりは、atRkt にまとめた
+r("    const tgts=w.home?lkTake(w):[];","    const tgts=w.home?lkTake(w):[],mz=atMz(w,o,m,d0,tgts.length);")
+r("const dir=hp.clone().sub(m).normalize();if(w.grav)dir.y+=.08;","const dir=hp.clone().sub(mz).normalize();if(w.grav)dir.y+=.08;")
+r("const mesh=makeRocket();mesh.position.copy(m);if(w.rk!=='rl'||cnt>1)","const mesh=makeRocket();mesh.position.copy(mz);if(w.rk!=='rl'||cnt>1)")
+r("rockets.push({mesh,pos:m.clone().addScaledVector(d,k*.2)","rockets.push({mesh,pos:mz.clone().addScaledVector(d,k*.2)")
+r("const a=[+m.x.toFixed(2),+m.y.toFixed(2),+m.z.toFixed(2),+dir.x.toFixed(2),+dir.y.toFixed(2),+dir.z.toFixed(2),w.rk||'rl'","const a=[+mz.x.toFixed(2),+mz.y.toFixed(2),+mz.z.toFixed(2),+dir.x.toFixed(2),+dir.y.toFixed(2),+dir.z.toFixed(2),w.rk||'rl'")
+i=s.index("      if(r.pos.y<=Math.max(groundY(r.pos.x,r.pos.z),atTop(r.pos.x,r.pos.z))+.2||(CAVE"); j=s.index("      if(!boom)for(const e of enemies){",i); assert j-i<1200,j-i
+s=s[:i]+"      if(atRkt(r.pos,r.vel,dt/steps,props))boom=true;\n"+s[j:]
+# ---- 地底の狙い：三人称では、計算を始める所（自分の横）がもう岩の中なら、そこで当たる
+r("  if(CAVE){const t=caveRayLimit(o,d,best);if(t>tmin&&t<best)","  if(CAVE){const t=tmin>.5?atCaveT(o,d,tmin,best):caveRayLimit(o,d,best);if(t>tmin&&t<best)")
+# ---- カメラが壁に押されて近づいたら、狙いの計算を始める所も近づける（atCam）
+r("  camOff.dist+=(tgtDist-camOff.dist)*Math.min(1,dt*10);\n","  atCamW().w+=(tgtDist-camOff.w)*Math.min(1,dt*10);\n")
+r("const pivot=tmpA.set(P.pos.x,P.pos.y+2.6+SQ.step(dt),P.pos.z);","const pivot=tmpA.set(P.pos.x,P.pos.y+atHead(dt)+SQ.step(dt),P.pos.z);")
+r("const desired=tmpB.copy(pivot).addScaledVector(f,-camOff.dist).addScaledVector(tmpR,side);desired.y+=lift;","const desired=tmpB.copy(pivot).addScaledVector(f,-camOff.w).addScaledVector(tmpR,side);desired.y+=lift;")
+r("  if(CAVE){const h=caveRayLimit(pivot,dir,t+2);if(h<t+1.2)","  if(CAVE){const h=atCaveT(pivot,dir,0,t+2);if(h<t+1.2)") # 前は 2m おきに調べていて、うすい出っぱりがあったりなかったりして、カメラが行き来していた
+r("  camera.position.copy(pivot).addScaledVector(dir,t);if(VEH.cur&&t<8)","  t=atCamT(pivot,dir,f,t,L,dt);\n  camera.position.copy(pivot).addScaledVector(dir,t);if(VEH.cur&&t<8)")
+i=s.index("// keep the camera inside the perimeter wall\n"); j=s.index("  const sh=reduceMotion?",i); assert j-i<330,j-i
+s=s[:j]+"  atCam(pivot,f,lift);\n"+s[j:]
+# ---- 待ちぶせの場所決め：近くに合う場所がないとき、別の出方に変える行が const への代入で止まり、そのコマが飛んでいた（写実版からの間違い）
+_a="const kind=opts[RND$()*opts.length|0],back="
+if _a in s: r(_a,"let"+_a[5:]) # 射程の直し（patch_ally.py）が入ったら、そちらが先に直すので、ここは消してよい
