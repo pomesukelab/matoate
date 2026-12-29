@@ -122,4 +122,5 @@ r("  camera.position.copy(pivot).addScaledVector(dir,t);if(VEH.cur&&t<8)","  t=a
 i=s.index("// keep the camera inside the perimeter wall\n"); j=s.index("  const sh=reduceMotion?",i); assert j-i<330,j-i
 s=s[:j]+"  atCam(pivot,f,lift);\n"+s[j:]
 # ---- 待ちぶせの場所決め：近くに合う場所がないとき、別の出方に変える行が const への代入で止まり、そのコマが飛んでいた（写実版からの間違い）
-r("const kind=opts[RND$()*opts.length|0],back=","let kind=opts[RND$()*opts.length|0],back=")
+_a="const kind=opts[RND$()*opts.length|0],back="
+if _a in s: r(_a,"let"+_a[5:]) # 射程の直し（patch_ally.py）が入ったら、そちらが先に直すので、ここは消してよい
