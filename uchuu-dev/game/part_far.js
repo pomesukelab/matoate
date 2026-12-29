@@ -7,7 +7,7 @@ const FAR={g:new THREE.Group(),bg:null,mats:[],smoke:null,lights:null,type:''};F
 let FR=mulberry32(1);const fr=(a,b)=>a+(b-a)*FR(),fpick=a=>a[FR()*a.length|0];
 // かすみ：外の景色は、同じ式で、効きだけを材質ごとに変えられるようにする
 {const C=THREE.ShaderChunk,a='  float rfS = pow( max( dot( rfDir, realSunDir ), 0.0 ), 7.0 );';if(!C.fog_fragment.includes(a))console.warn('fog');C.fog_fragment=C.fog_fragment.replace(a,' #ifdef FARFOGK\n  rfF *= FARFOGK;\n #endif\n'+a);}
-const FU={fSun:{value:new V3(0,1,0)},fSunC:{value:new V3()},fSky:{value:new V3()},fGnd:{value:new V3()},fHor:{value:new V3()},fSunK:{value:1},fNight:{value:0},fEm:{value:0},fTime:{value:0},fHz:{value:1},fBz:{value:.7},fDk:{value:1}};
+const FU={fSun:{value:new V3(0,1,0)},fSunC:{value:new V3()},fSky:{value:new V3()},fGnd:{value:new V3()},fHor:{value:new V3()},fSunK:{value:1},fNight:{value:0},fEm:{value:0},fTime:{value:0},fHz:{value:1},fBz:{value:.7},fDk:{value:1},fShT:{value:null},fShP:{value:new THREE.Vector4()}};
 const FAR_LIT=`uniform vec3 fSun,fSunC,fSky,fGnd,fHor;uniform float fNight,fEm,fTime,fHz;
 #ifdef VRLIT
 uniform vec3 vrSunC,vrSkyC,vrGndC;
@@ -22,9 +22,13 @@ uniform vec3 vrSunC,vrSkyC,vrGndC;
 vec3 fLin(vec3 c){return c*(c*(c*.305306011+.682171111)+.012522878);}
 float fH(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 `;
+// 塀の外の建物の影（farShadows の絵）を読む。画素の計算だけに入れる（頂点の計算では texture2DLodEXT が使えない。FAR_LIT は、しぶきや粉じんの頂点の計算にも入る）
+const FAR_SH=`uniform sampler2D fShT;uniform vec4 fShP;
+float farSh(vec3 w){vec2 u=w.xz*fShP.x;if(w.y>.45||fShP.x<=0.||max(abs(u.x),abs(u.y))>.495)return 1.;return 1.-texture2DLodEXT(fShT,u+.5,clamp(log2(length(cameraPosition-w)*.004),0.,5.)).r;}
+`;
 // 建物の壁：窓は絵を使わず、画素の大きさに合わせてならしながら計算する（遠くでちらつかない）
 // col.a の番号：0 色だけ　1 四角い窓　2 横長の窓　3 ガラスの壁　4 ベランダ　5 工場の壁　6 家　7 光る物　8 畑・緑地　9 水
-const FAR_FS=`${FAR_LIT}varying vec3 vN;varying vec4 vC;varying vec2 vU;varying float vY;varying vec3 vW;
+const FAR_FS=`${FAR_LIT}${FAR_SH}varying vec3 vN;varying vec4 vC;varying vec2 vU;varying float vY;varying vec3 vW;
 #include <fog_pars_fragment>
 float fI(float x,float a,float b,float w){float p=x-w*.5,q=x+w*.5,P=floor(p),Q=floor(q);return ((Q-P)*(b-a)+clamp(q-Q-a,0.,b-a)-clamp(p-P-a,0.,b-a))/w;}
 void main(){vec3 n=normalize(vN);float st=floor(vC.a*255.+.5),kn=floor(st/16.);st-=kn*16.;float gl=0.,ao=1.,lt=0.;vec3 al=fLin(vC.rgb),em=vec3(0.),V=normalize(cameraPosition-vW);
@@ -53,7 +57,7 @@ void main(){vec3 n=normalize(vN);float st=floor(vC.a*255.+.5),kn=floor(st/16.);s
  }else{
   if(st>8.5){vec3 r=reflect(-V,n);vec3 c=mix(al*(F_SK*.5+F_SC*.05),mix(fHor,F_SK,clamp(r.y*1.3,0.,1.)),.12+.8*pow(1.-clamp(V.y,0.,1.),5.));gl_FragColor=vec4(c,1.);}
   else{if(st>6.5&&st<7.5)em=al*(.25+3.*fEm);
-  if(st>7.5){float t=fH(floor(vW.xz*.7));al*=.86+.28*mix(t,.5,smoothstep(.2,1.,max(fwidth(vW.x),fwidth(vW.z))));}
+  if(st>7.5){float t=fH(floor(vW.xz*.7));al*=.86+.28*mix(t,.5,smoothstep(.2,1.,max(fwidth(vW.x),fwidth(vW.z))));al*=1.+vec3(.20,.12,.10)*sin(vW.x*.29+2.*sin(vW.z*.21))*sin(vW.z*.33+1.6*sin(vW.x*.17));}
   ao=n.y>.7?1.:mix(.55,1.,smoothstep(0.,14.,vY));
   vec3 c=al*(F_SC*max(dot(n,fSun),0.)+mix(F_GD,F_SK,n.y*.5+.5)*ao)+em;
   c+=vec3(1.,.55,.22)*fNight*.05*exp(-vY*.12)*al;gl_FragColor=vec4(c,1.);}
@@ -66,7 +70,7 @@ void main(){vN=normal;vC=col;vU=uv;vY=position.y;vW=position;vec4 mvPosition=vie
 #include <fog_vertex>
 }`;
 const FKP='mix(1.,fHz,smoothstep(320.,1300.,rfD))',FKV='mix(1.,fHz,smoothstep(320.,1300.,D))';
-function farMat(vs,fs,o){const m=new THREE.ShaderMaterial(Object.assign({uniforms:Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),REALFOGU,FU,(o&&o.u)||{}),vertexShader:vs,fragmentShader:fs,fog:true},(o&&o.p)||{}));m.defines=Object.assign({},(o&&o.d)||{});m.extensions.derivatives=true;return m;}
+function farMat(vs,fs,o){const m=new THREE.ShaderMaterial(Object.assign({uniforms:Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),REALFOGU,FU,(o&&o.u)||{}),vertexShader:vs,fragmentShader:fs,fog:true},(o&&o.p)||{}));m.defines=Object.assign({},(o&&o.d)||{});m.extensions.derivatives=m.extensions.shaderTextureLOD=true;return m;}
 let FARM=null;
 // ---- 形をためる入れ物。1 つの頂点は 位置・向き・色と番号・窓の升目
 class FarBuf{constructor(n){this.P=new Float32Array(n*3);this.N=new Int8Array(n*4);this.C=new Uint8Array(n*4);this.U=new Float32Array(n*2);this.I=[];this.n=0;this.cap=n;this.T=null;}
@@ -115,7 +119,7 @@ function farTower(b,x,z,w,d,h,f,near){const kn=(FR()*FR()*15.9|0)*16,g=FR(),st=h
 // 屋上の広告の絵（街の看板と同じ絵。part_sign.js）
 let FBB=[];
 function farBoards(){if(!FBB.length)return;sgLoad();const P=[],U=[],I=[];for(const [x,y,z,nx,nz,w,k] of FBB){const r=k<7?SGA.h(k):SGA.b(k-7),a=w/2,b=2.2,tx=nz,tz=-nx,i=P.length/3;P.push(x-tx*a,y-b,z-tz*a,x+tx*a,y-b,z+tz*a,x+tx*a,y+b,z+tz*a,x-tx*a,y+b,z-tz*a);U.push(r[0],r[3],r[2],r[3],r[2],r[1],r[0],r[1]);I.push(i,i+1,i+2,i,i+2,i+3);}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeBoundingSphere();const m=new THREE.Mesh(g,farTexMat(SGT,{d:{FLIT:'0.;c+=fLin(texture2D(map,vU).rgb)*fEm*.9'}}));m.matrixAutoUpdate=false;FAR.g.add(m);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeBoundingSphere();const m=new THREE.Mesh(g,farTexMat(SGT,{d:{'FTX_(c)':'(c)*.55',FLIT:'0.;c+=texture2D(map,vU).rgb*fEm*.9'}}));m.matrixAutoUpdate=false;FAR.g.add(m);}
 function farBlocks(o){const K=o.K||12,cl=o.cl||[];
   const gq=(b,cx,cz)=>{const g=FR(),v=fr(.20,.34),c=g<.72?[v,v,v*1.02]:g<.86?[.30,.36,.20]:[.44,.39,.31];b.quad([cx-16.2,.09,cz+16.2],[cx+16.2,.09,cz+16.2],[cx+16.2,.09,cz-16.2],[cx-16.2,.09,cz-16.2],c,8);};
   for(const q of buildings)if(q.hp===Infinity&&q.h>5&&(q.maxX<ORG||q.minX>BX_||q.maxZ<ORG||q.minZ>BX_))FSH.push([(q.minX+q.maxX)/2,(q.minZ+q.maxZ)/2,q.maxX-q.minX,q.maxZ-q.minZ,q.top]);
@@ -130,7 +134,7 @@ function farBlocks(o){const K=o.K||12,cl=o.cl||[];
     else for(const ex of [-1,1])for(const ez of [-1,1]){if(FR()<.1)continue;farTower(b,cx+ex*8.6,cz+ez*8.6,fr(11,15.5),fr(11,15.5),FR()<.7?fr(8,20):fr(16,34),f,near);}}}
 function farOutskirts(p,cl,sea,hi){const K0=12,K1=42;for(let i=-K1;i<GN+K1;i++)for(let j=-K1;j<GN+K1;j++){if(i>=-K0&&i<GN+K0&&j>=-K0&&j<GN+K0)continue;const x=ORG+PITCH*(i+.7),z=ORG+PITCH*(j+.7),d=Math.max(Math.abs(x),Math.abs(z));if(sea!=null&&x>sea)continue;if(FR()>p*(1.25-d/3200))continue;let c=0;for(const q of cl)c=Math.max(c,(1-Math.hypot(x-q[0],z-q[1])/q[2])*q[3]);
   const h=c>.05?fr(24,50)+c*Math.pow(FR(),1.5)*(hi||120):FR()<.8?fr(10,26):fr(26,56),w=c>.05?fr(24,38):fr(20,46),e=c>.05?fr(24,38):fr(18,42),k=fpick(FWALL),v=fr(.8,1.1);fsec(x,z).box(x,-.4,z,w,h,e,[k[0]*v,k[1]*v,k[2]*v],{st:h>50&&FR()<.6?3:fpick([1,2,4]),kn:(FR()*9|0)*16,f:16|(x>0?2:1)|(z>0?8:4),roof:fpick(FROOF),bw:3.2});if(h>100)FAR.red.push([x,h+3,z]);}}
-function farPark(b,cx,cz,near){b.quad([cx-17,.12,cz+17],[cx+17,.12,cz+17],[cx+17,.12,cz-17],[cx-17,.12,cz-17],[.36,.46,.24],8);for(let k=near?9:4;k>0;k--)farBlob(b,cx+fr(-14,14),0,cz+fr(-14,14),fr(3,5),fr(6,11));}
+function farPark(b,cx,cz,near){b.quad([cx-17,.12,cz+17],[cx+17,.12,cz+17],[cx+17,.12,cz-17],[cx-17,.12,cz-17],[.33,.40,.23],8);for(let k=near?9:4;k>0;k--)farBlob(b,cx+fr(-14,14),0,cz+fr(-14,14),fr(3,5),fr(6,11));}
 // 遠い木のかたまり（丸い 5 角の山）
 function farBlob(b,x,y,z,r,h,c){c=c||fpick([[.20,.31,.14],[.25,.36,.16],[.17,.27,.13],[.30,.38,.17]]);const N=5,a0=FR()*6.28,T=b.v(x,y+h,z,0,1,0,[c[0]*1.25,c[1]*1.25,c[2]*1.25],8);let p=-1,f0=-1;for(let i=0;i<=N;i++){const a=a0+i/N*Math.PI*2,k=fr(.86,1.1),cs=Math.cos(a),sn=-Math.sin(a),m=b.v(x+cs*r*k,y+h*.5,z+sn*r*k,cs*.8,.6,sn*.8,c,8),q=b.v(x+cs*r*.62,y+h*.1,z+sn*r*.62,cs*.9,-.3,sn*.9,[c[0]*.6,c[1]*.6,c[2]*.6],8);if(i){b.tri(p,m,T);b.tri(f0,q,m);b.tri(f0,m,p);}p=m;f0=q;}}
 // 高架の続き（まっすぐ外へ）
@@ -150,33 +154,21 @@ function farTexMat(t,o){let m=FTM.get(t);if(m)return m;m=farMat(`varying vec2 vU
 #include <fog_pars_vertex>
 void main(){vU=uv;vW=position;vec4 mvPosition=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
-}`,`${FAR_LIT}uniform sampler2D map;varying vec2 vU;varying vec3 vW;
+}`,`${FAR_LIT}${FAR_SH}uniform sampler2D map;varying vec2 vU;varying vec3 vW;
 #include <fog_pars_fragment>
-void main(){vec3 c=fLin(texture2D(map,vU).rgb)*(F_SC*max(fSun.y,0.)*.92+F_SK*.92);
+void main(){vec3 c=FTX_(texture2D(map,vU).rgb)*(F_SC*max(fSun.y,0.)*.92+F_SK*.92);
  c+=vec3(1.,.62,.28)*fEm*FLIT;gl_FragColor=vec4(c,1.);
 #include <fog_fragment>
-}`,{u:{map:{value:t}},d:Object.assign({FARFOGK:FKP,VRFOGK:FKV,FLIT:'step(.62,fH(floor(vW.xz*.09)))*.10'},(o&&o.d)||{}),p:(o&&o.p)||{}});FTM.set(t,m);return m;}
-// 建物の影。太陽の向きは作戦の天気で決まるので、天気が決まってから作る。地面と同じ色を、空の明かりだけで塗る（重なっても濃くならない）
+}`,{u:{map:{value:t}},d:Object.assign({'FTX_(c)':'(c)',FARFOGK:FKP,VRFOGK:FKV,FLIT:'step(.62,fH(floor(vW.xz*.09)))*.10'},(o&&o.d)||{}),p:(o&&o.p)||{}});FTM.set(t,m);return m;}
+// 建物の影。太陽の向きは作戦の天気で決まるので、天気が決まってから、上から見た影の絵（1400 m 四方、1.4 m 刻み）を 1 枚作り、塀の外の地面と道路の計算で読む（FAR_LIT の farSh）。
+// 前は、影の形を灰色一色で上から塗っていたので、屋上から見ると、影の中だけ道路の線や芝が消えていた。日の光だけをさえぎるので、重なっても濃くならない
 let FSH=[];
-function farShadows(){if(FAR.sh){FAR.g.remove(FAR.sh);FAR.sh.geometry.dispose();FAR.sh=null;}FAR.shK=FAR.sunK;const d=FU.fSun.value;if(!FSH.length||d.y<.08||FU.fSunK.value<.06)return;const kx=-d.x/d.y,kz=-d.z/d.y,P_=[],I=[],A=ORG-.75,B=BX_+.75;
-  const put=q=>{const o=P_.length/3;for(const [x,z] of q)P_.push(x,.1,z);for(let k=1;k<q.length-1;k++)I.push(o,o+k,o+k+1);},
-    // 塀の中（遊べる範囲）には塗らない。ここは無地の色で上から塗るので、中の道路の模様が消えてしまう
-    cut=(q,a,v,s)=>{const r=[];for(let k=0;k<q.length;k++){const u=q[k],w=q[(k+1)%q.length],d=(u[a]-v)*s,e=(w[a]-v)*s;if(d>=0)r.push(u);if(d*e<0){const t=d/(d-e);r.push([u[0]+(w[0]-u[0])*t,u[1]+(w[1]-u[1])*t]);}}return r;};
-  for(const [x,z,w,e,H] of FSH){const h=Math.min(H,110),a=w/2,b=e/2,ox=kx*h,oz=kz*h,sx=ox<0?-1:1,sz=oz<0?-1:1,p=[[-sx*a,-sz*b],[sx*a,-sz*b],[sx*a+ox,-sz*b+oz],[sx*a+ox,sz*b+oz],[-sx*a+ox,sz*b+oz],[-sx*a,sz*b]].map(v=>[v[0]+x,v[1]+z]),X=p.map(v=>v[0]),Z=p.map(v=>v[1]);
-    if(Math.max(...X)<=A||Math.min(...X)>=B||Math.max(...Z)<=A||Math.min(...Z)>=B){put(p);continue;}
-    const m=cut(cut(p,0,A,1),0,B,-1);for(const q of [cut(p,0,A,-1),cut(p,0,B,1),cut(m,1,A,-1),cut(m,1,B,1)])if(q.length>2)put(q);}
-  if(!I.length)return;
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P_),3));g.setIndex(new THREE.BufferAttribute(new (P_.length/3>65535?Uint32Array:Uint16Array)(I),1));g.computeBoundingSphere();
-  if(!FAR.shM)FAR.shM=farMat(`varying vec3 vW;
-#include <fog_pars_vertex>
-void main(){vW=position;vec4 mvPosition=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
-#include <fog_vertex>
-}`,`${FAR_LIT}varying vec3 vW;
-#include <fog_pars_fragment>
-void main(){gl_FragColor=vec4(vec3(.135,.135,.137)*F_SK*.85+vec3(1.,.55,.22)*fNight*.003,1.);
-#include <fog_fragment>
-}`,{d:{FARFOGK:FKP,VRFOGK:FKV},p:{side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}});
-  const m=FAR.sh=new THREE.Mesh(g,FAR.shM);m.matrixAutoUpdate=false;m.renderOrder=.6;FAR.g.add(m);}
+function farShadows(){const N=1024,S=1400,P=FU.fShP.value,d=FU.fSun.value;FAR.shK=FAR.sunK;P.x=0;if(!FSH.length||d.y<.08||FU.fSunK.value<.06)return;
+  const kx=-d.x/d.y,kz=-d.z/d.y,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d',{willReadFrequently:true}),q=v=>(v/S+.5)*N;x.fillStyle='#fff';
+  for(const [cx,cz,w,e,H] of FSH){const h=Math.min(H,110),a=w/2,b=e/2,ox=kx*h,oz=kz*h,sx=ox<0?-1:1,sz=oz<0?-1:1;x.beginPath();
+    for(const [u,v] of [[-sx*a,-sz*b],[sx*a,-sz*b],[sx*a+ox,-sz*b+oz],[sx*a+ox,sz*b+oz],[-sx*a+ox,sz*b+oz],[-sx*a,sz*b]])x.lineTo(q(cx+u),q(cz+v));x.fill();}
+  const I=x.getImageData(0,0,N,N).data,D=new Uint8Array(N*N);for(let i=0;i<D.length;i++)D[i]=I[i*4+3];c.width=c.height=1;
+  let t=FU.fShT.value;if(!t){t=FU.fShT.value=new THREE.DataTexture(D,N,N,THREE.RedFormat);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;}else t.image.data=D;t.needsUpdate=true;P.x=1/S;}
 // 大通りの続き。中と同じ道路の絵を使う（交わる所は、片方を少し高くして重ねる）
 function farRoads(lines,sea){if(!ART_M)return;const P_=[],U=[],I=[],E=1008,A=ORG-PITCH-18,B=A+(GN+2)*PITCH;const q=(R0,a,b,ns)=>{if(b-a<1)return;const i=P_.length/3,y=ns?.03:.05;if(ns)P_.push(R0,y,b,R0+RW,y,b,R0+RW,y,a,R0,y,a);else P_.push(a,y,R0+RW,b,y,R0+RW,b,y,R0,a,y,R0);const u=(a-A)/PITCH,v=(b-A)/PITCH;if(ns)U.push(0,-v,1,-v,1,-u,0,-u);else U.push(0,u,0,v,1,v,1,u);I.push(i,i+1,i+2,i,i+2,i+3);};
   for(const i of lines){const R0=ORG+PITCH*i,inn=i>=0&&i<=GN,e1=sea!=null?Math.min(E,sea):E;if(inn){if(sea==null||R0<sea){q(R0,-E,A,1);q(R0,B,E,1);}q(R0,-E,A,0);if(sea==null)q(R0,B,E,0);}else{if(sea==null||R0<sea)q(R0,-E,E,1);q(R0,-E,e1,0);}}
@@ -295,11 +287,11 @@ gl_Position.z=p.w*.9999997;
  float h=normalize(position).y;s=(1.25+1.5*mg)*fPx;gl_PointSize=s;c=mix(vec3(1.,.78,.58),vec3(.70,.82,1.),smoothstep(.15,.6,tn))*(.10+1.5*mg)*(.8+.2*sin(fTime*(1.5+tn*3.)+tn*90.))*smoothstep(.02,.3,h);}`,
  fragmentShader:'varying vec3 c;varying float s;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*(1.-smoothstep(.35,1.,r)),1.);}',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
  starPts.onBeforeRender=r=>{starPts.material.uniforms.fPx.value=Math.max(1,r.getPixelRatio()*.8);};}
-// ---- 絵（木の板絵と、真上から見た森）。作り方は asset/far/trees.mjs
-const FTX={tr:{value:null},cn:{value:null},ld:0};
-function farTex(){if(FTX.ld)return;FTX.ld=1;for(const [k,u,w] of [['tr','fp/x/trees.webp',0],['cn','fp/x/canopy.webp',1]])fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{const t=new THREE.Texture(i);t.flipY=false;t.premultiplyAlpha=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;if(w)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true;FTX[k].value=t;}).catch(()=>{});
+// ---- 絵（木の板絵 tr、真上から見た森 cn、斜面を横から見た森 sl）。作り方は asset/far/trees.mjs
+const FTX={tr:{value:null},cn:{value:null},sl:{value:null},ld:0};
+function farTex(){if(FTX.ld)return;FTX.ld=1;for(const [k,u,w] of [['tr','fp/x/trees.webp',0],['cn','fp/x/mori.webp',1]])fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>{const o={premultiplyAlpha:'none',colorSpaceConversion:'none'};return Promise.all(w?[0,512].map(x=>createImageBitmap(b,x,0,512,512,o)):[createImageBitmap(b,o)]);}).then(L=>L.forEach((i,n)=>{const t=new THREE.Texture(i);t.flipY=false;t.premultiplyAlpha=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;if(w)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true;FTX[n?'sl':k].value=t;})).catch(()=>{});
   // 届くまでの間の 1 色の絵（木は見えない）
-  const q=(a)=>{const t=new THREE.DataTexture(new Uint8Array(a),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t;};FTX.tr.value=q([110,128,160,0]);FTX.cn.value=q([110,128,128,190]);}
+  const q=(a)=>{const t=new THREE.DataTexture(new Uint8Array(a),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t;};FTX.tr.value=q([110,128,160,0]);FTX.cn.value=q([92,128,128,190]);FTX.sl.value=q([92,128,160,190]);}
 const TINT=[[.26,.41,.13],[.32,.44,.13],[.22,.36,.13],[.37,.42,.13],[.25,.36,.14]],TINTC=[[.16,.28,.14],[.19,.31,.14],[.14,.25,.15],[.21,.31,.13]];
 // 遠くの木：カメラを向く板。L は [x,y,z,高さの倍率,絵の番号,色]
 let FTM_=null;
@@ -325,19 +317,24 @@ function farHillMat(){farTex();return FHM||(FHM=farMat(`attribute vec4 col;varyi
 #include <fog_pars_vertex>
 void main(){vN=normal;vW=position;vC=col;vec4 mvPosition=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
-}`,`${FAR_LIT}uniform sampler2D cn;varying vec3 vN,vW;varying vec4 vC;
+}`,`${FAR_LIT}uniform sampler2D cn,sl;varying vec3 vN,vW;varying vec4 vC;
 #include <fog_pars_fragment>
-void main(){vec3 N=normalize(vN);vec2 u=vW.xz/84.,a=dFdx(u)*512.,b=dFdy(u)*512.;float l=max(0.,.5*log2(max(dot(a,a),dot(b,b))));vec4 q=texture2D(cn,u),e=texture2D(cn,vW.zx/211.+.37),h=texture2D(cn,vW.xz/1270.+.1);float rk=vC.a;
+void main(){vec3 N=normalize(vN);bool X=abs(N.x)>abs(N.z);vec4 e=texture2D(cn,vW.zx/211.+.37),h=texture2D(cn,vW.xz/1270.+.1);
+ // 斜面の木：横から見た森の絵を、見る人のまわりの円（近い山は半径 470 m、遠い山ほど山そのものの距離）に立てて貼る。どこから見ても木がまっすぐ立ち、歩いても絵はほとんどすべらない。遠い所ほど横のくり返しを増やして、木の大きさをそろえる
+ float rr=max(dot(vW.xz,vW.xz),1.),R=floor(31.4*exp2(.5*floor(log2(rr/176400.)+e.r*1.2-.4)+.25)+.5);vec3 dx=dFdx(vW)/84.,dy=dFdy(vW)/84.;vec2 cp=cameraPosition.xz,v=normalize(vW.xz-cp),t=vec2(-v.y,v.x),a=vec2(dot(dx.xz,t),dx.y),b=vec2(dot(dy.xz,t),dy.y);float l=max(0.,.5*log2(max(dot(a,a),dot(b,b))*262144.));
+ float sd=smoothstep(.9995,.998,N.y),rk=smoothstep(.42,.60,vC.a+(e.r-.35)*.9);vec4 q=vec4(.36,.5,.5,.75);vec3 T=vec3(0.);
+ if(sd>0.){float r=sqrt(rr),r0=mix(470.,max(r,470.),smoothstep(500.,1600.,r)),k=dot(cp,v);vec2 o=cp+v*(sqrt(max(k*k-dot(cp,cp)+r0*r0,0.))-k);
+  q=texture2DLodEXT(sl,vec2(atan(o.y,o.x)*.1591549*R,-vW.y/84.),l);vec2 m=q.gb*2.-1.;float f=sqrt(max(.04,1.-dot(m,m)));T=vec3(t.x*m.x-v.x*f,m.y,t.y*m.x-v.y*f);}
+ if(sd<1.){vec4 c=texture2DLodEXT(cn,vW.xz/84.,max(0.,.25*log2(max(dot(dx.xz,dx.xz),1e-12)*max(dot(dy.xz,dy.xz),1e-12)*6.87e10)));vec2 m=c.gb*2.-1.;T=mix(vec3(m.x,sqrt(max(.04,1.-dot(m,m))),-m.y),T,sd);q=mix(c,q,sd);}
  // 岩：急な所。横から見た絵で、縦に伸びないようにする
- vec2 w=abs(N.xz);vec4 k=texture2D(cn,w.x>w.y?vW.zy/33.:vW.xy/33.);
- rk=smoothstep(.42,.60,rk+(e.r-.42)*.75);vec3 T=vec3(q.g*2.-1.,0.,1.-q.b*2.);vec3 n=normalize(N+T*mix(.62+.14*l,.0,rk)+vec3(k.g-.5,(k.b-.5)*.8,k.g-.5)*rk*1.5);
- // 遠いほど絵がならされて木の丸みが消えるので、その分だけ明暗と向きを強める。植えた杉の山（暗く、そろった緑）と、雑木の山（明るく、木ごとに色がちがう）を、100m くらいのまとまりで分ける
- float br=clamp(.42+(q.r-.42)*(.9+.08*l),.18,1.),pl=smoothstep(.72,.75,h.a+(e.r-.42)*.06),k2=clamp((q.a-.5)*2.,0.,1.);
- vec3 al=vC.rgb*br*br*mix(mix(vec3(.80,.94,.86),vec3(1.10,1.02,.84),k2),mix(vec3(.52,.70,.72),vec3(.62,.78,.74),k2),pl)*(.86+.16*e.r)*(.86+.24*h.r);
- al=mix(al,mix(vec3(.17,.155,.135),vec3(.27,.25,.22),e.g)*(.5+1.1*k.r),rk);
- vec3 c=al*(F_SC*max(dot(n,fSun),0.)*smoothstep(-.08,.22,dot(N,fSun))+mix(F_GD,F_SK,n.y*.5+.5)*mix(.62+.5*q.r,.8,rk));gl_FragColor=vec4(c,1.);
+ vec4 k=vec4(.35,.5,.5,.7);if(rk>0.)k=texture2DLodEXT(cn,vec2(X?vW.z:vW.x,-vW.y)/33.,l+1.35);vec3 n=normalize(N*mix(.55,1.,rk)+T*(1.-rk)+vec3(k.g-.5,(k.b-.5)*.8,k.g-.5)*rk*1.5);
+ // 遠いほど絵がならされて木の丸みが消えるので、その分だけ明暗を強める。植えた杉の山（暗く、そろった緑）と、雑木の山（杉がまじり、木ごとに色がちがう）を、100m くらいのまとまりで分ける
+ float br=clamp(.36+(q.r-.36)*(.95+.10*l),.10,1.15),pl=smoothstep(.84,.87,h.a+(e.r-.35)*.08),sp=smoothstep(.71,.79,q.a),r1=clamp((q.a-.5)*4.5,0.,1.),r2=clamp((q.a-.78)*4.5,0.,1.);
+ vec3 cd=mix(vec3(.46,.66,.66),vec3(.62,.80,.66),r1),al=vC.rgb*br*br*1.2*mix(mix(cd,mix(vec3(.82,1.,.78),vec3(1.24,1.08,.80),r2),sp),mix(cd,vec3(.56,.74,.68),sp),pl)*(.86+.18*e.r)*(.86+.28*h.r);
+ al=mix(al,mix(vec3(.17,.155,.135),vec3(.27,.25,.22),e.g)*(.5+1.25*k.r),rk);
+ vec3 c=al*(F_SC*max(dot(n,fSun),0.)*smoothstep(-.08,.22,dot(N,fSun))+mix(F_GD,F_SK,n.y*.5+.5)*mix(.55+.7*q.r,.8,rk));gl_FragColor=vec4(c,1.);
 #include <fog_fragment>
-}`,{u:{cn:FTX.cn},d:{FARFOGK:FKP,VRFOGK:FKV}}));}
+}`,{u:{cn:FTX.cn,sl:FTX.sl},d:{FARFOGK:FKP,VRFOGK:FKV}}));}
 // o：q0 内側の四角の半分の幅、r1 外の半径、h(x,z,外へ何 m) 高さ、rock 岩の出やすさ、cx,cz 中心
 function farHillMesh(o){const AR=o.ar||(HQN?480:236),RR=o.rr||(HQN?64:38),P=[],C=[],I=[],cx=o.cx||0,cz=o.cz||0,n0=mulberry32(31);
   const rad=(a,t)=>{const c=Math.cos(a),s=Math.sin(a),b=o.q0/Math.max(Math.abs(c),Math.abs(s));return b+(o.r1-b)*Math.pow(t,1.55);};
@@ -375,16 +372,16 @@ void main(){gl_FragColor=vec4(bc*((gl_FrontFacing?1.:.0)*F_SC*max(fSun.y,0.)+(gl
 const FHW=[[.80,.78,.72],[.74,.70,.62],[.86,.84,.80],[.66,.62,.56],[.78,.74,.70],[.62,.55,.46],[.70,.73,.74]],FHR=[[.20,.22,.25],[.30,.18,.14],[.24,.26,.30],[.17,.18,.19],[.36,.24,.19],[.19,.26,.33]];
 function farHouses(b,cx,cz,p,T){for(const ex of [-1,1])for(const ez of [-1,1]){if(FR()>p)continue;const x=cx+ex*8.4+fr(-1,1),z=cz+ez*8.4+fr(-1,1),w=fr(8.5,11.5),d=fr(7,8.8),h=FR()<.82?fr(5.4,6.2):fr(3,3.4),rot=FR()<.5;b.house(x,z,w,d,h,fr(1.5,2.4),fpick(FHW),fpick(FHR),rot);FSH.push([x,z,rot?d:w,rot?w:d,h+1]);
     if(FR()<.45)b.house(x+(rot?0:ex*3.4),z+(rot?ez*3.4:0),4.6,5.6,2.9,1.1,fpick(FHW),fpick(FHR),!rot);if(FR()<.6)T.push([x+fr(3,6)*(FR()<.5?-1:1),0,z+fr(5,7)*(FR()<.5?-1:1),fr(.35,.62),4+(FR()*4|0)]);}}
-function farField(b,cx,cz){const ax=FR()<.5,n=2+(FR()*3|0),k=FR();for(let i=0;i<n;i++){const a=-16.4+32.8*i/n+.35,e=-16.4+32.8*(i+1)/n-.35,g=FR(),wt=k<.16,c=wt?[.20,.25,.25]:k<.62?[.30+.05*g,.45+.06*g,.15]:k<.8?[.55+.06*g,.50+.04*g,.20]:g<.5?[.40,.31,.21]:[.27,.42,.18];
+function farField(b,cx,cz){const ax=FR()<.5,n=2+(FR()*3|0),k=FR();for(let i=0;i<n;i++){const a=-16.4+32.8*i/n+.35,e=-16.4+32.8*(i+1)/n-.35,g=FR(),wt=k<.16,c=wt?[.20,.25,.25]:k<.62?[.31+.05*g,.40+.05*g,.18]:k<.8?[.52+.06*g,.46+.04*g,.23]:g<.5?[.40,.31,.21]:[.26,.36,.19];
     const q=ax?[[cx-16.4,cz+e],[cx+16.4,cz+e],[cx+16.4,cz+a],[cx-16.4,cz+a]]:[[cx+a,cz+16.4],[cx+e,cz+16.4],[cx+e,cz-16.4],[cx+a,cz-16.4]];b.quad(...q.map(v=>[v[0],wt?.06:.16+.25*g,v[1]]),c,wt?9:8);
-    if(!wt&&k>.8)for(let j=0;j<5;j++){const t=a+(e-a)*(j+.5)/5;ax?b.box(cx,.1,cz+t,32,.55,.6,[.22,.38,.15],{st:8,f:20}):b.box(cx+t,.1,cz,.6,.55,32,[.22,.38,.15],{st:8,f:19});}}}
-function farVinyl(b,cx,cz){for(let i=-2;i<=2;i++){const x=cx+i*6.4,N=5;for(let j=0;j<N;j++){const a=Math.PI*j/N,e=Math.PI*(j+1)/N;b.quad([x+Math.cos(a)*2.7,Math.sin(a)*2.6,cz+14],[x+Math.cos(a)*2.7,Math.sin(a)*2.6,cz-14],[x+Math.cos(e)*2.7,Math.sin(e)*2.6,cz-14],[x+Math.cos(e)*2.7,Math.sin(e)*2.6,cz+14],[.78,.82,.82],0);}for(const s of [1,-1])b.quad([x-2.7*s,0,cz+14*s],[x+2.7*s,0,cz+14*s],[x+1.7*s,2.4,cz+14*s],[x-1.7*s,2.4,cz+14*s],[.70,.74,.74],0);}}
+    if(!wt&&k>.8)for(let j=0;j<5;j++){const t=a+(e-a)*(j+.5)/5;ax?b.box(cx,.1,cz+t,32,.55,.6,[.22,.33,.16],{st:8,f:20}):b.box(cx+t,.1,cz,.6,.55,32,[.22,.33,.16],{st:8,f:19});}}}
+function farVinyl(b,cx,cz){for(let i=-2;i<=2;i++){const x=cx+i*6.4,N=5;for(let j=0;j<N;j++){const a=Math.PI*j/N,e=Math.PI*(j+1)/N;b.quad([x+Math.cos(a)*2.7,Math.sin(a)*2.6,cz+14],[x+Math.cos(a)*2.7,Math.sin(a)*2.6,cz-14],[x+Math.cos(e)*2.7,Math.sin(e)*2.6,cz-14],[x+Math.cos(e)*2.7,Math.sin(e)*2.6,cz+14],[.84,.88,.87],5,0,0,2.34,0);}for(const s of [1,-1])b.quad([x-2.7*s,0,cz+14*s],[x+2.7*s,0,cz+14*s],[x+1.7*s,2.4,cz+14*s],[x-1.7*s,2.4,cz+14*s],[.72,.77,.76],5);}}
 function farSuburb(){const T=[],K=4,o={q0:468,r1:1650,cx:10,cz:10,rock:.62,top:150,tint:[.22,.35,.13],h:(x,z,q,r)=>fsm(10,360,q)*(176*fridge(x,z,430,3.1)+58*NAT.fbm(x/190+2,0,z/190,4))*(1-.3*fsm(1100,1650,r))-3+2.4*fsm(0,40,q)};
   for(let i=-K;i<GN+K;i++)for(let j=-K;j<GN+K;j++){if(i>=-1&&i<=GN&&j>=-1&&j<=GN)continue;const cx=ORG+PITCH*i+BS+17,cz=ORG+PITCH*j+BS+17,b=fsec(cx,cz),g=FR(),d=Math.max(Math.abs(cx-10),Math.abs(cz-10))-300;
-    if(g<.50-d*.0012)farHouses(b,cx,cz,.9,T);else if(g<.80)farField(b,cx,cz);else if(g<.86)farVinyl(b,cx,cz);else if(g<.95){b.quad([cx-16.4,.12,cz+16.4],[cx+16.4,.12,cz+16.4],[cx+16.4,.12,cz-16.4],[cx-16.4,.12,cz-16.4],[.20,.29,.13],8);for(let k=0;k<13;k++)T.push([cx+fr(-15,15),0,cz+fr(-15,15),fr(.6,1.05),FR()*8|0]);}
+    if(g<.50-d*.0012)farHouses(b,cx,cz,.9,T);else if(g<.80)farField(b,cx,cz);else if(g<.86)farVinyl(b,cx,cz);else if(g<.95){b.quad([cx-16.4,.12,cz+16.4],[cx+16.4,.12,cz+16.4],[cx+16.4,.12,cz-16.4],[cx-16.4,.12,cz-16.4],[.21,.24,.14],8);for(let k=0;k<13;k++)T.push([cx+fr(-15,15),0,cz+fr(-15,15),fr(.6,1.05),FR()*8|0]);}
     else{farTower(b,cx,cz,fr(24,31),fr(20,30),fr(10,24),fFace(cx,cz),true);}}
   // 山のふもとの木、送電線、煙、鳥
-  const N=HQN?1900:950;for(let i=0,t=0;i<N&&t<N*4;t++){const a=fr(0,6.283),r=fr(478,900),x=10+Math.cos(a)*r*1.2,z=10+Math.sin(a)*r*1.2,q=Math.max(Math.abs(x-10),Math.abs(z-10))-468;if(q<6||q>430)continue;const y=farHillY(o,x,z);if(y<2&&FR()<.7)continue;T.push([x,y-.4,z,fr(.7,1.25),FR()<.45?FR()*3|0:4+(FR()*4|0)]);i++;}
+  const N=HQN?1900:950;for(let i=0,t=0;i<N&&t<N*4;t++){const a=fr(0,6.283),r=fr(478,900),x=10+Math.cos(a)*r*1.2,z=10+Math.sin(a)*r*1.2,q=Math.max(Math.abs(x-10),Math.abs(z-10))-468;if(q<6||q>430)continue;const y=farHillY(o,x,z);if(y<2&&FR()<.7)continue;const s=fr(.7,1.25),w=FR()<.45?FR()*3|0:4+(FR()*4|0);T.push([x,y-(y>3?(w<4?2.6:4.6)*s:.4),z,s,w]);i++;}
   farHillMesh(o);farTrees(T);
   const L=[];for(let k=-6;k<=6;k++){const x=k*165+60,z=-404-26*Math.abs(k)*.6-(k&1)*8;L.push([x,Math.max(0,farHillY(o,x,z)),z]);}farLine(L,50);farRed0(L,50);
   farSmoke([[-640,-430,.9],[520,560,1.1],[-420,820,1.3],[860,-160,1]]);farBirds(HQN?16:10,40,48,-60,60,[.03,.03,.035],.9);}
@@ -424,7 +421,7 @@ void main(){vec3 N=normalize(vN);bool X=abs(N.x)>abs(N.z);vec2 p=vec2(X?vW.z:vW.
  vec3 Tx=X?vec3(0.,0.,1.):vec3(1.,0.,0.);vec2 m=(q.gb-.5)*1.7+(e.gb-.5)*1.1;vec3 n=normalize(N+(Tx*m.x+vec3(0.,m.y,0.))*.95);
  float y=vW.y+(f.r-.5)*9.,b=sin(y*.62)*.5+sin(y*1.7+1.)*.3+sin(y*.21)*.6;vec3 al=mix(vec3(.265,.225,.180),vec3(.40,.365,.315),clamp(.45+b*.42+(f.g-.5),0.,1.));al=mix(al,vec3(.29,.20,.145),smoothstep(.55,.9,f.b)*.55);
  float cv=mix(1.,q.a,.30+.40*f.r)*mix(1.,e.a,.42);al*=(.40+1.05*q.r)*(.62+.62*e.r)*mix(.42,1.,cv);al*=mix(1.,.62,smoothstep(.52,.74,texture2D(cl,vec2(p.x/9.,p.y/140.)).r)*smoothstep(.2,.0,N.y));
- float gr=smoothstep(.50,.74,N.y+(j.r-.42)*.55+m.y*.12);gr=max(gr,vC.r*smoothstep(.3,.6,N.y));vec3 g=vec3(.29,.41,.16)*h.r*h.r*1.15*(.7+.7*j.r);al=mix(al,g,gr);n=normalize(mix(n,N+vec3(h.g*2.-1.,0.,1.-h.b*2.)*.9,gr));
+ float gr=smoothstep(.50,.74,N.y+(j.r-.35)*.65+m.y*.12);gr=max(gr,vC.r*smoothstep(.3,.6,N.y));vec3 g=vec3(.29,.41,.16)*h.r*h.r*1.55*(.7+.8*j.r);al=mix(al,g,gr);n=normalize(mix(n,N+vec3(h.g*2.-1.,0.,1.-h.b*2.)*.9,gr));
  float ao=mix(.55,1.,smoothstep(0.,34.,vW.y))*mix(cv,1.,.35);vec3 c=al*(F_SC*max(dot(n,fSun),0.)*smoothstep(-.06,.18,dot(N,fSun))*mix(.55,1.,cv)+mix(F_GD,F_SK,n.y*.5+.5)*ao);gl_FragColor=vec4(c,1.);
 #include <fog_fragment>
 }`,{u:{cl:FTX.cl,cn:FTX.cn},d:{FARFOGK:FKP,VRFOGK:FKV}});}
@@ -498,7 +495,7 @@ function farPort(){const B=BX_,Y=132,T=[];farBlocks({tall:120,mid:50,cl:[[-700,-
   farBridge([560,-1010],[1760,-1180]);
   farTurb([[430,560],[470,690],[520,820],[590,945],[700,1050]],78);
   farHillMesh({q0:1,r1:250,ar:64,rr:12,cx:1120,cz:700,rock:.8,tint:[.21,.33,.13],h:(x,z,q,r)=>58*Math.pow(Math.max(0,1-r/250),.8)*(.55+.9*NAT.fbm(x/70,0,z/70,3))-4});farHillMesh({q0:1,r1:150,ar:48,rr:9,cx:900,cz:-620,rock:.9,tint:[.21,.33,.13],h:(x,z,q,r)=>34*Math.pow(Math.max(0,1-r/150),.7)*(.55+.9*NAT.fbm(x/50,0,z/50,3))-4});
-  for(let k=0;k<(HQN?150:80);k++){const a=fr(0,6.28),r=Math.sqrt(FR())*190,x=1120+Math.cos(a)*r,z=700+Math.sin(a)*r,y=58*Math.pow(Math.max(0,1-r/250),.8)*(.55+.9*NAT.fbm(x/70,0,z/70,3))-4;if(y>3)T.push([x,y-1,z,fr(.7,1.2),FR()*8|0]);}farTrees(T);
+  for(let k=0;k<(HQN?150:80);k++){const a=fr(0,6.28),r=Math.sqrt(FR())*190,x=1120+Math.cos(a)*r,z=700+Math.sin(a)*r,y=58*Math.pow(Math.max(0,1-r/250),.8)*(.55+.9*NAT.fbm(x/70,0,z/70,3))-4;if(y>3){const s=fr(.7,1.2),w=FR()*8|0;T.push([x,y-(y>4?(w<4?2.6:4.6)*s:1),z,s,w]);}}farTrees(T);
   farSmoke([[-640,-430,1],[1900,-560,1.6],[-300,860,1.2],[1650,1700,1.7],[1235,-310,1.1]]);farBirds(HQN?22:14,330,16,-40,42,[.78,.79,.80],.95);farBirds(HQN?12:8,360,22,170,36,[.78,.79,.80],.95);}
 // 斜張橋
 function farBridge(A,B){const dx=B[0]-A[0],dz=B[1]-A[1],L=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz),b=fsec((A[0]+B[0])/2,(A[1]+B[1])/2),W=[.80,.81,.80],H=175,Y=46;b.at(A[0],0,A[1],yaw,b=>{b.box(0,Y,L/2,24,3.4,L+600,[.62,.63,.62],{roof:[.28,.28,.29]});for(let z=-280;z<L+300;z+=70){if(z>L*.2&&z<L*.8)continue;b.box(0,-4,z,9,Y+4,5,[.60,.60,.58],{f:15});}
@@ -513,7 +510,7 @@ void main(){float a=ta.w+fTime*1.15,c=cos(a),s=sin(a);vec3 p=vec3(position.x,pos
 #include <fog_vertex>
 }`,FAR_FS,{d:{FARFOGK:FKP,VRFOGK:FKV},p:{side:THREE.DoubleSide}});const m=new THREE.Mesh(g,FTBM);m.frustumCulled=false;m.matrixAutoUpdate=false;FAR.g.add(m);}
 // ================= 組み立て =================
-function farClear(){for(const m of FAR.g.children){if(m.geometry&&!m.geometry.userData.keep)m.geometry.dispose();}FAR.g.children.length=0;FAR.bg=FAR.lights=FAR.smoke=null;FAR.type='';FAR.red=[];FAR.sh=null;FAR.shK='';FSH=[];FBB=[];}
+function farClear(){for(const m of FAR.g.children){if(m.geometry&&!m.geometry.userData.keep)m.geometry.dispose();}FAR.g.children.length=0;FAR.bg=FAR.lights=FAR.smoke=null;FAR.type='';FAR.red=[];FAR.shK='';FSH=[];FBB=[];}
 function farBuild(type){farClear();FAR.type=type;if(type==='underground')return;const R0=RND$;FR=mulberry32(9000+Object.keys(ENV).indexOf(type)*77);
   try{FB=[];for(let i=0;i<FSEC;i++)FB.push(new FarBuf(6000));
     if(type==='city'||type==='highrise'){const hi=type==='highrise';farBlocks({tall:hi?170:130,mid:hi?84:56,cl:hi?[[640,-520,360,1],[-620,300,300,.8],[300,700,260,.9],[-300,-760,320,.8]]:[[700,-560,300,1],[-720,420,260,.8],[420,760,220,.7]]});farOutskirts(.2,[[1500,-900,420,1],[-1300,1200,380,.9],[-1700,-500,360,.8],[600,1700,340,.8]]);farHighway();farSmoke([[-520,-610,.9],[560,430,1.15],[-880,240,1],[930,-260,1.3],[120,930,1],[-260,-1180,1.4]]);const L=[];for(let i=-13;i<=GN+13;i++)if(i<0||i>GN?(hi?i%2===0:((i%3)+3)%3===2):art(i))L.push(i);farCars(L,150);farRoads(L);farGround('town',1000,3300,-.4);}

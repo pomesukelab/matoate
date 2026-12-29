@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','mon','hit','spl','dust','acid','rkt','flame','save','sync','ally','sq','evo','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','mon','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','save','sync','ally','sq','evo','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -271,6 +271,10 @@ exec(open('patch_hwy.py',encoding='utf-8').read()) # 高架道路の柱と裏側
 exec(open('patch_road.py',encoding='utf-8').read()) # 道の上の印とふた
 exec(open('patch_wet.py',encoding='utf-8').read()) # 雨の日の、ぬれた道
 exec(open('patch_room.py',encoding='utf-8').read()) # スマホと PC の窓の奥の部屋
+exec(open('patch_amb.py',encoding='utf-8').read()) # 地図ごとの環境音
+exec(open('patch_sea.py',encoding='utf-8').read()) # 海と川の波
+exec(open('patch_cld.py',encoding='utf-8').read()) # 雲の影
+exec(open('patch_refl.py',encoding='utf-8').read()) # 窓に映る向かいの街
 exec(open('patch_ally.py',encoding='utf-8').read()) # 隊員は、気づいていない敵を撃たない
 exec(open('patch_sq.py',encoding='utf-8').read()) # 隊員の撃つ・倒れる・起き上がる動き
 exec(open('patch_evo.py',encoding='utf-8').read()) # 敵の声と足音
@@ -282,4 +286,5 @@ exec(open('patch_dust.py',encoding='utf-8').read()) # 壁・道・土・鉄・�
 exec(open('patch_acid.py',encoding='utf-8').read()) # 敵が飛ばす酸・針・光線・砲弾
 exec(open('patch_rkt.py',encoding='utf-8').read()) # ロケットとミサイルの煙と炎
 exec(open('patch_flame.py',encoding='utf-8').read()) # 火炎放射と、燃えている敵の炎
+exec(open('patch_post.py',encoding='utf-8').read()) # 画面の仕上げを軽くする（いつもいちばん後。山の主の直しと同じ計算式を書き直すため）
 open('t/index.html','w',encoding='utf-8').write(s)

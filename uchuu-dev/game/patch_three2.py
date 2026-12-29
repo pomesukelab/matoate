@@ -123,7 +123,7 @@ r("""			if (material.id !== _currentMaterialId) {
 			}
 """)
 r("""if (material.isShaderMaterial || material.isMeshPhongMaterial || material.isMeshToonMaterial || material.isMeshStandardMaterial || material.envMap) {
-					const uCamPos""","""if (vrM || material.isShaderMaterial || material.isMeshPhongMaterial || material.isMeshToonMaterial || material.isMeshStandardMaterial || material.envMap) {
+					const uCamPos""","""if (vrM || material.isShaderMaterial || material.isMeshPhongMaterial || material.isMeshToonMaterial || material.isMeshStandardMaterial || material.isMeshBasicMaterial || material.isMeshLambertMaterial || material.envMap) {
 					const uCamPos""")
 r("material.isMeshStandardMaterial || material.isShaderMaterial || material.isShadowMaterial || material.skinning) {\n					p_uniforms.setValue(_gl, 'viewMatrix'","vrM || material.isMeshStandardMaterial || material.isShaderMaterial || material.isShadowMaterial || material.skinning) {\n					p_uniforms.setValue(_gl, 'viewMatrix'")
 # ---- 色の絵は GPU の sRGB 変換（正しく混ざり、計算も減る）

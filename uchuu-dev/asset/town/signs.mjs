@@ -97,7 +97,7 @@ await p.evaluate(({fams})=>{
  cell(514,1826,252,124,(W,H)=>{x.fillStyle='#efe9d8';x.fillRect(0,0,W,H);x.fillStyle='#c4161c';x.fillRect(0,0,W,12);x.fillRect(0,H-12,W,12);T('緊急物資',W/2,50,'Dela',44,'#c4161c');T('水・食料・医薬品',W/2,92,'Noto9',21,'#2b2b2b');});
  [['星見台 3-7','#0f6d3a'],['中央通り 12','#0b4ea2'],['港湾 1-4','#0b4ea2'],['関係者以外立入禁止','#c4161c']].forEach(([s,k],i)=>cell(770,1697+i*64,252,62,(W,H)=>{x.fillStyle=i===3?'#fff':k;x.fillRect(0,0,W,H);T(s,W/2,H/2+1,'Noto9',i===3?26:32,i===3?k:'#fff',{mw:236});}));
  // ---- 無地の色 16
- ['#f2f2ee','#b9bcbd','#7f8486','#4b4f52','#26282a','#8a8d8a','#c4161c','#1657c0','#0d7a42','#f2c200','#7a4a28','#e2541a','#39422f','#6d7a82','#a89f8c','#151515'].forEach((k,i)=>{x.fillStyle=k;x.fillRect(i*64,1952,64,96);});
+ ['#f2f2ee','#b9bcbd','#7f8486','#4b4f52','#26282a','#8a8d8a','#c4161c','#1657c0','#0d7a42','#f2c200','#7a4a28','#e2541a','#39422f','#6d7a82','#857a5f','#151515'].forEach((k,i)=>{x.fillStyle=k;x.fillRect(i*64,1952,64,96);});
 },{fams:Object.fromEntries(FONTS.map(f=>[f[0],fam(f[0])]))});
 const png=Buffer.from((await p.evaluate(()=>document.getElementById('c').toDataURL('image/png'))).split(',')[1],'base64');fs.writeFileSync(PNG,png);await b.close();
 execFileSync('python3',['-c',`from PIL import Image;im=Image.open('${PNG}').convert('RGB');im.save('${OUT}',quality=86,method=6)`]);console.log('できた',OUT,fs.statSync(OUT).size);

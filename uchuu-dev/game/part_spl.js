@@ -121,7 +121,7 @@ function stAdd(x,y,z,ux,uy,uz,n,w,k,c,dl,gr,life,pull){if(!SB.sm)return;const e=
   const a=SB.sa,o=i*20;a[o]=x+n.x*.06;a[o+1]=y+n.y*.06;a[o+2]=z+n.z*.06;a[o+3]=w;a[o+4]=ux;a[o+5]=uy;a[o+6]=uz;a[o+7]=T+dl;a[o+8]=n.x;a[o+9]=n.y;a[o+10]=n.z;a[o+11]=k;const g=(c.f[0]+c.f[1]+c.f[2])*.03;a[o+12]=c.f[0]*.36+g;a[o+13]=c.f[1]*.34+g;a[o+14]=c.f[2]*.3+g;a[o+15]=sbSun(x+n.x,y+n.y*.5+.1,z+n.z);a[o+16]=life;a[o+17]=Math.max(gr,.01);a[o+18]=pull||0;a[o+19]=pull?CAVE?.5:1:0;e[i]=T+dl+life;SB.sup=1;}
 // 地面のしみ。坂では、面の向きを合わせる
 const _stn=new V3(),_stu=new V3();
-function stFloor(x,z,dx,dz,w,k,c,dl,gr,life){const y=floorAt(x,z),n=_stn.set(0,1,0);let pu=0;if((CAVE||TERR.on)&&y<=groundY(x,z)+.01){w=Math.min(w,5);pu=.45;const h=w*.3;n.set(groundY(x-h,z)-groundY(x+h,z),2*h,groundY(x,z-h)-groundY(x,z+h)).normalize();if(n.y<.6)return;}
+function stFloor(x,z,dx,dz,w,k,c,dl,gr,life){if(seaAt(x))return;const y=floorAt(x,z),n=_stn.set(0,1,0);let pu=0;if((CAVE||TERR.on)&&y<=groundY(x,z)+.01){w=Math.min(w,5);pu=.45;const h=w*.3;n.set(groundY(x-h,z)-groundY(x+h,z),2*h,groundY(x,z-h)-groundY(x,z+h)).normalize();if(n.y<.6)return;}
   const l=Math.hypot(dx,dz);if(l>.01)_stu.set(dx/l,0,dz/l);else{const a=sbR()*6.283;_stu.set(Math.cos(a),0,Math.sin(a));}_stu.addScaledVector(n,-_stu.dot(n)).normalize();stAdd(x,y,z,_stu.x,_stu.y,_stu.z,n,w,k,c,dl,gr,life,pu);}
 // 日なたか（建物のかげなら 0）。続けて同じ所に当たるので、近くの答えは使い回す
 const _sbo=new V3(),_sbd=new V3();

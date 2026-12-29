@@ -60,7 +60,7 @@ function duDraw(){if(!DU.m){duInit();skInit();}const T=SB.T,m=DU.m;let n=0;for(l
 function duAdd(x,y,z,nx,ny,nz,S,c,am){if(!DU.m)return;const e=DU.e,T=SB.T;let i=0,w=1e9;for(let j=0;j<DUN;j++){if(e[j]<=T){i=j;break;}if(e[j]<w){w=e[j];i=j;}}const a=DU.a,o=i*20,l=Math.hypot(nx,ny,nz)||1,v=.86+.28*sbR(),q=c.t*(.85+.3*sbR());
   a[o]=x;a[o+1]=y;a[o+2]=z;a[o+3]=S*c.z;a[o+4]=nx/l;a[o+5]=ny/l;a[o+6]=nz/l;a[o+7]=T;a[o+8]=c.d[0]*v;a[o+9]=c.d[1]*v;a[o+10]=c.d[2]*v;a[o+11]=sbR();a[o+12]=c.k===4?y:Math.min(y,groundY(x+nx*.6,z+nz*.6));a[o+13]=sbSun(x+nx*.3,y+ny*.3+.05,z+nz*.3);a[o+14]=c.k;a[o+15]=q;a[o+16]=c.c[0];a[o+17]=c.c[1];a[o+18]=c.c[2];a[o+19]=c.a*(am||1);e[i]=T+q;DU.up=1;}
 // 地面の材質：街は道・歩道・公園・庭、森と渓谷は地面の絵を作ったときの割合（草、土の道）から
-function duGround(x,z){if(CAVE)return DUC.cave;
+function duGround(x,z){if(CAVE)return DUC.cave;if(seaAt(x))return DUC.wtr;
   if(TERR.on){if(MAPTYPE==='gorge'&&Math.abs(x-riverX(z))<8.3*(1+.18*Math.sin(z/23)))return DUC.wtr;const D=NXG.D;if(!D)return DUC.soil;const N=NXG.N,k=N/(2*(MAP+60)),o=(clamp((z+MAP+60)*k|0,0,N-1)*N+clamp((x+MAP+60)*k|0,0,N-1))*4;return D[o]>128?DUC.sand:D[o+1]>120?DUC.turf:DUC.soil;}
   for(const p of parks)if(x>p[0]&&x<p[0]+32&&z>p[1]&&z<p[1]+32)return DUC.turf;const m=v=>((v-ORG)%PITCH+PITCH)%PITCH,u=m(x),w=m(z);return u<RW-.2||w<RW-.2?DUC.road:MAPTYPE==='suburb'&&u>BS+.3&&w>BS+.3&&u<PITCH-2.3&&w<PITCH-2.3?DUC.yard:DUC.pave;}
 const DUW={k:0,d:[0,0,0],c:[0,0,0],a:.95,z:1,t:.95},DU_BK={bwall:'pave',cwall:'pave',pole:'pave',planter:'pave',sbag:'sand',stump:'wood',flog:'wood',lpile:'wood',nboard:'wood',bench:'wood',sup:'wood',mtent:'cloth',tent:'cloth'};
@@ -74,7 +74,7 @@ function duSurf(hit,p){const b=hit.obj;switch(hit.kind){
 const _dun=new V3(),_dup=new V3();
 function duHit(hit,p,d,S){if(!DU.m||!hit.kind||hit.kind==='enemy'||hit.kind==='corpse')return;const c=duSurf(hit,p);if(!c)return;const L=Math.hypot(p.x-camera.position.x,p.y-camera.position.y,p.z-camera.position.z);if(L>220)return;let n=_dun;const q=_dup.copy(p);
   if(hit.kind==='slab'){const s=hit.obj;n.set(0,Math.abs(p.y-s.top)<Math.abs(p.y-s.y0)?1:-1,0);}else if(hit.kind==='bk'||hit.kind==='prop'||hit.kind==='wall'||!hitNormal(hit,p,n))n.set(-d.x,Math.max(-.2,-d.y*.6+.15),-d.z);
-  if(hit.kind==='ground'){if(c.k===4){const t=(p.y-.07)/(d.y||-1);q.addScaledVector(d,-Math.max(0,Math.min(30,t)));q.y=.08;}else if(TERR.on||CAVE){const h=.8;n.set(groundY(p.x-h,p.z)-groundY(p.x+h,p.z),2*h,groundY(p.x,p.z-h)-groundY(p.x,p.z+h)).normalize();}}
+  if(hit.kind==='ground'){if(c.k===4){const o=seaAt(p.x),y=o?-1.7:.07;q.addScaledVector(d,-clamp((p.y-y)/(d.y||-1),o?-60:0,30));q.y=y+.01;}else if(TERR.on||CAVE){const h=.8;n.set(groundY(p.x-h,p.z)-groundY(p.x+h,p.z),2*h,groundY(p.x,p.z-h)-groundY(p.x,p.z+h)).normalize();}}
   const w=WETU.value>0,k=2*(d.x*n.x+d.y*n.y+d.z*n.z),r=.22;S*=clamp(L/8,.5,1)*(1+clamp((L-10)/40,0,1.4));duAdd(q.x+n.x*.02,q.y+n.y*.02,q.z+n.z*.02,n.x+(d.x-k*n.x)*r,n.y+(d.y-k*n.y)*r,n.z+(d.z-k*n.z)*r,S,w&&c.k<2&&n.y>.5?c.k?DUC.mud:DUC.wet:c,(L>90?.8:1)*(w&&n.y<=.5?.6:1));}
 // 当たった瞬間の小さな光（part_trc.js の trHit）は、鉄だけに残す
 const duFlash=(hit,p)=>{const c=hit.kind==='enemy'||hit.kind==='corpse'?null:duSurf(hit,p);return !c?1:c.k===2?.8:c.k===0?.35:0;};

@@ -24,10 +24,11 @@ function twMerge(){if(VR.on||QUEST||!GRIDMAP[MAPTYPE])return;
   if(gone.size){worldGroup.children=worldGroup.children.filter(o=>{if(!gone.has(o))return true;o.parent=null;return false;});}TWN=[a,z];}
 let TWN=null;
 // 起伏のある地面（森と渓谷。16.6 万面を、いつも全部描いていた）：VR と同じ分け方（vwTerr）で、遠い区画は粗い形にし、うしろの区画は描かない
-const TWT={g:null,n:0,x:0,z:0,a:0,b:0};
-function twTerr(){if(VR.on||QUEST||!VW.mok)return;if(!TERR.on||!groundMesh){if(TWT.g)TWT.g=VW.terr=null;return;}const g=groundMesh.geometry;if(TWT.g!==g){TWT.g=g;TWT.n=0;TWT.x=1e9;vwTerr();}if(!VW.terr||VW.terr.g!==g||TWT.n-->0)return;TWT.n=3;
+const TWT={g:null,n:0,x:0,z:0,a:0,b:0,w:0};
+function twTerr(){if(VR.on||QUEST||!VW.mok)return;if(!TERR.on||!groundMesh){if(TWT.g)TWT.g=VW.terr=null;return;}const g=groundMesh.geometry;if(TWT.g!==g){TWT.g=g;TWT.n=0;TWT.x=1e9;vwTerr();}if(!VW.terr||VW.terr.g!==g)return;
   const e=camera.matrixWorld.elements,p=camera.position;let x=-e[8],z=-e[10];const h=Math.sqrt(x*x+z*z);if(h>.5){x/=h;z/=h;}else x=z=0;
-  if(Math.abs(p.x-TWT.x)+Math.abs(p.z-TWT.z)<1.5&&Math.abs(x-TWT.a)+Math.abs(z-TWT.b)<.06)return;TWT.x=p.x;TWT.z=p.z;TWT.a=x;TWT.b=z;VW.dq=MOB?1.1:2;vwTerrUpd(p.x,p.z,x,z,false);}
+  // ふだんは 4 コマに 1 回。速くふり向いたときは待たずに直し、うしろの区画も広めに残す（画面の端で地面が抜けないように）
+  const t=Math.abs(x-TWT.a)+Math.abs(z-TWT.b);if(TWT.n-->0&&t<.2)return;TWT.n=3;if(Math.abs(p.x-TWT.x)+Math.abs(p.z-TWT.z)<1.5&&t<.06&&!TWT.w)return;const w=Math.min(.6,t*1.2);if(t<.06&&TWT.w>w)TWT.w=0;else TWT.w=w;TWT.x=p.x;TWT.z=p.z;TWT.a=x;TWT.b=z;VW.dq=MOB?1.1:2;vwTerrUpd(p.x,p.z,x,z,false,.30-TWT.w);}
 // 描く順番（スマホと PC）：ほかの物にかくれやすい広い面を、あとに描く（道と歩道 → 地面 → 外の景色 → 空）。かくれた所の色を計算しなくなるだけで、見た目は同じ
 const _twb=new THREE.Box3(),_tws=new V3();
 function twOrder(){if(VR.on||QUEST)return;if(groundMesh&&!groundMesh.renderOrder)groundMesh.renderOrder=2;for(const o of FAR.g.children){const m=o.material;if(o.isMesh&&!o.renderOrder&&!m.transparent)o.renderOrder=2.5;}
