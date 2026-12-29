@@ -4,9 +4,9 @@
    空の車両は、これまでどおり、ねらわれず、すり抜ける。 */
 // s=立って待つ所、g=噛みついている間の所、m=これより中へは入れない（どれも、車体の外側から敵の体の中心まで、m）
 const KMD={ant:{s:6.0,g:5.0,m:3.1},acid:{m:3.1},spider:{m:3.6},beetle:{s:12,m:4.6}},KMC={ant:1,spider:1,beetle:1,robot:1}; // 女王は、前のまま（まん中から 15m の中に入ると傷を受ける）
-// 傷の量：敵の威力（TYPES の dmg）に掛ける数（そのあと、車両ごとの割合 ar も掛かる）。bite=はじめのひと噛み、gnaw=かじる 1 回ごと（KMS 秒おき）、jab=クモの牙、ram=カブトムシの体当たり、stomp=ロボットの踏みつけ（めったに当たらない分、重い）
+// 傷の量：敵の威力（TYPES の dmg）に掛ける数（そのあと、車両ごとの割合 ar も掛かる）。bite=はじめのひと噛み、gnaw=かじる 1 回ごと（KMS 秒おき）、jab=クモの牙、web=クモの糸（1 回に出す全部が当たったとき）、ram=カブトムシの体当たり、stomp=ロボットの踏みつけ（めったに当たらない分、重い）
 //   難しさの差は、人が受ける傷（DF.dmg：.35〜3.2 で 9 倍）より小さい 3 倍にする（kmD：EASY 1.0、NORMAL 1.18、HARD 1.54、HARDEST 2.19、INFERNO 3.05）。人と同じにすると、やさしいときは減っているのが見えず、むずかしいときはすぐこわれる
-const KMB={bite:.6,gnaw:.34,jab:.7,ram:1.8,stomp:1.8},KMS=.62,kmD=()=>.75+.72*DF.dmg,kmM=k=>kmD()/DF.dmg*KMB[k]; // kmM=人が受ける量を、車両の量に直す割合
+const KMB={bite:.6,gnaw:.34,jab:.7,web:1.6,ram:1.8,stomp:1.8},KMS=.62,kmD=()=>.75+.72*DF.dmg,kmM=k=>kmD()/DF.dmg*KMB[k]; // kmM=人が受ける量を、車両の量に直す割合
 const KM={soft:0},_kp=new V3(),_kq=new V3(),_kj=new V3(),_ko=[0,0];
 const kmV=T=>T===P?VEH.cur:T===RP&&rpIn()?coMaV():null; // その人が乗っている車両
 // 車体の箱の、点 p にいちばん近い所（箱の中の点なら、その点）
@@ -32,6 +32,13 @@ function kmAnt(e,dt,dist,dx,dz){const v=e.kv,D=KMD.ant,fy=Math.atan2(dx,dz),lv=M
   return [want,dist<14?fy:null];}
 // クモ：車体のそばに着いたら、牙を突き立てる
 function kmJab(e){e.jab=.42;e.cd=rand(1.5,2.1)*DF.cd;kmHurt(e,KMB.jab);}
+// クモの糸：車体に当たったら、しばらく張りつく（前は、すり抜けていた）。傷は、張りついた瞬間の 1 回だけ。車両は遅くならない。1=張りついている（ふつうの計算はしない）、2=切れた
+const KMH={tank:[1.5,2.45],scout:[1.3,1.95],apc:[2.1,2.95],mlrs:[2.8,2.9]}; // 車体の高さ [前とうしろの端、まん中（砲塔のある所）]（m。模型を測った値）
+function kmWeb(w,dt){let v=w.vk;
+  if(v){w.t+=dt;if(v.dead||w.t>1.8||G.state!=='playing')return 2;const s=Math.sin(v.yaw),c=Math.cos(v.yaw);w.pos.set(v.pos.x+w.lx*c+w.lz*s,v.pos.y+w.ly,v.pos.z-w.lx*s+w.lz*c);return 1;}
+  if(!w.att)for(let i=0;i<2;i++){v=i?rpTarget()&&kmV(RP):G.state==='playing'&&!P.downed&&P.invuln<=0&&VEH.cur;if(!v||v.dead)continue;const y=w.pos.y-v.pos.y;if(y<0||y>3||vkBox(v,w.pos,_ko)>.05)continue;const f=_ko[1]/vkD(v).hl;if(y>(KMH[v.kind]||KMH.tank)[f>-.8&&f<.4?1:0])continue;
+    w.vk=v;w.t=0;w.lx=_ko[0];w.lz=_ko[1];w.ly=y;KM.soft=1;hurtTarget(i?RP:P,w.sp.def.dmg*kmD()*KMB.web/DF.webN);KM.soft=0;return 1;}
+  return 0;}
 // カブトムシ：ぶつかったら止まってはね返り、下がってから、また突進する
 function kmRam(e){e.charging=0;e.kr=1;e.vel.set(-e.chDir.x*8,e.vel.y,-e.chDir.z*8);}
 function kmBack(e,dist,dx,dz){const s=KMD.beetle.s;return [dist<s?-e.spd*.8:dist<s+6?0:e.spd,Math.atan2(dx,dz)];}
