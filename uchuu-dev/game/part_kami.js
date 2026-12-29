@@ -43,7 +43,9 @@ function kmWeb(w,dt){let v=w.vk;
   return 0;}
 // カブトムシ：ぶつかったら止まってはね返り、下がってから、また突進する
 function kmRam(e){e.charging=0;e.kr=1;e.vel.set(-e.chDir.x*8,e.vel.y,-e.chDir.z*8);}
-function kmBack(e,dist,dx,dz,want){const s=KMD.beetle.s;if(dist>=s+6||Math.abs(e.kv.pos.y-e.pos.y)>=4)return [want,null];return [dist<s?(e.kb>G.time?0:-e.spd*.8):0,Math.atan2(dx,dz)];} // 高さが合わないときは、近づき続ける（屋上から下りて来る）
+function kmBack(e,dist,dx,dz,want){const v=e.kv,s=KMD.beetle.s;if(dist>=s+6||Math.abs(v.pos.y-e.pos.y)>=4)return [want,null]; // 高さが合わないときは、近づき続ける（屋上から下りて来る）
+  if((v.spd||0)*(dx*Math.sin(v.yaw)+dz*Math.cos(v.yaw))<-4)return [want,Math.atan2(dx,dz)]; // 向かって来る車両からは下がらない（下がると、車両といっしょに動いて、前より長くひかれる）
+  return [dist<s?(e.kb>G.time?0:-e.spd*.8):0,Math.atan2(dx,dz)];}
 // 車体の中へ入らないように、敵だけを外へ押し出す（車両は、これまでどおり止まらない）。走っている車両の前にいる敵は押し出さない（押し出すと、ひけなくなる。ひくときの傷は、これまでどおり）
 function kmSep(e,dt){const D=KMD[e.type];e.kz=null;if(!D||e.tum||e.climb)return;
   for(let i=0;i<2;i++){const v=i?RP&&rpIn()&&coMaV():VEH.cur;if(!v||i&&v===VEH.cur)continue;const y=e.pos.y-v.pos.y;if(y>2.4||y<-2.5)continue;
