@@ -62,7 +62,7 @@ function wetify(m){if(!m||!m.isMeshStandardMaterial)return;
     m.customProgramCacheKey=()=>(WETU.value>0?(int?'wet0|':art?'wet1|':'wet2|'):'')+pk();}
   if(WETU.value>0&&!WETS.has(m)){WETS.add(m);m.needsUpdate=true;}}
 // 天気が決まったとき
-function wtSet(on){if(!on){if(WETU.value>0){WETU.value=0;for(const m of WETS)m.needsUpdate=true;WETS.clear();}WTU.k.value.x=0;WTU.t.value=WTU.d.value=null;return;}
+function wtSet(on){if(!on){if(WETU.value>0){WETU.value=0;for(const m of WETS)m.needsUpdate=true;WETS.clear();}WTU.k.value.x=0;WTU.t.value=WTU.d.value=null;WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'?1:0;return;}
   WETU.value=1;wtNoise();if(groundMesh)wetify(groundMesh.material);const im=ART_M&&ART_M.map&&ART_M.map.image;if(rdFn)wetify(RDM);
   worldGroup.traverse(o=>{const m=o.material;if(o.isMesh&&m&&!Array.isArray(m)&&(m===ART_M||m===INT_M||m===INT_B||GDW.has(m)||(im&&m.map&&m.map.image===im)))wetify(m);});}
 // 雨粒の輪と水面のふるえの時計（毎コマ）

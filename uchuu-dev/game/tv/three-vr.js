@@ -18368,7 +18368,7 @@
 				// (shader material also gets them for the sake of genericity)
 
 
-				if (vrM || material.isShaderMaterial || material.isMeshPhongMaterial || material.isMeshToonMaterial || material.isMeshStandardMaterial || material.envMap) {
+				if (vrM || material.isShaderMaterial || material.isMeshPhongMaterial || material.isMeshToonMaterial || material.isMeshStandardMaterial || material.isMeshBasicMaterial || material.isMeshLambertMaterial || material.envMap) {
 					const uCamPos = p_uniforms.map.cameraPosition;
 
 					if (uCamPos !== undefined) {
