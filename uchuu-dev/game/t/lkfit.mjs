@@ -1,0 +1,16 @@
+// ロックオンの印と、追う所（part_lock.js の lkBody。敵の当たりの玉 enSph から作る）が、画面に見えている体（part_hm.js）と合っているか（敵の模型、当たりの玉、動きを変えたとき）
+//   LAZY=1 BW=760 BH=460 SEED=7 node soloph_run.mjs ./lkfit.mjs     T=ant,queen で種類、D=30,60 で距離、N=4 で 1 種類の姿の数
+// 中＝弾が追う所（印のまん中）が、見えている体に重なっているか（重なっていなければ、いちばん近い見える所までの距離。体の大きさ＝1 に対する割合）
+// 体に重なっていれば ○。合う＝見えている所（脚の先まで）に照準を置いたとき、ロックが始まる割合（近い敵は、脚の先ではロックしない）。印＝印の大きさが、見えている幅の何割か
+import {J,init,step} from './alib.mjs';const E=process.env;let ng=0;
+await init();await step(3);for(let i=0;i<80&&!(await J('EN.ok'));i++){await step(2);await X.S(200);}
+await J(`(()=>{for(const n of npcs){n.alive=false;n.m.root.visible=false;}npcs.length=0;P.invuln=1e9;P.hp=P.maxhp=1e6;window.OX=RW/2;window.OZ=BS+14;W.st[W.cur]=wstat('HM0');W.slots[W.cur]='HM0';swap(0);window.u0=updateEnemies;updateWaves=()=>{};G.pending=[];
+ window.LF=()=>{const e=EL,o=camera.position.clone(),c=new V3(),d=new V3(),x=new V3(),y=new V3(),V=[];lkAt(e,c);const L=c.distanceTo(o),R=lkBody(e)[2]*e.s;d.copy(c).sub(o).normalize();x.crossVectors(d,new V3(0,1,0)).normalize();y.crossVectors(x,d);
+  const n=34,S=R*2.6,q=new V3();let w=0,un=0;for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){q.copy(c).addScaledVector(x,i/n*S).addScaledVector(y,j/n*S).sub(o).normalize();const t=hmRay(e,o,q,.2,400);if(t===undefined)un++;else if(t>=0)V.push([i/n*S,j/n*S,q.clone()]);}
+  const px=2*Math.tan(camera.fov*Math.PI/360)/innerHeight,a=Math.max(18*px,.03);let near=1e9,on=0,lo=1e9,hi=-1e9,l2=1e9,h2=-1e9;for(const [u,v,k] of V){near=Math.min(near,Math.hypot(u,v));if(lkAng(e,o,k).o<=a)on++;lo=Math.min(lo,u);hi=Math.max(hi,u);l2=Math.min(l2,v);h2=Math.max(h2,v);}
+  const mn=Math.min(innerWidth,innerHeight),h=clamp(R*.8/L/(px/2)/2*1,clamp(mn*.036,14,18),clamp(mn*.046,18,30))*px*L;return {v:V.length,un,near:+(Math.max(0,near-S/n)/R).toFixed(2),on:+(on/V.length*100).toFixed(1),w:+(hi-lo).toFixed(1),h:+(h2-l2).toFixed(1),cx:+((hi+lo)/2/R).toFixed(2),cy:+((h2+l2)/2/R).toFixed(2),R:+R.toFixed(2),mk:+(h*2/Math.max(hi-lo,h2-l2)).toFixed(2),act:e.A.c||0};};return 1;})()`);
+for(const t of (E.T||'ant,acid,queen,spider,wasp,beetle,drone,robot').split(','))for(const D of (E.D||'14,40,90').split(',').map(Number)){const R=[];for(let k=0;k<+(E.N||4);k++){
+  await J(`(()=>{updateEnemies=u0;for(const e of enemies){if(e.body)PHYS.remove(e.body);e.dead=true;}enemies=[];const e=window.EL=spawnEnemy('${t}',OX,OZ+${D});e.hp=e.maxhp=1e9;e.pos.set(OX,floorAt(OX,OZ+${D})+(e.def.fly?6:0),OZ+${D});e.vel.set(0,0,0);e.aggro=true;e.yaw=${[3.14,1.6,.4,4.2][k%4]};P.pos.set(OX,floorAt(OX,OZ),OZ);P.vel.set(0,0,0);P.yaw=0;P.pitch=0;P.hp=P.maxhp;${k?`STEP(${D<20?50+k*37:20+k*9});`:''}updateEnemies=()=>{};P.pos.set(OX,floorAt(OX,OZ),OZ);const x=e.pos.x-P.pos.x,z=e.pos.z-P.pos.z;P.yaw=Math.atan2(x,z);enemies=enemies.filter(q=>q===e);STEP(3);return 1;})()`);
+  R.push(await J('LF()'));}
+  const bad=R.filter(q=>q.un||!q.v||q.near>.25);if(bad.length)ng++;console.log(bad.length?'×':'○',t.padEnd(7),String(D).padStart(3)+'m','中',R.map(q=>q.near).join('/'),' 合う',R.map(q=>q.on+'%').join('/'),' 印',R.map(q=>q.mk).join('/'),' 体',R.map(q=>q.w+'x'+q.h).join('/'),' ずれ',R.map(q=>q.cx+','+q.cy).join('/'));}
+console.log(ng?`NG ${ng} 件`:'全部 ○');console.log('エラー',await J('frame.err?String(frame.err.stack).slice(0,300):""'));
