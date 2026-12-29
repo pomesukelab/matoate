@@ -1,5 +1,6 @@
 // 作戦を、自動の操作で遊ばせる（描かずに、1 秒 30 コマで進める）。武器の射程・威力や、敵の強さを変えたときに、前の版と比べる
 //   ML=0,1,5 SEEDS=1,2 LO=HR0+ST0 node rgplay.mjs           作戦（0 から）、乱数の種、持つ武器 2 つ（「/」で組を並べる。LO=HR+ST のように種類だけなら、その作戦のころに手に入る強さの物）
+//   PRE='for(const w of ARSENAL)if(w.series==="HR")w.range*=1.2' で、始める前に数字を変えて試す
 //   PAGE=../前の版.html … で前の版。D=1 で難易度（0 から）、MAX=600 でゲームの秒数の上限、TILL=1 で最後まで進まない作戦の中身を出す
 // 自分は倒れない。受けた傷を、はじめの体力（200）で割った数が「倒れた回数の目安」。人より下手なので、前の版とくらべた差だけを見る
 import {open} from './svlib.mjs';
@@ -10,11 +11,24 @@ await X(`(()=>{
  // 時計と乱数を、こちらで進める（計算の速さで結果が変わらないように）
  const V=window.VT={t:0,q:[],id:0,s:1};window.setTimeout=(f,m,...a)=>{V.q.push({t:V.t+(+m||0),f,a,id:++V.id});return V.id;};window.clearTimeout=i=>{V.q=V.q.filter(q=>q.id!==i);};
  const mul=n=>{let a=n>>>0;return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};V.seed=n=>{const f=mul(n);Math.random=f;V.r=mul(n+99);};
- const NEW=typeof rgFall==='function';
+ const NEW=typeof rgLife==='function';
  // 人が撃ち始める距離：届く所まで。前の版は 2.2 倍まで届いた。遠すぎる敵は小さくて狙わないので、狙撃銃のほかは 150 m まで
  const lim=w=>{if(w.kind==='throw')return w.sup?60:36;if(w.rk==='gl')return 68;if(w.kind==='call')return 200;let r=w.range*(w.kind==='gun'&&!NEW?2.2:1);if(w.kind==='rocket')r=Math.min(r,130);return Math.min(r,w.model==='sr'?300:150)-2;};
- const B=window.BOT={},v1=new V3(),v2=new V3(),v3=new V3();
- B.reset=()=>Object.assign(B,{e:null,tT:0,nx:0,ny:0,sT:0,sd:1,ax:0,az:0,st:0,px:0,pz:0,dT:0,dd:0,shot:0,oor:0,see:0,none:0,n0:0,far:0});
+ const B=window.BOT={},v1=new V3(),v2=new V3(),v3=new V3(),v4=new V3(),v5=new V3();
+ // 歩ける所の地図（2.5 m のます目）。建物がこわれるので、30 秒ごとに作り直す
+ const NV={c:2.5,t:-1e9};
+ NV.make=()=>{const a=new V3(-600,0,-600),b=new V3(600,0,600);let x0=BOUNDS.x0,x1=BOUNDS.x1,z0=BOUNDS.z0,z1=BOUNDS.z1;if(BOUNDS.circle){x0=z0=-BOUNDS.r;x1=z1=BOUNDS.r;}if(BOUNDS.path&&CAVE){x0=z0=1e9;x1=z1=-1e9;for(let x=-600;x<=600;x+=10)for(let z=-600;z<=600;z+=10){const r=CAVE.near(x,z);if(r.d<=r.w){x0=Math.min(x0,x-10);x1=Math.max(x1,x+10);z0=Math.min(z0,z-10);z1=Math.max(z1,z+10);}}}
+  const c=NV.c,w=NV.w=Math.ceil((x1-x0)/c),h=NV.h=Math.ceil((z1-z0)/c);NV.x0=x0;NV.z0=z0;const F=NV.f=new Float32Array(w*h).fill(NaN),p=new V3(),q=new V3();
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=x0+(i+.5)*c,z=z0+(j+.5)*c;p.set(x,0,z);clampB(p,1);if(Math.hypot(p.x-x,p.z-z)>.3)continue;p.y=groundY(x,z);q.copy(p);const r=collide(q,.8,.3);if(Math.hypot(q.x-x,q.z-z)>.25)continue;F[j*w+i]=r.floor;}
+  NV.d=new Int32Array(w*h);NV.p=new Int32Array(w*h);NV.t=G.time;};
+ NV.cell=(x,z)=>{const i=Math.floor((x-NV.x0)/NV.c),j=Math.floor((z-NV.z0)/NV.c);return i<0||j<0||i>=NV.w||j>=NV.h?-1:j*NV.w+i;};
+ NV.near=(x,z)=>{let c=NV.cell(x,z);if(c>=0&&NV.f[c]===NV.f[c])return c;let b=-1,bd=1e9;for(let r=1;r<6;r++){for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){const k=NV.cell(x+di*NV.c,z+dj*NV.c);if(k<0||!(NV.f[k]===NV.f[k]))continue;const d=di*di+dj*dj;if(d<bd){bd=d;b=k;}}if(b>=0)return b;}return -1;};
+ // from から広げて、ok(ます) が真になる最初のますまでの道を返す。無ければ、敵にいちばん近います
+ NV.path=(x,z,ex,ez,ok,max,hi)=>{if(G.time-NV.t>30||!NV.f)NV.make();const s=NV.near(x,z);if(s<0)return null;const D=NV.d.fill(-1),Q=[s],w=NV.w,F=NV.f;D[s]=0;NV.p[s]=-1;let g=-1,b=s,bd=1e9,tr=0;
+  for(let k=0;k<Q.length;k++){const c=Q[k],i=c%w,j=(c-i)/w,cx=NV.x0+(i+.5)*NV.c,cz=NV.z0+(j+.5)*NV.c,d=Math.hypot(cx-ex,cz-ez);{const u=hi?Math.abs(d-46):d;if(u<bd){bd=u;b=c;}}if(D[c]>1&&tr<max&&(i+j)%3===0){const r=ok(cx,F[c],cz);if(r>0){g=c;break;}if(r<0)tr++;}
+   for(let n=0;n<8;n++){const di=[1,-1,0,0,1,1,-1,-1][n],dj=[0,0,1,-1,1,-1,1,-1][n],a=i+di,e=j+dj;if(a<0||e<0||a>=w||e>=NV.h)continue;const o=e*w+a;if(D[o]>=0||!(F[o]===F[o])||Math.abs(F[o]-F[c])>1.6)continue;if(n>3&&!(F[j*w+a]===F[j*w+a]&&F[e*w+i]===F[e*w+i]))continue;D[o]=D[c]+1;NV.p[o]=c;Q.push(o);}}
+  let c=g<0?b:g;const P_=[];while(c>=0&&P_.length<2000){P_.push(c);c=NV.p[c];}P_.reverse();return {see:g>=0,L:P_.map(c=>[NV.x0+(c%w+.5)*NV.c,NV.z0+(Math.floor(c/w)+.5)*NV.c])};};
+ B.reset=()=>Object.assign(B,{stk:0,tp:0,pa:null,pT:0,idle:0,idleMax:0,hi:0,e:null,tT:0,nx:0,ny:0,sT:0,sd:1,ax:0,az:0,st:0,px:0,pz:0,dT:0,dd:0,shot:0,oor:0,see:0,none:0,n0:0,far:0});
  const mid=(e,o)=>{enemySpheres(e,sphBuf);return o.copy(sphBuf[0].c);},R=()=>VT.r();
  B.step=dt=>{const cam=camera.position,w=W.st[W.cur],L=lim(w),o2=W.st[1-W.cur],L2=lim(o2);input.fire=false;joy.vx=joy.vy=0;keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=false;if(P.downT>0||P.downed)return;
   B.nx+=(-B.nx*dt*2)+(R()-.5)*.05*Math.sqrt(dt*30)*.16;B.ny+=(-B.ny*dt*2)+(R()-.5)*.05*Math.sqrt(dt*30)*.12;
@@ -32,16 +46,31 @@ await X(`(()=>{
   // 動く：近い敵から下がる、届く敵がいなければ近い敵へ進む、ふだんは横へ
   if((B.sT-=dt)<=0){B.sT=1.2+R()*2.4;B.sd=R()<.5?-1:1;}
   let fx=0,fz=0;if(B.near<15){fz=-1;fx=B.sd*.7;}else if(!B.e){fz=1;fx=0;}else if(D>L*.9&&D>12){fz=.8;fx=B.sd*.4;}else fx=B.sd*.65;
-  if((B.st+=dt)>1){const m=Math.hypot(P.pos.x-B.px,P.pos.z-B.pz);B.px=P.pos.x;B.pz=P.pos.z;B.st=0;if(fz>.5&&m<2.5){B.dT=1.6+R()*1.6;B.dd=R()<.5?-1:1;}}
-  if((B.dT-=dt)>0){fx=B.dd;fz=R()<.02?-1:.15;}
-  joy.vx=fx;joy.vy=-fz;};
- B.run=(m,sd,lo,di,MAX)=>{const top=DROP_LV[di][0]+(DROP_LV[di][1]-DROP_LV[di][0])*Math.min(1,m/24);lo=lo.map(k=>WBYID[k]?k:ARSENAL.filter(w=>w.series===k&&(w.lv<=top||/0$/.test(w.id))).pop().id);B.lo=lo.join('+');G.state='title';diffIdx=di;save.diff=di;ensureOwned();for(const id of lo)if(!save.owned.includes(id))save.owned.push(id);save.loadout=lo.slice();NET.seed=null;VT.q.length=0;VT.seed(sd*7919+m);startGame(m);VT.seed(sd*7919+m+1);save.armor=0;B.reset();B.m=m;ALIVE_CAP=130;fpsAvg=60;P.maxhp=200;P.hp=1e7;B.o={al:0,wt:[]};return 1;};
+  // 群れが寄ってきたら、撃ちながら下がる：歩ける向き 12 通りのうち、近い敵からいちばん離れられる向きへ
+  if((B.kT=(B.kT||0)-dt)<=0){B.kT=.35;B.kd=null;const L_=[];for(const e of enemies)if(!e.dead&&e.aggro){const d=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z);if(d<38&&Math.abs(e.pos.y-P.pos.y)<20)L_.push([e.pos.x,e.pos.z,d]);}
+   if(L_.length>=3||L_.some(q=>q[2]<14)){if(!NV.f)NV.make();let bs=-1e9;const f0=NV.f[NV.near(P.pos.x,P.pos.z)]||0;for(let i=0;i<12;i++){const a=i*Math.PI/6,sx=Math.sin(a),cz=Math.cos(a);let ok=1;for(const r of [3,6,10,14]){const c=NV.cell(P.pos.x+sx*r,P.pos.z+cz*r);if(c<0||!(NV.f[c]===NV.f[c])||Math.abs(NV.f[c]-f0)>r*.6+1){ok=r/14*.55;break;}}
+     let s=0;for(const q of L_){const d=Math.hypot(P.pos.x+sx*9-q[0],P.pos.z+cz*9-q[1]);s-=60/(d+3);}s=s*(2-ok)+(B.kp===i?.6:0);if(s>bs){bs=s;B.kd=[sx,cz];B.kn=i;}}B.kp=B.kn;}}
+  if(B.kd){const s=Math.sin(P.yaw),c=Math.cos(P.yaw);fz=B.kd[0]*s+B.kd[1]*c;fx=-B.kd[0]*c+B.kd[1]*s;}
+  // 狙える敵がいないとき：届いて見える所まで、道をたどる
+  if(!B.e&&!B.kd&&B.near>=15){if((B.pT-=dt)<=0||!B.pa){B.pT=2;const LL=Math.max(L,L2)*.85;mid(T_,v4);B.pa=NV.path(P.pos.x,P.pos.z,T_.pos.x,T_.pos.z,(x,y,z)=>{v5.set(x,y+1.8,z);const l=v5.distanceTo(v4);if(l>LL||l<8)return 0;const h=rayWorld(v5,v3.copy(v4).sub(v5).divideScalar(l),.2,l+3);return h.kind==='enemy'?1:-1;},160,T_.pos.y-P.pos.y>12&&!T_.def.fly);}
+   const q=B.pa&&B.pa.L;if(q&&q.length>1){let k=0,bd=1e9;for(let i=0;i<q.length;i++){const d=Math.hypot(q[i][0]-P.pos.x,q[i][1]-P.pos.z);if(d<bd){bd=d;k=i;}}const g=q[Math.min(q.length-1,k+2)],gx=g[0]-P.pos.x,gz=g[1]-P.pos.z,gl=Math.hypot(gx,gz)||1,s=Math.sin(P.yaw),c=Math.cos(P.yaw);if(k<q.length-1||gl>1.5){fz=(gx*s+gz*c)/gl;fx=(-gx*c+gz*s)/gl;}else{B.pa=null;fz=0;}}}else B.pa=null;
+  if((B.st+=dt)>1.5){const m=Math.hypot(P.pos.x-B.px,P.pos.z-B.pz);B.px=P.pos.x;B.pz=P.pos.z;B.st=0;if(!B.e&&m<2){B.dT=.8+R()*1.4;B.dd=R()*6.28;if(R()<.3)jump();if(++B.stk>5){B.stk=0;B.tp++;const c=NV.near(P.pos.x+(R()-.5)*30,P.pos.z+(R()-.5)*30);if(c>=0){P.pos.set(NV.x0+(c%NV.w+.5)*NV.c,NV.f[c]+.2,NV.z0+(Math.floor(c/NV.w)+.5)*NV.c);P.vel.set(0,0,0);B.pa=null;}}}else if(!B.e)B.stk=0;}
+  if((B.dT-=dt)>0){fx=Math.cos(B.dd);fz=Math.sin(B.dd);}
+  joy.vx=fx;joy.vy=-fz;
+  // 気づいた敵がいるのに、狙える敵が続けていない時間（遊べなくなっていないかの目安）
+  if(!B.e&&enemies.some(e=>!e.dead&&e.aggro))B.idle+=dt;else B.idle=0;if(B.idle>B.idleMax){B.idleMax=B.idle;B.imT=Math.round(G.time);B.imE=B.any?[B.any.type,Math.round(B.an),Math.round(B.any.pos.y-P.pos.y)]:0;}};
+ B.run=(m,sd,lo,di,MAX)=>{const top=DROP_LV[di][0]+(DROP_LV[di][1]-DROP_LV[di][0])*Math.min(1,m/24);lo=lo.map(k=>WBYID[k]?k:ARSENAL.filter(w=>w.series===k&&(w.lv<=top||/0$/.test(w.id))).pop().id);B.lo=lo.join('+');G.state='title';diffIdx=di;save.diff=di;ensureOwned();for(const id of lo)if(!save.owned.includes(id))save.owned.push(id);save.loadout=lo.slice();NET.seed=null;VT.q.length=0;VT.seed(sd*7919+m);startGame(m);VT.seed(sd*7919+m+1);save.armor=0;B.reset();B.m=m;ALIVE_CAP=130;fpsAvg=60;P.maxhp=200;P.hp=1e7;NV.f=null;B.pa=null;B.o={al:0,wt:[],dw:[],d0:0};return 1;};
  // n コマ進める。終わったら結果を返す
  B.go=(n,MAX)=>{const dt=1/30;for(let i=0;i<n;i++){VT.t+=1000/30;if(VT.q.length){const D=VT.q.filter(q=>q.t<=VT.t);if(D.length){VT.q=VT.q.filter(q=>q.t>VT.t);for(const q of D)q.f(...q.a);}}
-   if(G.state!=='playing')return B.res();if(P.hp<5e6)P.hp=1e7;B.step(dt);const w0=G.wave;frame(lastT+1000/30);if(frame.err){const e=frame.err;frame.err=null;throw e;}if(G.wave!==w0)B.o.wt.push(Math.round(G.time));if(G.cleared||isWon())return B.res();if(G.time>MAX)return B.res(1);}return null;};
- B.res=t=>({lo:B.lo,m:B.m+1,ok:!t&&(G.cleared||isWon()||G.state==='win'),t:Math.round(G.time),dmg:Math.round(G.dmgTaken||0),kills:G.kills,wave:G.wave+1+'/'+WAVES.length,shot:Math.round(B.shot),none:Math.round(B.none),far:Math.round(B.far),npc:npcs.filter(n=>n.alive).length+'/'+npcs.length,left:enemies.filter(e=>!e.dead).length,st:t?enemies.filter(e=>!e.dead).slice(0,8).map(e=>[e.type,Math.round(e.pos.x),Math.round(e.pos.y),Math.round(e.pos.z),e.aggro?1:0,Math.round(e.pos.distanceTo(P.pos))]):undefined,p:t?[Math.round(P.pos.x),Math.round(P.pos.y),Math.round(P.pos.z)]:undefined});
+   if(G.state!=='playing')return B.res();if(P.hp<5e6)P.hp=1e7;B.step(dt);for(const e of enemies)if(e.dead&&e.body){PHYS.remove(e.body);e.body=null;e.deathT=Math.min(e.deathT,.7);}const w0=G.wave;try{frame(lastT+1000/30);}catch(e){const k=String(e.stack||e).split('\\n').slice(0,2).join(' ').slice(0,160),X_=window.XER=window.XER||{};X_[k]=(X_[k]||0)+1;}{const o=B.o,g=G.dmgTaken||0;o.dw[w0]=(o.dw[w0]||0)+Math.max(0,g-o.d0);o.d0=g;}if(G.wave!==w0)B.o.wt.push(Math.round(G.time));if(G.cleared||isWon())return B.res();if(G.time>MAX)return B.res(1);}return null;};
+ B.res=t=>({lo:B.lo,m:B.m+1,ok:!t&&(G.cleared||isWon()||G.state==='win'),t:Math.round(G.time),dmg:Math.round(G.dmgTaken||0),kills:G.kills,wave:G.wave+1+'/'+WAVES.length,dw:B.o.dw.map(x=>Math.round(x)).join('/'),shot:Math.round(B.shot),none:Math.round(B.none),far:Math.round(B.far),tp:B.tp,im:Math.round(B.idleMax),imT:B.imT,imE:B.imE,npc:npcs.filter(n=>n.alive).length+'/'+npcs.length,left:enemies.filter(e=>!e.dead).length,st:t?enemies.filter(e=>!e.dead).slice(0,8).map(e=>[e.type,Math.round(e.pos.x),Math.round(e.pos.y),Math.round(e.pos.z),e.aggro?1:0,Math.round(e.pos.distanceTo(P.pos))]):undefined,p:t?[Math.round(P.pos.x),Math.round(P.pos.y),Math.round(P.pos.z)]:undefined,nv:t?B.map():undefined});
+ B.map=()=>{let s='狙い '+(B.e?[B.e.type,Math.round(B.e.pos.distanceTo(P.pos)),Math.round(B.e.pos.y)].join():'なし')+' 近い '+Math.round(B.near)+' 武器 '+W.slots.map((k,i)=>k+' '+W.ammo[i]+' '+W.reloadT[i].toFixed(1)+' '+Math.round(lim(W.st[i]))).join(' / ')+' 持つ '+W.cur+' 倒れ '+[P.downT,P.downed]+'\\n道 '+(B.pa?B.pa.see+' '+JSON.stringify(B.pa.L.slice(0,6).map(q=>q.map(Math.round)))+'…'+B.pa.L.length:'なし')+'\\n';const W2=22,o=[];for(let j=-W2;j<=W2;j++){let l='';for(let i=-W2;i<=W2;i++){const x=P.pos.x+i*2.5,z=P.pos.z+j*2.5,c=NV.cell(x,z);let ch=c<0||!(NV.f[c]===NV.f[c])?'#':NV.f[c]>1.5?'^':'.';for(const e of enemies)if(!e.dead&&Math.abs(e.pos.x-x)<1.3&&Math.abs(e.pos.z-z)<1.3)ch=e.pos.y>8?'E':'e';if(B.pa&&B.pa.L.some(q=>Math.abs(q[0]-x)<1.3&&Math.abs(q[1]-z)<1.3))ch='o';if(!i&&!j)ch='P';l+=ch;}o.push(l);}return s+o.join('\\n');};
+ updatePhysics=()=>{};playS=()=>null;playAt=()=>null; // 物の転がりと音は、勝ち負けに関わらないので省く（計算の 3〜4 割）
  window.X_NEW=NEW;})()`);
+if(E.PRE)await X(`(()=>{${E.PRE};return 1;})()`);const PF=E.PROF?await T.p.context().newCDPSession(T.p):null;if(PF){await PF.send('Profiler.enable');await PF.send('Profiler.setSamplingInterval',{interval:500});}
 const NEW=await X('window.X_NEW'),sum={t:0,dmg:0,ng:0,n:0};console.log(E.PAGE||'index.html',NEW?'（新しい射程）':'（前の射程）','難易度',D,'敵の模型',await X('!!EN.ok'));
+if(PF)await PF.send('Profiler.start');
 for(const lo of LO)for(const m of ms)for(const sd of seeds){const t0=Date.now();await X(`BOT.run(${m},${sd},${JSON.stringify(lo)},${D},${MAX})`);let r=null;while(!r)r=await X(`BOT.go(300,${MAX})`);
-  sum.n++;sum.t+=r.t;sum.dmg+=r.dmg;if(!r.ok)sum.ng++;console.log(`${r.ok?'○':'×'} 作戦${String(r.m).padStart(2)} 種${sd} ${r.lo} ${String(r.t).padStart(4)}秒 傷${String(r.dmg).padStart(5)}（${(r.dmg/200).toFixed(1)}回） 倒した${r.kills} 波${r.wave} 隊員${r.npc} 撃った${r.shot}秒 狙える敵なし${r.none}秒（届かない${r.far}秒）${r.ok?'':' 残り'+r.left+' 自分'+JSON.stringify(r.p)+' '+JSON.stringify(r.st)} [${((Date.now()-t0)/1000).toFixed(0)}秒]`);}
-console.log(`合計 ${sum.n} 回 クリアできない ${sum.ng} 平均 ${(sum.t/sum.n).toFixed(0)}秒 傷 ${(sum.dmg/sum.n).toFixed(0)}`,'エラー',JSON.stringify([...new Set(T.errs)].slice(0,4)));await T.close();
+  sum.n++;sum.t+=r.t;sum.dmg+=r.dmg;if(!r.ok)sum.ng++;console.log(`${r.ok?'○':'×'} 作戦${String(r.m).padStart(2)} 種${sd} ${r.lo} ${String(r.t).padStart(4)}秒 傷${String(r.dmg).padStart(5)}（${(r.dmg/200).toFixed(1)}回。波ごと ${r.dw}） 倒した${r.kills} 波${r.wave} 隊員${r.npc} 撃った${r.shot}秒 狙える敵なし${r.none}秒（届かない${r.far}秒、続けて${r.im}秒${r.im>45?' '+r.imT+'秒ごろ'+JSON.stringify(r.imE):''}）${r.tp?' はまった'+r.tp:''}${r.ok?'':' 残り'+r.left+' 自分'+JSON.stringify(r.p)+' '+JSON.stringify(r.st)} [${((Date.now()-t0)/1000).toFixed(0)}秒]`);if(r.nv&&E.TILL)console.log(r.nv);}
+console.log('計算の途中で止まったコマ',await X('JSON.stringify(window.XER||{})'));console.log(`合計 ${sum.n} 回 クリアできない ${sum.ng} 平均 ${(sum.t/sum.n).toFixed(0)}秒 傷 ${(sum.dmg/sum.n).toFixed(0)}`,'エラー',JSON.stringify([...new Set(T.errs)].slice(0,4)));if(PF){const {profile:q}=await PF.send('Profiler.stop'),S={},N=new Map(q.nodes.map(n=>[n.id,n]));q.samples.forEach((id,i)=>{const n=N.get(id),k=n.callFrame.functionName+':'+n.callFrame.lineNumber;S[k]=(S[k]||0)+(q.timeDeltas[i]||0);});const Z=Object.values(S).reduce((a,b)=>a+b,0);console.log(Object.entries(S).sort((a,b)=>b[1]-a[1]).slice(0,45).map(([k,v])=>k+' '+(v/Z*100).toFixed(1)+'%').join('\n'));}
+await T.close();
