@@ -54,7 +54,7 @@ body.touch #pkeys{display:none}.pkeys{margin-top:14px;text-align:left}.pkeys h2{
 .cx{border:1px solid rgba(196,236,255,.18);padding:6px 8px;background:rgba(0,0,0,.25);display:flex;flex-direction:column;gap:2px;opacity:.55}
 .cx.on{opacity:1;border-color:rgba(255,203,46,.45)}.cx b{font-size:13px}.cx span{font-size:11px;color:var(--hazard)}.cx small{font-size:11px;opacity:.85}
 .cxtab{width:100%;border-collapse:collapse;font-size:12px}.cxtab th,.cxtab td{border-bottom:1px solid rgba(196,236,255,.12);padding:4px 6px;text-align:left;vertical-align:top}.cxtab td.dim{opacity:.4}
-#codexBody{max-height:calc(100vh - 170px);overflow:auto}
+#codexBody{max-height:calc(100vh - 170px);max-height:calc(100dvh - 170px);overflow:auto}
 #sigMark{position:fixed;left:0;top:0;z-index:7;pointer-events:none;display:flex;flex-direction:column;align-items:center;color:#7dffb0;font:700 12px/1.2 system-ui,sans-serif;text-shadow:0 0 3px #000,0 0 6px #000}
 #sigMark b{width:0;height:0;border:9px solid transparent;border-top:14px solid #7dffb0;border-bottom:0;margin-top:3px;order:2}
 #sigPop{position:fixed;z-index:30;right:calc(240px + env(safe-area-inset-right,0px));bottom:calc(200px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -93,10 +93,10 @@ body.touch #pkeys{display:none}.pkeys{margin-top:14px;text-align:left}.pkeys h2{
 #reviveTip{left:50%;top:calc(50% + 70px);transform:translateX(-50%);background:rgba(20,40,24,.85);border:1px solid #5fe07a;color:#dfffe6;padding:6px 12px;font-weight:700;font-size:14px;max-width:calc(100vw - 32px);text-align:center}
 #extract{left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--panel);border:1px solid var(--hazard);padding:6px 14px;font-weight:700;font-size:15px;color:var(--ink);white-space:nowrap}
 #scope{inset:0;pointer-events:none}
-#scope .sc-ring{position:absolute;left:50%;top:50%;width:min(86vh,86vw);height:min(86vh,86vw);transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 200vmax rgba(0,0,0,.94),inset 0 0 40px 8px rgba(0,0,0,.85);border:2px solid #000}
-#scope .sc-h{position:absolute;left:calc(50% - min(43vh,43vw));top:50%;width:min(86vh,86vw);height:1px;background:rgba(10,10,10,.9)}
-#scope .sc-v{position:absolute;top:calc(50% - min(43vh,43vw));left:50%;height:min(86vh,86vw);width:1px;background:rgba(10,10,10,.9)}
-#scope .sc-lbl{position:absolute;left:50%;top:calc(50% + min(36vh,36vw));transform:translateX(-50%);color:#d6c9a6;font-size:12px;letter-spacing:.1em;font-weight:700}
+#scope .sc-ring{position:absolute;left:50%;top:50%;width:min(86vh,86vw);height:min(86vh,86vw);width:min(86dvh,86vw);height:min(86dvh,86vw);transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 200vmax rgba(0,0,0,.94),inset 0 0 40px 8px rgba(0,0,0,.85);border:2px solid #000}
+#scope .sc-h{position:absolute;left:calc(50% - min(43vh,43vw));top:50%;width:min(86vh,86vw);left:calc(50% - min(43dvh,43vw));width:min(86dvh,86vw);height:1px;background:rgba(10,10,10,.9)}
+#scope .sc-v{position:absolute;top:calc(50% - min(43vh,43vw));left:50%;height:min(86vh,86vw);top:calc(50% - min(43dvh,43vw));height:min(86dvh,86vw);width:1px;background:rgba(10,10,10,.9)}
+#scope .sc-lbl{position:absolute;left:50%;top:calc(50% + min(36vh,36vw));top:calc(50% + min(36dvh,36vw));transform:translateX(-50%);color:#d6c9a6;font-size:12px;letter-spacing:.1em;font-weight:700}
 .coop{margin:10px 0;padding:10px 12px;border:1px solid var(--line);background:rgba(4,14,27,.72)}
 .coopRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .coopRow input{flex:1 1 140px;min-width:0;background:rgba(4,14,27,.85);color:var(--ink);border:1px solid var(--line);padding:8px;font:inherit;font-size:14px}
@@ -458,7 +458,7 @@ body.ready #title .tkey{opacity:0}
 body:not(.ready) #title .hero{cursor:progress}
 #title .lock{display:grid;gap:clamp(6px,1.5vh,14px);justify-items:start;min-width:0;padding:0 0 clamp(2px,2.2vh,24px) clamp(0px,1.2vw,20px)}
 #title .lgh{margin:0;font-size:0;line-height:0;max-width:100%}
-#title .lgsvg{display:block;width:min(clamp(290px,54vw,1500px),112vh);max-width:100%;height:auto;aspect-ratio:1120/372;overflow:visible;margin-left:-1.6%;
+#title .lgsvg{display:block;width:min(clamp(290px,54vw,1500px),112vh);width:min(clamp(290px,54vw,1500px),112dvh);max-width:100%;height:auto;aspect-ratio:1120/372;overflow:visible;margin-left:-1.6%;
   filter:drop-shadow(0 0 24px rgba(255,140,32,.42)) drop-shadow(0 12px 20px rgba(0,0,0,.55))}
 #title .hero .subt{margin:0;display:flex;align-items:center;gap:clamp(8px,1.1vw,16px);font-family:var(--f-jp);font-weight:900;font-size:clamp(13px,1.75vw,31px);letter-spacing:.46em;color:#fff;
   text-shadow:0 0 14px rgba(58,214,255,.9),0 2px 3px rgba(0,4,10,.85);white-space:nowrap}
@@ -527,7 +527,7 @@ body:not(.ready) #title .tfeed{opacity:0}
   padding:calc(clamp(8px,1.6vh,18px) + env(safe-area-inset-top,0px)) max(var(--pad),env(safe-area-inset-right,0px)) calc(clamp(8px,1.4vh,16px) + env(safe-area-inset-bottom,0px)) max(var(--pad),env(safe-area-inset-left,0px))}
 #title .mhead{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;flex-wrap:wrap}
 #title .blogo{display:flex;align-items:center;gap:14px;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;font-family:var(--f-jp);text-align:left;-webkit-tap-highlight-color:transparent}
-#title .lgmini{display:block;height:clamp(40px,7.2vh,60px);width:auto;aspect-ratio:1078/291;overflow:visible;filter:drop-shadow(0 0 10px rgba(255,140,32,.35))}
+#title .lgmini{display:block;height:clamp(40px,7.2vh,60px);height:clamp(40px,7.2dvh,60px);width:auto;aspect-ratio:1078/291;overflow:visible;filter:drop-shadow(0 0 10px rgba(255,140,32,.35))}
 #title .blogo .bk{position:relative;font-weight:700;font-size:12px;letter-spacing:.12em;color:var(--dim);padding-left:16px;transition:color .12s}
 #title .blogo .bk::before{content:"";position:absolute;left:0;top:50%;margin-top:-5px;border:5px solid rgba(0,0,0,0);border-left-width:0;border-right:8px solid currentColor}
 @media (hover:hover){#title .blogo:hover .bk{color:#fff}}
@@ -781,6 +781,56 @@ html{overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-se
 .overlay,#codexBody,#title .mfoot{overscroll-behavior:contain}
 #title .mlist ol,#title .mdetail,#title .msortie,#title .tpanel,#title .mright,#title .mfoot,#codexBody{touch-action:pan-x pan-y}
 input,textarea{-webkit-user-select:text;user-select:text}
+/* ---- 画面いっぱい（part_full.js） ---- */
+@supports (height:1dvh){@media (orientation:landscape){:root{--u:clamp(.82px,.2564dvh,1.14px)}}}
+html.fs{height:auto;scrollbar-width:none}
+html.fs body{height:calc(100lvh + 6000px);overflow:visible}
+html.fsa,html.fsa body,html.fsa .overlay,html.fsa #touchUI{touch-action:pan-y}
+html.fsa .overlay,html.fsa #title .mlist ol,html.fsa #title .mdetail,html.fsa #title .msortie,html.fsa #title .tpanel,html.fsa #title .mright,html.fsa #title .mfoot,html.fsa #codexBody{overscroll-behavior:auto}
+html.fsa .overlay,html.fsa #title[data-view="brief"],html.fsa #title .mlist ol,html.fsa #title .mright,html.fsa #title .tpanel,html.fsa #codexBody{overflow-y:hidden}
+/* 画面のいちばん上の帯にさわると、Safari のバーが戻る。いちばん下はホームの線。横向きでは、押す物をどちらからも離す */
+@media (orientation:landscape){
+  html.fs{--sb:max(env(safe-area-inset-bottom,0px),21px)}
+  html.fs #bPause{top:calc(26px + var(--st))}
+  html.fs #bSing{top:calc(24px + var(--st))}
+  html.fs #boss,html.fs #extract{top:calc(68px + var(--st))}
+  html.fs body.touch #radio{top:calc(102px + var(--st))}
+}
+/* 板（二人プレイ、引き継ぎ、操作方法、クレジット）：余白の分だけ高くなり、上の「×」が画面の端に半分かくれていた。左右は、カメラの切り欠きをよける */
+@media (max-width:900px),(max-height:520px){
+  #title .tpanel,#title #credits{box-sizing:border-box;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px))}
+}
+@media (orientation:landscape) and (min-height:341px) and (max-height:520px){html.fs #title .menu{padding-top:calc(14px + env(safe-area-inset-top,0px))}}
+/* バーが出ていて縦に狭いとき：装甲の表示と左の輪、題字と上の小さな文字が重ならないように */
+@media (orientation:landscape) and (max-height:340px){
+  #title .tfeed .fl,#title .tfeed .fr{display:none}
+  body.touch #armor{top:calc(80px + env(safe-area-inset-top,0px));width:160px}
+  body.touch #radio{max-width:46vw;font-size:12px}
+  #joyBase{bottom:calc(var(--sb) + 50*var(--u))}
+}
+#fsTip{display:none;position:fixed;z-index:65;left:50%;top:calc(6px + env(safe-area-inset-top,0px));transform:translateX(-50%);box-sizing:border-box;align-items:center;gap:9px;padding:5px 15px 6px 13px;pointer-events:none;
+  font-family:var(--f-jp);font-weight:700;font-size:12px;line-height:1.4;letter-spacing:.03em;white-space:nowrap;color:#fff;text-shadow:0 1px 2px #000;
+  background:linear-gradient(180deg,rgba(16,66,102,.95),rgba(5,20,36,.95));border:1px solid var(--cy);border-radius:17px;box-shadow:0 0 14px rgba(58,214,255,.38)}
+#fsTip i{flex:none;width:8px;height:8px;margin-top:4px;border:solid var(--hazard);border-width:3px 0 0 3px;transform:rotate(45deg);animation:fsup 1.2s ease-out infinite}
+@keyframes fsup{0%{translate:0 5px;opacity:0}40%{opacity:1}100%{translate:0 -5px;opacity:0}}
+#fsTip span{display:none}
+html.fsa body:not(.playing) #fsTip,html.fsn body:not(.playing) #fsTip,html.fsa #pause:not([hidden])~#fsTip,html.fsn #pause:not([hidden])~#fsTip,html.fsa.fst body.playing #fsTip{display:flex}
+@media (orientation:landscape){#fsTip{left:calc(50% + 14px)}}
+html.fsa.fst #pause[hidden]~#fsTip{left:50%;top:auto;bottom:calc(8px + var(--sb))}
+@media (orientation:portrait){html.fsa.fst #pause[hidden]~#fsTip{bottom:calc(2px + var(--sb));padding:3px 13px 4px;font-size:11px}}
+html.fsa.fst body.playing #pause[hidden]~#fsTip .g,html.fsn #fsTip .n{display:inline}
+html.fsn #fsTip i{display:none}
+body.layoutEdit #fsTip{display:none!important}
+body.playing #reviveTip:not([hidden])~#pause[hidden]~#fsTip{display:none!important}
+@media (max-width:740px) and (orientation:landscape){#fsTip{font-size:11px;letter-spacing:0;padding-left:10px;padding-right:11px}}
+@media (orientation:landscape){html.fsa body:not(.playing) #fsTip .l,html.fsa #pause:not([hidden])~#fsTip .l{display:inline}}
+@media (orientation:portrait){
+  html.fsa body:not(.playing) #fsTip .p,html.fsa #pause:not([hidden])~#fsTip .p{display:inline}
+  #fsTip{top:calc(84px + env(safe-area-inset-top,0px));text-align:center}
+  html #title[data-view="brief"]:not([hidden])~#fsTip{display:none!important}
+  html #pause:not([hidden])~#fsTip{top:auto;bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+}
+@media (prefers-reduced-motion:reduce){#fsTip i{animation:none}}
 </style>
 
 <div id="game"></div>
@@ -938,7 +988,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     </div>
     <footer class="mfoot">
       <div class="btns fmain"><button class="ghost small" id="coopBtn" aria-expanded="false" type="button">二人プレイ</button><button class="ghost small" id="codexBtn" type="button">武器図鑑・記録</button><button class="ghost small" id="syBtn" aria-expanded="false" type="button">データ引き継ぎ</button><button class="ghost small" id="howBtn" aria-expanded="false" type="button">装備・操作方法</button></div>
-      <div class="btns fset"><button class="ghost small" id="voiceBtn" aria-pressed="true" type="button">隊員の音声 ON</button><button class="ghost small" id="vvolBtn" type="button">音声の音量 200%</button><button class="ghost small" id="bgmBtn" aria-pressed="true" type="button">BGM ON</button><button class="ghost small" id="qualBtn" type="button">画質：自動</button><button class="ghost small" id="layoutBtn" type="button">ボタン配置</button><button class="ghost small" id="resetBtn" type="button">記録を消去</button><button class="ghost small" id="creditBtn" aria-expanded="false" type="button">クレジット</button></div>
+      <div class="btns fset"><button class="ghost small" id="voiceBtn" aria-pressed="true" type="button">隊員の音声 ON</button><button class="ghost small" id="vvolBtn" type="button">音声の音量 200%</button><button class="ghost small" id="bgmBtn" aria-pressed="true" type="button">BGM ON</button><button class="ghost small" id="qualBtn" type="button">画質：自動</button><button class="ghost small" id="fsBtn" aria-pressed="false" type="button" hidden>全画面 OFF</button><button class="ghost small" id="layoutBtn" type="button">ボタン配置</button><button class="ghost small" id="resetBtn" type="button">記録を消去</button><button class="ghost small" id="creditBtn" aria-expanded="false" type="button">クレジット</button></div>
     </footer>
 
     <section class="coop tpanel" id="coop" hidden>
@@ -1001,6 +1051,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
       <button class="ghost" id="saveBtn">セーブ</button>
       <button class="ghost" id="fpvBtn">視点：三人称</button>
       <button class="ghost" id="vvolBtn2">音声の音量 200%</button>
+      <button class="ghost" id="fsBtn2" aria-pressed="false" type="button" hidden>全画面 OFF</button>
       <button class="ghost" id="layoutBtn2">ボタン配置</button>
       <button class="ghost" id="quitBtn">作戦を中止</button>
     </div>
@@ -6730,9 +6781,9 @@ canvas.addEventListener('wheel',e=>{if(G.state==='playing'){swap();e.preventDefa
 document.addEventListener('gesturestart',e=>e.preventDefault());
 // 指でなぞり始めた所が、送れる一覧の中でなければ、画面ごと動かさない（端で弾む・下に引いて読み直す・つまんで拡大する）
 {let inList=false;const list=n=>{for(;n&&n.nodeType===1&&n!==document.body;n=n.parentElement){if(/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName))return true;const y=n.scrollHeight>n.clientHeight+1,x=n.scrollWidth>n.clientWidth+1;if(x||y){const s=getComputedStyle(n);if(y&&/auto|scroll/.test(s.overflowY)||x&&/auto|scroll/.test(s.overflowX))return true;}}return false;};
- document.addEventListener('touchstart',e=>{if(e.touches.length===1)inList=list(e.target);},{passive:true,capture:true});
- document.addEventListener('touchmove',e=>{if(e.cancelable&&(e.touches.length>1||!inList))e.preventDefault();},{passive:false,capture:true});
- addEventListener('focusout',()=>setTimeout(()=>{if(scrollX||scrollY)scrollTo(0,0);},80));} // 文字を入れ終えてキーボードが閉じたら、ずれを戻す
+ document.addEventListener('touchstart',e=>{if(e.touches.length===1){inList=list(e.target);FS.start(e);}},{passive:true,capture:true});
+ document.addEventListener('touchmove',e=>{if(e.cancelable&&(e.touches.length>1||!FS.let(e,inList)))e.preventDefault();},{passive:false,capture:true});
+ addEventListener('focusout',e=>setTimeout(()=>{const y=FS.y(e);if(scrollX||scrollY!==y)scrollTo(0,y);},80));} // 文字を入れ終えてキーボードが閉じたら、ずれを戻す
 
 // Touch layer
 const tUI=$('touchUI'),joyBase=$('joyBase'),joyKnob=$('joyKnob');
@@ -9011,7 +9062,7 @@ function resetGame(){
   G.kills=0;G.dmgTaken=0;G.time=0;G.shake=0;G.dmgFlash=0;G.zoom=false;G.armorGain=0;for(const k in last)delete last[k];
   spawnSquad();spawnWaitSquads();NPCCMD.hold=false;if($('bCmd'))$('bCmd').textContent='追従';
 }
-function showHUD(v){if(!v){sgOff();$('scope').hidden=true;$('reviveTip').hidden=true;$('extract').hidden=true;}for(const el of hudEls)el.hidden=!v;document.body.classList.toggle('playing',v);if(!v){H.boss.hidden=true;H.banner.style.opacity=0;H.vig.style.opacity=0;joy.id=lk.id=null;joy.vx=joy.vy=0;joyKnob.style.transform='';}}
+function showHUD(v){if(!v){sgOff();$('scope').hidden=true;$('reviveTip').hidden=true;$('extract').hidden=true;}for(const el of hudEls)el.hidden=!v;document.body.classList.toggle('playing',v);if(v)setTimeout(()=>{fsSize();FS.say();},1500);if(!v){H.boss.hidden=true;H.banner.style.opacity=0;H.vig.style.opacity=0;joy.id=lk.id=null;joy.vx=joy.vy=0;joyKnob.style.transform='';}}
 function startGame(i,fromNet){
   if(NET.role==='guest'&&!fromNet)return;
   if(typeof i==='number'&&MISSIONS[i])stageIdx=i;selMission=stageIdx;
@@ -11565,11 +11616,11 @@ vec3 wnRoom(vec2 X,vec2 S,float ty,vec3 d,float px,float ds,float day){bool of=t
 
 /* ---------- Loop ---------- */
 function onResize(){if(VR.on)return;
-  const [w,h]=viewSize();SG.W=w;SG.H=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();REALX.resize();
+  const [w,h]=viewSize();SG.W=w;SG.H=h;if(FS.bar)renderer.setDrawingBufferSize(w,h,PR*FS.k);else renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();REALX.resize();
 }
-addEventListener('resize',onResize);
-if(window.visualViewport)visualViewport.addEventListener('resize',onResize);
-if(window.ResizeObserver)new ResizeObserver(onResize).observe(gameEl);
+addEventListener('resize',()=>fsSize());
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>fsSize());
+if(window.ResizeObserver)new ResizeObserver(()=>fsSize()).observe(gameEl);
 buildWorld(MOB?'suburb':'city');setWeather('dusk');player.visible=false;titleReset();
 if(QLV>=2){for(const pr of meshes)for(const m of pr)m.castShadow=true;for(const m of LODM)m.castShadow=true;debrisMesh.castShadow=true;rebarMesh.castShadow=true;shadowMesh.visible=false;pShadow.visible=false;
   player.traverse(o=>{if(o.isMesh)o.castShadow=true;});}
@@ -17001,6 +17052,98 @@ function evFrame(dt){if(!AC)return;if(!EV.raw){if(EN.ok)evLoad();return;}const S
  sfx.reload=()=>{if(!EV.v.sol_mag0)l.call(sfx);}; // 手の動きに合わせて evMe が鳴らす
  sfx.spit=()=>{if(!EV.v.acid_spit&&!EV.v.queen_spew)q.call(sfx);};
  sfx.roar=()=>{if(EV.v.queen_roar){if(!enemies.some(e=>e.type==='queen'&&e.dead&&e.deathT>13))playS(EV.v.queen_roar[0],{gain:.6,rate:.82,lp:2400});}else r.call(sfx);};}
+// ================= 画面いっぱい：iPhone の Safari は、上へなぞるとバーが消える。PC と Android は「全画面」のボタン =================
+// iPhone の Safari には、動画のほかを全画面にする機能が無い（iOS 27.3 でも）。バーが畳まれるのは、文書そのものが指で上へ送られたときだけ。
+// そこで、文書を画面よりずっと長くしておき（ゲームの物は全部 position:fixed なので、送られても動かない）、バーが出ている間だけ、
+// 上へなぞる指を Safari に渡す（html に fsa が付く。一覧の中でも渡す）。バーが消えたら、前のように画面を固定する。
+// 文書の長さと送った場所は、消えたあとも変えない（下の端まで送られるか、上へ戻ると、バーがまた出る）。
+// html に付く印：fs この仕組みを使う　fsa なぞるのを待っている　fsn なぞっても消えなかった　fst 作戦中の案内を出している
+const FS=(()=>{
+  const D=document,de=D.documentElement,cl=de.classList,ua=navigator.userAgent,ip=/iPhone|iPod/.test(ua),
+    home=navigator.standalone===true||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches, // ホーム画面から開いたとき（はじめからバーが無い）
+    pad=/iPad/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1, // iPad の全画面は、指を下へ動かすと必ず終わる（WebKit の決まり。264215）。視点を動かすたびに終わるので、ボタンを出さない
+    rq=de.requestFullscreen||de.webkitRequestFullscreen,
+    F={bar:ip&&!home&&!!(window.CSS&&CSS.supports&&CSS.supports('height','1svh')),api:!QUEST&&!pad&&!!rq&&!!(D.fullscreenEnabled||D.webkitFullscreenEnabled),
+      out:false,arm:false,k:1,or:'',miss:{},no:{},lo:0,want:false};
+  F.check=F.start=F.say=()=>{};F.let=(e,inL)=>inL;F.y=()=>0; // iPhone のほかは、これまでどおり
+
+  // ---------- iPhone：上へなぞると、バーが消える ----------
+  if(F.bar){
+    const rul=D.createElement('div');rul.setAttribute('aria-hidden','true');rul.style.cssText='position:absolute;left:0;top:0;width:0;height:100lvh;visibility:hidden;pointer-events:none';
+    rul.innerHTML='<i style="display:block;width:0;height:100svh"></i>'; // バーが消えたときと出たときの、画面の高さの目盛り
+    const tip=D.createElement('div');tip.id='fsTip';
+    const saf=/Version\/[\d.]+.*Safari\//.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPT\/|GSA\/|Line\/|DuckDuckGo/.test(ua);
+    tip.innerHTML='<i></i><span class="l">まん中を上へスワイプで、画面いっぱいに</span><span class="p">横向きにして、まん中を上へ<br>スワイプすると、画面いっぱいになります</span><span class="g">まん中を上へスワイプで、バーが消えます</span><span class="n">'+(saf?'アドレス欄の左のボタン →<br>「ツールバーを非表示」で、画面いっぱい':'Safari で開くと、<br>画面いっぱいで遊べます')+'</span>';
+    D.body.appendChild(rul);D.body.appendChild(tip);
+    try{history.scrollRestoration='manual';}catch(e){}
+    cl.add('fs');
+    let g=0,id=0,x0=0,y0=0,s0=0,li=null,lt=0,sT=0,hT=0; // g：この指の動きを 1 Safari に渡す　2 止める　3 止めて、一覧を自分で送る（はじめの動きで決める）
+    const isT=n=>!!n&&(n.tagName==='TEXTAREA'||n.tagName==='INPUT'&&!/^(range|checkbox|radio|button)$/.test(n.type)),typ=()=>isT(D.activeElement)&&D.activeElement.getClientRects().length>0; // 文字を入れている間
+    F.y=e=>isT(e.target)?s0:scrollY; // 文字を入れ終えたとき、送った場所を元へ（ほかの物のときは動かさない）
+    // バーが出ているか。出ていれば、なぞるのを待つ
+    F.check=()=>{
+      if(VR.on||typ())return;
+      const h=innerHeight,w=innerWidth,or=w>h?'land':'port';let l=rul.offsetHeight,s=rul.firstChild.offsetHeight;const was=F.out&&F.or===or;
+      if(l-s<=8&&or==='land'){l=Math.min(screen.width,screen.height);s=F.lo=Math.min(F.lo||h,h);} // 高さの目盛りが同じブラウザ（iPhone の Chrome など）は、端末の画面の大きさと比べる
+      F.or=or;F.out=l-h>8&&h<s+(l-s)*.25+1;
+      F.k=F.out?1:Math.max(.85,Math.min(1,Math.sqrt(s/h))); // 広くなった分だけ絵を粗くして、描く画素の数（＝重さ）を、バーが出ているときと同じにする
+      if(!F.out)F.miss[or]=F.no[or]=0;
+      const a=F.out&&!F.no[or];if(a&&!F.arm&&de.scrollHeight-h-scrollY<2500)scrollTo(0,0); // 送る余りが少なくなっていたら、上へ戻しておく
+      F.arm=a;cl.toggle('fsa',a);cl.toggle('fsn',F.out&&!a);if(F.out&&!was)F.say();if(!F.out)cl.remove('fst');
+    };
+    // 作戦の途中でバーが戻ったときと、バーが出たまま出撃したとき、少しの間だけ案内を出す
+    F.say=()=>{if(!F.out||G.state!=='playing')return;cl.add('fst');clearTimeout(hT);hT=setTimeout(()=>cl.remove('fst'),4500);};
+    F.start=e=>{const t=e.touches[0];g=0;id=t.identifier;x0=t.clientX;y0=t.clientY;s0=scrollY;};
+    // 指の動きを Safari に渡してよいか。文書が長いので、渡すと、一覧の端や送れない向きでも画面ごと動いて、バーが戻ってしまう。その向きへ送れる一覧の上のときと、バーを消したいときだけ渡す
+    F.let=e=>{
+      if(g===3){li.scrollTop=lt+y0-e.touches[0].clientY;return false;}
+      if(g)return g===1;
+      const t=e.touches[0],q=e.target&&e.target.closest?e.target:null,dx=t.clientX-x0,dy=t.clientY-y0,up=dy<0&&-dy>Math.abs(dx)*.8;g=2;
+      if(q&&/^(INPUT|SELECT|TEXTAREA)$/.test(q.tagName)){g=1;return true;}
+      if(t.identifier!==id||D.body.classList.contains('layoutEdit'))return false;
+      if(roll(q,dx,dy))g=1;
+      else if(!F.arm)return false;
+      else if(G.state==='playing'&&$('pause').hidden){if(up&&joy.id===null&&!(q&&q.closest('.tbtn,#sigPop')))g=1;} // 作戦中は、視点を上へなぞったときだけ
+      else if(dy<=0)g=1;
+      else if(dy>Math.abs(dx)&&(li=back(q))){g=3;lt=li.scrollTop;} // バーを待つ間は一覧を止めてあるので、上へ戻すのは自分で送る
+      return g===1;
+    };
+    // その向きへ、まだ送れる一覧があるか。ななめのなぞり始めは、もう片方の向きも見る
+    const can=(n,v,d)=>{for(;d&&n&&n!==D.body;n=n.parentElement){const r=v?n.scrollHeight-n.clientHeight:n.scrollWidth-n.clientWidth,p=v?n.scrollTop:n.scrollLeft;
+      if(r>1&&(d<0?p<r-1:p>0)){const c=getComputedStyle(n);if(/auto|scroll/.test(v?c.overflowY:c.overflowX))return true;}}return false;};
+    const roll=(n,dx,dy)=>{const X=Math.abs(dx),Y=Math.abs(dy),v=Y>=X;return can(n,v,v?dy:dx)||(v?X>Y*.35:Y>X*.35)&&can(n,!v,v?dx:dy);};
+    const back=n=>{for(;n&&n!==D.body;n=n.parentElement)if(n.scrollTop>0&&n.scrollHeight>n.clientHeight+1)return n;return null;};
+    // なぞったのに消えなければ数えておき、3 回続いたら、その向きではやめる（別のアプリの中の画面など。一覧や視点の動きのじゃまをしない）
+    const done=e=>{if(e.touches.length)return;if(g===1){const y=s0,or=F.or;let n=0;const see=()=>{if(performance.now()-sT<250&&n++<12){setTimeout(see,250);return;}
+      F.check();if(F.arm&&F.or===or&&Math.abs(scrollY-y)>80&&(F.miss[or]=(F.miss[or]||0)+1)>=3){F.no[or]=1;F.check();}};setTimeout(see,700);}g=0;};
+    addEventListener('scroll',()=>{sT=performance.now();},{passive:true});
+    D.addEventListener('touchend',done,{passive:true,capture:true});D.addEventListener('touchcancel',done,{passive:true,capture:true});
+    // 文字を入れている間はさわらない
+    D.addEventListener('focusin',e=>{if(!isT(e.target))return;s0=scrollY;F.arm=false;cl.remove('fsa');});
+    D.addEventListener('focusout',e=>{if(isT(e.target))setTimeout(fsSize,350);});
+    const again=()=>{for(const t of [60,350,1000])setTimeout(fsSize,t);};
+    addEventListener('orientationchange',again);addEventListener('pageshow',again);D.addEventListener('visibilitychange',()=>{if(!D.hidden)again();});
+    F.check();again();
+  }
+
+  // ---------- PC、Android：「全画面」のボタン ----------
+  if(F.api){
+    const el=()=>D.fullscreenElement||D.webkitFullscreenElement,ids=['fsBtn','fsBtn2'],
+      lab=()=>{for(const i of ids){const b=$(i);b.textContent='全画面 '+(F.want?'ON':'OFF');b.setAttribute('aria-pressed',String(F.want));}},
+      go=(f,o)=>{try{const r=f.call(o,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{F.want=!!el();lab();});}catch(e){F.want=!!el();lab();}};
+    for(const i of ids){$(i).hidden=false;$(i).addEventListener('click',()=>{F.want=!F.want;lab();if(F.want)go(rq,de);else if(el())go(D.exitFullscreen||D.webkitExitFullscreen,D);});}
+    // Esc は一時停止と全画面の終わりを兼ねる（ブラウザの決まり）。作戦の途中で外れたら、再開を押したときに戻す。題字や作戦を選ぶ画面で外したら、そのまま終わり
+    const ch=()=>{if(!el()&&G.state!=='playing'&&G.state!=='paused')F.want=false;else if(el())F.want=true;lab();};
+    D.addEventListener('fullscreenchange',ch);D.addEventListener('webkitfullscreenchange',ch);
+    D.addEventListener('click',()=>{if(F.want&&!el()&&G.state==='playing'&&!VR.on)go(rq,de);});
+    lab();
+  }
+  return F;
+})();
+// 画面の大きさが変わったとき。同じ大きさなら、絵の入れ物を作り直さない（前は、1 回変わるたびに 3 つの合図で 3 回作り直していた）
+let fsT=0;
+function fsSize(){if(VR.on)return;FS.check();const [w,h]=viewSize();if(w===SG.W&&h===SG.H)return;
+  clearTimeout(fsT);if(FS.bar)fsT=setTimeout(onResize,90);else onResize();} // iPhone は、バーが動き終わるまで少し待つ（待つ間は、前の絵が伸びて見える）
 // ---- ゲームの更新のあと：視点と表示を合わせる
 function vrAfter(dt){
   camOff.dist=0;FP.on=true;G.zoom=false;player.visible=false;const V=VEH.cur,pl=G.state==='playing';
