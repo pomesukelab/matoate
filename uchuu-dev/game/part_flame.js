@@ -22,7 +22,7 @@ void main(){float f=floor(vB.x),e=dot(texture2D(xa,(vec2(mod(f,8.),floor(f*.125+
  e=clamp((e-vB.y)/(1.-vB.y*.7),0.,1.);float a=min(e*1.55,.94);if(a<.012)discard;
  vec3 c=mix(mix(vec3(1.,.17,.012),vec3(1.,.50,.12),e),vec3(1.,.70,.30),smoothstep(.72,1.,e));c*=pow(e,1.35)*xG/a;if(vD>.5){a=min(e*.62,.42)*(1.+.6*vK.x);c=mix(vec3(.46,.64,.88),vec3(.90,.96,1.),e)*(fxA*(.75+.35*e)+fxS*(.16+.40*e*e));}gl_FragColor=vec4(c,a);
 #include <fog_fragment>
-}`}),o=FL.m=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;o.name='flame';scene.add(o);FL.w=3;FL.ok=true;})().catch(()=>{FL.t=2;});}
+}`}),o=FL.m=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4.05;o.visible=false;o.name='flame';scene.add(o);FL.w=3;FL.ok=true;})().catch(()=>{FL.t=2;});}
 const flR=(a,b)=>a+Math.random()*(b-a);
 function flAdd(o){const L=FL.list;if(L.length>=FL.max-1)L.shift();o.age=0;o.fl=Math.random()<.5?-1:1;o.f0=Math.random()*32;o.roll=o.roll||0;o.drag=o.drag||0;o.rise=o.rise||0;if(o.e){o.ex=o.e.pos.x;o.ey=o.e.pos.y;o.ez=o.e.pos.z;}L.push(o);return o;}
 // 前の点の火（addFX の FIRE）を置き換える。速く飛ぶ物は火のかたまり、ほかは立ちのぼる炎
