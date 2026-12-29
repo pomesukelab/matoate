@@ -104,7 +104,7 @@ r("const m=at(i).m.at([0,0,0],[1,0],[0,1]),P_=k=>{","const m=atCv(at(i).m.at([0,
 r("m=at(i).m.at([0,0,0],[1,0],[0,1]),P_=a=>{","m=atCv(at(i).m.at([0,0,0],[1,0],[0,1])),P_=a=>{")
 r("  // 明るさを計算して、区画ごとの形にする\n","  atCvDeco(C,ch); // 明るさを計算して、区画ごとの形にする\n")
 # ---- ロケット弾：筒のすぐ先だけがふさがっているときは、少しずらした所から飛ばす（atMz）。飛んでいる間に当たる物の決まりは、atRkt にまとめた
-r("    const cnt=w.count||1;","    const cnt=w.count||1,mz=atMz(w,o,m,d0);")
+r("    const tgts=w.home?lkTake(w):[];","    const tgts=w.home?lkTake(w):[],mz=atMz(w,o,m,d0,tgts.length);")
 r("const dir=hp.clone().sub(m).normalize();if(w.grav)dir.y+=.08;","const dir=hp.clone().sub(mz).normalize();if(w.grav)dir.y+=.08;")
 r("const mesh=makeRocket();mesh.position.copy(m);if(w.rk!=='rl'||cnt>1)","const mesh=makeRocket();mesh.position.copy(mz);if(w.rk!=='rl'||cnt>1)")
 r("rockets.push({mesh,pos:m.clone().addScaledVector(d,k*.2)","rockets.push({mesh,pos:mz.clone().addScaledVector(d,k*.2)")
@@ -115,6 +115,7 @@ s=s[:i]+"      if(atRkt(r.pos,r.vel,dt/steps,props))boom=true;\n"+s[j:]
 r("  if(CAVE){const t=caveRayLimit(o,d,best);if(t>tmin&&t<best)","  if(CAVE){const t=tmin>.5?atCaveT(o,d,tmin,best):caveRayLimit(o,d,best);if(t>tmin&&t<best)")
 # ---- カメラが壁に押されて近づいたら、狙いの計算を始める所も近づける（atCam）
 r("  camOff.dist+=(tgtDist-camOff.dist)*Math.min(1,dt*10);\n","  atCamW().w+=(tgtDist-camOff.w)*Math.min(1,dt*10);\n")
+r("const pivot=tmpA.set(P.pos.x,P.pos.y+2.6+SQ.step(dt),P.pos.z);","const pivot=tmpA.set(P.pos.x,P.pos.y+atHead(dt)+SQ.step(dt),P.pos.z);")
 r("const desired=tmpB.copy(pivot).addScaledVector(f,-camOff.dist).addScaledVector(tmpR,side);desired.y+=lift;","const desired=tmpB.copy(pivot).addScaledVector(f,-camOff.w).addScaledVector(tmpR,side);desired.y+=lift;")
 r("  if(CAVE){const h=caveRayLimit(pivot,dir,t+2);if(h<t+1.2)","  if(CAVE){const h=atCaveT(pivot,dir,0,t+2);if(h<t+1.2)") # 前は 2m おきに調べていて、うすい出っぱりがあったりなかったりして、カメラが行き来していた
 r("  camera.position.copy(pivot).addScaledVector(dir,t);if(VEH.cur&&t<8)","  t=atCamT(pivot,dir,f,t,L,dt);\n  camera.position.copy(pivot).addScaledVector(dir,t);if(VEH.cur&&t<8)")

@@ -258,9 +258,9 @@ function atClr(s,v,L){{const t=atHitB(s,v,0,L);if(AH.b&&t<L)L=t;}for(const p of 
 // スマホと PC のカメラは右上のうしろにあるので、画面では的が見えていても、肩の筒のすぐ先に岩の出っぱりや車があることがある。前は、そこで破裂して自分だけが傷を受けていた。
 // 筒の先 9m までがふさがっているときだけ、撃つ場所を少しずつ（左右は 70cm、上は 1m まで）ずらして、的まで通る所から飛ばす。通る所がなければ、前と同じ
 const AT_PR=[],AT_SH=[[.35,0],[-.35,0],[0,.35],[.35,.35],[-.35,.35],[0,.7],[.7,0],[-.7,0],[.7,.35],[-.7,.35],[.35,.7],[-.35,.7],[0,1.05],[.35,1.05],[-.35,1.05]];
-function atMz(w,o,m,d){if(VR.on||w.up&&armSky(m))return m;
+function atMz(w,o,m,d,nt){if(VR.on||w.up&&armSky(m))return m;
   const hit=rayWorld(o,d,camOff.dist*.9,w.range+camOff.dist),T=_mzT.copy(o).addScaledVector(d,hit.t);
-  const go=s=>{const v=_mzV.subVectors(T,s),D=v.length()||1;v.divideScalar(D);if(w.grav)v.y+=.08-6*w.grav/((w.speed||78)**2);if(w.multi)v.y+=.25;v.normalize();return D-1.2;}; // 飛び出す向き（shoot と同じ。落ちる弾は、12m 先までの弧を、まっすぐな線で近似する）と、的の手前までの長さ
+  const go=s=>{const v=_mzV.subVectors(T,s),D=v.length()||1;v.divideScalar(D);if(w.grav)v.y+=.08-6*w.grav/((w.speed||78)**2);if(w.multi&&nt)v.y+=.25;v.normalize();return D-1.2;}; // 飛び出す向き（shoot と同じ。落ちる弾は、12m 先までの弧を、まっすぐな線で近似する）と、的の手前までの長さ
   AT_PR.length=0;for(const p of props){const c=propPos(p);if(Math.abs(c.x-m.x)<14+p.r&&Math.abs(c.z-m.z)<14+p.r)AT_PR.push(p);}
   const L=Math.min(go(m),9);let bl=atClr(m,_mzV,L),best=m;if(bl>=L)return m;
   rightV(_mzR);_mzH.set(P.pos.x,P.pos.y+1.5,P.pos.z);
@@ -277,6 +277,8 @@ function atCamT(p,d,f,t,L,dt){if(VR.on||VEH.cur||G.state==='title'){camOff.v=t/L
   const ok=q=>{const s=_mzP.copy(p).addScaledVector(d,q),n=.9*camOff.w*q/L+.25;if(n<.5)return true;atHitB(s,f,0,n);if(AH.b)return false;if(CAVE)for(let k=.2;k<n;k+=.5)if(caveOut(s.x+f.x*k,s.y+f.y*k,s.z+f.z*k))return false;return true;};
   let u=t;if(!ok(t)){let a=t-.7,b=t;while(a>.4&&!ok(a)){b=a;a-=.7;}if(a<.4)a=.4;for(let i=0;i<4;i++){const m=(a+b)/2;if(ok(m))a=m;else b=m;}u=a;}
   const h=t/L,r=u/L;let v=Math.min(h,camOff.v===undefined?h:camOff.v);v+=(r-v)*Math.min(1,dt*(r<v?10:4));if(Math.abs(r-v)<.002)v=r;camOff.v=v;return L*v;}
+// カメラが見る点の高さ。ふだんは足から 2.6m（頭の少し上）。家ののきや玄関のひさしの下では、天井の 30cm 下（低くても、頭のすぐ上の 1.95m）まで下げる。前は、のきの板の中にカメラが入って、画面が板でうまっていた
+const AT_SKY=new V3(0,1,0);function atHead(dt){let h=2.6;if(!(VR.on||VEH.cur||G.state==='title')){const t=atHitB(_mzP.set(P.pos.x,P.pos.y+1.5,P.pos.z),AT_SKY,0,1.4);if(AH.b)h=clamp(1.2+t,1.95,2.6);}const c=camOff.h||h;return camOff.h=c+(h-c)*Math.min(1,dt*(h<c?12:5));}
 // カメラが壁に押されて自分に近づいたら、狙いの計算を始める所（camOff.dist）も近づける。前は、いつも 8.2m うしろにいるつもりで計算していたので、壁を背にすると、目の前の敵と壁を、弾が素通りしていた。
 // 離れたい距離は camOff.w に覚える。ほかの所が camOff.dist を書きかえたら（一人称、車両、VR から戻ったとき）、そこから始める。p＝カメラが見る人の頭の上、f＝向き、u＝カメラを上げる分
 const atCamW=()=>{if(camOff.dist!==camOff.a)camOff.w=camOff.dist;return camOff;};
