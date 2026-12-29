@@ -11,3 +11,6 @@ r("// lightning: hits what the crosshair is on (or the enemy nearest to it), the
 # ---- 車両：砲と機銃の弾は、印の所に見えている物へ飛ぶ（part_sight.js の sgShot）
 r("TV=VTanks.has(v)&&tkMuzzle(m,dir);","TV=VTanks.has(v)&&tkMuzzle(m,dir)&&!!sgShot(m,dir);")
 r("const o=VR.on||MGF?muzzle(new V3()):camera.position.clone(),d0=aimDir(new V3()),cd0=MGF?0:camOff.dist;","const o=VR.on||MGF?muzzle(new V3()):camera.position.clone(),d0=aimDir(new V3()),cd0=MGF?0:camOff.dist;if(MGF)sgShot(o,d0);")
+# ---- 貫通する弾（狙撃銃など）：敵を貫いた所を弾が通ったときに、その敵の傷を入れる。前は、弾が最後まで飛び終わってから、まとめて入れていたので、うしろが空や長い道だと、当たってから最大 1.9 秒おくれていた
+r("const run=f=>{if(sn)acts.push(f);else f();};","const run=(f,s)=>{if(sn){f.s=s;acts.push(f);}else f();};")
+r("          duHit(hit,hp,d,duS(w,pel));\n        }});}\n        if(hit.kind!=='enemy'||!w.pierce)break;","          duHit(hit,hp,d,duS(w,pel));\n        }},m.distanceTo(HP));}\n        if(hit.kind!=='enemy'||!w.pierce)break;")

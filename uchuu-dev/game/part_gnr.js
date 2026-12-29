@@ -1,8 +1,8 @@
 // ================= 砲手の照準器：武器を「ズーム」でのぞいたときの眺めと目盛り =================
-// 手本は本物の戦車の照準器。黒く細い目盛りは画面のまん中から動かない。砲が今向いている所は小さな光る点（sgPaint の 'pip'）で出し、砲が向き終わると、まん中に重なる
-// まわりを黒くかくさない（見本を見て「黒い縁は不要」と言われた）。景色は画面いっぱいに見せる
-// 下の光る数字は、まん中に見えている所までの距離（m）。右の四角は、撃てるときに緑に点く。ロケット砲車では、左に方位（時計まわりに 6400 ミル）も出す
-// 幅の単位はミル（1000 m 先で 1 m）。横の目盛りは、走っている敵の少し先を狙う目安。照準も砲も、敵には寄らない
+// 手本は、いまの戦車の砲手が見る画面。明るい線の十字と四すみのかぎ印は、画面のまん中から動かない。砲が今向いている所は小さな光る点（sgPaint の 'pip'）で出し、砲が向き終わると、まん中に重なる
+// 上は方位（北から時計まわりの度）。下は、車体と砲の向き、まん中に見えている所までの距離（m）、撃てるか（射撃可・装填中・旋回中・弾切れ）
+// まわりを黒くかくさない（見本を見て「黒い縁は不要」と言われた）。景色は画面いっぱいに見せる。前の黒く細い目盛りは「クロスヘアがショボいです」と言われて、作り直した
+// 横の目盛りの単位はミル（1000 m 先で 1 m）。走っている敵の少し先を狙う目安。照準も砲も、敵には寄らない
 // a＝目盛りの絵の幅（画面の短い辺の 96%）が受け持つ角度（度）、up＝のぞく高さ（ロケット砲車だけ。落とす地面が見えるよう、のばした柱の上から見る）
 const GNV={tank:{a:22},apc:{a:26},mlrs:{a:34,up:9}};
 const GNR={on:false,el:null,c:null,b:null,key:'',bk:'',t:0,R:0,d:0};
@@ -14,35 +14,45 @@ function gnrCam(dt,T,v){if(!gnrOn(v)){if(GNR.on){GNR.on=false;camOff.dist=FPV?.3
   else{T.root.updateMatrixWorld(true);T.gun.getWorldPosition(_k1);const L=(T.mz?T.mz.z:3)+.6;c.copy(_k1).addScaledVector(f,Math.max(.2,Math.min(L,sgGround(_k1,f,0,L+1).t-.4)));}
   tmpA.copy(f);const sh=(reduceMotion?.3:1)*G.shake*.01;if(sh>0){tmpA.x+=rand(-sh,sh);tmpA.y+=rand(-sh,sh);tmpA.z+=rand(-sh,sh);}camera.lookAt(tmpA.add(c));
   GNR.R=Math.round(Math.min(W,Hh)*.48);const fov=Math.atan(Math.tan(D.a*Math.PI/360)*Hh/2/GNR.R)*360/Math.PI;if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}return true;}
-// ---- 目盛りの絵。単位は、絵の半分（GNR.R）を 100 とした長さ。m＝1 ミルの長さ、st＝{l 線の色, h 縁どりの色}
-function gnrMarks(x,k,m,st){const M=(a,b)=>x.moveTo(a,b),L=(a,b)=>x.lineTo(a,b),ln=(w,f)=>{for(const [q,c] of [[w+1,st.h],[w,w>2&&st.p||st.l]]){x.lineWidth=q;x.strokeStyle=c;x.beginPath();f();x.stroke();}};x.lineCap='butt';x.lineJoin='miter';
-  const tx=(s,X,Y,n,al)=>{x.font=`700 ${n}px "Barlow Condensed","Zen Kaku Gothic New",sans-serif`;x.textAlign=al||'center';x.textBaseline='middle';x.lineWidth=1;x.strokeStyle=st.h;x.strokeText(s,X,Y);x.fillStyle=st.l;x.fillText(s,X,Y);};
-  if(k==='tank'){ // 戦車砲：まん中のあいた細い十字と、10 ミルごとの目盛り。右下は、高さ 2.5 m の物の大きさから距離を測る目盛り
-    ln(.75,()=>{for(const s of [-1,1]){M(s*9*m,0);L(s*105*m,0);for(let i=1;i<=10;i++){const q=i%5?1.7:4.2;M(s*i*10*m,-q);L(s*i*10*m,q);}}M(0,9*m);L(0,75*m);for(let i=2;i<=7;i++){const q=i===5?4.2:2;M(-q,i*10*m);L(q,i*10*m);}M(0,-9*m);L(0,-34*m);});
-    ln(2.6,()=>{for(const s of [-1,1]){M(s*105*m,0);L(s*94,0);}});for(const s of [-1,1]){tx('5',s*50*m,9.2,7);tx('10',s*100*m,9.2,7);}
-    const X=d=>30+(d-50)*.30,Y=d=>61-2500/d*m;ln(.75,()=>{M(X(45),61);L(X(168),61);for(let d=50;d<=160;d+=5)d===50?M(X(d),Y(d)):L(X(d),Y(d));for(const d of [50,75,100,150]){M(X(d),Y(d)-1.4);L(X(d),Y(d)+1.8);}});for(const d of [50,100,150])tx(String(d),X(d),Y(d)-5.2,5.6);tx('2.5',X(45)-1.5,61,5.6,'right');}
-  else if(k==='apc'){ // 機関砲：小さな輪と、20 ミルごとの点。両わきの弧は、横へ走る敵の先を狙う目安
-    ln(.75,()=>{M(11*m,0);x.arc(0,0,11*m,0,7);for(let i=0;i<4;i++){const c=Math.round(Math.cos(i*Math.PI/2)),s=Math.round(Math.sin(i*Math.PI/2)),e=i===3?46:i===1?96:120;M(c*17*m,s*17*m);L(c*e*m,s*e*m);}for(const r of [50,100])for(const s of [0,Math.PI]){const q=r===50?.42:.30;M(Math.cos(s-q)*r*m,Math.sin(s-q)*r*m);x.arc(0,0,r*m,s-q,s+q);}});
-    for(const [q,c] of [[1.9,st.h],[1.35,st.l]]){x.fillStyle=c;for(let i=0;i<4;i++)for(let j=2;j<=(i===3?2:i===1?4:5);j++){const c2=Math.round(Math.cos(i*Math.PI/2)),s2=Math.round(Math.sin(i*Math.PI/2));x.beginPath();x.arc(c2*j*20*m,s2*j*20*m,q,0,7);x.fill();}}
-    ln(2.6,()=>{for(const s of [-1,1]){M(s*120*m,0);L(s*94,0);}});for(const s of [-1,1])tx('10',s*100*m+s*5,-33*m-1,6.4);}
-  else{ // ロケット弾：砲兵の観測鏡。上下左右に、10 ミルごとの長い目盛り
-    ln(.75,()=>{for(const [u,v,n] of [[1,0,21],[-1,0,21],[0,-1,21],[0,1,16]]){M(u*7*m,v*7*m);L(u*(n*10+3)*m,v*(n*10+3)*m);for(let i=1;i<=n;i++){const q=i%5?1.5:i%10?2.8:4;M(u*i*10*m-v*q,v*i*10*m-u*q);L(u*i*10*m+v*q,v*i*10*m+u*q);}}});
-    for(const n of [10,20])for(const s of [-1,1])tx(String(n),s*n*10*m,9,6.2);for(const [n,s] of [[10,-1],[20,-1],[10,1]])tx(String(n),7.5,s*n*10*m,6.2,'left');}}
-// 光る数字（7 本の棒）。h＝高さ
-const GN7={0:63,1:6,2:91,3:79,4:102,5:109,6:125,7:7,8:127,9:111,'-':64};
-function gnrNum(x,s,X,Y,h,c){const w=h*.50,p=h*.76,t=h*.068,g=h*.022,K=y=>(h/2-y)*.10;x.fillStyle=c;x.beginPath();for(const ch of s){const b=GN7[ch]|0;[[0,0,w,0],[w,0,w,h/2],[w,h/2,w,h],[0,h,w,h],[0,h/2,0,h],[0,0,0,h/2],[0,h/2,w,h/2]].forEach((q,i)=>{if(!(b>>i&1))return;const v=q[0]===q[2],a=v?q[1]:q[0],z=v?q[3]:q[2];
-  [[a+g,0],[a+g+t,-t],[z-g-t,-t],[z-g,0],[z-g-t,t],[a+g+t,t]].forEach(([l,n],k)=>{const u=v?q[0]+n:l,y=v?l:q[1]+n;x[k?'lineTo':'moveTo'](X+u+K(y),Y-h/2+y);});x.closePath();});X+=p;}x.fill();return X;}
-// ---- 画面の上に重ねる：目盛り（変わらない絵）と、下の数字（1 秒に 10 回まで）
-function gnrMake(){const e=GNR.el=document.createElement('div');e.className='hud';e.id='gsight';e.hidden=true;e.innerHTML='<style>#gsight{inset:0;overflow:hidden;animation:gsin .14s ease-out}#gsight div{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}#gsight canvas{position:absolute;left:0;top:0;width:100%;height:100%}#gsight canvas+canvas{top:auto;bottom:5%;height:22%}body.gnr .wslot{display:none}@keyframes gsin{from{transform:scale(1.2);opacity:.3}}@media(prefers-reduced-motion:reduce){#gsight{animation:none}}</style><div><canvas></canvas><canvas></canvas></div>';
-  const s=$('hudTL');s.parentNode.insertBefore(e,s);GNR.c=e.querySelectorAll('canvas')[0];GNR.b=e.querySelectorAll('canvas')[1];return e;}
-function gnrFace(v){const D=GNR.R*2,dp=Math.min(3,window.devicePixelRatio||1),dk=!!(CAVE||WEATHER[WX]&&WEATHER[WX].night),key=[v.kind,D,dp,dk].join();if(key===GNR.key)return;GNR.key=key;GNR.bk='';const c=GNR.c,x=c.getContext('2d'),s=Math.round(D*dp);c.parentNode.style.width=c.parentNode.style.height=D+'px';c.width=c.height=s;GNR.b.width=s;GNR.b.height=Math.round(s*.22);
-  x.setTransform(s/200,0,0,s/200,s/2,s/2);
-  gnrMarks(x,v.kind,.1/Math.tan(GNV[v.kind].a*Math.PI/360),dk?{l:'rgba(255,152,66,.95)',h:'rgba(16,6,2,.66)',p:'rgba(150,72,28,.88)'}:{l:'rgba(5,7,5,.94)',h:'rgba(232,238,214,.20)'});}
-function gnrBar(v){const t=performance.now();if(t-GNR.t<100&&GNR.bk)return;GNR.t=t;const o=sgLook(),R=Math.round(v.kind==='mlrs'?SG.d:GNR.d),z=o.e?0:Math.round(o.r*26),az=v.kind==='mlrs'&&SG.W>SG.H?Math.round(((Math.PI-P.yaw)/(2*Math.PI)%1+1)%1*640)*10%6400:0,rd=o.r>=1&&!o.e&&!GNR.w,key=[R,z,o.e|0,rd|0,az].join();if(key===GNR.bk)return;GNR.bk=key;
-  const c=GNR.b,x=c.getContext('2d'),s=c.width/200,A='#ff7a34',D=v.kind==='mlrs'&&SG.W>SG.H;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(s,0,0,s,c.width/2,-53*s);
-  const n=R>0&&R<999?String(R).padStart(4,'0'):'----',X=D?3:SG.W>SG.H?-20:-9;x.fillStyle='rgba(3,4,3,.60)';x.fillRect(D?-45:X-4.5,79,D?90:49,18);gnrNum(x,n,X,87,9.5,A);if(D)gnrNum(x,String(az).padStart(4,'0'),-40.5,87,9.5,A);
-  const B=X+32;x.lineWidth=1.3;x.strokeStyle=rd?'#6dff7a':o.e?'#ff4030':A;x.strokeRect(B,83,8,8);if(rd){x.fillStyle='#6dff7a';x.fillRect(B+1.6,84.6,4.8,4.8);}
-  if(z<26){x.fillStyle='rgba(255,122,52,.28)';x.fillRect(X,94,26,1.5);x.fillStyle=o.e?'#ff4030':A;x.fillRect(X,94,o.e?26:z,1.5);}}
+// ---- 絵の道具。x の単位は画面の点（絵の半分 GNR.R を 187 とした長さ）。暗い縁どりの上に明るい線を引くので、空でも夜でも見える
+const GNK='rgba(3,8,6,.62)',GNF=(w,n,j)=>`${w} ${n}px ${j?"'M PLUS 1p','Hiragino Sans'":"Rajdhani,'DIN Condensed','Avenir Next Condensed','M PLUS 1p'"},sans-serif`;
+const gnLn=(x,w,c,f)=>{for(const [q,s] of [[w+1.3,GNK],[w,c]]){x.lineWidth=q;x.strokeStyle=s;x.beginPath();f();x.stroke();}};
+const gnTx=(x,s,X,Y,n,c,al,j,w)=>{x.font=GNF(w||(j?700:600),n,j);x.textAlign=al||'center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=Math.max(1.3,n*.18);x.strokeStyle=GNK;x.strokeText(s,X,Y);x.lineJoin='miter';x.fillStyle=c;x.fillText(s,X,Y);};
+// ---- 動かない目盛り。m＝1 ミルの長さ
+function gnrMarks(x,k,m,c){const M=(a,b)=>x.moveTo(a,b),L=(a,b)=>x.lineTo(a,b);x.lineCap='butt';x.lineJoin='miter';
+  const box=(w,h,l)=>gnLn(x,1.5,c,()=>{for(const a of [-1,1])for(const b of [-1,1]){M(a*w,b*(h-l));L(a*w,b*h);L(a*(w-l),b*h);}});
+  const cross=(g,e,u)=>gnLn(x,1.05,c,()=>{for(const s of [-1,1]){M(s*g,0);L(s*e,0);}M(0,g);L(0,e);M(0,-g);L(0,-u);});
+  const row=(a,b,q,l)=>gnLn(x,1.05,c,()=>{for(const s of [-1,1]){for(let i=a;i<=b;i+=q)if(l){M(s*i*m,0);L(s*i*m,i%50?3:6);}else{M(s*i*m,-1.7);L(s*i*m,1.7);}if(l){M(s*(a-1)*m,0);L(s*(b+2)*m,0);}}});
+  if(k==='tank'){cross(8,32,22);box(78,50,15);row(40,80,10);row(100,150,10,1);for(const s of [-1,1])gnTx(x,'100',s*100*m,14.5,10,c);} // 戦車砲
+  else if(k==='apc'){ // 機関砲：小さな輪。両わきの縦の線は、横へ走る敵の先を狙う目安（近い線ほど、おそい敵）
+    gnLn(x,1.15,c,()=>{for(let i=0;i<4;i++){const a=i*Math.PI/2+.42,b=(i+1)*Math.PI/2-.42;M(Math.cos(a)*15,Math.sin(a)*15);x.arc(0,0,15,a,b);}});cross(19,34,28);box(70,44,13);
+    gnLn(x,1.25,c,()=>{for(const s of [-1,1])[[60,8],[90,6.5],[120,5],[150,3.5]].forEach(([q,h])=>{M(s*q*m,-h);L(s*q*m,h);});});gnLn(x,1.05,c,()=>{for(const s of [-1,1]){M(s*96*m,0);L(s*184*m,0);}});}
+  else{cross(12,46,30);box(104,42,16);row(120,240,20);gnLn(x,1.05,c,()=>{for(const s of [-1,1])for(const q of [60,120]){M(s*6,q*m);L(s*(q===60?13:9),q*m);}});}} // ロケット弾：高い所から、落とす地面を見下ろす
+// ---- 方位の帯。字は 1 回だけ描いておき（GNR.lb）、向きが変わったコマだけ、線と字を置き直す。両はしは薄くなる
+const GNA=2.4,GNW=112,GND={0:'北',45:'北東',90:'東',135:'南東',180:'南',225:'南西',270:'西',315:'北西'};
+function gnrTape(az){if(Math.abs(az-GNR.az)<.07)return;GNR.az=az;const x=GNR.n.getContext('2d'),q=GNR.k*GNR.dp,C=GNR.col;x.clearRect(-GNW,-22,GNW*2,44);
+  for(const [w,s] of [[2.35,GNR.g0],[1.05,GNR.g1]]){x.lineWidth=w;x.strokeStyle=s;x.beginPath();for(let d=Math.ceil((az-46)/5)*5;d<=az+46;d+=5){const X=(d-az)*GNA;x.moveTo(X,d%15?3:0);x.lineTo(X,7);}x.stroke();}
+  for(let d=Math.ceil((az-46)/15)*15;d<=az+46;d+=15){const X=(d-az)*GNA,A=Math.abs(X);if(A<27)continue;x.globalAlpha=clamp((GNW-A)/34,0,1);x.drawImage(GNR.lb,Math.round(d/15+48)%24*28*q,0,28*q,16*q,X-14,-16,28,16);}
+  x.globalAlpha=1;x.fillStyle='rgba(3,8,6,.5)';x.fillRect(-15,-16,30,14.5);x.lineWidth=.9;x.strokeStyle=C;x.strokeRect(-15,-16,30,14.5);x.font=GNF(700,13.5);x.textAlign='center';x.textBaseline='middle';x.fillStyle=C;x.fillText(String(Math.round(az)%360).padStart(3,'0'),0,-8.3);
+  x.beginPath();x.moveTo(0,9.5);x.lineTo(3.6,15);x.lineTo(-3.6,15);x.closePath();x.lineWidth=1.3;x.strokeStyle=GNK;x.stroke();x.fillStyle=SGC;x.fill();}
+// ---- 画面の上に重ねる物を作る
+function gnrMake(){const e=GNR.el=document.createElement('div');e.className='hud';e.id='gsight';e.hidden=true;e.innerHTML=`<style>#gsight{inset:0;overflow:hidden;animation:gsin .14s ease-out}#gsight div,#gsight canvas{position:absolute}#gsight>div{left:50%;top:50%;transform:translate(-50%,-50%)}#gsight .m{left:0;top:0;width:100%;height:100%}#gsight .hu{will-change:transform}body.gnr .wslot{display:none}@keyframes gsin{from{transform:scale(1.2);opacity:.3}}@media(prefers-reduced-motion:reduce){#gsight{animation:none}}</style><div><canvas class="m"></canvas><canvas class="hu"></canvas><canvas class="b"></canvas><canvas class="n"></canvas></div>`;
+  const s=$('hudTL');s.parentNode.insertBefore(e,s);const q=n=>e.querySelector(n);GNR.c=q('.m');GNR.hu=q('.hu');GNR.b=q('.b');GNR.n=q('.n');GNR.lb=document.createElement('canvas');
+  if(document.fonts&&document.fonts.load)Promise.all([GNF(600,20),GNF(700,20),GNF(700,20,1)].map(f=>document.fonts.load(f,'0123456789m距離射撃可装填中旋回弾切北東南西').catch(()=>0))).then(()=>{GNR.key='';});return e;} // 字の形が届いたら、描き直す
+// 絵を置く：まん中から (X,Y) の所に、幅 w・高さ h
+const gnrPut=(e,X,Y,w,h,k,dp)=>{e.width=Math.round(w*k*dp);e.height=Math.round(h*k*dp);Object.assign(e.style,{width:w*k+'px',height:h*k+'px',left:GNR.R+(X-w/2)*k+'px',top:GNR.R+(Y-h/2)*k+'px'});const x=e.getContext('2d');x.setTransform(k*dp,0,0,k*dp,w/2*k*dp,h/2*k*dp);return x;};
+function gnrFace(v){const D=GNR.R*2,k=GNR.R/187,dp=Math.min(3,window.devicePixelRatio||1),dk=!!(CAVE||WEATHER[WX]&&WEATHER[WX].night),key=[v.kind,D,dp,dk,SG.W>SG.H].join();if(key===GNR.key)return;GNR.key=key;GNR.bk='';GNR.az=-9;GNR.k=k;GNR.dp=dp;const c=GNR.c,s=Math.round(D*dp),C=GNR.col=dk?'#c4ffd6':'#ecfff3';c.parentNode.style.width=c.parentNode.style.height=D+'px';c.width=c.height=s;
+  let x=c.getContext('2d');x.setTransform(k*dp,0,0,k*dp,s/2,s/2);gnrMarks(x,v.kind,18.7/Math.tan(GNV[v.kind].a*Math.PI/360)/100,C);
+  const u=k*dp,lb=GNR.lb;lb.width=Math.round(28*24*u);lb.height=Math.round(16*u);x=lb.getContext('2d');x.setTransform(u,0,0,u,0,0);for(let i=0;i<24;i++){const n=GND[i*15];gnTx(x,n||String(i*15).padStart(3,'0'),i*28+14,8.3,n?10:10.5,C,'center',!!n);}
+  x=gnrPut(GNR.n,0,-103,GNW*2,44,k,dp);const gr=c=>{const g=x.createLinearGradient(-GNW,0,GNW,0);[[0,0],[.3,1],[.7,1],[1,0]].forEach(([p,a])=>g.addColorStop(p,c(a)));return g;};GNR.g0=gr(a=>`rgba(3,8,6,${.62*a})`);GNR.g1=gr(a=>dk?`rgba(196,255,214,${a})`:`rgba(236,255,243,${a})`);
+  const Y=SG.W>SG.H?122:105; // 縦向きは、「降車」のボタンの上
+  x=gnrPut(GNR.hu,-108,Y,34,34,k,dp);gnLn(x,1.1,C,()=>{x.rect(-6.5,-9.5,13,19);x.moveTo(-6.5,-4.6);x.lineTo(6.5,-4.6);});gnrPut(GNR.b,0,Y,250,34,k,dp);}
+// ---- 下の数字と、撃てるか（1 秒に 10 回まで）。方位は、向きが変わるたびに帯をずらす
+function gnrBar(v){const C=GNR.col;gnrTape(((Math.PI-P.yaw)/(2*Math.PI)%1+1)%1*360);GNR.hu.style.transform=`rotate(${(v.turYaw-v.yaw).toFixed(3)}rad)`;GNR.c.style.transform=reduceMotion||Math.abs(SG.kk)<.02?'':`scale(${(1+.035*SG.kk).toFixed(4)})`;
+  const t=performance.now();if(t-GNR.t<100&&GNR.bk)return;GNR.t=t;const o=sgLook(),R=Math.round(v.kind==='mlrs'?SG.d:GNR.d),z=o.e?0:Math.round(o.r*28),st=o.e?3:o.r<1?1:GNR.w?2:0,key=[R,z,st].join();if(key===GNR.bk)return;GNR.bk=key;
+  const x=GNR.b.getContext('2d'),n=R>0&&R<999?String(R):'---';x.clearRect(-125,-17,250,34);gnTx(x,n,-2,0,27,C,'right',0,700);const w=x.measureText(n).width;gnTx(x,'m',2,4,14,C,'left');gnTx(x,'距離',-8-w,2.5,9.5,C,'right',1);
+  x.beginPath();x.moveTo(-109,-15);x.lineTo(-107,-15);x.lineTo(-107,-3);x.lineTo(-104.4,-2);x.lineTo(-104.4,4);x.lineTo(-111.6,4);x.lineTo(-111.6,-2);x.lineTo(-109,-3);x.closePath();x.lineWidth=1.2;x.strokeStyle=GNK;x.stroke();x.fillStyle=SGC;x.fill(); // 砲（いつも上向き。車体の絵のほうが回る）
+  const [b,q,l,f]=[['射撃可','#7dffa0','#63ff8b','rgba(6,22,12,.62)'],['装填中','#ffd58a',SGC,'rgba(24,14,4,.62)'],['旋回中','#ffd58a',SGC,'rgba(24,14,4,.62)'],['弾切れ','#ff9a8c','#ff4b3a','rgba(26,6,4,.62)']][st];x.fillStyle=f;x.fillRect(24,-9,56,18);if(st===1){x.fillStyle='rgba(255,181,46,.45)';x.fillRect(24,-9,2*z,18);}x.lineWidth=1.1;x.strokeStyle=l;x.strokeRect(24.5,-8.5,55,17);x.font=GNF(700,11,1);x.textAlign='center';x.textBaseline='middle';x.fillStyle=q;x.fillText(b,52,.6);}
 // 近く（18 m まで）にいる隊員と相方の、頭の上の体力の棒は出さない。大きくして見ているので、すぐ前に立たれると棒が目盛りをふさぐ
 function gnrTags(on){for(const n of RP?[...npcs,RP]:npcs){const g=n.m&&n.m.root;if(!g)continue;const b=on&&camera.position.distanceToSquared(n.pos)<324?VRHID:0;for(const o of g.children)if(o.isSprite)o.layers.set(b);}}
 function gnrFrame(v,on){if(!on){if(GNR.el&&!GNR.el.hidden){GNR.el.hidden=true;document.body.classList.remove('gnr');gnrTags(false);}return;}gnrTags(true);if(!GNR.el)gnrMake();gnrFace(v);
