@@ -1,6 +1,7 @@
 // 作戦を、自動の操作で遊ばせる（描かずに、1 秒 30 コマで進める）。武器の射程・威力や、敵の強さを変えたときに、前の版と比べる
 //   ML=0,1,5 SEEDS=1,2 LO=HR0+ST0 node rgplay.mjs           作戦（0 から）、乱数の種、持つ武器 2 つ（「/」で組を並べる。LO=HR+ST のように種類だけなら、その作戦のころに手に入る強さの物）
 //   PRE='for(const w of ARSENAL)if(w.series==="HR")w.range*=1.2' で、始める前に数字を変えて試す
+//   FE=.25 で、照準が体のまん中に近いときだけ撃つ（ふだんは .6）。弾が当たる広さを変えたときは、両方で見る
 //   PAGE=../前の版.html … で前の版。D=1 で難易度（0 から）、MAX=600 でゲームの秒数の上限、TILL=1 で最後まで進まない作戦の中身を出す
 // 自分は倒れない。受けた傷を、はじめの体力（200）で割った数が「倒れた回数の目安」。人より下手なので、前の版とくらべた差だけを見る
 import {open} from './svlib.mjs';
@@ -44,7 +45,7 @@ await X(`(()=>{
   if(w.rk==='gl'){const s=clamp(w.grav*D/(w.speed*w.speed),0,1);pt+=.5*Math.asin(s)-.05;}else if(w.kind==='throw'){pt=.12;}
   const k=Math.min(1,dt*9),mx=dt*3.6;P.yaw+=clamp(wrapPi(yw+B.nx-P.yaw)*k,-mx,mx);P.pitch=clamp(P.pitch+clamp((pt+B.ny-P.pitch)*k,-mx,mx),-.85,1.15);
   // 撃つ：照準の先が敵で、届くとき
-  if(B.e&&D<L&&!(w.radius&&D<w.radius*.8+3)){const d=aimDir(v3);const er=Math.acos(clamp((d.x*v2.x+d.y*v2.y+d.z*v2.z)/l,-1,1));if(w.rk==='gl'||w.kind==='throw'?Math.abs(wrapPi(yw-P.yaw))<.12:er<Math.max(.03,T_.r*.6/l))if(w.rk==='gl'||w.kind==='throw'||open_(v1)){input.fire=true;B.shot+=dt;}}
+  if(B.e&&D<L&&!(w.radius&&D<w.radius*.8+3)){const d=aimDir(v3);const er=Math.acos(clamp((d.x*v2.x+d.y*v2.y+d.z*v2.z)/l,-1,1));if(w.rk==='gl'||w.kind==='throw'?Math.abs(wrapPi(yw-P.yaw))<.12:er<Math.max(.03,T_.r*${+(E.FE||.6)}/l))if(w.rk==='gl'||w.kind==='throw'||open_(v1)){input.fire=true;B.shot+=dt;}}
   if(B.e){B.see+=dt;}else B.none+=dt;if(!B.e&&B.an<150&&B.an>Math.max(L,L2))B.far+=dt;
   // 動く：近い敵から下がる、届く敵がいなければ近い敵へ進む、ふだんは横へ
   if((B.sT-=dt)<=0){B.sT=1.2+R()*2.4;B.sd=R()<.5?-1:1;}

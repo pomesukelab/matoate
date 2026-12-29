@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','save','sync','ally','sq','hito','evo','full','range','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','save','sync','ally','sq','hito','evo','full','range','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -289,10 +289,12 @@ exec(open('patch_dust.py',encoding='utf-8').read()) # 壁・道・土・鉄・�
 exec(open('patch_acid.py',encoding='utf-8').read()) # 敵が飛ばす酸・針・光線・砲弾
 exec(open('patch_rkt.py',encoding='utf-8').read()) # ロケットとミサイルの煙と炎
 exec(open('patch_flame.py',encoding='utf-8').read()) # 火炎放射と、燃えている敵の炎
+exec(open('patch_kami.py',encoding='utf-8').read()) # 噛みつき・体当たり・踏みつけで、乗っている車両の装甲が減る
 exec(open('patch_lock.py',encoding='utf-8').read()) # 誘導ミサイルのロックオン
 exec(open('patch_atari.py',encoding='utf-8').read()) # 当たり判定を見た目に合わせる
 exec(open('patch_full.py',encoding='utf-8').read()) # 画面いっぱい（iPhone のバーを消す、「全画面」のボタン）
 exec(open('patch_range.py',encoding='utf-8').read()) # 武器ごとの射程
+exec(open('patch_noaim.py',encoding='utf-8').read()) # 自動エイムを全部なくす（弾が当たる広さ、稲妻の銃、車両の印）
 exec(open('patch_cw.py',encoding='utf-8').read()) # 地下ステージを、作戦ごとに奥へ進む形に
 exec(open('patch_post.py',encoding='utf-8').read()) # 画面の仕上げを軽くする（いつもいちばん後。山の主の直しと同じ計算式を書き直すため）
 open('t/index.html','w',encoding='utf-8').write(s)

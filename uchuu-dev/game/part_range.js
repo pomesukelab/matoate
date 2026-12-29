@@ -12,7 +12,7 @@ const RGS={t:0,far:false};
 function rgAim(dt){if(VR.on||(RGS.t-=dt)>0)return;RGS.t=.15;let f=false;const w=W.st[W.cur];
   if(w&&G.state==='playing'&&!VEH.cur&&!P.downed&&P.downT<=0&&w.kind!=='throw'&&w.kind!=='call'&&w.rk!=='gl'){const o=camera.position,d=aimDir(_rgd),L=camOff.dist+w.range;
     for(const e of enemies){if(e.dead)continue;const x=e.pos.x-o.x,z=e.pos.z-o.z,m=L-5;if(x*x+z*z>m*m&&raySphere(o,d,e.pos,enemyReach(e))>0){f=true;break;}} // 遠くの敵に重なっているときだけ、間に壁などがないかまで調べる
-    if(f){const h=rayWorld(o,d,camOff.dist*.9,600);f=h.kind==='enemy'&&h.t>L;}}
+    if(f){const h=rayAim(o,d,camOff.dist*.9,600);f=h.kind==='enemy'&&h.t>L;}}
   if(f!==RGS.far){RGS.far=f;H.cross.classList.toggle('far',f);}}
 // ---- 屋上で止まる敵。敵は、水平の距離だけで「着いた」と決める。自分がビルのすぐそばにいると、真上の屋上のふちで止まって、いつまでも下りて来なかった（前は、そこまで弾が届いた）。真上に来たら、いちばん近いふちから飛び下りる
 const _rge=new V3();
@@ -21,7 +21,7 @@ const rgFl=(x,z,m)=>{let f=groundY(x,z);for(const b of bNear(x,z,m))if(b.state==
 function rgEdge(e,y,dx,dz){let A=Math.atan2(dx,dz),D=8,bd=1e9;for(let i=0;i<16;i++){const a=i*Math.PI/8,x=Math.sin(a),z=Math.cos(a);
     for(let r=1.5;r<34;r+=1.5){const X=e.pos.x+x*r,Z=e.pos.z+z*r;clampB(_rge.set(X,0,Z),1);if(_rge.x!==X||_rge.z!==Z)break;const f=rgFl(X,Z,e.r*.8);if(f>e.pos.y+2)break;if(f<e.pos.y-6){const s=r-(x*dx+z*dz)*4+Math.max(0,f-y)*.5;if(s<bd){bd=s;A=a;D=r;}break;}}}
   e.dvA=A;e.dvD=D;}
-const rgUp=(e,y)=>e.pos.y-y>(e.type==='acid'?24:9); // 銀のアリは、24m までなら屋上から酸を飛ばして来る
+const rgUp=(e,y)=>e.pos.y-y>(e.type==='acid'?24:6); // 銀のアリは、24m までなら屋上から酸を飛ばして来る。6m は、家の屋根（7m）から。クモの前脚と牙が届くのも 6m まで
 const rgOn=(e,dist)=>dist<e.r+2.1; // クモは e.r+2 より近いと、ふつうには跳ばない
 // アリ：3 秒の間、ふちへまっすぐ歩く
 function rgDive(e,y,dist,dx,dz,dt){if(e.type==='spider')return false;if(e.grab||!rgUp(e,y)){e.dv=0;return false;}

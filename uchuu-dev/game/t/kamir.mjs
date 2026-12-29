@@ -1,0 +1,11 @@
+// 車両で敵をひいたときの傷と、ぶつかるまでの近さ（スマホ 1 人）。前に置いた 1 匹へ、決まった速さでまっすぐ走る。前の版と比べる
+//   NODRAW=1 LAZY=1 SEED=7 node soloph_run.mjs ./kamir.mjs（K=車両 T=敵 V=速さ m/s（負はバック）　PAGE=前の版.html）
+import {J,init,step} from './alib.mjs';const {S}=X,E=process.env;await init();for(let i=0;i<40&&await J('VTanks.size')<4;i++){await step(1);await S(400);}await step(10);await J('(()=>{npcShoot=()=>{};return 1;})()');
+for(const k of (E.K||'tank,scout,apc,mlrs').split(',')){
+ await J(`(()=>{if(VEH.cur)vehToggle();for(const e of enemies)e.dead||(e.dead=true,e.deathT=0);enemies=[];globs.length=0;const v=window.RV=VEH.list.find(q=>q.kind==='${k}'),x=RW/2,z=BS+14;VEH.list.forEach((o,i)=>{if(o!==v)o.pos.z=-200-i*12;});v.pos.set(x,floorAt(x,z),z);v.yaw=v.turYaw=0;v.spd=0;P.pos.set(x+vkD(v).hw+1.2,v.pos.y,z);P.vel.set(0,0,0);P.hp=P.maxhp=1e9;for(const n of npcs){n.pos.set(x+8,0,z-150);n.hp=1e9;}return 1;})()`);await step(3);await J('(()=>{P.invuln=0;if(!VEH.cur)vehToggle();return 1;})()');await step(3);
+ if(await J('VEH.cur&&VEH.cur.kind')!==k){console.log('NG 乗れない',k);continue;}
+ for(const t of (E.T||'ant,acid,spider,beetle').split(','))for(const V of (E.V||'8').split(',').map(Number)){
+ const q=JSON.parse(await J(`(()=>{const v=VEH.cur,x=RW/2,z=BS+14-(${Math.sign(V)})*20;v.maxhp=v.hp=1e7;window.__draw=false;
+  const run=(hp)=>{for(const e of enemies)e.dead||(e.dead=true,e.deathT=0);enemies=[];v.pos.set(x,floorAt(x,z),z);v.yaw=v.turYaw=0;const s=${Math.sign(V)},D=vkD(v),R=D.hl+TYPES['${t}'].r+11,e=spawnEnemy('${t}',x,z+s*R);e.aggro=true;if(hp)e.hp=e.maxhp=hp;e.tgt=P;e.retgt=1e9;e.yaw=s>0?Math.PI:0;const h0=e.hp;let near=1e9,n=0;for(let i=0;i<220;i++){v.spd=${V};v.yaw=0;v.pos.x=x;e.retgt=1e9;e.cd2=1e6;for(const o of enemies)if(o!==e&&!o.dead){o.dead=true;o.deathT=0;}G.pending=[{type:'ant',n:1,t:99999}];G.waveT=5;const h=e.hp;frame(lastT+16.667);if(e.hp<h-.01)n++;if(!e.dead)near=Math.min(near,vkDist(v,e.pos));}return [Math.round(h0-e.hp),n,+near.toFixed(1),e.dead?1:0];};
+  const a=run(1e7),b=run(0);window.__draw=true;return JSON.stringify({a,b,err:frame.err?String(frame.err.stack).slice(0,300):0});})()`));
+ console.log(`${k} → ${t} ${V}m/s：`,`傷 ${q.a[0]}（${q.a[1]} コマ）、車体からの近さ ${q.a[2]}m、ふつうの体力なら ${q.b[3]?'たおれた':'たおれない（傷 '+q.b[0]+'）'}`,q.err||'');}}

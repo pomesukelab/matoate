@@ -4,7 +4,7 @@
    技の声は actBeat（part_act.js）と同じ瞬間に鳴らすので、VR・スマホ・相方の画面のどれでも、動きと音が合う。
    読めなかったときは、写実版の声（cry）に戻る */
 const EV={h:null,raw:null,o:0,ld:0,rt:0,got:{},v:{},nx:{},la:{},tk:6,ts:4,tf:3,th:3,id:0,ru:-1,pw:null,air:0,ro:false,ht:0,hg:0,fl:[],na:0,nc:0,st:null,sa:null,sb:null,sw:null};
-const EVG={ant:['ant_'],acid:['ant_','acid_'],queen:['queen_'],spider:['spider_','spidL'],wasp:['wasp'],beetle:['beetle'],drone:['drone'],robot:['robot_'],all:['step_','body','twitch','skitL','sol_','hit_','burst','foot_','gear']};
+const EVG={ant:['ant_'],acid:['ant_','acid_'],queen:['queen_'],spider:['spider_','spidL'],wasp:['wasp'],beetle:['beetle'],drone:['drone'],robot:['robot_'],all:['step_','body','twitch','skitL','sol_','hit_','burst','foot_','gear','iron_']};
 // v=声の名前、g=大きさ、f=半分の大きさになる距離、r=高さ、al=気づいたときの声
 const EVK={ant:{v:'ant',g:1,f:20,r:1,al:'ant_alert'},acid:{v:'ant',g:1,f:20,r:.86,al:'ant_alert'},queen:{v:'queen',g:1.7,f:60,r:1,al:'queen_roar'},spider:{v:'spider',g:.9,f:20,r:1,al:'spider_idle'},wasp:{v:'wasp',g:.9,f:22,r:1},beetle:{v:'beetle',g:1.3,f:34,r:1,al:'beetle_snort'},drone:{v:'drone',g:.85,f:24,r:1},robot:{v:'robot',g:1.4,f:45,r:1,al:'robot_horn'}};
 async function evLoad(){if(EV.ld||performance.now()<EV.rt)return;EV.ld=1;EV.rt=performance.now()+20000;try{const q=await fetch('fp/en/snd.bin');if(!q.ok)throw new Error('snd '+q.status);const b=await q.arrayBuffer(),n=new DataView(b).getUint32(0,true);EV.h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));EV.o=4+n;EV.raw=b;}catch(e){EV.ld=0;console.warn('敵の音',e);}}
