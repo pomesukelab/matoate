@@ -7523,16 +7523,16 @@ function dropPickup(x,z,kind,big,y0,pid){
   pickups.push({m,kind,big:!!big,vy:rand(3,6),rest:false,fl,h:.55*sz,pid});
   while(pickups.length>MAX_PICK){const o=pickups.shift();scene.remove(o.m);}
 }
-function knockPlayer(dir,force,up){if(VEH.cur)return;
+function knockPlayer(dir,force,up){if(VEH.cur||VR.on&&G.state!=='playing')return;
   if(VR.on){force*=.4;up*=.5;}P.vel.set(dir.x*force,up,dir.z*force);P.onGround=false;P.downT=1.1;P.rollT=0;G.shake=Math.max(G.shake,.4);
 }
 function hurtPlayer(d){
   if(G.state!=='playing'||P.invuln>0||P.downed)return;
   if(VEH.cur&&hurtVehicle(d))return;
-  G.dmgTaken=(G.dmgTaken||0)+d;
+  if(!G.cleared)G.dmgTaken=(G.dmgTaken||0)+d;
   if(d>=P.maxhp*.12)chatter('phurt');
   P.hp-=d;if(VR.on)vrHurt();G.dmgFlash=Math.min(1,G.dmgFlash+d/55);G.shake=Math.max(G.shake,.22);sfx.hurt(d);
-  if(P.hp<=0){P.hp=0;if(NET.on)downSelf();else endGame(false);}
+  if(P.hp<=0){P.hp=0;if(NET.on||isWon())downSelf();else endGame(false);}
 }
 function spit(e,count,spread,speedK,big){
   const T=e.tgt;
@@ -7564,7 +7564,7 @@ function bugPoint(e,lx,ly,lz,out,pt){if(EN.ok&&e.A&&!e.dead)return actPoint(e,pt
   _bv.set(lx*e.s,ly*e.s,lz*e.s).applyQuaternion(_bq);return out.set(e.pos.x+_bv.x,e.pos.y+1.2*e.s+_bv.y,e.pos.z+_bv.z);}
 function dotTarget(T,d){ // damage over time without hit flashes or knockback
   if(G.state!=='playing')return;
-  if(T===P){if(P.invuln>0||P.downed)return;if(VEH.cur){hurtVehicle(d);return;}P.hp-=d;G.dmgTaken=(G.dmgTaken||0)+d;G.dmgFlash=Math.min(.5,G.dmgFlash+d/120);if(P.hp<=0){P.hp=0;if(NET.on)downSelf();else endGame(false);}}
+  if(T===P){if(P.invuln>0||P.downed)return;if(VEH.cur){hurtVehicle(d);return;}P.hp-=d;if(!G.cleared)G.dmgTaken=(G.dmgTaken||0)+d;G.dmgFlash=Math.min(.5,G.dmgFlash+d/120);if(P.hp<=0){P.hp=0;if(NET.on||isWon())downSelf();else endGame(false);}}
   else if(T===RP&&rpIn())coHit(d,coMaV());
   else if(T===RP){NET.rpDot=(NET.rpDot||0)+d;if(NET.rpDot>=2){hostEv('hit',Math.round(NET.rpDot),0,0,0,0,1);NET.rpDot=0;}}
   else if(T.alive)hurtNPC(T,d);
@@ -8197,7 +8197,7 @@ function updatePlayer(dt){
   moveInput(wish);
   VST.on=VST.list.length?vstOn():null;const spd=(G.zoom?4.8:8.8)*(VR.on?VRC.speed*(VST.on?.42:1):VST.on?.5:1)*bindK(P);
   if(NET.guest&&NET.held&&!P.downed){const k=Math.min(1,dt*8);P.pos.x+=(NET.held[0]-P.pos.x)*k;P.pos.z+=(NET.held[1]-P.pos.z)*k;}
-  if(P.downed){P.downT=1e9;P.vel.x*=.8;P.vel.z*=.8;}
+  if(P.downed){P.downT=1e9;if(!isWon()){P.vel.x*=.8;P.vel.z*=.8;}}
   P.rollCd-=dt;P.invuln-=dt;
   if(P.downT>0){
     P.downT-=dt;
@@ -8955,7 +8955,7 @@ function sayLines(list,pre){
 function updateWaves(dt){
   if(NET.guest)return;
   svTick(dt);
-  if(NET.host&&P.downed&&RP&&RP.down&&G.state==='playing'){endGame(false);return;}
+  if(NET.host&&P.downed&&RP&&RP.down&&G.state==='playing'&&!isWon()){endGame(false);return;}
   if(G.extract>0){updateExtract(dt);return;}
   G.waveT+=dt;
   const anyAlive=enemies.some(e=>!e.dead);
@@ -9003,7 +9003,7 @@ function clearWorld(){
 }
 function resetGame(){
   clearWorld();buildWorld(MISSIONS[stageIdx].map);setWeather(MISSION_WEATHER[stageIdx]||'clear');spawnVehicles();
-  EXG.t=0;EXG.n=0;P.pos.copy(SPAWN);P.vel.set(0,0,0);makeSites();P.maxhp=BASE_HP+save.armor;P.hp=P.maxhp;P.yaw=CAVE?0:Math.PI*.25;P.pitch=-.08;P.rollT=0;P.invuln=0;P.downT=0;
+  EXG.t=0;EXG.n=0;P.pos.copy(SPAWN);P.vel.set(0,0,0);makeSites();P.maxhp=BASE_HP+save.armor;P.hp=P.maxhp;P.yaw=CAVE?0:Math.PI*.25;P.pitch=-.08;P.rollT=0;P.invuln=0;P.downT=0;SQ.fresh();
   body.rotation.set(0,0,0);body.position.y=.95;
   G.newW=[];ensureOwned();
   W.cur=0;W.slots=save.loadout.slice();W.st=W.slots.map(wstat);W.ammo=W.st.map(w=>w.mag);W.reloadT=[0,0];W.fireCd=0;W.burstN=0;
@@ -9017,7 +9017,7 @@ function startGame(i,fromNet){
   if(typeof i==='number'&&MISSIONS[i])stageIdx=i;selMission=stageIdx;
   if(NET.role==='host')netStart(stageIdx);else if(!fromNet){NET.on=false;NET.seed=null;}
   svBegin();
-  removeRP();NET.emap=new Map();NET.held=0;NET.webs=[];P.downed=false;NET.fireN=0;
+  removeRP();NET.emap=new Map();NET.held=0;NET.webs=[];P.downed=false;NET.won=NET.extract=0;NET.fireN=0;
   const M=MISSIONS[stageIdx];ST={name:M.name,waves:STAGES[M.src].waves};WAVES=ST.waves;DF=DIFFS[diffIdx];
   initAudio();warmVoice();enLoad();if(!VR.on)tkLoad().then(vkLoad);resetGame();svBase();if(NET.guest){P.pos.x+=3;P.pos.z-=3;}
   $('title').hidden=true;$('result').hidden=true;$('pause').hidden=true;titleOff();
@@ -9129,7 +9129,7 @@ function updateSig(dt){const el=$('sigMark');if(SIG.t<=0||G.state!=='playing'){i
 
 function endGame(win){$('mateMark').hidden=true;$('sigMark').hidden=true;
   if(G.state!=='playing'&&G.state!=='paused')return;
-  svEnd(win);hostEv('end',win?1:0);P.downed=false;NET.evT=0;coH(0);
+  svEnd(win);hostEv('end',win?1:0);G.fell=P.downed;P.downed=false;if(VR.on)P.downT=0;NET.evT=0;coH(0);
   G.state=win?'win':'over';input.fire=false;stopSong();stopVoice();
   if(win&&!G.extDone){const M=MISSIONS[stageIdx];radioQ=[];showSub(SAY_NAME[M.close[0][0]],M.close[0][1]);radioEl.classList.add('hq');playClip(`cl_${stageIdx}_0`,true);setTimeout(hideSub,6500);}
   if(document.pointerLockElement)try{document.exitPointerLock();}catch(e){}
@@ -11642,7 +11642,7 @@ async function leaveRoom(){NET.jn=(NET.jn|0)+1;NET.away=NET.late=0;
 function mateLeft(by){
   const wasOn=NET.on;NET.matePeer=null;
   if(NET.role==='guest'){if(G.state==='playing'||G.state==='paused'){NET.on=false;toastSafe(by===2?'相方が部屋を出ました':by?'相方の画面が閉じました':'相方との接続が切れました');setTimeout(()=>{if(!NET.on&&G.state!=='title')toTitle();},1500);}if(by===2){leaveRoom().then(()=>coopMsg('相方が部屋を出ました。'));return;}coopMsg(by?'相方の画面が閉じました。相方が開き直して「部屋を作る」を押すと、自動でつながります。':'相方との接続が切れました。つなぎ直しています…');}
-  else{if(wasOn){NET.on=false;removeRP();CO.g=0;CO.mg.on=0;toastSafe(by?'相方が部屋を出ました':'相方との接続が切れました');if(P.downed&&G.state==='playing'){P.downed=false;endGame(false);}}coopMsg((by?'相方が部屋を出ました。':'')+`部屋番号は ${NET.code} です。相手を待っています。`);}
+  else{if(wasOn){NET.on=false;removeRP();CO.g=0;CO.mg.on=0;toastSafe(by?'相方が部屋を出ました':'相方との接続が切れました');if(P.downed&&G.state==='playing'&&!isWon()){P.downed=false;endGame(false);}}coopMsg((by?'相方が部屋を出ました。':'')+`部屋番号は ${NET.code} です。相手を待っています。`);}
   renderCoop();
 }
 function toastSafe(t){try{toast(t);}catch(e){}}
@@ -11889,7 +11889,7 @@ function applyHostEv(e){
   else if(k==='br'){const br=bridges[e[2]|0];if(br&&br.alive){br.hp=0;br.alive=false;if(br.mesh)br.mesh.visible=false;dropRails(br);if(!e[3])sfx.rumble(br.c.x,br.c.z);}}
   else if(k==='nu')m26Ev(e);
   else if(k==='wv'){G.wave=e[2]|0;if(G.wave===0&&!e[3])banner(ST.name,MISSIONS[stageIdx].area,3.4);}
-  else if(k==='cl'){chatter('clear');if(e[2])setTimeout(()=>{if(G.state==='playing')missionCleared();},3400);}
+  else if(k==='cl'){chatter('clear');if(e[2])NET.won=1;if(e[2])setTimeout(()=>{if(G.state==='playing')missionCleared();},3400);}
   else if(k==='rv'){if(P.downed)reviveSelf();}
   else if(k==='end'){NET.endWin=!!e[2];G.extDone=true;endGame(!!e[2]);}
   else if(k==='song'){startSong(clamp(e[2]|0,0,SONGS.length-1),false);}
@@ -11905,9 +11905,15 @@ function netHit(d,kx,kz,force,up,dot){
   if(force>0&&P.invuln<=0){const dir=tmpA.set(kx,0,kz);if(dir.lengthSq()<1e-4)dir.set(0,0,1);knockPlayer(dir.normalize(),force,up);}
   if(P.hp<=0&&!P.downed)downSelf();
 }
-// ---- downed / revive (co-op only)
-function downSelf(){P.hp=0;P.downed=true;P.downT=1e9;input.fire=false;banner('戦闘不能','仲間がそばに3秒いると救助されます',3);
-  if(NET.host&&RP&&RP.down)setTimeout(()=>{if(NET.on&&P.downed&&RP&&RP.down)endGame(false);},300);}
+// ---- 勝ちが決まったか：最後の群れまで全部倒した。このあとに倒れても失敗にしない（倒れたまま、無線の終わりを待つ）
+function isWon(){if(G.state!=='playing'&&G.state!=='paused')return false;if(G.cleared||G.extract>0)return true;
+  if(M26.on)return false; // 山の主の作戦は、途中にも敵のいない場面がある
+  if(NET.guest)return !!NET.won||NET.extract>0;
+  return WAVES.length>0&&G.wave+1>=WAVES.length&&!G.pending.length&&!enemies.some(e=>!e.dead);}
+const downWon=()=>P.downed&&isWon()&&!(NET.on&&RP&&!RP.down),WONTX='作戦は成功。このまま回収を待ちます'; // 勝ったあとに倒れていて、起こしてくれる相方がいない
+// ---- downed / revive
+function downSelf(){P.hp=0;P.downed=true;P.downT=1e9;input.fire=false;if(!downWon())banner('戦闘不能','仲間がそばに3秒いると救助されます',3); // 勝ったあとは、「MISSION CLEAR」の字を消さない
+  if(NET.host&&RP&&RP.down)setTimeout(()=>{if(NET.on&&P.downed&&RP&&RP.down&&!isWon())endGame(false);},300);}
 function reviveSelf(){P.downed=false;P.downT=0;P.hp=Math.round(P.maxhp*.35);P.invuln=2.5;toastSafe('救助された！');chatter('revive',null,true);}
 let reviveT=0;
 const REV_R=3.2,REV_T=3;
@@ -11916,9 +11922,11 @@ const reviveRing=(()=>{const g=new THREE.RingGeometry(REV_R-.18,REV_R,64);g.rota
 const reviveFill=(()=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0x9dffb0,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide}));m.renderOrder=7;m.visible=false;scene.add(m);return m;})();
 let reviveShown=-1;
 function drawRevive(){
-  const who=NET.on&&RP&&RP.down?RP:NET.on&&P.downed?P:null;
+  const won=downWon(),who=won?null:NET.on&&RP&&RP.down?RP:NET.on&&P.downed?P:null;
   reviveRing.visible=!!who;reviveFill.visible=!!who&&reviveT>0;
   const el=$('reviveTip');
+  if(won){if(G.bannerT>0&&H.bBig.textContent==='戦闘不能'){G.bannerT=0;H.banner.style.opacity=0;}
+    if(el.hidden||el.textContent!==WONTX){el.innerHTML=WONTX.replace(/。(.+)/,'。<span style=display:inline-block>$1</span>');el.hidden=false;}return;}
   if(!who){if(!el.hidden)el.hidden=true;return;}
   const y=floorAt(who.pos.x,who.pos.z)+.08;reviveRing.position.set(who.pos.x,y,who.pos.z);reviveRing.material.opacity=.45+.3*Math.sin(G.time*6);
   const f=clamp(reviveT/REV_T,0,1),key=Math.round(f*48);
@@ -12051,10 +12059,11 @@ function vrMessage(dt){
   if(VR.loading){a='出撃準備中';b='街を作っています。少しお待ちください';}
   else if(VR.noPad>1.5){a='コントローラーを持ってください';b='手だけでは操作できません';}
   else if(UI.view){}
-  else if(G.state==='playing'&&P.downed){a='戦闘不能';b=NET.mateRev>0?'救助中…　'+Math.round(NET.mateRev*100)+'%':'相方がそばに3秒いると、起き上がれます';}
+  else if(G.state==='playing'&&P.downed&&!downWon()){a='戦闘不能';b=NET.mateRev>0?'救助中…　'+Math.round(NET.mateRev*100)+'%':'相方がそばに3秒いると、起き上がれます';}
   else if(G.state==='playing'&&NET.on&&RP&&RP.down&&reviveT>0)b='救助中…　'+Math.round(reviveT/REV_T*100)+'%';
   else if(G.bannerT>0&&H.banner.style.opacity!=='0'){a=H.bBig.textContent;b=H.bSub.hidden?'':H.bSub.textContent;}
   else if(G.toastT>0)b=H.toast.textContent;
+  else if(G.state==='playing'&&P.downed)b=WONTX;
   else if(G.state==='playing'&&NET.on&&RP&&RP.down)b=(NET.mateNick||'相方')+' が戦闘不能。緑の円に3秒いると救助';
   else if(G.state==='playing'&&VEH.near&&!VEH.cur)b=(VRS.lefty?'A':'X')+' で'+VEH.near.name+'に乗る'+(coMaV()===VEH.near?`（${NET.mateNick||'相方'}と二人で）`:'');
   else if(G.state==='playing'&&!VEH.cur&&VST.near)b='非常階段から屋上へ上がれる';
@@ -12189,7 +12198,7 @@ function fpGun(key){ // 読み込み済みならすぐ返す。まだなら読�
     for(const [k,o] of FPR.cache){if(FPR.cache.size<=5)break;if(o.ok&&o!==c&&o!==FPR.cur){FPR.inn.remove(o.g);o.m.geometry.dispose();for(const t of ['tC','tN','tM'])o.mat.uniforms[t].value.dispose();o.mat.dispose();FPR.cache.delete(k);}}}).catch(e=>{console.warn('銃',key,e);FPR.cache.delete(key);});return null;}
 const fpKey=w=>w&&(w.series||null);
 function fpPlace(){ // 右手の位置に銃を置く（反動・リロードの動きつき）
-  const c=FPR.cur;FPR.gun.visible=!!c&&!FPR.hide;if(!VR.R.visible){FPR.gun.visible=false;return;}
+  const c=FPR.cur;FPR.gun.visible=!!c&&!FPR.hide&&!P.downed;if(!VR.R.visible){FPR.gun.visible=false;return;}
   const k=FPR.rcl,r=FPR.rl||0;FXV[0].set(0,-r*.015,k*.030*(1-.6*ADS.k)).applyQuaternion(VR.R.quaternion);FPR.gun.position.copy(VR.R.position).add(FXV[0]).add(ADS.off);FPR.gun.quaternion.copy(VR.R.quaternion);FXQ[1].setFromEuler(FPR.eu||(FPR.eu=new THREE.Euler()));FPR.eu.set(k*.045*(1-.75*ADS.k)+r*.16,0,r*.34*(VRS.lefty?-1:1),'YXZ');FPR.gun.quaternion.multiply(FXQ[1]);
 }
 const fpEase=t=>t*t*(3-2*t);
@@ -14522,9 +14531,9 @@ function coGrace(ms){if(NET.room&&NET.room.grace)NET.room.grace(ms);}
 function coGiveUp(){leaveRoom().then(()=>{coopMsg('相手とつながらなくなりました。もう一度、番号を入れてください。');});}
 function coGuestMsg(){NET.msg=NET.hostBusy?`部屋 ${NET.code}：ホストは作戦中です。`:`部屋 ${NET.code} に参加しました。ホストの出撃を待っています。`;}
 function coJoined(){try{sfx.pickup();}catch(e){}if(coBusy()&&!NET.on)coRejoin();else toastSafe(`${NET.mateNick||'相方'} が参加した`);}
-function coMateOut(){NET.on=false;removeRP();CO.g=0;CO.mg.on=0;toastSafe(`${NET.mateNick||'相方'} が作戦を離れた`);if(P.downed&&G.state==='playing'){P.downed=false;endGame(false);}renderCoop();}
+function coMateOut(){NET.on=false;removeRP();CO.g=0;CO.mg.on=0;toastSafe(`${NET.mateNick||'相方'} が作戦を離れた`);if(P.downed&&G.state==='playing'&&!isWon()){P.downed=false;endGame(false);}renderCoop();}
 // ホストが作戦室へ戻った
-function coLobby(){SV.seed=SV.res=SV.cur=SV.ride=null;SV.vs=0;SV.busy=false;SV.due=0;if(NET.role==='host'&&NET.room){if(NET.on)NET.room.emit('ctl',{t:'title'}).catch(()=>{});coH(0);}NET.on=false;NET.late=0;NET.seed=null;NET.startMsg=null;removeRP();P.downed=false;coReset();if(!VR.on){VEH.cur=null;if(VTanks.size)tkOff();coHud();}}
+function coLobby(){SV.seed=SV.res=SV.cur=SV.ride=null;SV.vs=0;SV.busy=false;SV.due=0;if(NET.role==='host'&&NET.room){if(NET.on)NET.room.emit('ctl',{t:'title'}).catch(()=>{});coH(0);}NET.on=false;NET.late=0;NET.seed=null;NET.startMsg=null;removeRP();P.downed=false;P.downT=0;coReset();if(!VR.on){VEH.cur=null;if(VTanks.size)tkOff();coHud();}}
 // 参加した側が、自分で作戦室へ戻った（「途中から参加」で戻れる）
 function coOut(){if(NET.role==='guest'&&NET.room)NET.room.presence({g:{nick:nickOf(),mn:MISSIONS.length,out:NET.ep|0||1}}).catch(()=>{});}
 function coGo(){const b=$('goBtn'),g=NET.role==='guest';if(!b)return;b.disabled=g;if(g)b.textContent='ホストの出撃を待っています';else if(NET.role==='host'&&NET.matePeer&&b.className==='go')b.textContent=`二人で出撃（${DIFFS[diffIdx].name}）`;}
@@ -16172,7 +16181,7 @@ function svSnap(){
     k:pickups.map(q=>[SVPK.indexOf(q.kind),R(q.m.position.x,10),R(q.m.position.y,10),R(q.m.position.z,10),q.big?1:0]),
     V:VEH.list.map(v=>[v.kind,R(v.pos.x,100),R(v.pos.y,100),R(v.pos.z,100),R(v.yaw,1e3),R(v.turYaw,1e3),R(v.pitch,1e3),R(v.hp,10),v.ammo|0,v.mag|0,R(v.rl||0,10),R(v.cd||0,10),v.dead?1:0,v.mgA===undefined?-1:v.mgA,R(Math.max(0,v.mgR||0),10)]),vc:V?VEH.list.indexOf(V):-1,vm:V&&V.mg?1:0,
     b,bd,r:bridges.map((q,i)=>q.alive||q.fixed?null:[i,Math.round(q.c.x*10),Math.round(q.c.z*10)]).filter(Boolean),s,c,arm:armSave()};}
-function svCan(){return (G.state==='playing'||G.state==='paused')&&!SV.busy&&!VR.loading&&NET.role!=='guest'&&!P.downed&&P.hp>0;}
+function svCan(){return (G.state==='playing'||G.state==='paused')&&!SV.busy&&!VR.loading&&NET.role!=='guest'&&(!P.downed&&P.hp>0||isWon());}
 function svPut(k){ // 保存する。できたら見出しを返す
   if(!svCan())return null;let s,h;
   try{const o=svSnap();h={v:1,t:Date.now(),m:o.m,d:o.d,w:o.g.w,n:WAVES.length,x:o.g.x>=0?1:0,vr:VR.on?1:0,run:o.run};s=JSON.stringify(h)+'\n'+JSON.stringify(o);}catch(e){console.warn('セーブ',e);return null;}
@@ -16895,7 +16904,7 @@ function meDie(dt){if(VR.on||VEH.cur||!TP.sk)return;const v=P.vel;v.y-=28*dt;P.p
 const WL=['ar','rl','sg','sr'],bits=n=>(n.aT>.4?1:0)|(n.kn?2:0)|(n.rlT>0?4:0)|Math.max(0,WL.indexOf(n.wpn||wpn(n)))<<3,wpn=n=>n.extra?['ar','ar','rl','sg'][(n.name.length+(n.grp||0))%4]:'ar';
 function net(n,b){if(b===undefined)return;n.aimd=b&1;n.kn=b&2?1:0;const w=WL[b>>3&3];n.wpn=w;if(b&4){if(!n.rlF){n.rlF=1;n.rlT=n.rlD=RLT[w]||2.4;}}else n.rlF=0;}
 function netDead(n,dt){if(!n.dsk){n.dsk=1;n.deadT=DEADT;}n.deadT-=dt;return sink(n);}
-return {say,face,ges:(n,k,T)=>gesOn(n,k,T),RS:m=>RSN[m]||RSA,step:plStep,update,tick,can,fired,dead,bits,net,netDead,wpn,DEADT,GK,muz,fit,meDie,boom,get ok(){return ok;},dbg:{Q,P3,CP,feet}};
+return {say,face,fresh(){const k=TP.sk,q=k&&k.sq;if(q&&q.on)leave(k,q);},ges:(n,k,T)=>gesOn(n,k,T),RS:m=>RSN[m]||RSA,step:plStep,update,tick,can,fired,dead,bits,net,netDead,wpn,DEADT,GK,muz,fit,meDie,boom,get ok(){return ok;},dbg:{Q,P3,CP,feet}};
 })();
 
 /* ===== 敵の声と足音 =====
@@ -17006,7 +17015,7 @@ function vrAfter(dt){
   if(!vkEye(V,dt))VR.seat+=((V?(VTanks.has(V)?TK.seat+(VTanks.get(V).h*.7):1.95):P.downed?-.72:0)-VR.seat)*Math.min(1,dt*(V&&VR.seat>1.2?14:P.downed||VR.seat<-.05?2.2:4)); // 戦車では、砲塔の上から身を乗り出した高さ
   vrPlace();mgArms(dt);vkArms(dt);
   const hs=Math.hypot(P.vel.x,P.vel.z),mv=pl?clamp(hs/(reduceMotion?3:6),0,1):0,U=VRvig.material.uniforms;
-  U.k.value+=(mv*VRC.vign-U.k.value)*Math.min(1,dt*8);U.r.value=pl?Math.min(1,G.dmgFlash+(P.downed?.6:P.hp/P.maxhp<.3?.3:0)):0;VRvig.visible=U.k.value>.02||U.r.value>.02;
+  U.k.value+=(mv*VRC.vign-U.k.value)*Math.min(1,dt*8);U.r.value=pl?Math.min(1,G.dmgFlash+(P.downed&&!downWon()?.6:P.hp/P.maxhp<.3?.3:0)):0;VRvig.visible=U.k.value>.02||U.r.value>.02;
   if(!!V!==!!VR.hv){VR.hv=!!V;vrHands();if(V)VR.helpT=Math.max(VR.helpT,9);}
   vaListen();vnFrame(dt);vsFrame(dt);
   if(VR.lobby){sgOff();VRdot.visible=VRarc.visible=VRthr.visible=VRmk.m.visible=false;vrHud(dt);hgFrame(dt);}
@@ -17061,7 +17070,7 @@ function frame(now,xf){
     if(VX){P.pos.set(0,600,0);P.vel.set(0,0,0);P.onGround=true;vrAfter(dt);}else{titleAmbience(dt);updateEnemies(dt,time);}
   }else{
     if(G.state==='playing'){G.time+=dt;updateVehicles(dt);updateDecals(dt);updateSig(dt);updatePlayer(dt);updateWeapon(dt);updateWaves(dt);updateSong();updateRadio(dt);updateChatter(dt);}
-    if(G.state==='over')SQ.meDie(dt);updateNPCs(dt);animRP(dt);if(G.state==='playing')updateRevive(dt);drawRevive();
+    if(G.state==='over'||G.fell&&G.state==='win')SQ.meDie(dt);updateNPCs(dt);animRP(dt);if(G.state==='playing')updateRevive(dt);drawRevive();
     updateEnemies(dt,time);updateRockets(dt);updateGlobs(dt);updateWebs(dt);
     REALP.carFloor(props,camera.position,dt);if(VX)vrAfter(dt);else{coFrame(dt);updateCamera(dt);phLod(dt);sgFrame(dt);}armFrame(dt);
     if(G.state==='playing'||G.state==='win'||G.state==='over')updateHUD(dt);

@@ -278,6 +278,7 @@ exec(open('patch_ally.py',encoding='utf-8').read()) # 隊員は、気づいて�
 exec(open('patch_sq.py',encoding='utf-8').read()) # 隊員の撃つ・倒れる・起き上がる動き
 exec(open('patch_evo.py',encoding='utf-8').read()) # 敵の声と足音
 exec(open('patch_link.py',encoding='utf-8').read()) # 二人プレイのつなぎ方（VPN ごし、止まった所の文）
+exec(open('patch_won.py',encoding='utf-8').read()) # 勝ったあとに力尽きても、作戦は成功のまま
 exec(open('patch_free.py',encoding='utf-8').read()) # 出撃をくり返しても、前の街と隊員が残らないように
 exec(open('patch_nushi.py',encoding='utf-8').read()) # 山の主と作戦 26
 exec(open('patch_spl.py',encoding='utf-8').read()) # 敵に当たったときのしぶき

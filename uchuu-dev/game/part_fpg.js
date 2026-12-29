@@ -13,7 +13,7 @@ function fpGun(key){ // 読み込み済みならすぐ返す。まだなら読�
     for(const [k,o] of FPR.cache){if(FPR.cache.size<=5)break;if(o.ok&&o!==c&&o!==FPR.cur){FPR.inn.remove(o.g);o.m.geometry.dispose();for(const t of ['tC','tN','tM'])o.mat.uniforms[t].value.dispose();o.mat.dispose();FPR.cache.delete(k);}}}).catch(e=>{console.warn('銃',key,e);FPR.cache.delete(key);});return null;}
 const fpKey=w=>w&&(w.series||null);
 function fpPlace(){ // 右手の位置に銃を置く（反動・リロードの動きつき）
-  const c=FPR.cur;FPR.gun.visible=!!c&&!FPR.hide;if(!VR.R.visible){FPR.gun.visible=false;return;}
+  const c=FPR.cur;FPR.gun.visible=!!c&&!FPR.hide&&!P.downed;if(!VR.R.visible){FPR.gun.visible=false;return;}
   const k=FPR.rcl,r=FPR.rl||0;FXV[0].set(0,-r*.015,k*.030).applyQuaternion(VR.R.quaternion);FPR.gun.position.copy(VR.R.position).add(FXV[0]);FPR.gun.quaternion.copy(VR.R.quaternion);FXQ[1].setFromEuler(FPR.eu||(FPR.eu=new THREE.Euler()));FPR.eu.set(k*.045+r*.16,0,r*.34*(VRS.lefty?-1:1),'YXZ');FPR.gun.quaternion.multiply(FXQ[1]);
 }
 const fpEase=t=>t*t*(3-2*t);
