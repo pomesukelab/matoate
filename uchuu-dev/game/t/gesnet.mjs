@@ -1,4 +1,5 @@
 // 二人プレイ：隊員が声を出すときの身ぶりが、部屋を作った側と参加した側の両方で、同じ隊員に出るか。最後が「全部 OK」なら通過
+// はじめの本部の無線で耳に手を当てている隊員がいると、次の身ぶりは始まらない（決まりどおり）ので、1 つごとに、していた身ぶりを終わらせてから測る
 // HOST=ph node coop.mjs ./gesnet.mjs（スマホ同士）、node coop.mjs ./gesnet.mjs（Quest が部屋を作る）
 import {go,calm} from './go.mjs';const {A,B,S}=C;let ng=0;const J=(p,s)=>p.evaluate(s=>{const r=__vr.ev_(s);return r===undefined?null:r;},s);
 await go(+(process.env.ML||1));await calm();for(const p of [A,B])await J(p,'(()=>{P.invuln=1e9;P.maxhp=P.hp=1e6;return 1;})()');
