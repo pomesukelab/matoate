@@ -20,9 +20,12 @@ static unsigned char*reach(const unsigned char*B,int w,int h,float cell){unsigne
 // 幅が r の 2 倍（ます目の数）より細い所を取りのぞく：はしから r より内側だけを残し、道から続く分を、また r だけ広げる（細いすきまに入って、出られなくならないように）
 static unsigned char*opn(unsigned char*C,int w,int h,float r,float cell){float*I=edt(C,0,w,h);unsigned char*K=malloc((size_t)w*h);for(size_t i=0;i<(size_t)w*h;i++)K[i]=C[i]&&I[i]>=r;unsigned char*R=reach(K,w,h,cell);float*O=edt(R,1,w,h);for(size_t i=0;i<(size_t)w*h;i++)C[i]=C[i]&&O[i]<=r;free(I);free(K);free(R);free(O);return C;}
 static float flr(float x,float z){float y;return deckY(x,z,&y)?y:floH(x,z);} // 仮の橋の上は、橋の床
-static void walkMap(void){int r=WR,w=(hx-1)/2*r+1,h=(hz-1)/2*r+1;unsigned char*B=calloc((size_t)w*h,1);
+static void walkMap(const bvh*B0){int r=WR,w=(hx-1)/2*r+1,h=(hz-1)/2*r+1;unsigned char*B=calloc((size_t)w*h,1);
   #pragma omp parallel for schedule(dynamic,8)
-  for(int j=0;j<h;j++)for(int i=0;i<w;i++){float x=hx0+(float)i/r,z=hz0+(float)j/r;nea n=nearP(x,z);if(hypotf(x-n.x,z-n.z)>BB[0]+20)continue;float f=flr(x,z);if(f<pathY(x,z)-WALKD)continue;float gx=flr(x+.35f,z)-flr(x-.35f,z),gz=flr(x,z+.35f)-flr(x,z-.35f);if(hypotf(gx,gz)>.95f)continue;static const float H[5]={.5f,.9f,1.4f,2.0f,2.7f};int ok=1;for(int k=0;k<5&&ok;k++)if(fieldN(V(x,f+H[k],z),&n)<.06f)ok=0;B[(size_t)j*w+i]=ok;}
+  for(int j=0;j<h;j++)for(int i=0;i<w;i++){float x=hx0+(float)i/r,z=hz0+(float)j/r;nea n=nearP(x,z);if(hypotf(x-n.x,z-n.z)>BB[0]+20)continue;float f=flr(x,z);if(f<pathY(x,z)-WALKD)continue;if(WLV&&WLV(x,z)-f>1.05f)continue;float gx=flr(x+.35f,z)-flr(x-.35f,z),gz=flr(x,z+.35f)-flr(x,z-.35f);if(hypotf(gx,gz)>.95f)continue;static const float H[5]={.5f,.9f,1.4f,2.0f,2.7f};int ok=1;for(int k=0;k<5&&ok;k++)if(fieldN(V(x,f+H[k],z),&n)<.06f)ok=0;
+    // できた形（1.4m きざみなので、式の形とは .3m ほどずれる）でも確かめる：頭の高さで岩まで .25m、真上は 2.8m。カメラの元の点が岩に入らないように
+    if(ok&&(fieldN(V(x,f+1.6f,z),&n)<1.1f||fieldN(V(x,f+2.6f,z),&n)<1.1f)){float t=1.5f,u,v;if(bvhHit(B0,V(x,f+1.3f,z),V(0,1,0),&t,&u,&v,1)>=0)ok=0;for(int k=0;k<16&&ok;k++){float a=(k&7)*.7853982f;t=.25f;if(bvhHit(B0,V(x,f+(k<8?1.6f:2.6f),z),V(cosf(a),0,sinf(a)),&t,&u,&v,1)>=0)ok=0;}}
+    B[(size_t)j*w+i]=ok;}
   WC=opn(reach(B,w,h,1.f/r),w,h,.65f*r,1.f/r);ww=(w-1)/2+1;wh=(h-1)/2+1;wx0=hx0;wz0=hz0;WG=wOut(WC,w,h);int t=0;for(size_t i=0;i<(size_t)w*h;i++)t+=WC[i];fprintf(stderr,"歩ける所 %.0f m2\n",t/(float)(r*r));free(B);}
 // 見えている床の高さ：壁ぎわは、床が壁へなめらかに上がるので、できた形へ上から線を落として測る（足が埋まらないように）
 static float*HV;static void seenFloor(const bvh*B,int n0){HV=malloc(4*(size_t)hx*hz);memcpy(HV,HG,4*(size_t)hx*hz);
@@ -32,21 +35,65 @@ static float*HV;static void seenFloor(const bvh*B,int n0){HV=malloc(4*(size_t)hx
 #define DMS .15f
 static unsigned char*DM;static int dw,dh;
 static float hvA(float x,float z){float u=(x-hx0)*2,v=(z-hz0)*2;int i=clampf(u,0,hx-2),j=clampf(v,0,hz-2);u=clampf(u-i,0,1);v=clampf(v-j,0,1);const float*p=HV+j*hx+i;return mixf(mixf(p[0],p[1],u),mixf(p[hx],p[hx+1],u),v);}
+#define CIN(q,i,j) (WG[(size_t)clampf(((j)+.5f)*DMS*2,0,wh-1)*ww+(int)clampf(((i)+.5f)*DMS*2,0,ww-1)]>-6)
+// 半径 .3m の円で、広げてから縮める
+static void dClose(float*F){static const int O[13][2]={{0,0},{1,0},{-1,0},{0,1},{0,-1},{1,1},{1,-1},{-1,1},{-1,-1},{2,0},{-2,0},{0,2},{0,-2}};float*A=malloc((size_t)dw*dh*4);
+  #define DSC for(int k=0;k<13;k++){int a=i+O[k][0],b=j+O[k][1];if(a<0||b<0||a>=dw||b>=dh)continue;size_t p=(size_t)b*dw+a;
+  #pragma omp parallel for
+  for(int j=0;j<dh;j++)for(int i=0;i<dw;i++){float v=0;DSC v=fmaxf(v,F[p]);}A[(size_t)j*dw+i]=v;}
+  #pragma omp parallel for
+  for(int j=0;j<dh;j++)for(int i=0;i<dw;i++){float v=1e9f;DSC v=fminf(v,A[p]);}size_t q=(size_t)j*dw+i;if(v>F[q])F[q]=v;}free(A);}
+// 道から行けて、もどっても来られる所だけを残し、ほかは入れないように 3m より高くする（中が空の柱、根と岩にかこまれた穴など）。
+// ゲームの人の動き（part_atari.js）に合わせる：S = 足もとの高さ（まわり 1 ますのいちばん高い所）、A = 体（半径 .32m）が触れる高さ。A が S より .5m 高い所には立てない（押し出される）。
+// 跳ぶと 1.97m 上がり、そのとき .5m の段に上がれる。行く方は 2.45m まで（多めに）、もどる方は 1.6m まで（少なめに）で数える
+#define DR 6
+static void dKeep(float*F){size_t C=(size_t)dw*dh;float*Y=malloc(C*4),*A=malloc(C*4),*S=malloc(C*4);int*L=calloc(C,4),*Q=malloc(4*C);
+  #pragma omp parallel for schedule(dynamic,16)
+  for(int j=0;j<dh;j++)for(int i=0;i<dw;i++){size_t q=(size_t)j*dw+i;Y[q]=A[q]=S[q]=1e9f;if(!CIN(q,i,j))continue;float s=0,a=0;for(int v=-2;v<=2;v++)for(int u=-2;u<=2;u++){int x=i+u,y=j+v;if(x<0||y<0||x>=dw||y>=dh)continue;float f=F[(size_t)y*dw+x];a=fmaxf(a,f);if(abs(u)<2&&abs(v)<2)s=fmaxf(s,f);}
+    float h=hvA(wx0+(i+.5f)*DMS,wz0+(j+.5f)*DMS);A[q]=a+h;S[q]=s+h;if(s<3.f&&a<=s+.5f)Y[q]=s+h;} // Y：立てる所の高さ
+  // つづいて歩ける所ごとに番号を付ける。1 = 道のある所
+  int nl=1;static const int d[4][2]={{1,0},{-1,0},{0,1},{0,-1}};
+  #define FLD(q0,l) {int qa=0,qb=0;Q[qb++]=q0;L[q0]=l;while(qa<qb){int o=Q[qa++],i=o%dw,j=o/dw;for(int k=0;k<4;k++){int a=i+d[k][0],b=j+d[k][1];if(a<0||b<0||a>=dw||b>=dh)continue;int q=b*dw+a;if(L[q]||Y[q]>1e8f||fabsf(Y[q]-Y[o])>.5f)continue;L[q]=l;Q[qb++]=q;}}}
+  for(int k=0;k<NF;k+=4){int i=(FS[k].x-wx0)/DMS,j=(FS[k].z-wz0)/DMS;if(i<0||j<0||i>=dw||j>=dh)continue;int q=j*dw+i;if(!L[q]&&Y[q]<1e8f)FLD(q,1);}
+  for(size_t q=0;q<C;q++)if(!L[q]&&Y[q]<1e8f){nl++;FLD(q,nl);}
+  // ほかの所とのつながり。g[0]：a から b へ行ける（多めに）、g[1]：b から a へもどれる（少なめに）
+  typedef struct{int a,b;}ed;ed*G[2]={0,0};size_t ng[2]={0,0},cg[2]={0,0};
+  #define ADE(t,p,q) {if(!ng[t]||G[t][ng[t]-1].a!=(p)||G[t][ng[t]-1].b!=(q)){if(ng[t]==cg[t]){cg[t]=cg[t]*2+4096;G[t]=realloc(G[t],cg[t]*sizeof(ed));}G[t][ng[t]++]=(ed){p,q};}}
+  for(size_t q=0;q<C;q++){if(L[q]<2)continue;int i=q%dw,j=q/dw;
+    for(int v=-DR;v<=DR;v++)for(int u=-DR;u<=DR;u++){int x=i+u,y=j+v;if(x<0||y<0||x>=dw||y>=dh)continue;size_t o=(size_t)y*dw+x;if(!L[o]||L[o]==L[q])continue;if(Y[q]-Y[o]<2.45f)ADE(0,L[o],L[q]);}
+    char V[2*DR+1][2*DR+1]={0};int R[(2*DR+1)*(2*DR+1)][2],a=0,b=0;R[b][0]=0;R[b++][1]=0;V[DR][DR]=1;while(a<b){int u=R[a][0],v=R[a++][1];size_t o=(size_t)(j+v)*dw+i+u;if(L[o]&&L[o]!=L[q]&&Y[o]-Y[q]<1.6f)ADE(1,L[o],L[q]);
+      for(int k=0;k<4;k++){int x=u+d[k][0],y=v+d[k][1];if(x<-DR||y<-DR||x>DR||y>DR||V[y+DR][x+DR]||i+x<0||j+y<0||i+x>=dw||j+y>=dh)continue;V[y+DR][x+DR]=1;if(A[(size_t)(j+y)*dw+i+x]<Y[q]+2.1f){R[b][0]=x;R[b++][1]=y;}}}}
+  unsigned char*K[2];for(int t=0;t<2;t++){K[t]=calloc(nl+1,1);K[t][1]=1;for(int c=1;c;){c=0;for(size_t e=0;e<ng[t];e++)if(K[t][G[t][e].a]&&!K[t][G[t][e].b])K[t][G[t][e].b]=c=1;}}
+  // 立てない所（段のふち、岩の横、せまい穴の底）は、そこから残す所へ跳んで出られるときだけ、そのままの高さ
+  long nr=0;unsigned char*Z=calloc(C,1);
+  #pragma omp parallel for schedule(dynamic,16) reduction(+:nr)
+  for(int j=0;j<dh;j++)for(int i=0;i<dw;i++){size_t q=(size_t)j*dw+i;if(!CIN(q,i,j)||F[q]>=3.f)continue;int g=0;if(L[q])g=K[0][L[q]]&&K[1][L[q]];else{float y0=F[q]+hvA(wx0+(i+.5f)*DMS,wz0+(j+.5f)*DMS);char V[2*DR+1][2*DR+1]={0};int R[(2*DR+1)*(2*DR+1)][2],a=0,b=0;R[b][0]=0;R[b++][1]=0;V[DR][DR]=1;while(a<b&&!g){int u=R[a][0],v=R[a++][1],l=L[(size_t)(j+v)*dw+i+u];if(l&&K[0][l]&&K[1][l]&&Y[(size_t)(j+v)*dw+i+u]-y0<1.6f)g=1;
+      for(int k=0;k<4;k++){int x=u+d[k][0],y=v+d[k][1];if(x<-DR||y<-DR||x>DR||y>DR||V[y+DR][x+DR]||i+x<0||j+y<0||i+x>=dw||j+y>=dh)continue;V[y+DR][x+DR]=1;if(S[(size_t)(j+y)*dw+i+x]<y0+2.f){R[b][0]=x;R[b++][1]=y;}}}}
+    if(!g){Z[q]=1;nr++;}}
+  for(size_t q=0;q<C;q++)if(Z[q])F[q]=fmaxf(F[q],3.05f);
+  int n0=0,n1=0;for(int l=2;l<=nl;l++){n0+=!K[0][l];n1+=K[0][l]&&!K[1][l];}fprintf(stderr,"はなれた所 %d（行けない %d、もどれない %d）、ふさいだ所 %.0f m2\n",nl-1,n0,n1,nr*DMS*DMS);
+  {float*M=calloc(nl+1,12);for(size_t q=0;q<C;q++)if(L[q]&&!(K[0][L[q]]&&K[1][L[q]])){float*m=M+L[q]*3;m[0]+=DMS*DMS;m[1]+=(q%dw)*DMS*DMS*DMS;m[2]+=(q/dw)*DMS*DMS*DMS;}for(int l=2;l<=nl;l++)if(M[l*3]>4)fprintf(stderr,"  広くふさいだ所 %.0f m2 (%.1f, %.1f)%s\n",M[l*3],wx0+M[l*3+1]/M[l*3],wz0+M[l*3+2]/M[l*3],K[0][l]?"":" 行けない");free(M);} // 4m2 より広ければ、置いた物が道をふさいでいないか確かめる
+  for(int t=0;t<2;t++){free(K[t]);free(G[t]);}free(Y);free(A);free(S);free(L);free(Q);free(Z);}
 static void decoMap(int t0,int t1){dw=(int)((ww-1)*.5f/DMS);dh=(int)((wh-1)*.5f/DMS);size_t C=(size_t)dw*dh;uint32_t*M=calloc(C,4);DM=calloc(C,1);const float st=DMS*.6f;
   for(int t=t0;t<t1;t++){if(W.m[t]&64||(W.m[t]&7)==6)continue;v3 a=W.v[W.i[t*3]].p,b=W.v[W.i[t*3+1]].p,c=W.v[W.i[t*3+2]].p;float cx=(a.x+b.x+c.x)/3,cz=(a.z+b.z+c.z)/3;int wi=clampf((cx-wx0)*2,0,ww-1),wj=clampf((cz-wz0)*2,0,wh-1);if(WG[(size_t)wj*ww+wi]<-35)continue;if(fminf(a.y,fminf(b.y,c.y))>floH(cx,cz)+4.5f)continue;
     float L=fmaxf(len(sub(b,a)),fmaxf(len(sub(c,a)),len(sub(c,b))));int n=(int)(L/st)+1;for(int i=0;i<=n;i++)for(int j=0;j<=n-i;j++){v3 p=add(a,add(mul(sub(b,a),(float)i/n),mul(sub(c,a),(float)j/n)));int u=(p.x-wx0)/DMS,v=(p.z-wz0)/DMS;if(u<0||v<0||u>=dw||v>=dh)continue;float y=p.y-hvA(p.x,p.z);if(y<0||y>=3.1f)continue;M[(size_t)v*dw+u]|=1u<<(int)(y*10);}}
-  unsigned char*S=calloc(C,1);float*F=calloc(C,4);
+  // F：足もとから 1.6m より広いすきまがあくまでに積まれた高さ。T：そのすきまの上の面（中が空の岩では、その天ぺん）
+  unsigned char*S=calloc(C,1);float*F=calloc(C,4),*T=calloc(C,4);
   #pragma omp parallel for
-  for(size_t q=0;q<C;q++){uint32_t m=M[q];if(!m)continue;float t=0;for(int e=0;e<31;e++)if(m>>e&1){float y=e*.1f+.06f;if(e*.1f-t<1.6f)t=y;else break;}F[q]=t<.09f?0:t;}
+  for(size_t q=0;q<C;q++){uint32_t m=M[q];if(!m)continue;float t=0;for(int e=0;e<31;e++)if(m>>e&1){float y=e*.1f+.06f;if(e*.1f-t<1.6f)t=y;else{T[q]=y;break;}}F[q]=t<.09f?0:t;}
+  // 歩いて行けない低い所のうち、上に面のある所は、中が空の岩の中：天ぺんの高さにする
   #pragma omp parallel for schedule(dynamic,16)
-  for(int j=0;j<dh;j++)for(int i=0;i<dw;i++){int a=clampf((i+.5f)*DMS*2,0,ww-1),b=clampf((j+.5f)*DMS*2,0,wh-1);S[(size_t)j*dw+i]=WG[(size_t)b*ww+a]>-6&&F[(size_t)j*dw+i]<1.f;}
-  unsigned char*R=reach(S,dw,dh,DMS);long nz=0;for(int j=0;j<dh;j++)for(int i=0;i<dw;i++){size_t q=(size_t)j*dw+i;int a=clampf((i+.5f)*DMS*2,0,ww-1),b=clampf((j+.5f)*DMS*2,0,wh-1);int in=WG[(size_t)b*ww+a]>0;float f=F[q];if(in&&!R[q])f=fmaxf(f,3.05f);DM[q]=(unsigned char)clampf(f/.0125f+.5f,0,250);nz+=DM[q]>0;}
-  // 敵がよける物：1.2m より高く、広さが .5m2 より大きいかたまり
-  int w=(ww-1)*2+1,h=(wh-1)*2+1;unsigned char*E=malloc((size_t)w*h);memcpy(E,WC,(size_t)w*h);int*Q=malloc(4*C);unsigned char*D=calloc(C,1);for(size_t q0=0;q0<C;q0++){if(D[q0]||DM[q0]<96)continue;int qa=0,qb=0;Q[qb++]=q0;D[q0]=1;while(qa<qb){int o=Q[qa++],i=o%dw,j=o/dw;for(int v=-1;v<2;v++)for(int u=-1;u<2;u++){int a=i+u,b=j+v;if(a<0||b<0||a>=dw||b>=dh)continue;size_t q=(size_t)b*dw+a;if(!D[q]&&DM[q]>=96){D[q]=1;Q[qb++]=q;}}}
+  for(int j=0;j<dh;j++)for(int i=0;i<dw;i++){size_t q=(size_t)j*dw+i;S[q]=CIN(q,i,j)&&F[q]<1.f;}
+  unsigned char*R=reach(S,dw,dh,DMS);for(size_t q=0;q<C;q++)if(S[q]&&!R[q]&&T[q]>0)F[q]=T[q];free(R);free(T);
+  // 体の入らない細いすきま（幅 .6m より細い所）は、両わきの低いほうの高さまでうめる：飛ばされてはまると、出られなくなるため
+  dClose(F);dKeep(F);dClose(F);long nz=0;for(size_t q=0;q<C;q++){DM[q]=(unsigned char)clampf(F[q]/.0125f+.5f,0,250);nz+=DM[q]>0;}
+
+  // 敵がよける物：1m より高く、広さが .5m2 より大きいかたまり
+  int w=(ww-1)*2+1,h=(wh-1)*2+1;unsigned char*E=malloc((size_t)w*h);memcpy(E,WC,(size_t)w*h);int*Q=malloc(4*C);unsigned char*D=calloc(C,1);for(size_t q0=0;q0<C;q0++){if(D[q0]||DM[q0]<80)continue;int qa=0,qb=0;Q[qb++]=q0;D[q0]=1;while(qa<qb){int o=Q[qa++],i=o%dw,j=o/dw;for(int v=-1;v<2;v++)for(int u=-1;u<2;u++){int a=i+u,b=j+v;if(a<0||b<0||a>=dw||b>=dh)continue;size_t q=(size_t)b*dw+a;if(!D[q]&&DM[q]>=80){D[q]=1;Q[qb++]=q;}}}
     if(qb*DMS*DMS<.5f)continue;for(int k=0;k<qb;k++){float x=(Q[k]%dw+.5f)*DMS,z=(Q[k]/dw+.5f)*DMS;int i=x*WR+.5f,j=z*WR+.5f;if(i>=0&&j>=0&&i<w&&j<h)E[(size_t)j*w+i]=0;}}
   if(NOE)for(int j=0;j<h;j++)for(int i=0;i<w;i++)if(E[(size_t)j*w+i]&&NOE(hx0+(float)i/WR,hz0+(float)j/WR))E[(size_t)j*w+i]=0;
   for(int k=0;k<NF;k++)for(int v=-3;v<=3;v++)for(int u=-3;u<=3;u++){int i=(FS[k].x-hx0)*WR+u,j=(FS[k].z-hz0)*WR+v;if(i>=0&&j>=0&&i<w&&j<h&&WC[(size_t)j*w+i])E[(size_t)j*w+i]=1;}
-  unsigned char*E2=opn(reach(E,w,h,1.f/WR),w,h,.7f*WR,1.f/WR);WE=wOut(E2,w,h);long a=0,b=0;for(size_t i=0;i<(size_t)w*h;i++){a+=WC[i];b+=E2[i];}fprintf(stderr,"置いた物 %.0f m2　敵の歩ける所 %.0f / %.0f m2\n",nz*DMS*DMS,b/(float)(WR*WR),a/(float)(WR*WR));free(M);free(S);free(F);free(R);free(E);free(E2);free(Q);free(D);}
+  unsigned char*E2=opn(reach(E,w,h,1.f/WR),w,h,.7f*WR,1.f/WR);WE=wOut(E2,w,h);long a=0,b=0;for(size_t i=0;i<(size_t)w*h;i++){a+=WC[i];b+=E2[i];}fprintf(stderr,"置いた物 %.0f m2　敵の歩ける所 %.0f / %.0f m2\n",nz*DMS*DMS,b/(float)(WR*WR),a/(float)(WR*WR));free(M);free(S);free(F);free(E);free(E2);free(Q);free(D);}
 // 岩までの距離：8×8×8 の箱（はしの点は、となりと同じ値を持つ）
 static short*BI;static signed char*BT;static int gbx,gby,gbz,gbn;static float gx0,gy0b,gz0;
 #define GV 1.5f

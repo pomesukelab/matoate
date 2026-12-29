@@ -1,5 +1,5 @@
 // 壁ぎわのカメラ（スマホと PC の、歩いているとき）。歩いて（ときどき壁まで）動いた所から、いろいろな向きを見て、次の 3 つを数える
-//  ① カメラが岩や建物の中に入っている割合（画面の一部が黒くなる）
+//  ① カメラが岩や建物の中に入っている割合（画面の一部が黒くなる）。新しい地下では、自分の頭からカメラまでに、見えている岩の面を奇数回通りぬけたら、中（距離の表 cwD は 1.5m きざみなので、面のすぐ手前を中と数えることがある）
 //  ② 照準（画面のまん中）に近くの壁や岩が見えているのに、弾の計算はその先から始まる割合（見えている壁を、弾がすり抜ける）
 //  ③ 見まわしたとき、カメラが 1 コマで 1m より多く離れる回数（壁のはしを通るたびに、行ったり来たりする）
 // ML=0,1,5,7,9,10,13 N=500 NODRAW=1 LAZY=1 node soloph_run.mjs ./atcam.mjs   （ZM=1 でのぞいているとき、SEED で街と場所、PAGE=前の版.html、V=1 で例を出す）。「全部 OK」なら通過
@@ -11,7 +11,7 @@ for(const m of (E.ML||'0,1,5,7,9,10,13').split(',').map(Number)){const r=JSON.pa
   const c=collide(P.pos,VST.on?.36:.55,.3);collideBk(P.pos,.55);c.floor=Math.max(c.floor,pushFromProps(P.pos,.55,1.5));if(NEW){c.floor=Math.max(c.floor,atMan(P.pos,groundY(P.pos.x,P.pos.z),P.vel));if(P.pos.y<=c.floor||atStick(P,c.floor)){atRise(P.pos,c.floor,P.vel,dt);P.vel.y=0;P.onGround=true;}else if(P.pos.y>c.floor+.05)P.onGround=false;}
   else if(P.pos.y<=c.floor){P.pos.y=c.floor;P.vel.y=0;P.onGround=true;}else if(P.pos.y>c.floor+.05)P.onGround=false;clampB(P.pos,.5);};
  const o=new V3(),d=new V3(),pv=new V3(),R={n:0,cin:0,thru:0,pop:0,turn:0,ex:[]},path=CAVE?CAVE.smp:null,D=()=>camera.position.distanceTo(pv.set(P.pos.x,P.pos.y+2.6,P.pos.z)),at=()=>[P.pos.x.toFixed(1),P.pos.z.toFixed(1),P.yaw.toFixed(3),P.pitch.toFixed(3)].join(',');
- const inside=p=>{if(CAVE&&caveOut(p.x,p.y,p.z))return '岩の中';for(const b of buildings)if(b.state===0&&!b.shp&&p.x>b.minX&&p.x<b.maxX&&p.z>b.minZ&&p.z<b.maxZ&&p.y<b.top&&p.y>(b.y0||0))return '建物の中';return '';};
+ const hd=new V3(),inside=p=>{if(typeof CW!=='undefined'&&CW.D){hd.set(P.pos.x,P.pos.y+1.6,P.pos.z);const v=pv.copy(p).sub(hd),L=v.length()||1;v.divideScalar(L);let c=0;for(let t=0;c<9;){const h=cwHit(hd,v,t,L);if(h>=L)break;if(CWH.g!==2)c++;t=h+.003;}if(c&1)return '岩の中';}else if(CAVE&&caveOut(p.x,p.y,p.z))return '岩の中';for(const b of buildings)if(b.state===0&&!b.shp&&p.x>b.minX&&p.x<b.maxX&&p.z>b.minZ&&p.z<b.maxZ&&p.y<b.top&&p.y>(b.y0||0))return '建物の中';return '';};
  for(let n=0;n<N;n++){let x,z;if(path){const q=path[pr()*path.length|0],u=(pr()*2-1)*q.w;x=q.x-q.tz*u;z=q.z+q.tx*u;}else{const S=BOUNDS.circle?BOUNDS.r*.8:150;x=(pr()*2-1)*S;z=(pr()*2-1)*S;if(floorAt(x,z)-groundY(x,z)>.05)continue;}
   P.pos.set(x,groundY(x,z)+.3,z);P.vel.set(0,0,0);P.onGround=true;for(let i=0;i<20;i++)step(0,0);const w=pr()*6.283,L=pr()*120|0;for(let i=0;i<L;i++)step(Math.sin(w),Math.cos(w));for(let i=0;i<8;i++)step(0,0);
   if(buildings.some(b=>b.state===0&&!b.shp&&P.pos.x>b.minX-.4&&P.pos.x<b.maxX+.4&&P.pos.z>b.minZ-.4&&P.pos.z<b.maxZ+.4&&P.pos.y<b.top-.5&&P.pos.y+1.5>(b.y0||0)))continue; // 歩いては入れない、ビルとビルのすきま

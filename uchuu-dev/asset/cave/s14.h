@@ -1,5 +1,5 @@
 // 作戦 14「卵の回廊」：大縦穴の底 → 水晶の谷 → 地底湖 → 糸の広間 → 卵の回廊
-static const cpt P14[]={{0,-16,0},{2,18,0},{10,62,-4},{27,102,-10},{52,150,-16},{66,196,-22},{64,232,-27},{40,290,-33},{-2,342,-36},{-46,376,-42},{-80,415,-48},{-86,466,-54},{-80,500,-57.5f},{-42,650,-71}};
+static const cpt P14[]={{0,-16,0},{2,18,0},{10,62,-4},{27,102,-10},{52,150,-16},{66,196,-22},{64,232,-27},{40,290,-33.9f},{-2,342,-33.3f},{-46,376,-42},{-80,415,-48},{-86,466,-54},{-80,500,-57.5f},{-42,650,-71}};
 static const sta S14[]={{0,14,14,.2f,2},{1.2f,14,14,.2f,2},{2,8.5f,10.5f,.3f,2.1f},{2.6f,10,15,.3f,2},{3.2f,17,29,.34f,1.9f},{4,20,33,.36f,1.8f},{5,17,28,.34f,1.9f},{5.6f,8.5f,11,.3f,2.2f},{6.2f,9,11,.3f,2.2f},{8.3f,9,10,.3f,2.2f},{9,7.5f,9,.35f,2.1f},{9.6f,9,10,.3f,2},{11,8,10,.32f,2},{11.7f,8.5f,11,.3f,2},{12.1f,12.6f,19,.24f,1.75f},{13,12.6f,19.5f,.24f,1.75f}};
 #define LKX 38.f
 #define LKZ 291.f
@@ -65,6 +65,7 @@ static void deco14(void){rng R={1401};float sh=sC(1.6f),s2=sC(2),s3=sC(3),s5=sC(
   int u=0;for(float s=s11;s<PL-12;s+=22,u++)light(off(s,0,12),u&1?V(.46f,.62f,1):V(1,.62f,.40f),u&1?26:30,5);gate(PL-3.4f,0,1,&R);light(off(PL-8.5f,0,6),V(1,.44f,.13f),190,3);light(off(PL-5,3,1.5f),V(1,.44f,.13f),30,1);cnt("回廊");}
 static float lv14(float x,float z,float*fx,float*fz){*fx=.12f;*fz=.05f;return lakeQ(x,z)<1.3f?LKY:-999;}
 static float lv14b(float x,float z,float*fx,float*fz){float a=hypotf(x-FA1X-4.4f,z-FA1Z-1.6f),b=hypotf(x-FA2X+3.4f,z-FA2Z-2.4f);float dx=a<b?x-FA1X-4.4f:x-FA2X+3.4f,dz=a<b?z-FA1Z-1.6f:z-FA2Z-2.4f,l=hypotf(dx,dz)+1;*fx=dx/l*.6f;*fz=dz/l*.6f;return a<11||b<9?-.42f:-999;}
+static float wlv14(float x,float z){float a,b;return fmaxf(lv14(x,z,&a,&b),lv14b(x,z,&a,&b));}
 static void wat14(void){rng R={1444};water(LKX-66,LKZ-62,LKX+66,LKZ+62,1.8f,lv14);water(-42,-16,36,18,.9f,lv14b);fall(FA1X,FA1Z,82,-.5f,5.5f,1.224f,4.6f);fall(FA2X,FA2Z,84,-.5f,3.6f,-.96f,4);
   // 縦穴：上から下がる綱
   for(int i=0;i<5;i++){float x=-3+1.7f*i,z=-12.5f+(i&1);v3 P[12];float Q[12];for(int j=0;j<12;j++){float t=j/11.f;P[j]=V(x+(i-2)*1.4f*t,gy(x,z)+.05f+88*t,z-15*t*t);Q[j]=.030f;}thrP(P,Q,12,V(.42f,.36f,.26f),&R);}{v3 q=V(3.4f,gy(3.4f,-15)+3.7f,-15);thr(q,V(4.5f,88,-27),.030f,0,V(.42f,.36f,.26f),&R);}
@@ -79,4 +80,4 @@ static void wat14(void){rng R={1444};water(LKX-66,LKZ-62,LKX+66,LKZ+62,1.8f,lv14
   for(int i=0,n=0;i<200&&n<8;i++){float s=rnr(&R,sC(8.4f),sC(11.7f));smp q=atS(s);int e=i&1?1:-1;v3 o=add(off(s,e*rnr(&R,3.5f,6),0),V(0,0,0));o.y=gy(o.x,o.z)+rnr(&R,5,8);if(field(o)<.8f)continue;if(webS(o,V(q.tz,0,-q.tx),V(0,1,0),rnr(&R,2.6f,4),rnr(&R,.5f,1),wc,&R))n++;}
   // 卵の回廊：天井から垂れる、ねばった糸
   for(int i=0;i<90;i++){float s=rnr(&R,sC(11.4f),PL-6),a=rnr(&R,.25f,.75f)*PI;v3 p,m;if(!wallAt(s,a,2.5f,&p,&m)||m.y>-.2f)continue;float g=p.y-gy(p.x,p.z),l=fminf(.8f+3.4f*powf(rnf(&R),2),g-3.2f);if(l<.4f)continue;v3 e=V(p.x+rnr(&R,-.1f,.1f),p.y-l,p.z);thr(add(p,V(0,.15f,0)),e,.020f,0,V(1.0f,.50f,.18f),&R);}}
-static void init14(void){WAT=wat14;stage(P14,sizeof P14/sizeof*P14,S14,sizeof S14/sizeof*S14);AIR=air14;FLO=flo14;MAT=mat14;DEC=deco14;BB[0]=66;BB[1]=62;BB[2]=-14;BB[3]=136;}
+static void init14(void){WLV=wlv14;WAT=wat14;stage(P14,sizeof P14/sizeof*P14,S14,sizeof S14/sizeof*S14);AIR=air14;FLO=flo14;MAT=mat14;DEC=deco14;BB[0]=66;BB[1]=62;BB[2]=-14;BB[3]=136;}
