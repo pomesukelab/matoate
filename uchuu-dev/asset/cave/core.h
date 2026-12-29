@@ -61,7 +61,8 @@ static sta stAt(const sta*T,int n,float s){if(s<=T[0].s)return T[0];if(s>=T[n-1]
 typedef struct{v3 p,n,c,e;float k[4];float a;}vtx;
 typedef struct{vtx*v;int nv,cv;int*i;unsigned char*m;int ni,ci;}msh; // m は三角形ごとの材質
 static int mv(msh*M,v3 p,v3 n,v3 c,v3 e,float k0,float k1,float k2,float k3){if(M->nv==M->cv){M->cv=M->cv?M->cv*2:4096;M->v=realloc(M->v,M->cv*sizeof(vtx));}vtx*q=M->v+M->nv;q->p=p;q->n=n;q->c=c;q->e=e;q->k[0]=k0;q->k[1]=k1;q->k[2]=k2;q->k[3]=k3;q->a=1;return M->nv++;}
-static void mt(msh*M,int a,int b,int c,int m){if(M->ni+3>M->ci){M->ci=M->ci?M->ci*2:12288;M->i=realloc(M->i,M->ci*sizeof(int));M->m=realloc(M->m,M->ci/3+1);}M->m[M->ni/3]=m;M->i[M->ni++]=a;M->i[M->ni++]=b;M->i[M->ni++]=c;}
+static int NOHIT; // 64 のあいだに足した三角形には、体も弾も当てない（糸、つる、綱）
+static void mt(msh*M,int a,int b,int c,int m){m|=NOHIT;if(M->ni+3>M->ci){M->ci=M->ci?M->ci*2:12288;M->i=realloc(M->i,M->ci*sizeof(int));M->m=realloc(M->m,M->ci/3+1);}M->m[M->ni/3]=m;M->i[M->ni++]=a;M->i[M->ni++]=b;M->i[M->ni++]=c;}
 // ---- 光線と三角形
 typedef struct{v3 a,e1,e2;}tri;
 typedef struct{float b[6];int l,n;}nod; // n>0 なら葉

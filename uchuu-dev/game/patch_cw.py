@@ -1,11 +1,61 @@
-# 地下ステージ（part_cw.js）：作戦 13・14・15 は、前もって計算した形と明かりを読んで作る
-r("\n/* ---------- Loop ---------- */\n","\n"+open('part_cw.js',encoding='utf-8').read()+"\n/* ---------- Loop ---------- */\n")
-r("function genCave(){\n","function genCave(){const cd=CW.d[CWK[stageIdx]];if(cd){rs(600);return cwMake(cd);}CW.D=null;\n")
+# 地下ステージ：作戦 13・14・15 は、前もって計算した形と明かりを読んで作る（part_cw.js）。当たり判定と道案内は part_cwg.js
+r("\n/* ---------- Loop ---------- */\n","\n"+open('part_cw.js',encoding='utf-8').read()+open('part_cwg.js',encoding='utf-8').read()+"\n/* ---------- Loop ---------- */\n")
+r("function genCave(){\n","function genCave(){const cd=!CW.old&&CW.d[CWK[stageIdx]];if(cd){rs(600);return cwMake(cd);}\n")
+r("  CAVE=null;TERR.on=false;","  CAVE=null;if(CW)CW.D=CW.S=null;TERR.on=false;")
 r("hemi.intensity=.58*(1-.3*k);cvFrame();}","hemi.intensity=.58*(1-.3*k);if(CW.D)cwFrame();cvFrame();}")
-r("function startGame(i,fromNet){\n","function startGame(i,fromNet){\n  {const k=typeof i==='number'&&MISSIONS[i]?i:stageIdx,p=(NET.role!=='guest'||fromNet)&&cwLoad(k);if(p){p.then(()=>{if(CW.d[CWK[k]])startGame(i,fromNet);});return;}}\n")
-# 当たり判定：新しい洞くつでは、歩ける所の地図と、岩までの距離の表を使う
+# 読み終わるまで待ってから始める（VR も）。前の版で作った途中のセーブと、前の版の相方とは、前の洞くつで遊ぶ
+r("function startGame(i,fromNet){\n","function startGame(i,fromNet){\n  {const k=typeof i==='number'&&MISSIONS[i]?i:stageIdx;if(NET.role!=='guest'||fromNet){CW.old=cwOld(k,fromNet);const p=!CW.old&&cwLoad(k);if(p){cwWait(true);p.then(()=>{cwWait(false);startGame(i,fromNet);});return;}}}\n")
+r("function vrStart(i){uiClose();","function vrStart(i){CW.old=cwOld(i);{const p=!CW.old&&cwLoad(i);if(p){uiClose();VR.loading=true;p.then(()=>{if(VR.on)vrStart(i);});return;}}uiClose();")
+# 当たり判定
 r("function caveOut(x,y,z,pad){","function caveOut(x,y,z,pad){if(CW.D)return cwOut(x,y,z,pad);")
 r("function caveRayLimit(o,d,tmax){\n","function caveRayLimit(o,d,tmax){if(CW.D)return cwRay(o,d,tmax);\n")
 r("function caveClamp(v,m){","function caveClamp(v,m){if(CW.D)return cwClamp(v,m);")
+r("function atCaveT(o,d,a,L){","function atCaveT(o,d,a,L){if(CW.D){const t=cwRay(_cwO.copy(o).addScaledVector(d,a),d,L-a);return a+t+.01;}")
+r("function outB(v,m){if(BOUNDS.path&&CAVE){","function outB(v,m){if(BOUNDS.path&&CAVE){if(CW.D)return m<12?cwW(v.x,v.z)<-m:CAVE.near(v.x,v.z).d>95;")
+r("  if(d.y<-1e-4){const t=(groundY(o.x+d.x*Math.min(best,60)","  if(d.y<-1e-4&&!CW.D){const t=(groundY(o.x+d.x*Math.min(best,60)")
+r("  if(CAVE){const t=tmin>.5?atCaveT(o,d,tmin,best):caveRayLimit(o,d,best);if(t>tmin&&t<best){best=t;kind='wall';obj=null;}}\n  return {t:best,kind,obj,n:kind==='bld'&&obj.shp?N:null};",
+  "  if(CW.D){const t=cwHit(o,d,tmin,best);if(t<best){best=t;kind=CWH.g?'ground':'wall';obj=null;N=CWH.n;}}\n  else if(CAVE){const t=tmin>.5?atCaveT(o,d,tmin,best):caveRayLimit(o,d,best);if(t>tmin&&t<best){best=t;kind='wall';obj=null;}}\n  return {t:best,kind,obj,n:kind==='bld'&&obj.shp||CW.D&&(kind==='wall'||kind==='ground')?N:null};")
+r("hit.kind==='prop'||hit.kind==='wall'||!hitNormal(hit,p,n))n.set(-d.x","hit.kind==='prop'||hit.kind==='wall'&&!hit.n||!hitNormal(hit,p,n))n.set(-d.x")
+r("  if(hit.kind==='ground'){if(c.k===4){const o=seaAt(p.x)","  if(hit.kind==='ground'&&!CW.D){if(c.k===4){const o=seaAt(p.x)")
+r("function duGround(x,z){if(CAVE)return DUC.cave;","function duGround(x,z){if(CAVE)return CW.D&&cwWat(x,z)>CAVE.y(x,z)+.03?DUC.wtr:DUC.cave;")
+r("function bulletHole(hit,hp,big){if(hit.kind==='ground'&&seaAt(hp.x))return;","function bulletHole(hit,hp,big){if(hit.kind==='ground'&&(seaAt(hp.x)||CW.D&&cwWat(hp.x,hp.z)>hp.y-.1))return;")
+r("if(hit.kind!=='bld'&&hit.kind!=='ground')return;if(!hitNormal(hit,hp,_dn))return;\n","if(hit.kind!=='bld'&&hit.kind!=='ground'&&!(hit.kind==='wall'&&hit.n))return;if(!hitNormal(hit,hp,_dn))return;\n")
+r("else if(hit.kind!=='bld'&&hit.kind!=='ground')return true;else if(!hitNormal(hit,hp,_dn))return true;","else if(hit.kind!=='bld'&&hit.kind!=='ground'&&!(hit.kind==='wall'&&hit.n))return true;else if(!hitNormal(hit,hp,_dn))return true;")
+r("if(outB(b.position,6)||b.position.y<-10){clampB(b.position,2);b.position.y=p.he.y+1;","if(outB(b.position,6)||b.position.y<(CW.D?groundY(b.position.x,b.position.z)-8:-10)){clampB(b.position,2);b.position.y=p.he.y+1+(CW.D?groundY(b.position.x,b.position.z):0);")
+# カメラ：歩ける所の外（川や穴の上）へも出られる。岩と、置いた物に当たったら寄せる
+r("  if(G.state!=='title')clampB(camera.position,BOUNDS.path?.5:","  if(G.state!=='title'&&!CW.D)clampB(camera.position,BOUNDS.path?.5:")
+r("  if(CAVE){const h=atCaveT(pivot,dir,0,t+2);if(h<t+1.2)t=Math.max(.4,h-1.2);}","  if(CAVE){const h=atCaveT(pivot,dir,0,t+2);if(h<t+1.2)t=Math.max(.4,h-1.2);if(CW.D){const q=atHitB(pivot,dir,0,t+.4);if(AH.b&&q<t+.35)t=Math.max(.4,q-.35);}}")
+# 飛ぶ物（ロケット、てき弾、手榴弾、針、糸、酸）：弾と同じ、見えている面に当てる
+r("function atRkt(p,v,h,L){if(p.y<=Math.max(groundY(p.x,p.z),atTop(p.x,p.z))+.2||CAVE&&caveOut(p.x,p.y,p.z))return true;","function atRkt(p,v,h,L){if(CW.D){if(h>0&&cwPass(p,v,h))return true;}else if(p.y<=Math.max(groundY(p.x,p.z),atTop(p.x,p.z))+.2||CAVE&&caveOut(p.x,p.y,p.z))return true;")
+r("function atClr(s,v,L){","function atClr(s,v,L){if(CW.D)L=Math.min(L,cwHit(s,v,0,L));")
+r("if(AH.b)return false;if(CAVE)for(let k=.2;k<n;k+=.5)","if(AH.b)return false;if(CW.D)return cwHit(s,f,0,n)>=n&&cwD(s.x,s.y,s.z)>0;if(CAVE)for(let k=.2;k<n;k+=.5)")
+r("if(CAVE&&caveOut(r.pos.x,r.pos.y,r.pos.z)){if(r.impact)boom=true;else{r.vel.multiplyScalar(-.4);}}","if(CW.D){if(cwPass(r.pos,r.vel,dt/steps)&&(r.impact||CWH.n[1]<.6)){if(r.impact)boom=true;else{r.pos.addScaledVector(r.vel,-dt/steps);if(r.vm)tossClink(r);cwBnc(r.vel);}}}else if(CAVE&&caveOut(r.pos.x,r.pos.y,r.pos.z)){if(r.impact)boom=true;else{r.vel.multiplyScalar(-.4);}}")
+r("w.pos.y<groundY(w.pos.x,w.pos.z)||(CAVE&&caveOut(w.pos.x,w.pos.y,w.pos.z));","w.pos.y<groundY(w.pos.x,w.pos.z)||(CAVE&&(CW.D?cwPass(w.pos,w.vel,dt):caveOut(w.pos.x,w.pos.y,w.pos.z)));")
+r("g.pos.y<=groundY(g.pos.x,g.pos.z)+.1||(CAVE&&caveOut(g.pos.x,g.pos.y,g.pos.z));","g.pos.y<=groundY(g.pos.x,g.pos.z)+.1||(CAVE&&(CW.D?cwPass(g.pos,g.vel,dt):caveOut(g.pos.x,g.pos.y,g.pos.z)));")
+r("T.push(p.x,p.y,p.z);if(CAVE&&caveOut(p.x,p.y,p.z)||","T.push(p.x,p.y,p.z);if(CAVE&&(CW.D?cwPass(p,v,h):caveOut(p.x,p.y,p.z))||")
+r("  if(!n&&CAVE&&caveOut(ex,o.y+d.y*t,ez)){","  if(CW.D){const h=cwHit(o,d,0,t);if(h<t&&(!n||CWH.n[1]<.6)){t=h;n=_amN.set(CWH.n[0],CWH.n[1],CWH.n[2]);}}else if(!n&&CAVE&&caveOut(ex,o.y+d.y*t,ez)){")
+# レーダー
+r("  if(BOUNDS.path&&CAVE){for(const W_ of [CAVE.wallL,CAVE.wallR])","  if(CW.D)cwRadar(rctx,toR,P.pos.x,P.pos.z,range+14);\n  else if(BOUNDS.path&&CAVE){for(const W_ of [CAVE.wallL,CAVE.wallR])")
+# 敵の出る所と動き
+r("webCd:rand(1.5,3),burnT:0,burnDps:0};\n  e.pos.y+=groundY(e.pos.x,e.pos.z);","webCd:rand(1.5,3),burnT:0,burnDps:0,cg:null};\n  e.pos.y+=groundY(e.pos.x,e.pos.z);if(CW.D&&d.fly){const f=groundY(e.pos.x,e.pos.z);e.pos.y=Math.min(e.pos.y,f+Math.max(2.5,cwUp(e.pos.x,f+1.2,e.pos.z)-2.5));}")
+r("function caveWaveSpot(i,n){","function caveWaveSpot(i,n){if(CW.D)return cwSpot(i,n);")
+r("const v=clampB(new V3(c[0]+rand(-spr,spr),0,c[1]+rand(-spr,spr)),6);spawnEnemy(g.type,v.x,v.z);","let v=clampB(new V3(c[0]+rand(-spr,spr),0,c[1]+rand(-spr,spr)),6);if(CW.D)v=cwNear(v);spawnEnemy(g.type,v.x,v.z);")
+r("let kind=opts[RND$()*opts.length|0];const back=","let kind=opts[RND$()*opts.length|0];if(CW.D){const q=cwAmbush(kind,n);if(q)return {kind,pts:q};}const back=")
+r("else if(A.kind==='ceiling'&&CAVE){const r=CAVE.near(x,z);e.pos.y=r.y+r.h*.75;e.onGround=false;}","else if(A.kind==='ceiling'&&CAVE){const r=CAVE.near(x,z);if(CW.D){const f=groundY(e.pos.x,e.pos.z);e.pos.y=f+clamp(cwUp(e.pos.x,f+1.2,e.pos.z)-3,3,26);}else e.pos.y=r.y+r.h*.75;e.onGround=false;}")
+r("  const base=clampB(new V3(P.pos.x+Math.sin(a)*55,0,P.pos.z+Math.cos(a)*55),3);\n","  const base=clampB(new V3(P.pos.x+Math.sin(a)*55,0,P.pos.z+Math.cos(a)*55),3);if(CW.D){const q=cwAmbush('behind',1);if(q)base.set(q[0][0],0,q[0][2]);}\n")
+r("let dx=tp.x-e.pos.x,dz=tp.z-e.pos.z;const dist=Math.hypot(dx,dz)||1;dx/=dist;dz/=dist;\n    let want=e.spd,face=null,mvx=dx,mvz=dz;",
+  "let dx=tp.x-e.pos.x,dz=tp.z-e.pos.z,dist=Math.hypot(dx,dz)||1;dx/=dist;dz/=dist;\n    const cg=CW.D&&e.aggro?cwGuide(e,T,dist,dx,dz):null,gg=!!cg&&!cg.clr&&!e.grab;if(gg&&!cg.see){dx=cg.mx;dz=cg.mz;if(cg.len>9)dist=Math.max(dist,75);} // 地下：目あてまで岩にさえぎられている敵は、道をたどる\n    const lx=gg?cg.mx:dx,lz=gg?cg.mz:dz;let want=e.spd,face=null,mvx=lx,mvz=lz;")
+r("    if(e.aggro&&!fly&&rgDive(e,tp.y,dist,dx,dz,dt)){","    if(gg&&want>0){mvx=lx;mvz=lz;}\n    if(e.aggro&&!fly&&rgDive(e,tp.y,dist,dx,dz,dt)){")
+r("const j=e.jang||0,dv=e.dvD>0&&rgOn(e,dist)&&rgUp(e,tp.y),ux=dv?Math.sin(e.dvA):dx*Math.cos(j)-dz*Math.sin(j),uz=dv?Math.cos(e.dvA):dz*Math.cos(j)+dx*Math.sin(j);","const j=(e.jang||0)*(gg?.35:1),dv=e.dvD>0&&rgOn(e,dist)&&rgUp(e,tp.y),ux=dv?Math.sin(e.dvA):lx*Math.cos(j)-lz*Math.sin(j),uz=dv?Math.cos(e.dvA):lz*Math.cos(j)+lx*Math.sin(j);")
+r("  const GR=30;let H=clamp(D*hk,hmin,hmax),top=0;","  if(CW.D)D=cwLeap(e.pos.x,e.pos.z,ux,uz,D);const GR=30;let H=clamp(D*hk,hmin,hmax),top=0;")
+r("  if(CAVE)H=Math.max(2.5,Math.min(H,CAVE.near(e.pos.x,e.pos.z).h-5));","  if(CW.D)H=Math.max(1.2,Math.min(H,Math.min(cwUp(e.pos.x,e.pos.y+1,e.pos.z),cwUp(e.pos.x+ux*D*.5,e.pos.y+1,e.pos.z+uz*D*.5))-3));else if(CAVE)H=Math.max(2.5,Math.min(H,CAVE.near(e.pos.x,e.pos.z).h-5));")
+r("if(fly){const ty=e.floor+(CAVE?Math.min(e.alt,CAVE.near(e.pos.x,e.pos.z).h-6):e.alt)+Math.sin(time*1.3+e.phase)*2.5;","if(fly){const ty=(CW.D?cwFlyY(e):e.floor+(CAVE?Math.min(e.alt,CAVE.near(e.pos.x,e.pos.z).h-6):e.alt))+Math.sin(time*1.3+e.phase)*(CW.D?1:2.5);")
+r("e.onGround=false;\n    clampB(e.pos);\n","e.onGround=false;\n    if(CW.D){if(fly)cwAir(e.pos,1.6*e.s);else cwPut(CW.D.E,e.pos,e.type==='queen'?3:.15);}else clampB(e.pos);\n")
+# 隊員：まっすぐ行けないときは、道をたどる
+r("let wx=0,wz=0;if(dd>2.5){const sp=Math.min(dd>14?12.5:dd>6?8:5,dd*2)*bindK(n);wx=dx/dd*sp;wz=dz/dd*sp;}","let wx=0,wz=0;if(dd>2.5){const sp=Math.min(dd>14?12.5:dd>6?8:5,dd*2)*bindK(n);if(CW.D){const q=cwWay(n,gx,gz),a=q.x-n.pos.x,b=q.z-n.pos.z,l=Math.hypot(a,b);if(l>.7){wx=a/l*sp;wz=b/l*sp;}}else{wx=dx/dd*sp;wz=dz/dd*sp;}}")
+# 途中のセーブに、どちらの洞くつかを残す
+r("function svBegin(){","function cwOld(k,net){if(!CWK[k])return false;if(net)return !NET.startCw;const R=SV.res;if(R&&R.m===k)return !R.cw;return NET.role==='host'&&!!NET.matePeer&&!NET.mateCw;}\nfunction svBegin(){")
 # 水面の映りに、ひとつ前のコマの画面を使う
 r("WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'?1:0;","WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'||MAPTYPE==='underground'&&CW.D&&CW.wt?1:0;")
+# 試験用：3 つの地下の形を先に読んで、消さずに持つ（出撃がすぐ始まる）
+r("window.__vr={get rockets()","window.__vr={cwAll:()=>{CW.keep=1;return Promise.all([12,13,14].map(i=>cwLoad(i)||0)).then(()=>1);},get rockets()")

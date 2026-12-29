@@ -47,10 +47,13 @@ static void shroom(msh*M,v3 p,float h,float w,v3 c,float em,rng*R){int n=h>2?14:
   for(int i=0;i<7;i++)for(int j=0;j<n;j++){float a=j*2*PI/n,b=1+.10f*sinf(a*3+f)+.05f*sinf(a*7+f*2);mv(M,V(o.x+cosf(a)*r*pf[i][0]*b,o.y+r*pf[i][1]*(1+.15f*sinf(a*2+f)),o.z+sinf(a)*r*pf[i][0]*b),V(0,pf[i][3],0),c,mul(c,em*pf[i][2]),pf[i][2],.55f,0,0);}
   for(int i=0;i<6;i++)for(int j=0;j<n;j++){int a=v0+i*n+j,b=v0+i*n+(j+1)%n;mt(M,a,b,a+n,2);mt(M,b,b+n,a+n,2);}calcN(M,v0,i0);}
 // ---- 卵：でこぼこの楕円。K の 2 つ目が負なら、内側から光る膜
-static void egg(msh*M,v3 p,v3 up,float r,v3 c,float em,rng*R){int L=r>1.1f?3:2;ico*G=icoG(L);qt q=qmu(qto(V(0,1,0),nrm(up)),qax(V(0,1,0),rnf(R)*6));int v0=M->nv,i0=M->ni;float f=rnf(R)*40;for(int i=0;i<G->nv;i++){v3 a=G->v[i];float g=1+.15f*fbm(a.x*1.5f+f,a.y*1.5f,a.z*1.5f,2),t=ss(-.95f,.55f,a.y);float w=(.62f+.38f*t)*(a.y>.55f?1-.30f*(a.y-.55f):1);v3 s=V(a.x*w*r*g,a.y*r*g*1.36f,a.z*w*r*g);float v=1-.45f*ss(.1f,1,a.y);mv(M,add(p,qro(q,s)),V(0,1,0),mul(c,v),mul(c,em*v),.95f,-1,0,0);}
-  for(int i=0;i<G->ni;i+=3)mt(M,v0+G->i[i],v0+G->i[i+1],v0+G->i[i+2],2);calcN(M,v0,i0);}
+#define EGV 6
+typedef struct{int v0,nv,i0,ni,k;v3 p,c;qt q;float r,em;}egi;static egi EG[4000];static int NEG;
+static v3 eggV(v3 a,int k){float f=k*6.7f+1.3f,g=1+.15f*fbm(a.x*1.5f+f,a.y*1.5f,a.z*1.5f,2),t=ss(-.95f,.55f,a.y),w=(.62f+.38f*t)*(a.y>.55f?1-.30f*(a.y-.55f):1);return V(a.x*w*g,a.y*g*1.36f,a.z*w*g);}
+static void egg(msh*M,v3 p,v3 up,float r,v3 c,float em,rng*R){ico*G=icoG(2);qt q=qmu(qto(V(0,1,0),nrm(up)),qax(V(0,1,0),rnf(R)*6));int v0=M->nv,i0=M->ni,kd=(int)(rnf(R)*EGV)%EGV;for(int i=0;i<G->nv;i++){v3 a=G->v[i],s=mul(eggV(a,kd),r);float v=1-.45f*ss(.1f,1,a.y);mv(M,add(p,qro(q,s)),V(0,1,0),mul(c,v),mul(c,em*v),.95f,-1,0,0);}
+  for(int i=0;i<G->ni;i+=3)mt(M,v0+G->i[i],v0+G->i[i+1],v0+G->i[i+2],2);calcN(M,v0,i0);EG[NEG++]=(egi){v0,G->nv,i0,G->ni,kd,p,c,q,r,em};}
 // ---- 糸：両はしが広がった、たるんだ太い糸
-static void strand(msh*M,v3 a,v3 b,float r,float sag,v3 c,const float*k,int m,int n){v3 P[24];float Q[24];float L=len(sub(b,a));for(int i=0;i<=m;i++){float t=(float)i/m;P[i]=mix3(a,b,t);P[i].y-=L*sag*4*t*(1-t);Q[i]=r*(.30f+1.7f*powf(fabsf(2*t-1),3.2f));}tube(M,P,Q,m+1,n,.12f,2.f,c,E0,k,0,0);}
+static void strand(msh*M,v3 a,v3 b,float r,float sag,v3 c,const float*k,int m,int n){v3 P[24];float Q[24];float L=len(sub(b,a));for(int i=0;i<=m;i++){float t=(float)i/m;P[i]=mix3(a,b,t);P[i].y-=L*sag*4*t*(1-t);Q[i]=r*(.30f+1.7f*powf(fabsf(2*t-1),3.2f));}NOHIT=64;tube(M,P,Q,m+1,n,.12f,2.f,c,E0,k,0,0);NOHIT=0;}
 // ---- 四角い箱（鉄の支え、灯り）。o まん中、x・y・z は半分の長さの向き
 static void boxM(msh*M,v3 o,v3 x,v3 y,v3 z,v3 c,v3 e,const float*k,int mat){v3 A[6]={x,mul(x,-1),y,mul(y,-1),z,mul(z,-1)};for(int f=0;f<6;f++){v3 n=A[f],u=A[(f/2*2+2)%6],w=crs(nrm(n),nrm(u));w=mul(w,len(A[(f/2*2+4)%6]));v3 q=add(o,n),N=nrm(n);int a=mv(M,sub(sub(q,u),w),N,c,e,k[0],k[1],k[2],k[3]);mv(M,sub(add(q,u),w),N,c,e,k[0],k[1],k[2],k[3]);mv(M,add(add(q,u),w),N,c,e,k[0],k[1],k[2],k[3]);mv(M,add(sub(q,u),w),N,c,e,k[0],k[1],k[2],k[3]);mt(M,a,a+1,a+2,mat);mt(M,a,a+2,a+3,mat);}}
 static void beam(msh*M,v3 a,v3 b,float w,float h,v3 c,const float*k,int mat){v3 d=sub(b,a),z=mul(d,.5f),n=nrm(d),u=fabsf(n.y)>.95f?V(1,0,0):V(0,1,0),x=mul(nrm(crs(u,n)),w/2),y=mul(nrm(crs(n,x)),h/2);boxM(M,add(a,z),x,y,z,c,E0,k,mat);}

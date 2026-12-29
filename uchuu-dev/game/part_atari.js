@@ -6,8 +6,8 @@
 // 人（自分、隊員）は atMan で、AT_UP より低い所へは上がり、高い所からは押し出される。敵と車両は、ならした高さ（atRough）に乗る。どちらも高さと場所を直すだけで、速さと強さは変えない
 const ATC=16,AT_UP=.5,AT_UR=1,AT_UB=.85,AT_R=.30,AT={g:new Map(),R:[],B:[],hit:0,hh:0,nx:0,nz:0,sp:0,f:-1e9,ff:-1e9,st:0,t:0,S:[]}; // g：16m 角ごとの一覧、R：がれきの一覧、S：目印の建物とクレーンの、見えている形
 class AtP{constructor(h,nx,nz,s,ox,oz,u,mx){this.h=h;this.nx=nx;this.nz=nz;this.s=this.t=s;this.ox=ox;this.oz=oz;this.u=u;if(mx===undefined){mx=0;for(let i=0;i<h.length;i++)if(h[i]>mx)mx=h[i];}this.mx=mx; // s,t：ますの横と奥行き（m）、ox,oz：ます目の始まり（形の座標）、u：1 の高さ（m）、mx：いちばん高います
-  this.x=0;this.y=0;this.z=0;this.c=1;this.n=0;this.k=1;this.r=AT_R;this.up=AT_UP;this.on=true;this.w=null;this.b=null;this.hb=null;this.it=null;this.K=null;this.x0=this.x1=this.z0=this.z1=0;}
-  // x,y,z：置いた所、c,n：向き、k：高さの倍率、r：人の体の半径、up：走っているとき、これより低い所へは上がる、w：ならした高さ（がれきだけ）、b：がれきの元の建物、hb：付いている建物（くずれ始めたら効かない）、it：壊れる物（壊れたら効かない）
+  this.x=0;this.y=0;this.z=0;this.c=1;this.n=0;this.k=1;this.r=AT_R;this.up=AT_UP;this.on=true;this.w=null;this.b=null;this.hb=null;this.it=null;this.gr=false;this.K=null;this.x0=this.x1=this.z0=this.z1=0;}
+  // x,y,z：置いた所、c,n：向き、k：高さの倍率、r：人の体の半径、up：走っているとき、これより低い所へは上がる、w：ならした高さ（がれきだけ）、b：がれきの元の建物、hb：付いている建物（くずれ始めたら効かない）、it：壊れる物（壊れたら効かない）、gr：高さを、その場の地面から数える（地下ステージ）
   // 同じ形を、ほかの所に置く（a,b：横と奥行きの倍率）
   put(x,y,z,yaw,a,b){const q=new AtP(this.h,this.nx,this.nz,this.s,this.ox,this.oz,this.u,this.mx);q.x=x;q.y=y;q.z=z;q.c=Math.cos(yaw);q.n=Math.sin(yaw);q.r=this.r;q.up=this.up;if(a){q.s*=a;q.t*=b;q.ox*=a;q.oz*=b;}return q;}}
 const atKey=(i,j)=>(i+2048)*4096+j+2048;
@@ -39,7 +39,7 @@ function atTop(x,z){if(!AT.R.length)return -1e9;const L=atCell(x,z);if(!L)return
 const atFloor=(x,z)=>Math.max(floorAt(x,z),atRough(x,z));
 // ---- 人。pos を、つっかえる所から押し出して、足もとの高さを返す（何も無ければ -1e9）。gy：その場の地面
 // AT.hit：押された回数、AT.hh：つっかえた物の高さ（足もとから。隊員が、飛びこえられるかを決める）、AT.ff：返した高さ
-function atMan(pos,gy,vel){AT.hit=0;AT.hh=0;AT.ff=-1e9;const sp=AT.sp=vel?Math.min(1,Math.hypot(vel.x,vel.z)/3.5):0,L=atCell(pos.x,pos.z);if(!L||!L.length)return -1e9;
+function atMan(pos,gy,vel){AT.hit=0;AT.hh=0;AT.ff=-1e9;const sp=AT.sp=vel?Math.min(1,Math.hypot(vel.x,vel.z)/3.5):0,L=atCell(pos.x,pos.z);if(!L||!L.length)return -1e9;if(CW&&CW.D)for(const q of L)if(q.gr)q.y=gy;
   let wd=0;for(let t=0;t<4;t++){let mv=false;for(const q of L){if(!atOn(q))continue;const a=AT.nx,b=AT.nz;if(atPush(q,pos)){if(mv||t)if(a*AT.nx+b*AT.nz<-.3)wd++;mv=true;}}if(!mv)break;AT.hit++;}
   let f=-1e9;for(const q of L){if(!atOn(q))continue;let y=atFoot(q,pos,gy);if(q.w){const a=Math.max(gy,q.y+atSoftAt(q,pos.x,pos.z));y=Math.max(y,gy);y+=(a-y)*sp;if(y<=gy)continue;}if(y>f)f=y;}
   if(wd>1&&pos.y>f)f=pos.y; // 体の入らないすきま（塀と生け垣の間など）には、落ちずに、はさまった高さで止まる

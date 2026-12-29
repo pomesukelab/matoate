@@ -5,6 +5,7 @@
 static msh W;static bvh BV; // W は岩と床、そのあとに置いた物
 typedef struct{v3 p,c;float I,r,R;int fl;}lit; // I 強さ、r 光る物の大きさ、R 届く長さ（0 なら強さから決める）。fl=1 は動く物を照らす光にしない
 static lit LT[4000];static int NL;
+static float WM[6000][4];static int NWM;static void worm(v3 p,float r){if(NWM<6000){float t[4]={p.x,p.y,p.z,r};memcpy(WM[NWM++],t,sizeof t);}} // 光る虫：点だけ（形は無い）
 static void light(v3 p,v3 c,float I,float r){LT[NL++]=(lit){p,c,I,r,0,0};}
 static float CPS[64];static sta ST[64];static int NST;
 static float *HG;static int hx,hz;static float hx0,hz0; // 床の高さ（.5m ごと）
@@ -102,21 +103,27 @@ static void view(const char*f,v3 e,v3 t,float fov,int w,int h){unsigned char*O=m
   #pragma omp parallel for schedule(dynamic,4)
   for(int j=0;j<h;j++)for(int i=0;i<w;i++){v3 c=E0;for(int s=0;s<2;s++){float u=((i+.25f+.5f*s)/w*2-1)*k*w/h,v=(1-(j+.25f+.5f*(1-s))/h*2)*k;v3 d=nrm(add(z,add(mul(x,u),mul(y,v))));float T=600,a,g;int q=bvhHit(&BV,e,d,&T,&a,&g,0);v3 r=FOGC;if(q>=0){const int*I=W.i+q*3;const vtx*A=W.v+I[0],*B=W.v+I[1],*C=W.v+I[2];float b0=1-a-g;v3 p=mad(e,d,T);
         #define MX(m) add(add(mul(A->m,b0),mul(B->m,a)),mul(C->m,g))
-        v3 col=MX(c),em=MX(e),L=add(add(mul(add(LD[I[0]],LI[I[0]]),b0),mul(add(LD[I[1]],LI[I[1]]),a)),mul(add(LD[I[2]],LI[I[2]]),g));int m=W.m[q];v3 al=m==2?mul(col,.35f):had(col,texA(p));v3 n=nrm(MX(n));float hd=fmaxf(0,-dot(n,d))/(1+T*T*.006f)*ss(.80f,.97f,dot(d,z))*1.2f;r=add(had(al,add(L,V(hd,hd,hd))),em);r=mix3(r,FOGC,clampf((T-FOGN)/(FOGF-FOGN),0,1));}c=add(c,aces(mul(r,EXP*3.4f)));}
+        v3 col=MX(c),em=MX(e),L=add(add(mul(add(LD[I[0]],LI[I[0]]),b0),mul(add(LD[I[1]],LI[I[1]]),a)),mul(add(LD[I[2]],LI[I[2]]),g));int m=W.m[q]&7;v3 al=m==2?mul(col,.35f):had(col,texA(p));v3 n=nrm(MX(n));float hd=fmaxf(0,-dot(n,d))/(1+T*T*.006f)*ss(.80f,.97f,dot(d,z))*1.2f;r=add(had(al,add(L,V(hd,hd,hd))),em);r=mix3(r,FOGC,clampf((T-FOGN)/(FOGF-FOGN),0,1));}c=add(c,aces(mul(r,EXP*3.4f)));}
     for(int q=0;q<3;q++)O[(j*w+i)*3+q]=(unsigned char)(clampf((&c.x)[q]*.5f,0,1)*255);}
   FILE*F=fopen(f,"wb");fprintf(F,"P6\n%d %d\n255\n",w,h);fwrite(O,1,w*h*3,F);fclose(F);free(O);}
 // ================= 書き出し（pack.mjs が縮めて、ゲームの読む形にする）
-static int *OBJ,NOB; // 置いた物ごとの、三角形の始まり
-static void dump(const char*f){FILE*F=fopen(f,"wb");int n=W.nv,m=W.ni/3,h[8]={0x43415631,n,m,NF,NL,0,0,0};fwrite(h,4,8,F);float*b=malloc(sizeof(float)*19*n);
+static int N0; // 置いた物の、三角形の始まり
+// 卵：場所、向き、大きさ、色、形の番号、上と下から当たる光。形そのもの（6 つ）も書く
+static void eggOut(FILE*F){ico*G=icoG(2);for(int i=0;i<NEG;i++){const egi*e=EG+i;v3 u=E0,d=E0,D=E0;float a=0,b=0,w=0;for(int j=e->v0;j<e->v0+e->nv;j++){v3 l=add(LD[j],LI[j]);float t=.5f+.5f*W.v[j].n.y;t*=t;u=mad(u,l,t);a+=t;t=.5f-.5f*W.v[j].n.y;t*=t;d=mad(d,l,t);b+=t;D=add(D,DD[j]);w+=DW[j];}u=mul(u,1/fmaxf(a,1e-4f));d=mul(d,1/fmaxf(b,1e-4f));D=mul(D,1/fmaxf(w,1e-5f));
+    float t[24]={e->p.x,e->p.y,e->p.z,e->q.x,e->q.y,e->q.z,e->q.w,e->r,e->c.x,e->c.y,e->c.z,e->em,e->k,e->v0,e->i0/3,u.x,u.y,u.z,d.x,d.y,d.z,D.x,D.y,D.z};fwrite(t,4,24,F);}
+  int g[2]={EGV,G->nv};fwrite(g,4,2,F);for(int k=0;k<EGV;k++)for(int i=0;i<G->nv;i++){v3 p=eggV(G->v[i],k);fwrite(&p,4,3,F);}for(int L=1;L<3;L++){ico*g=icoG(L);fwrite(&g->ni,4,1,F);fwrite(g->i,4,g->ni,F);}}
+// 道の点（2m ごと）の、左右の歩けるはしまでの長さと、天井までの高さ
+static void wayOut(FILE*F){for(int i=0;i<NF;i+=4){smp q=FS[i];float o[3];for(int s=0;s<2;s++){float t=0;for(;t<60;t+=.5f){float x=q.x+(s?1:-1)*q.tz*t,z=q.z-(s?1:-1)*q.tx*t;int a=(x-wx0)*2,b=(z-wz0)*2;if(a<0||b<0||a>=ww||b>=wh||WG[(size_t)b*ww+a]<=0)break;}o[s]=t;}float t=80;int h=bvhHit(&BV,V(q.x,floH(q.x,q.z)+2.5f,q.z),V(0,1,0),&t,0,0,0);o[2]=t+2.5f;(void)h;fwrite(o,4,3,F);}}
+static void dump(const char*f){FILE*F=fopen(f,"wb");int n=W.nv,m=W.ni/3,h[8]={0x43415632,n,m,NF,NL,N0,NEG,0};fwrite(h,4,8,F);float*b=malloc(sizeof(float)*19*n);
   for(int i=0;i<n;i++){const vtx*q=W.v+i;float*o=b+i*19;v3 L=add(LD[i],LI[i]),D=mul(DD[i],1/fmaxf(DW[i],1e-5f));nea e=nearP(q->p.x,q->p.z);float t[19]={q->p.x,q->p.y,q->p.z,q->n.x,q->n.y,q->n.z,q->c.x,q->c.y,q->c.z,q->k[0],q->k[1],q->k[2],q->k[3],L.x,L.y,L.z,D.x,D.y,D.z};memcpy(o,t,sizeof t);}
   fwrite(b,4,19*(size_t)n,F);float*s=malloc(4*n);for(int i=0;i<n;i++)s[i]=nearP(W.v[i].p.x,W.v[i].p.z).s;fwrite(s,4,n,F);fwrite(W.i,4,m*3,F);fwrite(W.m,1,m,F);while(ftell(F)&3)fputc(0,F);
   fwrite(FS,sizeof(smp),NF,F);for(int i=0;i<NL;i++){float t[8]={LT[i].p.x,LT[i].p.y,LT[i].p.z,LT[i].c.x,LT[i].c.y,LT[i].c.z,LT[i].I,LT[i].r};fwrite(t,4,8,F);}
   fwrite(CPS,4,64,F);
   // 床の高さ（.5m ごと）
   fwrite(&NFALL,4,1,F);fwrite(FALL,4,7*NFALL,F);
-  int g[2]={hx,hz};float g0[2]={hx0,hz0};fwrite(g,4,2,F);fwrite(g0,4,2,F);fwrite(HG,4,(size_t)hx*hz,F);
-  int g2[2]={ww,wh};float g3[2]={wx0,wz0};fwrite(g2,4,2,F);fwrite(g3,4,2,F);fwrite(WG,1,(size_t)ww*wh,F);while(ftell(F)&3)fputc(0,F);
-  int g4[4]={gbx,gby,gbz,gbn};float g5[4]={gx0,gy0b,gz0,GV};fwrite(g4,4,4,F);fwrite(g5,4,4,F);fwrite(BI,2,gbx*gby*gbz,F);while(ftell(F)&3)fputc(0,F);fwrite(BT,1,(size_t)729*gbn,F);fclose(F);free(b);free(s);}
+  int g[2]={hx,hz};float g0[2]={hx0,hz0};fwrite(g,4,2,F);fwrite(g0,4,2,F);fwrite(HV,4,(size_t)hx*hz,F);
+  int g2[2]={ww,wh};float g3[2]={wx0,wz0};fwrite(g2,4,2,F);fwrite(g3,4,2,F);fwrite(WG,1,(size_t)ww*wh,F);while(ftell(F)&3)fputc(0,F);fwrite(WE,1,(size_t)ww*wh,F);while(ftell(F)&3)fputc(0,F);{int g6[2]={dw,dh};fwrite(g6,4,2,F);fwrite(DM,1,(size_t)dw*dh,F);while(ftell(F)&3)fputc(0,F);}
+  int g4[4]={gbx,gby,gbz,gbn};float g5[4]={gx0,gy0b,gz0,GV};fwrite(g4,4,4,F);fwrite(g5,4,4,F);fwrite(BI,2,gbx*gby*gbz,F);while(ftell(F)&3)fputc(0,F);fwrite(BT,1,(size_t)729*gbn,F);while(ftell(F)&3)fputc(0,F);eggOut(F);wayOut(F);fwrite(&NWM,4,1,F);fwrite(WM,4,4*NWM,F);fclose(F);free(b);free(s);}
 static void sideMap(const char*f){int w=(int)PL,h=300,y0=-180;unsigned char*B=calloc(w*h,1);
   #pragma omp parallel for schedule(dynamic,4)
   for(int i=0;i<w;i++)for(int o=-90;o<=90;o+=3){v3 q=off(i+.5f,o,0);nea n=nearP(q.x,q.z);if(fabsf(n.s-i)>9)continue;for(int j=0;j<h;j++){float d=fieldN(V(q.x,y0+j,q.z),&n);if(d>0&&B[j*w+i]<250)B[j*w+i]+=4;}}
@@ -124,10 +131,10 @@ static void sideMap(const char*f){int w=(int)PL,h=300,y0=-180;unsigned char*B=ca
 int main(int c,char**a){int st=atoi(a[1]);VX=atof(a[2]);double t0=omp_get_wtime();
   #define T_(s) fprintf(stderr,"%-10s %.2fs  点 %d 三角 %d\n",s,omp_get_wtime()-t0,W.nv,W.ni/3)
   if(st==13)init13();else if(st==14)init14();else init15();fprintf(stderr,"道 %.0fm\n",PL);
-  mesh();if(getenv("MAP")){sideMap(getenv("MAP"));return 0;}T_("形");paint();T_("色");bvhMake(&BV,&W);T_("索引");int n0=W.ni/3;DEC();{int bad=0;for(int i=0;i<W.nv;i++){for(int j=0;j<6;j++){uint32_t u;memcpy(&u,(float*)&W.v[i].p+j,4);if((u>>23&255)==255){if(bad++<5)fprintf(stderr,"こわれた点 %d の %d\n",i,j);((float*)&W.v[i].p)[j]=j==4;}}}if(bad)fprintf(stderr,"こわれた値 %d\n",bad);}fprintf(stderr,"置いた物 三角 %d  明かり %d\n",W.ni/3-n0,NL);bvhMake(&BV,&W);if(WAT)WAT();T_("飾り");
+  mesh();if(getenv("MAP")){sideMap(getenv("MAP"));return 0;}T_("形");paint();T_("色");bvhMake(&BV,&W);T_("索引");int n0=N0=W.ni/3;static bvh B0;if(getenv("FULL"))bvhMake(&B0,&W);DEC();{int bad=0;for(int i=0;i<W.nv;i++){for(int j=0;j<6;j++){uint32_t u;memcpy(&u,(float*)&W.v[i].p+j,4);if((u>>23&255)==255){if(bad++<5)fprintf(stderr,"こわれた点 %d の %d\n",i,j);((float*)&W.v[i].p)[j]=j==4;}}}if(bad)fprintf(stderr,"こわれた値 %d\n",bad);}fprintf(stderr,"置いた物 三角 %d  明かり %d\n",W.ni/3-n0,NL);bvhMake(&BV,&W);if(WAT)WAT();T_("飾り");
   int R=getenv("RAYS")?atoi(getenv("RAYS")):48,BN=getenv("BN")?atoi(getenv("BN")):3;if(getenv("SHQ"))SHQ=atoi(getenv("SHQ"));
   if(getenv("EXP"))EXP=atof(getenv("EXP"));int w=getenv("PW")?atoi(getenv("PW")):640,h=getenv("PH")?atoi(getenv("PH")):360;
   // 下見：名前:s,左右,高さ,見る先の s,左右,高さ[,画角]（CI=1 なら、s は道の点の番号）　　FULL=1 なら、写っていない所も細かく計算する（書き出すとき）
   if(!getenv("FULL"))SEE=calloc(W.nv,1);
   for(int k=0;k<2;k++){if(k){bake(BN,R);T_("明かり");}for(int i=4;i<c;i++){char n[64];float v[7]={0,0,2.2f,0,0,3,75};if(sscanf(a[i],"%63[^:]:%f,%f,%f,%f,%f,%f,%f",n,v,v+1,v+2,v+3,v+4,v+5,v+6)<4)continue;if(getenv("CI")){v[0]=sC(v[0]);v[3]=sC(v[3]);}v3 e=off(v[0],v[1],0),t=off(v[3],v[4],0);e.y=gy(e.x,e.z)+v[2];t.y=gy(t.x,t.z)+v[5];if(!k){if(SEE)see(e,t,v[6],w,h);continue;}char f[200];snprintf(f,200,"%s_%s.ppm",a[3],n);view(f,e,t,v[6],w,h);}}
-  T_("下見");if(getenv("FULL")){walkMap();distMap();T_("当たり");dump(a[3]);T_("書き出し");}return 0;}
+  T_("下見");if(getenv("FULL")){walkMap();seenFloor(&B0,n0);decoMap(n0,W.ni/3);distMap();T_("当たり");dump(a[3]);T_("書き出し");}return 0;}

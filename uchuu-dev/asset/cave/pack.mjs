@@ -1,41 +1,73 @@
-// 地下ステージ：cave.c の書き出し（.raw）を、区画と材質ごとに分け、面を減らして、ゲームの読む形（gzip）にする
+// 地下ステージ：cave.c の書き出し（.raw）を、区画と材質ごとに分け、面を減らして、ゲームの読む形にする
 // node pack.mjs 入力.raw 出力.bin   （meshoptimizer は npm の物。NM=置き場）
-import fs from 'fs';import zlib from 'zlib';import {createRequire} from 'module';
+// 縮め方：となりの三角形と共有する辺を番号で書き、点の値は、その辺から先を予想して、ずれだけを書く。最後に gzip。読むのは part_cw.js の cwRead
+import fs from 'fs';import zlib from 'zlib';
 const NM=process.env.NM||'/tmp/npmt/node_modules/',{MeshoptSimplifier:S}=await import(NM+'meshoptimizer/meshopt_simplifier.js'),{MeshoptEncoder:EC}=await import(NM+'meshoptimizer/meshopt_encoder.js');await S.ready;await EC.ready;
-const [,,fi,fo]=process.argv,buf=fs.readFileSync(fi),H=new Int32Array(buf.buffer,buf.byteOffset,8),[,nv,nt,NF,NL]=H;let o=32;
-const F=(n)=>{const a=new Float32Array(buf.buffer.slice(buf.byteOffset+o,buf.byteOffset+o+n*4));o+=n*4;return a;},I=(n)=>{const a=new Int32Array(buf.buffer.slice(buf.byteOffset+o,buf.byteOffset+o+n*4));o+=n*4;return a;};
-const A=F(nv*19),SS=F(nv),IX=I(nt*3),MT=new Uint8Array(buf.buffer.slice(buf.byteOffset+o,buf.byteOffset+o+nt));o+=nt+3&~3;const FS=F(NF*6),LT=F(NL*8),CP=F(64),[nfa]=I(1),FA=F(nfa*7),[hx,hz]=I(2),[hx0,hz0]=F(2),HG=F(hx*hz),[ww,wh]=I(2),[wx0,wz0]=F(2),U8=n=>{const a=new Int8Array(buf.buffer.slice(buf.byteOffset+o,buf.byteOffset+o+n));o+=n+3&~3;return a;},WG=U8(ww*wh),[bx,by,bz,bn]=I(4),[gx,gy,gz_,gv]=F(4),BI=new Int16Array(U8(bx*by*bz*2).buffer),BT=U8(729*bn);
+const [,,fi,fo]=process.argv,buf=fs.readFileSync(fi),H=new Int32Array(buf.buffer,buf.byteOffset,8),[,nv,nt,NF,NL,N0,NEG]=H;let o=32;
+const cut=n=>{const a=buf.buffer.slice(buf.byteOffset+o,buf.byteOffset+o+n);o+=n+3&~3;return a;},F=n=>new Float32Array(cut(n*4)),I=n=>new Int32Array(cut(n*4)),B8=n=>new Int8Array(cut(n));
+const A=F(nv*19),SS=F(nv),IX=I(nt*3),MT=new Uint8Array(cut(nt)),FS=F(NF*6),LT=F(NL*8),CP=F(64),[nfa]=I(1),FA=F(nfa*7),[hx,hz]=I(2),[hx0,hz0]=F(2),HG=F(hx*hz),[ww,wh]=I(2),[wx0,wz0]=F(2),WG=B8(ww*wh),WE=B8(ww*wh),[dw,dh]=I(2),DM=new Uint8Array(cut(dw*dh)),[bx,by,bz,bn]=I(4),[gx,gy,gz_,gv]=F(4),BI=new Int16Array(cut(bx*by*bz*2)),BT=B8(729*bn),EGG=F(NEG*24),[EGV,ENV]=I(2),EGP=F(EGV*ENV*3),EI1=I(I(1)[0]),EI2=I(I(1)[0]),NW=Math.floor((NF-1)/4)+1,WAY=F(NW*3),[NWM]=I(1),WM=F(NWM*4);
+if(H[0]!==0x43415632||o!==buf.length)throw new Error('読む長さが合いません '+o+' / '+buf.length);
 const PL=FS[(NF-1)*6+3],CL=+(process.env.CL||40),NC=Math.max(1,Math.round(PL/CL)),chOf=s=>Math.min(NC-1,Math.max(0,Math.floor(s/PL*NC)));
-const MS=[0,1,2,4,6],E0=+(process.env.E0||.045),E1=+(process.env.E1||.28);
-// 材質 → 区画 → 三角形
-const G=MS.map(()=>Array.from({length:NC},()=>[]));
-for(let t=0;t<nt;t++){const a=IX[t*3],b=IX[t*3+1],c=IX[t*3+2],m=MS.indexOf(MT[t]);G[m][chOf((SS[a]+SS[b]+SS[c])/3)].push(a,b,c);}
-let bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<nv;i++)for(let k=0;k<3;k++){bb[k]=Math.min(bb[k],A[i*19+k]);bb[k+3]=Math.max(bb[k+3],A[i*19+k]);}
+const MS=[0,1,2,4,6],E0=+(process.env.E0||.06),E1=+(process.env.E1||.40),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),r8=v=>cl(Math.round(v*255),0,255);
+// 卵の三角形は書かない（場所の一覧から、読むときに作る）
+const EG=new Uint8Array(nt);for(let i=0;i<NEG;i++){const a=EGG[i*24+14];for(let t=a;t<a+EI2.length/3;t++)EG[t]=1;}
+// 材質 → 区画 → 三角形 [岩の壁と床, 置いた物（弾が当たる）, 置いた物（当たらない）]
+const G=MS.map(()=>Array.from({length:NC},()=>[[],[],[]]));
+for(let t=0;t<nt;t++){if(EG[t])continue;const a=IX[t*3],b=IX[t*3+1],c=IX[t*3+2],m=MS.indexOf(MT[t]&7);G[m][chOf((SS[a]+SS[b]+SS[c])/3)][t<N0?0:MT[t]&64?2:1].push(a,b,c);}
+const bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<nv;i++)for(let k=0;k<3;k++){bb[k]=Math.min(bb[k],A[i*19+k]);bb[k+3]=Math.max(bb[k+3],A[i*19+k]);}
 const SC=Math.max(bb[3]-bb[0],bb[4]-bb[1],bb[5]-bb[2])/65500,C0=[0,1,2].map(k=>(bb[k]+bb[k+3])/2);
-const out={mats:[]},parts=[];let tot=[0,0,0];
-for(let m=0;m<MS.length;m++){const V=[],L0=[],L1=[],R0=[0],R1=[0];let base=0;
-  for(let c=0;c<NC;c++){const T=G[m][c];if(!T.length){R0.push(L0.length);R1.push(L1.length);continue;}const mp=new Map(),vs=[];const idx=new Uint32Array(T.length);for(let i=0;i<T.length;i++){let j=mp.get(T[i]);if(j===undefined){mp.set(T[i],j=vs.length);vs.push(T[i]);}idx[i]=j;}
-    const n=vs.length,P=new Float32Array(n*3),Q=new Float32Array(n*7);for(let i=0;i<n;i++){const a=vs[i]*19;for(let k=0;k<3;k++){P[i*3+k]=A[a+k];Q[i*7+k]=A[a+3+k];}const l=x=>Math.log2(.03+Math.max(0,x));Q[i*7+3]=l(A[a+13]);Q[i*7+4]=l(A[a+14]);Q[i*7+5]=l(A[a+15]);Q[i*7+6]=A[a+9]+A[a+11];}
-    const w=[.9,.9,.9,.42,.42,.42,.3],go=(e,r)=>{if(m>2)return idx;const t=Math.max(12,Math.floor(idx.length*r/3)*3);return S.simplifyWithAttributes(idx,P,3,Q,7,w.map(v=>v*(e<.1?.16:.5)),null,t,e,['LockBorder','ErrorAbsolute'])[0];};
-    let a=go(E0,.02),b=go(E1,.02);if(b.length>a.length)b=a;
-    // 使う点だけを残して、並べ直す
-    const used=new Int32Array(n).fill(-1);const all=new Uint32Array(a.length+b.length);all.set(a);all.set(b,a.length);
-    const [re,cnt]=EC.reorderMesh(all.slice(0,a.length),true,true);const ord=new Array(cnt);const A2=new Uint32Array(a.length);const r0=all.slice(0,a.length);EC.reorderMesh(r0,true,true);
-    // reorderMesh は番号を書きかえるので、もとの点との対応は、自分で作る
-    {let k=0;const S0=a.slice();const q=EC.reorderMesh(S0,true,true);const rm=q[0];for(let i=0;i<n;i++)if(rm[i]!==0xffffffff&&rm[i]<q[1])used[i]=rm[i];let nn=q[1];const B=b.map(i=>{if(used[i]<0)used[i]=nn++;return used[i];});const inv=new Int32Array(nn);for(let i=0;i<n;i++)if(used[i]>=0)inv[used[i]]=i;
-      for(const i of S0)L0.push(base+i);for(const i of B)L1.push(base+i);for(let i=0;i<nn;i++)V.push(vs[inv[i]]);base+=nn;}
-    R0.push(L0.length);R1.push(L1.length);}
-  const n=V.length,pos=new Int16Array(n*4),nr=new Int8Array(n*4),co=new Uint8Array(n*4),kk=new Uint8Array(n*4),li=new Uint8Array(n*4),di=new Int8Array(n*4),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),r8=v=>cl(Math.round(v*255),0,255);
-  for(let i=0;i<n;i++){const a=V[i]*19;for(let k=0;k<3;k++){pos[i*4+k]=Math.round((A[a+k]-C0[k])/SC);nr[i*4+k]=Math.round(cl(A[a+3+k],-1,1)*127);co[i*4+k]=r8(A[a+6+k]/2);di[i*4+k]=Math.round(cl(A[a+16+k],-1,1)*127);}co[i*4+3]=255;
-    if(MS[m]===6){kk[i*4]=r8(A[a+9]);kk[i*4+1]=r8(A[a+10]);}else if(MS[m]===2){kk[i*4]=r8(A[a+9]/8);kk[i*4+1]=r8((A[a+10]+1.5)/3.5);}else{kk[i*4]=r8((A[a+9]+1.5)/3.5);kk[i*4+1]=r8(A[a+10]/2);}kk[i*4+2]=r8(A[a+11]);kk[i*4+3]=r8(A[a+12]);
-    const L=[A[a+13],A[a+14],A[a+15]].map(v=>Math.max(0,v)),mx=Math.max(...L,1e-4),M=Math.ceil(cl(Math.sqrt(mx/12),1/255,1)*255)/255;for(let k=0;k<3;k++)li[i*4+k]=r8(L[k]/(M*M*12));li[i*4+3]=Math.round(M*255);}
-  const id=new Uint32Array([...L0,...L1]);out.mats.push({m:MS[m],nv:n,ni:id.length,l0:R0,l1:R1.map(v=>v+L0.length)});parts.push(pos,nr,co,kk,li,di,id);tot[0]+=n;tot[1]+=L0.length/3;tot[2]+=L1.length/3;console.log('材質',MS[m],'もと',G[m].reduce((a,b)=>a+b.length/3,0),'近く',L0.length/3,'遠く',L1.length/3,'点',n);}
-// 道（2m ごと）と明かり
-const st=4,N=Math.floor((NF-1)/st)+1,path=[];for(let i=0;i<N;i++){const k=Math.min(NF-1,i*st)*6;path.push(...[0,1,2,3,4,5].map(j=>+FS[k+j].toFixed(3)));}
-out.path=path;out.fall=Array.from({length:nfa},(_,i)=>Array.from(FA.slice(i*7,i*7+7),v=>+v.toFixed(2)));out.cp=Array.from(CP).filter((v,i)=>i===0||v>0).map(v=>+v.toFixed(1));out.L=PL;out.nc=NC;out.sc=SC;out.c0=C0;out.lit=Array.from({length:NL},(_,i)=>Array.from(LT.slice(i*8,i*8+8),v=>+v.toFixed(2)));
-// 床の高さ（1m ごと、1cm きざみ）
-{const w=(hx+1)>>1,h=(hz+1)>>1,g=new Int16Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)g[j*w+i]=Math.round(HG[j*2*hx+i*2]*100);out.hg=[w,h,hx0,hz0,1];parts.push(g);}
-out.wg=[ww,wh,wx0,wz0,.5];parts.push(WG);out.bg=[bx,by,bz,bn,gx,gy,gz_,gv];parts.push(BI,BT);
-const js=Buffer.from(JSON.stringify(out)),pad=Buffer.alloc((8-(js.length+8)%8)%8,32),hd=Buffer.alloc(8);hd.writeUInt32LE(0x31565643,0);hd.writeUInt32LE(js.length+pad.length,4);
-const raw=Buffer.concat([hd,js,pad,...parts.map(p=>{const b=Buffer.from(p.buffer,p.byteOffset,p.byteLength);return b.length%4?Buffer.concat([b,Buffer.alloc(4-b.length%4)]):b;})]),gz=zlib.gzipSync(raw,{level:9});fs.writeFileSync(fo,gz);
-console.log('点',tot[0],'三角 近く',tot[1],'遠く',tot[2],'区画',NC,'大きさ',(raw.length/1e6).toFixed(2),'→',(gz.length/1e6).toFixed(2),'MB');
+const parts=[],sz={};const put=(name,a)=>{const b=Buffer.from(a.buffer,a.byteOffset,a.byteLength);parts.push(b);sz[name]=(sz[name]||0)+b.length;(put.L=put.L||[]).push([name,b]);};
+// ---- 1 つの点の値を 21 の数にする：場所 3（16 ビット）、向き 2、色 3、K 4、光の明るさと色 3、光の向き 3
+const LN=(x)=>cl(Math.round((Math.log2(Math.max(x,1e-4))+7)/12*255),0,255); // 明るさ：2^-7〜2^5
+function quant(i,m,O,w){const a=i*19;for(let k=0;k<3;k++)O[w+k]=cl(Math.round((A[a+k]-C0[k])/SC),-32767,32767);
+  let x=A[a+3],y=A[a+4],z=A[a+5];const l=Math.abs(x)+Math.abs(y)+Math.abs(z)||1;x/=l;y/=l;z/=l;if(y<0){const u=x;x=(1-Math.abs(z))*(x<0?-1:1);z=(1-Math.abs(u))*(z<0?-1:1);}O[w+3]=cl(Math.round(x*127)+128,0,255);O[w+4]=cl(Math.round(z*127)+128,0,255);
+  for(let k=0;k<3;k++)O[w+5+k]=r8(A[a+6+k]/2);
+  if(m===6){O[w+8]=r8(A[a+9]);O[w+9]=r8(A[a+10]);}else if(m===2){O[w+8]=r8(A[a+9]/8);O[w+9]=r8((A[a+10]+1.5)/3.5);}else{O[w+8]=r8((A[a+9]+1.5)/3.5);O[w+9]=r8(A[a+10]/2);}O[w+10]=r8(A[a+11]);O[w+11]=r8(A[a+12]);
+  const r=Math.max(0,A[a+13]),g=Math.max(0,A[a+14]),b=Math.max(0,A[a+15]),q=r+g+b;O[w+12]=LN(q);O[w+13]=q<1e-4?85:r8(r/q);O[w+14]=q<1e-4?85:r8(b/q);
+  for(let k=0;k<3;k++)O[w+15+k]=cl(Math.round(A[a+16+k]*20)+20,0,40);}
+const NQ=18,out={v:2,mats:[]};let tot=[0,0,0];
+for(let m=0;m<MS.length;m++){const V=[],T=[];let base=0;const R0=[0],R1=[0],D0=[];let n0=0,n1=0; // T：書く順番の三角形（区画ごとに、近く：壁・物・当たらない物、遠く）
+  for(let c=0;c<NC;c++){const q=G[m][c],mp=new Map(),vs=[],J=q.map(L=>{const x=new Uint32Array(L.length);for(let i=0;i<L.length;i++){let j=mp.get(L[i]);if(j===undefined){mp.set(L[i],j=vs.length);vs.push(L[i]);}x[i]=j;}return x;});if(!vs.length){R0.push(n0);R1.push(n1);D0.push([0,0]);continue;}
+    const n=vs.length,P=new Float32Array(n*3),Q=new Float32Array(n*7),l=x=>Math.log2(.03+Math.max(0,x));for(let i=0;i<n;i++){const a=vs[i]*19;for(let k=0;k<3;k++){P[i*3+k]=A[a+k];Q[i*7+k]=A[a+3+k];}Q[i*7+3]=l(A[a+13]);Q[i*7+4]=l(A[a+14]);Q[i*7+5]=l(A[a+15]);Q[i*7+6]=A[a+9]+A[a+11];}
+    const w=[.9,.9,.9,.42,.42,.42,.3],go=(x,e)=>{if(m>2||!x.length)return x;const t=Math.max(12,Math.floor(x.length*.02/3)*3);return S.simplifyWithAttributes(x,P,3,Q,7,w.map(v=>v*(e<.1?.16:.5)),null,t,e,['LockBorder','ErrorAbsolute'])[0];};
+    const a=J.map(x=>go(x,E0)),all=new Uint32Array(J[0].length+J[1].length+J[2].length);let k=0;for(const x of J){all.set(x,k);k+=x.length;}let b=go(all,E1);const na=a[0].length+a[1].length+a[2].length;if(b.length>na){b=new Uint32Array(na);k=0;for(const x of a){b.set(x,k);k+=x.length;}}
+    // 三角形の順番を、点の使い回しがきくように直す（点の番号は、書くときに出てきた順）
+    for(const x of [...a,b]){if(x.length){const s=x.slice(),nn=n;const rm=EC.reorderMesh(s,true,true)[0];const iv=new Uint32Array(nn);for(let i=0;i<nn;i++)if(rm[i]!==0xffffffff)iv[rm[i]]=i;for(let i=0;i<s.length;i++)s[i]=iv[s[i]];T.push(Uint32Array.from(s,i=>vs[i]));}else T.push(x);}
+    n0+=na;n1+=b.length;R0.push(n0);R1.push(n1);D0.push([a[0].length,a[1].length]);}
+  // ---- 三角形と点を書く
+  const num=new Map(),code=[],ext=[],vq=[],XP=[],XM=[],eb=new Int32Array(48).fill(-1),vb=new Int32Array(16).fill(-1);let ep=0,vp=0,nx=0;const Qv=[];
+  const vi=v=>{while(v>127){ext.push(v&127|128);v>>=7;}ext.push(v);},val=i=>Qv[i];
+  const neu=(g,x,y,z)=>{const O=new Array(NQ);quant(g,MS[m],O,0);Qv.push(O);V.push(g);const p=new Array(NQ);if(x<0)p.fill(0);else if(y<0)for(let k=0;k<NQ;k++)p[k]=Qv[x][k];else for(let k=0;k<NQ;k++)p[k]=k<3&&z>=0?Qv[x][k]+Qv[y][k]-Qv[z][k]:Qv[x][k]+Qv[y][k]>>1;for(let k=0;k<NQ;k++)(k<3?XP:XM)[k<3?k:k-3]??=[],(k<3?XP[k]:XM[k-3]).push(O[k]-p[k]);return nx++;};
+  const pe=(a,b,c)=>{eb[ep*3]=a;eb[ep*3+1]=b;eb[ep*3+2]=c;ep=ep+1&15;},pv=a=>{vb[vp]=a;vp=vp+1&15;};
+  const idx=g=>{const q=num.get(g);return q===undefined?-1:q;};
+  for(const L of T)for(let t=0;t<L.length;t+=3){const g=[L[t],L[t+1],L[t+2]],i=g.map(idx);let bs=-1,rt=0;for(let d=0;d<15&&bs<0;d++){const e=(ep-1-d&15)*3;if(eb[e]<0)continue;for(let r=0;r<3;r++)if(i[r]===eb[e]&&i[(r+1)%3]===eb[e+1]){bs=d;rt=r;break;}}
+    if(bs>=0){const x=i[rt],y=i[(rt+1)%3],gz=g[(rt+2)%3];let z=i[(rt+2)%3];const op=eb[(ep-1-bs&15)*3+2];let lo=15;if(z<0){lo=0;z=neu(gz,x,y,op);num.set(gz,z);pv(z);}else{for(let d=0;d<14;d++)if(vb[vp-1-d&15]===z){lo=d+1;break;}if(lo===15){vi(nx-1-z);pv(z);}}code.push(bs<<4|lo);pe(z,y,x);pe(x,z,y);}
+    else{const w=[-1,-1,-1];code.push(0xf0);for(let k=0;k<3;k++){if(i[k]<0){const have=w.slice(0,k);w[k]=neu(g[k],k?have[k-1]:nx-1,k>1?have[k-2]:-1,-1);num.set(g[k],w[k]);ext.push(0);}else{w[k]=i[k];vi(nx-i[k]);}pv(w[k]);}pe(w[1],w[0],w[2]);pe(w[2],w[1],w[0]);pe(w[0],w[2],w[1]);}}
+  const n=nx;put('三角',Uint8Array.from(code));put('番号',Uint8Array.from(ext));
+  for(let k=0;k<3;k++){const lo=new Uint8Array(n),hi=new Uint8Array(n);for(let i=0;i<n;i++){let r=(XP[k][i]<<16>>16);r=(r<<1^r>>31)&65535;lo[i]=r;hi[i]=r>>8;}put('場所',lo);put('場所',hi);}
+  for(let k=0;k<NQ-3;k++)put(['向き','向き','色','色','色','K','K','K','K','光','光','光','光の向き','光の向き','光の向き'][k],n?Uint8Array.from(XM[k],v=>v&255):new Uint8Array(0));
+  out.mats.push({m:MS[m],nv:n,nt:code.length,nx:ext.length,l0:R0,l1:R1,d:D0});tot[0]+=n;tot[1]+=n0/3;tot[2]+=n1/3;console.log('材質',MS[m],'もと',G[m].reduce((a,b)=>a+b[0].length/3+b[1].length/3+b[2].length/3,0),'近く',n0/3,'遠く',n1/3,'点',n,'三角 1 枚',((code.length+ext.length)/Math.max(1,code.length)).toFixed(2));}
+// ---- 卵：区画の順に並べる
+{const L=Array.from({length:NEG},(_,i)=>i).map(i=>({i,c:chOf(SS[EGG[i*24+13]])})).sort((a,b)=>a.c-b.c||a.i-b.i),n=L.length,P=[0,1,2].map(()=>new Int16Array(n)),Q=Array.from({length:18},()=>new Uint8Array(n)),ec=new Array(NC+1).fill(0);for(let j=0;j<n;j++){const a=L[j].i*24,E=EGG;for(let k=0;k<3;k++)P[k][j]=Math.round((E[a+k]-C0[k])/SC);const s=E[a+6]<0?-1:1;for(let k=0;k<3;k++)Q[k][j]=Math.round(E[a+3+k]*s*127)+128;Q[3][j]=cl(Math.round(E[a+7]*60),1,255);for(let k=0;k<3;k++)Q[4+k][j]=r8(E[a+8+k]/2);Q[7][j]=E[a+12];
+    for(let h=0;h<2;h++){const r=E[a+15+h*3],g=E[a+16+h*3],b=E[a+17+h*3],q=r+g+b;Q[8+h*3][j]=LN(q);Q[9+h*3][j]=q<1e-4?85:r8(r/q);Q[10+h*3][j]=q<1e-4?85:r8(b/q);}for(let k=0;k<3;k++)Q[14+k][j]=cl(Math.round(E[a+21+k]*20)+20,0,40);Q[17][j]=r8(E[a+11]);ec[L[j].c+1]=j+1;}
+  for(let c=1;c<=NC;c++)ec[c]=Math.max(ec[c],ec[c-1]);for(const p of P)put('卵',p);for(const q of Q)put('卵',q);if(n%2);out.egg={n,c:ec,v:EGV,nv:ENV,i1:EI1.length,i2:EI2.length};const g=new Int16Array(EGV*ENV*3);for(let i=0;i<g.length;i++)g[i]=Math.round(EGP[i]*8000);put('卵',g);put('卵',Uint8Array.from(EI1));put('卵',Uint8Array.from(EI2));}
+// ---- 道（2m ごと）と明かり
+const path=[];for(let i=0;i<NW;i++){const k=Math.min(NF-1,i*4)*6;path.push(...[0,1,2,3,4,5].map(j=>+FS[k+j].toFixed(j>3?4:2)),+WAY[i*3].toFixed(1),+WAY[i*3+1].toFixed(1),+WAY[i*3+2].toFixed(1));}
+out.path=path;out.fall=Array.from({length:nfa},(_,i)=>Array.from(FA.slice(i*7,i*7+7),v=>+v.toFixed(2)));out.cp=Array.from(CP).filter((v,i)=>i===0||v>0).map(v=>+v.toFixed(1));out.L=+PL.toFixed(2);out.nc=NC;out.sc=SC;out.c0=C0;out.lit=Array.from({length:NL},(_,i)=>Array.from(LT.slice(i*8,i*8+8),v=>+v.toFixed(2)));
+// ---- 床の高さ（.5m ごと、1cm きざみ）。歩ける所の近くだけを細かく、ほかは 2m ごとの間を埋める。左・上・左上からの予想のずれを書く
+const lor=(g,w,h)=>{const r=new Int16Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const o=j*w+i,a=i?g[o-1]:0,b=j?g[o-w]:0,c=i&&j?g[o-w-1]:0;r[o]=g[o]-(j?i?a+b-c:b:a);}return r;},two=(name,a)=>{const lo=new Uint8Array(a.length),hi=new Uint8Array(a.length);for(let i=0;i<a.length;i++){const r=(a[i]<<1^a[i]>>15)&65535;lo[i]=r;hi[i]=r>>8;}put(name,lo);put(name,hi);};
+{const w=hx,h=hz,g=new Int16Array(w*h),nr=(i,j)=>{const a=cl(i,0,ww-1),b=cl(j,0,wh-1);return WG[b*ww+a]>-30;};for(let j=0;j<h;j++)for(let i=0;i<w;i++){if(nr(i,j)){g[j*w+i]=Math.round(HG[j*w+i]*100);continue;}const a=i>>2<<2,b=j>>2<<2,a2=Math.min(w-1,a+4),b2=Math.min(h-1,b+4),u=a2>a?(i-a)/(a2-a):0,v=b2>b?(j-b)/(b2-b):0;g[j*w+i]=Math.round(((HG[b*w+a]*(1-u)+HG[b*w+a2]*u)*(1-v)+(HG[b2*w+a]*(1-u)+HG[b2*w+a2]*u)*v)*50)*2;}
+  out.hg=[w,h,hx0,hz0,.5];two('床',lor(g,w,h));}
+const lo8=(g,w,h)=>{const r=new Uint8Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const o=j*w+i,a=i?g[o-1]:0,b=j?g[o-w]:0,c=i&&j?g[o-w-1]:0;r[o]=g[o]-(j?i?a+b-c:b:a);}return r;};
+out.wg=[ww,wh,wx0,wz0,.5];put('歩ける所',lo8(WG,ww,wh));{const d=new Int8Array(ww*wh);for(let i=0;i<d.length;i++)d[i]=WE[i]-WG[i];put('敵の所',lo8(d,ww,wh));}
+// 置いた物の高さの地図：64×64 ます（9.6m 角）ごと。何も無い所は書かない
+{const T=64,a=Math.ceil(dw/T),b=Math.ceil(dh/T),on=[],L=[];for(let j=0;j<b;j++)for(let i=0;i<a;i++){const g=new Uint8Array(T*T);let any=0;for(let v=0;v<T;v++)for(let u=0;u<T;u++){const x=i*T+u,z=j*T+v;if(x<dw&&z<dh)any|=g[v*T+u]=DM[z*dw+x];}if(any){on.push(j*a+i);L.push(lo8(g,T,T));}}out.dm=[T,a,b,wx0,wz0,.15,on.length];put('物の高さ',Uint16Array.from(on));for(const g of L)put('物の高さ',g);}
+// 光る虫：近い物どうしを続けて並べる
+{const L=Array.from({length:NWM},(_,i)=>i),k=i=>Math.floor(WM[i*4]/6)*4096+Math.floor(WM[i*4+2]/6);L.sort((a,b)=>k(a)-k(b)||a-b);out.wm=NWM;for(let q=0;q<3;q++)put('虫',Int16Array.from(L,i=>Math.round((WM[i*4+q]-C0[q])/SC)));put('虫',Uint8Array.from(L,i=>cl(Math.round(WM[i*4+3]*1000),1,255)));if(NWM&1)put('虫',new Uint8Array(1));}
+// 岩までの距離：近くは 10cm、遠くは粗いきざみにして、箱の中で、となりからの予想のずれを書く
+const dq=d=>{const a=Math.abs(d),s=d<0?-1:1;return s*Math.round(a<1?a*10:a<3?10+(a-1)*5:20+(Math.min(a,6.3)-3)*2.5);};
+out.bg=[bx,by,bz,bn,gx,gy,gz_,gv];{const r=new Uint8Array(bx*by*bz*2),q=new Uint8Array(r.length/2);for(let i=0;i<q.length;i++)q[i]=BI[i]<0?-BI[i]:0;put('距離',q);const t=new Uint8Array(729*bn),w=new Int8Array(729);for(let b=0;b<bn;b++){for(let i=0;i<729;i++)w[i]=dq(BT[b*729+i]*.05);for(let k=0;k<9;k++)for(let j=0;j<9;j++)for(let i=0;i<9;i++){const g=(a,b,c)=>a<0||b<0||c<0?0:w[a+9*(b+9*c)],p=i&&j&&k?g(i-1,j,k)+g(i,j-1,k)+g(i,j,k-1)-g(i-1,j-1,k)-g(i-1,j,k-1)-g(i,j-1,k-1)+g(i-1,j-1,k-1):i&&j?g(i-1,j,k)+g(i,j-1,k)-g(i-1,j-1,k):i&&k?g(i-1,j,k)+g(i,j,k-1)-g(i-1,j,k-1):j&&k?g(i,j-1,k)+g(i,j,k-1)-g(i,j-1,k-1):i?g(i-1,j,k):j?g(i,j-1,k):k?g(i,j,k-1):0;t[(i+9*(j+9*k))*bn+b]=g(i,j,k)-p;}}put('距離',t);}
+const js=Buffer.from(JSON.stringify(out)),pad=Buffer.alloc((8-(js.length+8)%8)%8,32),hd=Buffer.alloc(8);hd.writeUInt32LE(0x32565643,0);hd.writeUInt32LE(js.length+pad.length,4);
+const raw=Buffer.concat([hd,js,pad,...parts]),gz=[0,1].map(s=>zlib.gzipSync(raw,{level:9,memLevel:9,strategy:s})).sort((a,b)=>a.length-b.length)[0];fs.writeFileSync(fo,gz);
+if(process.env.V){const z={};for(const [n,b] of put.L)z[n]=(z[n]||0)+zlib.gzipSync(b,{level:9,memLevel:9}).length;z.見出し=zlib.gzipSync(js,{level:9}).length;for(const k in z)console.log('  ',k,((sz[k]||js.length)/1e6).toFixed(2),'→',(z[k]/1e6).toFixed(3));}
+console.log('点',tot[0],'卵',NEG,'三角 近く',tot[1]+NEG*EI2.length/3,'遠く',tot[2]+NEG*EI1.length/3,'区画',NC,'大きさ',(raw.length/1e6).toFixed(2),'→',(gz.length/1e6).toFixed(2),'MB');

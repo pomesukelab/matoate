@@ -33,7 +33,7 @@ static void deco13(void){rng R={1301};float s2=sC(2),s4=sC(4.4f),s5=sC(5),s6=sC(
   // 空の色の天井は、光る面にする
   for(int i=0;i<W.nv;i++)if(W.v[i].k[0]<-5){W.v[i].e=V(1.5f,1.9f,2.4f);W.v[i].a=2;W.v[i].c=V(.62f,.80f,1.0f);W.v[i].k[0]=1.5f;W.v[i].k[1]=0;}for(int i=0;i<W.ni;i+=3)if(W.v[W.i[i]].a>1.5f&&W.v[W.i[i+1]].a>1.5f&&W.v[W.i[i+2]].a>1.5f)W.m[i/3]=2;
   light(V(5,50,2),V(.80f,.93f,1.08f),1700,8);pile(14,14,14,80,3.0f,&R);pile(-16,-4,7,26,1.8f,&R);stones(2,s2,50,&R);
-  for(int i=0;i<70;i++){float a=rnf(&R)*6.28f;v3 p,m;if(!hitW(V(0,rnr(&R,18,40),5),V(cosf(a),0,sinf(a)),60,&p,&m))continue;float L=5+16*rnf(&R);float k[4]={0,.2f,0,0};v3 e=mad(p,V(m.x,0,m.z),.9f);e.y=fmaxf(p.y-L,gy(e.x,e.z)+2);v3 P[9];float Q[9];for(int j=0;j<9;j++){float t=j/8.f;P[j]=mix3(p,e,t);P[j].x+=.5f*sinf(t*9+i);P[j].z+=.5f*cosf(t*8+i*2);Q[j]=.16f*(1-.6f*t);}tube(&W,P,Q,9,4,0,0,V(.46f,.66f,.24f),E0,k,0,2);} // 垂れたつる
+  for(int i=0;i<70;i++){float a=rnf(&R)*6.28f;v3 p,m;if(!hitW(V(0,rnr(&R,18,40),5),V(cosf(a),0,sinf(a)),60,&p,&m))continue;float L=5+16*rnf(&R);float k[4]={0,.2f,0,0};v3 e=mad(p,V(m.x,0,m.z),.9f);e.y=fmaxf(p.y-L,gy(e.x,e.z)+2);v3 P[9];float Q[9];for(int j=0;j<9;j++){float t=j/8.f;P[j]=mix3(p,e,t);P[j].x+=.5f*sinf(t*9+i);P[j].z+=.5f*cosf(t*8+i*2);Q[j]=.16f*(1-.6f*t);}NOHIT=64;tube(&W,P,Q,9,4,0,0,V(.46f,.66f,.24f),E0,k,0,2);NOHIT=0;} // 垂れたつる
   stones(s4,s6,130,&R);hangs(s4+4,s6-8,60,.8f,&R);ups(s4+8,s6-10,30,.9f,.35f,&R);
   // 坑道と広間の灯り
   for(float s=s2+6,k=0;s<s4+4;s+=13,k++){smp q=atS(s);float o=((int)k&1?-1:1)*5.6f;v3 p=off(s,o,0);lampP(p.x,p.z,V(q.x-p.x+q.tx*4,0,q.z-p.z+q.tz*4),20);}
