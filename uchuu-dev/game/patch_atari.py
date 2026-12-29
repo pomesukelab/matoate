@@ -54,7 +54,7 @@ r("b.body.position.set(x,yb+hh,z);PHYS.addBody(b.body);}\n  buildings.push(b);re
 r("b.body.addShape(new CANNON.Box(CV(hx,h/2,hx)));b.body.position.set(x,h/2,z);PHYS.addBody(b.body);}\n  buildings.push(b);return b;","b.body.addShape(new CANNON.Box(CV(hx,h/2,hx)));b.body.position.set(x,h/2,z);PHYS.addBody(b.body);}\n  atRock(m,b);buildings.push(b);return b;")
 r("  b.top=b.h=g-.1;if(b.body){","  atGone(b);b.top=b.h=g-.1;if(b.body){")
 r("  let best=tmax,kind=null,obj=null;\n  for(const e of enemies){\n    if(e.dead){if(e.body){","  let best=tmax,kind=null,obj=null,N=null;\n  for(const e of enemies){\n    if(e.dead){if(e.body){")
-r("if(b.state!==0)continue;const t=rayBox(o,d,b);if(t>tmin&&t<best){best=t;kind='bld';obj=b;}}","if(b.state!==0)continue;if(b.sp){const t=atRayB(b,o,d,tmin,best);if(t>=0){best=t;kind='bld';obj=b;N=AT_N.slice();}continue;}const t=rayBox(o,d,b);if(t>tmin&&t<best){best=t;kind='bld';obj=b;}}\n  for(const q of AT.S){const t=atRayB(q,o,d,tmin,best);if(t>=0){best=t;kind='bld';obj=q.b;N=AT_N.slice();}}")
+r("if(b.state!==0)continue;const t=rayBox(o,d,b);if(t>tmin&&t<best){best=t;kind='bld';obj=b;}}","if(b.state!==0)continue;if(b.sp){const t=atRayB(b,o,d,tmin,best);if(t>=0){best=t;kind='bld';obj=b;N=AT_N.slice();}continue;}const t=rayBox(o,d,b);if(t>tmin&&t<best){best=t;kind='bld';obj=b;}}\n  for(const q of AT.S){if(q.state!==0)continue;const t=atRayB(q,o,d,tmin,best);if(t>=0){best=t;kind=q.cv?'wall':'bld';obj=q.b||null;N=AT_N.slice();}}")
 r("  return {t:best,kind,obj};\n}\n","  return {t:best,kind,obj,n:kind==='bld'&&obj.sp?N:null};\n}\n")
 r("function hitNormal(hit,hp,out){\n","function hitNormal(hit,hp,out){if(hit.n)return out.set(hit.n[0],hit.n[1],hit.n[2]);\n")
 r("const h=rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}","const h=b.sp&&!VEH.cur&&(b.ay>1e8||pivot.y<b.top&&pivot.x>b.minX-.6&&pivot.x<b.maxX+.6&&pivot.z>b.minZ-.6&&pivot.z<b.maxZ+.6)?atRayB(b.sl||b,pivot,dir,0,t+.35):rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}")
@@ -78,5 +78,23 @@ for a,n in (("for(const b of buildings){if(b.state===0&&r.pos.x>b.minX",2),("for
 # 「続きから」の置き場所：見えている形の外（玄関先など）なら、そのまま
 r("return buildings.some(b=>b.state===0&&x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r&&y<b.top-.4&&y>(b.y0||0)-1.6);}","return buildings.some(b=>b.state===0&&x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r&&y<b.top-.4&&y>(b.y0||0)-1.6&&!(r<.5&&b.ap&&b.ap.length&&atSkip(b,{x,y,z})));}")
 r("_m.makeTranslation(B-1.1,0,Z0+9+i*18);bm.setMatrixAt(i,_m);}worldGroup.add(shade(bm,true,false));","_m.makeTranslation(B-1.1,0,Z0+9+i*18);bm.setMatrixAt(i,_m);}worldGroup.add(shade(bm,true,false));atIn('係船柱',bm,.06);")
-# 歩道橋の階段の中へ、橋の下から入れないように
-r("      br.rails=rb;}\n    bridges.push(br);n++;","      br.rails=rb;}\n    atSteps(wp.slice(1),br);bridges.push(br);n++;")
+# 歩道橋の階段と柱、橋に当たる弾
+r("      br.rails=rb;}\n    bridges.push(br);n++;","      br.rails=rb;}\n    atBridge(br,wp,[[-.9,-1],[-.9,1],[RW+.9,-1],[RW+.9,1]].map(q=>L2W(...q)));bridges.push(br);n++;")
+r("function dropRails(br){if(!br.rails)return;","function dropRails(br){if(br.at)br.at.state=2;if(!br.rails)return;")
+r("  rsEnd();if(NXG.on)nxSplat();","  atFree();rsEnd();if(NXG.on)nxSplat();")
+# 地底の壁と床のはし
+r("  C.y=(x,z)=>C.near(x,z).y+C.bump(x,z);","  C.y=(x,z)=>{const r=C.near(x,z);return r.y+C.bump(x,z)+atRim(r.d/(r.w+3));};")
+r("cvPast(x,y,z,pad)||r.d>r.w+1.8-(pad||0)||y>r.y+r.h*.9-(pad||0)||y<r.y-.6;}","cvPast(x,y,z,pad)||y<r.y-.6||atOut(r,x,y,z,pad);}")
+r("function caveClamp(v,m){const r=CAVE.near(v.x,v.z),lim=r.w-m;","function caveClamp(v,m){const r=CAVE.near(v.x,v.z),lim=Math.max(.5,atWide(r,v.x,v.z)-m);")
+r("if(al<-2){v.x-=A.tx*(al+2);v.z-=A.tz*(al+2);}","if(al<0){const M=-atTipAt(CAVE.wf,A,v,m,AT_FR);if(al<M){v.x-=A.tx*(al-M);v.z-=A.tz*(al-M);}}")
+r("if(al>2){v.x-=B.tx*(al-2);v.z-=B.tz*(al-2);}}return v;}","if(al>0){const M=atTipAt(CAVE.wb,B,v,m,60);if(al>M){v.x-=B.tx*(al-M);v.z-=B.tz*(al-M);}}}return v;}")
+r("C.wallL.push([p.x-p.tz*p.w,p.z+p.tx*p.w]);C.wallR.push([p.x+p.tz*p.w,p.z-p.tx*p.w]);","const a=C.wd[0][i],b=C.wd[1][i];C.wallL.push([p.x-p.tz*a,p.z+p.tx*a]);C.wallR.push([p.x+p.tz*b,p.z-p.tx*b]);")
+r("  const FN=cvNorm(FP,FI),WN=cvNorm(WP,WI);","  atCave(C,WP,J,WW,WI);const FN=cvNorm(FP,FI),WN=cvNorm(WP,WI);")
+# 地底の岩、石の柱、水晶、きのこ、卵、作業灯、鉄の支え。糸と電線（-1）には当てない
+r("  // 岩：人が通る所は小さく、壁ぎわは大きく\n","  atCvL=[]; // 岩：人が通る所は小さく、壁ぎわは大きく\n")
+for a in ("function cvPut(G,g,x,y,z,q,sx,sy,sz,c,k0,k1){","function cvCone(G,x,y,z,h,r,s,c,k0,R,col){","function cvCryst(G,x,y,z,dir,h,r,c,R){","function cvShroom(G,x,y,z,h,c,R){","function cvEgg(G,x,y,z,r,q,c,R){"):r(a,a+"atCv(G);")
+r("function cvWeb(G,a,b,r,c){","function cvWeb(G,a,b,r,c){atCv(G,-1);")
+r("const m=put(at(i).m,x,y,z,fx,fz);for(const [a,b] of","const m=atCv(put(at(i).m,x,y,z,fx,fz));atCv(at(i).g);for(const [a,b] of")
+r("const m=at(i).m.at([0,0,0],[1,0],[0,1]),P_=k=>{","const m=atCv(at(i).m.at([0,0,0],[1,0],[0,1]),-1),P_=k=>{")
+r("m=at(i).m.at([0,0,0],[1,0],[0,1]),P_=a=>{","m=atCv(at(i).m.at([0,0,0],[1,0],[0,1])),P_=a=>{")
+r("  // 明るさを計算して、区画ごとの形にする\n","  atCvDeco(C,ch); // 明るさを計算して、区画ごとの形にする\n")
