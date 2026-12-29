@@ -43,7 +43,7 @@
       qd([-X0,Y0,Z[0]],[X0,Y0,Z[0]],[X1,Y1,Z[1]],[-X1,Y1,Z[1]],[0,.80,.60],w);qd([X0,Y0,Z[3]],[-X0,Y0,Z[3]],[-X1,Y1,Z[2]],[X1,Y1,Z[2]],[0,.25,-.97],w);qd([-X1,Y1,Z[1]],[X1,Y1,Z[1]],[X1,Y1,Z[2]],[-X1,Y1,Z[2]],[0,1,0],w);
       bx(-.60,2.20,.40,.60,2.25,.74,0);bx(-.58,2.25,.43,-.10,2.37,.71,5);bx(.10,2.25,.43,.58,2.37,.71,5);bx(-.10,2.25,.45,.10,2.35,.69,7);for(const s of [1,-1])bx(s>0?.34:-.60,2.08,-2.14,s>0?.60:-.34,2.19,-2.02,5);
       for(const s of [1,-1]){const x=s*.868,z=[1.52,-2.02];qd([x,.86,s>0?z[0]:z[1]],[x,.86,s>0?z[1]:z[0]],[x,.95,s>0?z[1]:z[0]],[x,.95,s>0?z[0]:z[1]],[s,0,0],6);if(q<2)qd([s*.860,.50,s*.55-.8],[s*.860,.50,-s*.55-.8],[s*.862,.72,-s*.55-.8],[s*.862,.72,s*.55-.8],[s,0,0],CBD.W[1]);}}
-    const geo=new THREE.BufferGeometry(),f=(k,a,z)=>geo.setAttribute(k,new THREE.Float32BufferAttribute(a,z));f('position',P,3);f('normal',N,3);f('uv',U,2);f('color',C,3);geo.setIndex(I);geo.computeBoundingSphere();return {geo,he:[T.he[0],K.H||H,T.he[2]],mass:CBW[type],mat:cbMat(e)};}
+    const geo=new THREE.BufferGeometry(),f=(k,a,z)=>geo.setAttribute(k,new THREE.Float32BufferAttribute(a,z));f('position',P,3);f('normal',N,3);f('uv',U,2);f('color',C,3);geo.setIndex(I);geo.computeBoundingSphere();if(!q)geo.userData.prof=atProf(type+K.k,P,I,[T.he[0],K.H||H,T.he[2]]);return {geo,he:[T.he[0],K.H||H,T.he[2]],mass:CBW[type],mat:cbMat(e)};}
   RP.car=(type,pi,q)=>cbCar(type,pi,q||0); // q は細かさ。0 近く、1 は 11m から、2 は 32m から（VR は 15m と 44m）
   RP.carN={hatch:6,mini:5,suv:5,hiace:3,ambu:1,police:1,taxi:4,ktruck:3,dump:3,mixer:2}; // 色ちがいの数（ない車種は 10）
   // 町ごとの、車体に映る建物の高さ（スマホ）
