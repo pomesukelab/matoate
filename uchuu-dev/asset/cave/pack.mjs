@@ -8,7 +8,7 @@ const cut=n=>{const a=buf.buffer.slice(buf.byteOffset+o,buf.byteOffset+o+n);o+=n
 const A=F(nv*19),SS=F(nv),IX=I(nt*3),MT=new Uint8Array(cut(nt)),FS=F(NF*6),LT=F(NL*8),CP=F(64),[nfa]=I(1),FA=F(nfa*10),SN=F(NSN*13),[hx,hz]=I(2),[hx0,hz0]=F(2),HG=F(hx*hz),[ww,wh]=I(2),[wx0,wz0]=F(2),WG=B8(ww*wh),WE=B8(ww*wh),[dw,dh]=I(2),DM=new Uint8Array(cut(dw*dh)),[bx,by,bz,bn]=I(4),[gx,gy,gz_,gv]=F(4),BI=new Int16Array(cut(bx*by*bz*2)),BT=B8(729*bn),EGG=F(NEG*24),[EGV,ENV]=I(2),EGP=F(EGV*ENV*3),EI1=I(I(1)[0]),EI2=I(I(1)[0]),NW=Math.floor((NF-1)/4)+1,WAY=F(NW*3),[NWM]=I(1),WM=F(NWM*4);
 if(H[0]!==0x43415632||o!==buf.length)throw new Error('読む長さが合いません '+o+' / '+buf.length);
 const PL=FS[(NF-1)*6+3],CL=+(process.env.CL||40),NC=Math.max(1,Math.round(PL/CL)),chOf=s=>Math.min(NC-1,Math.max(0,Math.floor(s/PL*NC)));
-const MS=[0,1,2,4,6],E0=+(process.env.E0||.06),E1=+(process.env.E1||.40),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),r8=v=>cl(Math.round(v*255),0,255);
+const MS=[0,1,2,3,4,5,6],E0=+(process.env.E0||.06),E1=+(process.env.E1||.40),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),r8=v=>cl(Math.round(v*255),0,255);
 // 卵の三角形は書かない（場所の一覧から、読むときに作る）
 const EG=new Uint8Array(nt);for(let i=0;i<NEG;i++){const a=EGG[i*24+14];for(let t=a;t<a+EI2.length/3;t++)EG[t]=1;}
 // 材質 → 区画 → 三角形 [岩の壁と床, 置いた物（弾が当たる）, 置いた物（当たらない）]
@@ -22,15 +22,15 @@ const LN=(x)=>cl(Math.round((Math.log2(Math.max(x,1e-4))+7)/12*255),0,255); // �
 function quant(i,m,O,w){const a=i*19;for(let k=0;k<3;k++)O[w+k]=cl(Math.round((A[a+k]-C0[k])/SC),-32767,32767);
   let x=A[a+3],y=A[a+4],z=A[a+5];const l=Math.abs(x)+Math.abs(y)+Math.abs(z)||1;x/=l;y/=l;z/=l;if(y<0){const u=x;x=(1-Math.abs(z))*(x<0?-1:1);z=(1-Math.abs(u))*(z<0?-1:1);}O[w+3]=cl(Math.round(x*127)+128,0,255);O[w+4]=cl(Math.round(z*127)+128,0,255);
   for(let k=0;k<3;k++)O[w+5+k]=r8(A[a+6+k]/2);
-  if(m===6){O[w+8]=r8(A[a+9]);O[w+9]=r8(A[a+10]);}else if(m===2){O[w+8]=r8(A[a+9]/8);O[w+9]=r8((A[a+10]+1.5)/3.5);}else{O[w+8]=r8((A[a+9]+1.5)/3.5);O[w+9]=r8(A[a+10]/2);}O[w+10]=r8(A[a+11]);O[w+11]=r8(A[a+12]);
+  if(m===3||m>4){O[w+8]=r8(A[a+9]);O[w+9]=r8(A[a+10]);}else if(m===2){O[w+8]=r8(A[a+9]/8);O[w+9]=r8((A[a+10]+1.5)/3.5);}else{O[w+8]=r8((A[a+9]+1.5)/3.5);O[w+9]=r8(A[a+10]/2);}O[w+10]=r8(A[a+11]);O[w+11]=r8(A[a+12]);
   const r=Math.max(0,A[a+13]),g=Math.max(0,A[a+14]),b=Math.max(0,A[a+15]),q=r+g+b;O[w+12]=LN(q);O[w+13]=q<1e-4?85:r8(r/q);O[w+14]=q<1e-4?85:r8(b/q);
   for(let k=0;k<3;k++)O[w+15+k]=cl(Math.round(A[a+16+k]*20)+20,0,40);}
 const NQ=18,out={v:2,mats:[]};let tot=[0,0,0];
 for(let m=0;m<MS.length;m++){const V=[],T=[];let base=0;const R0=[0],R1=[0],D0=[];let n0=0,n1=0; // T：書く順番の三角形（区画ごとに、近く：壁・物・当たらない物、遠く）
   for(let c=0;c<NC;c++){const q=G[m][c],mp=new Map(),vs=[],J=q.map(L=>{const x=new Uint32Array(L.length);for(let i=0;i<L.length;i++){let j=mp.get(L[i]);if(j===undefined){mp.set(L[i],j=vs.length);vs.push(L[i]);}x[i]=j;}return x;});if(!vs.length){R0.push(n0);R1.push(n1);D0.push([0,0]);continue;}
     const n=vs.length,P=new Float32Array(n*3),Q=new Float32Array(n*7),l=x=>Math.log2(.03+Math.max(0,x));for(let i=0;i<n;i++){const a=vs[i]*19;for(let k=0;k<3;k++){P[i*3+k]=A[a+k];Q[i*7+k]=A[a+3+k];}Q[i*7+3]=l(A[a+13]);Q[i*7+4]=l(A[a+14]);Q[i*7+5]=l(A[a+15]);Q[i*7+6]=A[a+9]+A[a+11];}
-    if(MS[m]===6)for(let i=0;i<n;i++){const a=vs[i]*19;for(let k=0;k<4;k++)Q[i*7+k]=A[a+9+k]*(k===2?3:1);Q[i*7+4]=Q[i*7+5]=Q[i*7+6]=0;}
-    const w=[.9,.9,.9,.42,.42,.42,.3],go=(x,e)=>{if(MS[m]===4||!x.length)return x;const t=Math.max(12,Math.floor(x.length*.02/3)*3);return S.simplifyWithAttributes(x,P,3,Q,7,w.map(v=>v*(e<.1?.16:.5)),null,t,e,['LockBorder','ErrorAbsolute'])[0];};
+    if(MS[m]>4)for(let i=0;i<n;i++){const a=vs[i]*19;for(let k=0;k<4;k++)Q[i*7+k]=A[a+9+k]*(k===2?3:1);Q[i*7+4]=Q[i*7+5]=Q[i*7+6]=0;}
+    const w=[.9,.9,.9,.42,.42,.42,.3],go=(x,e)=>{if(MS[m]===4||MS[m]===3||!x.length)return x;const t=Math.max(12,Math.floor(x.length*.02/3)*3);return S.simplifyWithAttributes(x,P,3,Q,7,w.map(v=>v*(e<.1?.16:.5)),null,t,e,['LockBorder','ErrorAbsolute'])[0];};
     const a=J.map(x=>go(x,E0)),all=new Uint32Array(J[0].length+J[1].length+J[2].length);let k=0;for(const x of J){all.set(x,k);k+=x.length;}let b=go(all,E1);const na=a[0].length+a[1].length+a[2].length;if(b.length>na){b=new Uint32Array(na);k=0;for(const x of a){b.set(x,k);k+=x.length;}}
     // 三角形の順番を、点の使い回しがきくように直す（点の番号は、書くときに出てきた順）
     for(const x of [...a,b]){if(x.length){const s=x.slice(),nn=n;const rm=EC.reorderMesh(s,true,true)[0];const iv=new Uint32Array(nn);for(let i=0;i<nn;i++)if(rm[i]!==0xffffffff)iv[rm[i]]=i;for(let i=0;i<s.length;i++)s[i]=iv[s[i]];T.push(Uint32Array.from(s,i=>vs[i]));}else T.push(x);}

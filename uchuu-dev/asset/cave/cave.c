@@ -29,10 +29,12 @@ static int hitW(v3 o,v3 d,float T,v3*p,v3*n){float t=T,u,v;int h=bvhHit(&BV,o,d,
 static float gy(float x,float z){return floH(x,z);}
 // ---- 水面（材質 6）。光線には当てないので、光は底まで届く。lv は水の高さ（水のない所は -999）と、流れの向き。K は [流れの x, 流れの z, 深さ, 0]
 static void (*WAT)(void);
+static int WMAT=6; // 6 水、5 溶岩（まわりを照らすので、明かりの前に置く。K は [流れの x, 流れの z, 熱さ, 0]）
+static float LVS=0; // 溶岩の割れ目の細かさ：0 近くで見る川、1 遠くから見下ろす湖
 static void water(float xa,float za,float xb,float zb,float st,float (*lv)(float,float,float*,float*)){int w=(int)((xb-xa)/st)+1,h=(int)((zb-za)/st)+1;int*G=malloc(4*w*h);float*Y=malloc(4*w*h),*D=malloc(4*w*h),*X=malloc(4*w*h),*Z=malloc(4*w*h);char*K=calloc(w*h,1);
   #pragma omp parallel for schedule(dynamic,4)
-  for(int o=0;o<w*h;o++){float x=xa+o%w*st,z=za+o/w*st;G[o]=-1;X[o]=Z[o]=0;Y[o]=lv(x,z,X+o,Z+o);D[o]=Y[o]-floH(x,z);K[o]=Y[o]>-900?D[o]>-.25f&&field(V(x,Y[o]+.4f,z))>-2.5f?3:1:0;}
-  for(int j=0;j<h-1;j++)for(int i=0;i<w-1;i++){int o=j*w+i,q[4]={o,o+1,o+w+1,o+w},a=0,b=1;for(int k=0;k<4;k++){if(K[q[k]]==3)a=1;if(!K[q[k]])b=0;}if(!a||!b)continue;if(fabsf(Y[o]-Y[q[2]])>.6f)continue;for(int k=0;k<4;k++)if(G[q[k]]<0)G[q[k]]=mv(&W,V(xa+q[k]%w*st,Y[q[k]],za+q[k]/w*st),V(0,1,0),V(1,1,1),E0,X[q[k]]*.5f+.5f,Z[q[k]]*.5f+.5f,clampf(D[q[k]]/4,0,1),0);mt(&W,G[q[0]],G[q[3]],G[q[1]],6);mt(&W,G[q[1]],G[q[3]],G[q[2]],6);}
+  for(int o=0;o<w*h;o++){float x=xa+o%w*st,z=za+o/w*st;G[o]=-1;X[o]=Z[o]=0;Y[o]=lv(x,z,X+o,Z+o);D[o]=LVS>0&&Y[o]>-900?4:Y[o]-floH(x,z);K[o]=Y[o]>-900?D[o]>-.25f&&field(V(x,Y[o]+.4f,z))>-2.5f?3:1:0;}
+  for(int j=0;j<h-1;j++)for(int i=0;i<w-1;i++){int o=j*w+i,q[4]={o,o+1,o+w+1,o+w},a=0,b=1;for(int k=0;k<4;k++){if(K[q[k]]==3)a=1;if(!K[q[k]])b=0;}if(!a||!b)continue;if(fabsf(Y[o]-Y[q[2]])>.6f)continue;for(int k=0;k<4;k++)if(G[q[k]]<0)G[q[k]]=mv(&W,V(xa+q[k]%w*st,Y[q[k]],za+q[k]/w*st),V(0,1,0),V(1,1,1),E0,X[q[k]]*.5f+.5f,Z[q[k]]*.5f+.5f,clampf(D[q[k]]/(WMAT==5?2.f:4.f),0,1),WMAT==5?LVS:0);if(WMAT==5)for(int k=0;k<4;k++){vtx*v=W.v+G[q[k]];v->a=2;v->e=mul(V(2.6f,.60f,.11f),LVS>0?.33f:1);}mt(&W,G[q[0]],G[q[3]],G[q[1]],WMAT);mt(&W,G[q[1]],G[q[3]],G[q[2]],WMAT);}
   free(G);free(Y);free(D);free(X);free(Z);free(K);}
 // ---- 滝。x, z, 上の高さ, 下の高さ, 幅, 向き, 前へ出る長さ
 static float FALL[12][10];static int NFALL; // 終わりの 3 つは、その場所の光
@@ -40,6 +42,7 @@ static void fall(float x,float z,float y1,float y0,float w,float yaw,float sp){f
 #include "common.h"
 #include "man.h"
 #include "veg.h"
+#include "nest.h"
 static int (*NOE)(float x,float z); // 敵を入れない所
 #include "s13.h"
 #include "s14.h"
@@ -85,16 +88,16 @@ typedef struct{v3 d,l;float w;}gi;static v3 *RAD,*LD,*LI,*DD;static float *DW;
 static unsigned char *SEE;static int SHQ=1;static long long RAYN;
 static void bake(int bounce,int rays){int n=W.nv;RAD=calloc(n,sizeof(v3));LD=calloc(n,sizeof(v3));LI=calloc(n,sizeof(v3));DD=calloc(n,sizeof(v3));DW=calloc(n,4);v3*NX=calloc(n,sizeof(v3)),*D2=calloc(n,sizeof(v3));float*W2=calloc(n,4);
   #pragma omp parallel for schedule(dynamic,256)
-  for(int i=0;i<n;i++){const vtx*q=W.v+i;rng r={i*7+1};v3 o=mad(q->p,q->n,.08f),L=E0,D=E0;float w=0;for(int j=0;j<NL;j++){const lit*t=LT+j;v3 d=sub(t->p,o);float d2=dot(d,d),l=sqrtf(d2),e=t->I/(d2+t->r*t->r*.6f+.2f);if(e<.02f)continue;e*=ss(.02f,.07f,e);if(t->R>0)e*=ss(t->R,t->R*.6f,l);float c=dot(d,q->n)/fmaxf(l,1e-3f)*.86f+.14f;if(c<=0||e<=0)continue;e*=c;int m=SEE&&!SEE[i]?1:e>.25f?6*SHQ:e>.06f?3*SHQ:SHQ,h=0;for(int k=0;k<m;k++){v3 g=V(rnr(&r,-1,1),rnr(&r,-1,1),rnr(&r,-1,1));v3 s=sub(mad(t->p,g,t->r*.8f),o);float sl=len(s),T=sl-t->r*1.05f-.12f;if(T<=.05f){h++;continue;}s=mul(s,1/sl);if(bvhHit(&BV,o,s,&T,0,0,1)<0)h++;}
+  for(int i=0;i<n;i++){const vtx*q=W.v+i;rng r={i*7+1};v3 o=mad(q->p,q->n,.08f),L=E0,D=E0;float w=0;for(int j=0;j<NL;j++){const lit*t=LT+j;v3 d=sub(t->p,o);float d2=dot(d,d),l=sqrtf(d2),e=t->I/(d2+t->r*t->r*.6f+.2f);if(e<.02f)continue;e*=ss(.02f,.07f,e);if(t->R>0)e*=ss(t->R,t->R*.6f,l);float c=q->a>2.5f?.62f:dot(d,q->n)/fmaxf(l,1e-3f)*.86f+.14f;if(c<=0||e<=0)continue;e*=c;int m=SEE&&!SEE[i]?1:e>.25f?6*SHQ:e>.06f?3*SHQ:SHQ,h=0;for(int k=0;k<m;k++){v3 g=V(rnr(&r,-1,1),rnr(&r,-1,1),rnr(&r,-1,1));v3 s=sub(mad(t->p,g,t->r*.8f),o);float sl=len(s),T=sl-t->r*1.05f-.12f;if(T<=.05f){h++;continue;}s=mul(s,1/sl);if(bvhHit(&BV,o,s,&T,0,0,1)<0)h++;}
       e*=(float)h/m;L=mad(L,t->c,e);float y=e*lum(t->c);D=mad(D,d,y/fmaxf(l,1e-3f));w+=y;}
-    for(int j=0;j<NSUN;j++){const sunT*t=SUN+j;float c=-dot(t->d,q->n);if(c<=0)continue;v3 g=sub(o,t->p);float a=dot(g,t->d),l=len(mad(g,t->d,-a)),k=ss(t->r,t->r*.70f,l+t->r*.16f*gn(o.x*.35f,o.y*.1f,o.z*.35f));if(a<=0||k<=0)continue;int h=0,m=5;for(int e=0;e<m;e++){v3 s=nrm(add(mul(t->d,-1),mul(V(rnr(&r,-1,1),rnr(&r,-1,1),rnr(&r,-1,1)),.022f)));float T=a;if(bvhHit(&BV,o,s,&T,0,0,1)<0)h++;}float e=t->I*k*c*h/m;L=mad(L,t->c,e);float y=e*lum(t->c);D=mad(D,t->d,-y);w+=y;}
+    for(int j=0;j<NSUN;j++){const sunT*t=SUN+j;float c=q->a>2.5f?.62f:-dot(t->d,q->n);if(c<=0)continue;v3 g=sub(o,t->p);float a=dot(g,t->d),l=len(mad(g,t->d,-a)),k=ss(t->r,t->r*.70f,l+t->r*.16f*gn(o.x*.35f,o.y*.1f,o.z*.35f));if(a<=0||k<=0)continue;int h=0,m=5;for(int e=0;e<m;e++){v3 s=nrm(add(mul(t->d,-1),mul(V(rnr(&r,-1,1),rnr(&r,-1,1),rnr(&r,-1,1)),.022f)));float T=a;if(bvhHit(&BV,o,s,&T,0,0,1)<0)h++;}float e=t->I*k*c*h/m;L=mad(L,t->c,e);float y=e*lum(t->c);D=mad(D,t->d,-y);w+=y;}
     LD[i]=L;DD[i]=D;DW[i]=w;}
   for(int b=0;b<bounce;b++){
     #pragma omp parallel for
-    for(int i=0;i<n;i++){const vtx*q=W.v+i;v3 a=mul(q->c,ALB);RAD[i]=add(had(a,add(LD[i],LI[i])),q->a>1.5f?q->e:E0);} // a=2 の光る物は、光の一覧に入れていないので、ここで照らす
+    for(int i=0;i<n;i++){const vtx*q=W.v+i;v3 a=mul(q->c,ALB);RAD[i]=add(had(a,add(LD[i],LI[i])),q->a>1.5f&&q->a<2.5f?q->e:E0);} // a=2 の光る物は、光の一覧に入れていないので、ここで照らす
     int N0=b==bounce-1?rays:rays/3;
     #pragma omp parallel for schedule(dynamic,256)
-    for(int i=0;i<n;i++){if(SEE&&!SEE[i]&&b==bounce-1)continue;const int N=N0;const vtx*q=W.v+i;rng r={i*131+b*977+5};v3 X,Y,o=mad(q->p,q->n,.06f),L=E0,D=E0;float w=0;basis(q->n,&X,&Y);float ju=rnf(&r),jv=rnf(&r);for(int k=0;k<N;k++){float u=(k+ju)/N,p=2*PI*(k*.61803399f+jv),s=sqrtf(u),c=sqrtf(1-u);v3 d=add(add(mul(X,s*cosf(p)),mul(Y,s*sinf(p))),mul(q->n,c));float t=400,a,g;int h=bvhHit(&BV,o,d,&t,&a,&g,0);if(h<0)continue;const int*I=W.i+h*3;v3 e=add(add(mul(RAD[I[0]],1-a-g),mul(RAD[I[1]],a)),mul(RAD[I[2]],g));L=add(L,e);float y=lum(e);D=mad(D,d,y);w+=y;}
+    for(int i=0;i<n;i++){if(SEE&&!SEE[i]&&b==bounce-1)continue;const int N=N0;const vtx*q=W.v+i;rng r={i*131+b*977+5};v3 X,Y,o=mad(q->p,q->n,.06f),L=E0,D=E0;float w=0;basis(q->n,&X,&Y);float ju=rnf(&r),jv=rnf(&r);for(int k=0;k<N;k++){float u=(k+ju)/N,p=2*PI*(k*.61803399f+jv),s=sqrtf(u),c=sqrtf(1-u);v3 d=add(add(mul(X,s*cosf(p)),mul(Y,s*sinf(p))),mul(q->n,q->a>2.5f&&k&1?-c:c));float t=400,a,g;int h=bvhHit(&BV,o,d,&t,&a,&g,0);if(h<0)continue;const int*I=W.i+h*3;v3 e=add(add(mul(RAD[I[0]],1-a-g),mul(RAD[I[1]],a)),mul(RAD[I[2]],g));L=add(L,e);float y=lum(e);D=mad(D,d,y);w+=y;}
       NX[i]=mul(L,1.f/N);D2[i]=mul(D,1.f/N);W2[i]=w/N;}
     memcpy(LI,NX,n*sizeof(v3));}
   // ざらつきをならす（となりの点と、向きが近ければ混ぜる）

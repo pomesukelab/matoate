@@ -95,5 +95,20 @@ static void train(v3 o,float yaw,float ti,float ro,float L,v3 st,float lit,rng*R
   for(int s=-1;s<2;s+=2){v3 a0=at(&f,-a,.9f,s*L/2),b=at(&f,a,.9f,s*L/2),d=at(&f,a,3.1f,s*L/2),e=at(&f,-a,3.1f,s*L/2),t=at(&f,a*.72f,3.55f,s*L/2),u=at(&f,-a*.72f,3.55f,s*L/2);if(s>0){quadM(&W,a0,b,d,e,mul(c,.8f),E0,K0,4,0);quadM(&W,e,d,t,u,mul(c,.8f),E0,K0,4,0);}else{quadM(&W,b,a0,e,d,mul(c,.8f),E0,K0,4,0);quadM(&W,d,e,u,t,mul(c,.8f),E0,K0,4,0);}for(int i=-1;i<2;i++)bxF(&f,i*.88f,2.25f,s*(L/2+.01f),i?.34f:.40f,i?.42f:.85f-.4f,.012f,g,E0,K0,4);bxF(&f,0,1.42f,s*(L/2+.008f),a,.16f,.010f,st,E0,K0,4);}
   for(int i=0;i<4;i++){float z=(i/2?1:-1)*L*.33f+(i&1?1.05f:-1.05f);for(int s=-1;s<2;s+=2)cyl(&W,at(&f,s*.72f,.43f,z),at(&f,s*.88f,.43f,z),.43f,12,V(.10f,.085f,.07f),E0,K0,4,3);}}
 // ---- はがれた道の板：アスファルトと白線、折れたガードレール
+// はがれて運ばれた道路：でこぼこの地面に張りつく板。ふちは不規則に欠け、ひび割れごとに段が付く。line=1 で、まん中に白い破線
+static struct{v3 o,x,z,nx;float w,l,h0,tx,tz;int sd;}RD;
+static float rdY(float u,float v){float x=RD.o.x+RD.x.x*u+RD.z.x*v,z=RD.o.z+RD.x.z*u+RD.z.z*v,f1,f2;uint32_t id;wor(u*.34f+RD.sd,.5f,v*.34f,&f1,&f2,&id);float c=((id>>5&255)/255.f-.5f);return fmaxf(gy(x,z)+.045f,RD.h0+RD.tx*u+RD.tz*v+c*.16f+.02f);}
+static v3 rdP(float u,float v,float up){return V(RD.o.x+RD.x.x*u+RD.z.x*v,rdY(u,v)+up,RD.o.z+RD.x.z*u+RD.z.z*v);}
+static void road(float x,float z,float yaw,float w,float l,int line,rng*R){enum{A=10,B=12};RD.o=V(x,gy(x,z),z);RD.x=V(cosf(yaw),0,-sinf(yaw));RD.z=V(sinf(yaw),0,cosf(yaw));RD.w=w;RD.l=l;RD.sd=rnu(R)&255;RD.tx=rnr(R,-.03f,.03f);RD.tz=rnr(R,-.03f,.03f);
+  {float h=0;for(int i=0;i<5;i++){static const float P[5][2]={{0,0},{.6f,.6f},{-.6f,.6f},{.6f,-.6f},{-.6f,-.6f}};h+=gy(x+RD.x.x*P[i][0]*w+RD.z.x*P[i][1]*l,z+RD.x.z*P[i][0]*w+RD.z.z*P[i][1]*l);}RD.h0=h/5;}
+  int I[B+1][A+1];char In[B][A];float ph=rnf(R)*50,g0=.21f*rnr(R,.85f,1.15f);
+  for(int j=0;j<B;j++)for(int i=0;i<A;i++){float u=((i+.5f)/A*2-1),v=((j+.5f)/B*2-1);float e=powf(fabsf(u),5)+powf(fabsf(v),5)+.75f*gn(u*2.3f+ph,1,v*2.3f);In[j][i]=e<.62f;}
+  for(int j=0;j<=B;j++)for(int i=0;i<=A;i++){float u=((float)i/A*2-1)*w+(i&&i<A?rnr(R,-.12f,.12f):0),v=((float)j/B*2-1)*l+rnr(R,-.12f,.12f);v3 p=rdP(u,v,0);float e=.12f;v3 n=nrm(crs(sub(rdP(u,v+e,0),p),sub(rdP(u+e,v,0),p)));if(n.y<0)n=mul(n,-1);n=nrm(mix3(n,V(0,1,0),.45f));float g=g0*(1+.34f*fbm(p.x*.9f,p.y,p.z*.9f,3));float k[4]={.82f,.34f,0,0};I[j][i]=mv(&W,p,n,V(g,g*1.01f,g*1.05f),E0,k[0],k[1],k[2],k[3]);}
+  #define RI(j_,i_) ((j_)>=0&&(j_)<B&&(i_)>=0&&(i_)<A&&In[j_][i_])
+  for(int j=0;j<B;j++)for(int i=0;i<A;i++){if(!In[j][i])continue;int a=I[j][i],b=I[j+1][i],c=I[j][i+1],d=I[j+1][i+1];mt(&W,a,b,c,4);mt(&W,c,b,d,4);
+    int E[4][2]={{a,c},{d,b},{b,a},{c,d}},q[4]={RI(j-1,i),RI(j+1,i),RI(j,i-1),RI(j,i+1)};for(int e=0;e<4;e++){if(q[e])continue;v3 p=W.v[E[e][0]].p,r=W.v[E[e][1]].p,o=V(0,-.24f,0),n=nrm(crs(sub(r,p),V(0,-1,0)));quadM(&W,p,r,add(r,o),add(p,o),V(.10f,.088f,.075f),E0,K0,4,0);(void)n;}}
+  if(line)for(int q=-1;q<2;q++){float v0=q*l*.60f;int o=-1;for(int j=0;j<5;j++){float v=v0+(j/4.f-.5f)*l*.34f;int iu=A/2,jv=(int)((v/l*.5f+.5f)*B);if(jv<0||jv>=B||!In[jv][iu]||!In[jv][iu-1]){o=-1;continue;}int a=mv(&W,rdP(-.075f,v,.012f),V(0,1,0),V(.40f,.40f,.38f),E0,.7f,.5f,0,0);mv(&W,rdP(.075f,v,.012f),V(0,1,0),V(.40f,.40f,.38f),E0,.7f,.5f,0,0);if(o>=0){mt(&W,o,a,o+1,4);mt(&W,o+1,a,a+1,4);}o=a;}}
+  #undef RI
+}
 static void slab(float x,float z,float dy,float yaw,float ti,float ro,float w,float l,int line,rng*R){frm f=frA(V(x,gy(x,z)+dy,z),yaw,ti,ro);v3 p[8];for(int i=0;i<8;i++){static const float X[4]={-1,1,1,-1},Z[4]={-1,-1,1,1};p[i]=at(&f,X[i&3]*w*rnr(R,.82f,1.08f),i<4?-.32f:0,Z[i&3]*l*rnr(R,.82f,1.08f));}hexa(&W,p,V(.050f,.052f,.056f),K0,4);if(line)for(int i=0;i<3;i++)bxF(&f,0,.006f,(i-1)*l*.62f,.08f,.006f,l*.2f,V(.42f,.42f,.40f),E0,K0,4);}
 static void grail(float x,float z,float yaw,float ti,int n,rng*R){frm f=frA(V(x,gy(x,z)-.1f,z),yaw,ti,rnr(R,-.2f,.2f));v3 c=V(.60f,.61f,.60f);for(int i=0;i<=n;i++)cyl(&W,at(&f,0,0,(i-n*.5f)*2),at(&f,0,.8f,(i-n*.5f)*2),.055f,6,c,E0,K0,4,0);for(int j=0;j<2;j++)bxF(&f,.09f,.52f+.17f*j,0,.03f,.07f,n+.1f,c,E0,K0,4);}

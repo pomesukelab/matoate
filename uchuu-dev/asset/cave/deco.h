@@ -37,15 +37,16 @@ static void cryst(msh*M,v3 p,v3 d,float h,float r,v3 c,float em,rng*R,int both){
   #define PT(j,t) V(cosf((j)*PI/3)*r*ra[(j)%6]*((t)?.88f:1),((t)?sh:both?1-sh:y0)*h,sinf((j)*PI/3)*r*ra[(j)%6]*((t)?.88f:1))
   for(int j=0;j<6;j++){v3 a=PT(j,0),b=PT(j+1,0),e=PT(j,1),f=PT(j+1,1),t=V(tx,h,tz),n=qro(q,nrm(crs(sub(e,a),sub(b,a))));float v=.70f+.55f*rnf(R);int m=h>6?4:1;
     #define CP(P_,N_,K_,V_) mv(M,add(p,qro(q,P_)),N_,mul(c,V_),mul(c,em*(K_)*(V_)),K_,1.15f,1,0)
-    for(int i=0;i<=m;i++){float u=(float)i/m;int o=CP(mix3(a,e,u),n,.16f+.26f*u,v*(.55f+.45f*u));CP(mix3(b,f,u),n,.16f+.26f*u,v*(.55f+.45f*u));if(i){mt(M,o-2,o,o-1,2);mt(M,o-1,o,o+1,2);}}
-    v3 n2=qro(q,nrm(crs(sub(t,e),sub(f,e))));int o=CP(e,n2,.45f,v*1.1f);CP(f,n2,.45f,v*1.1f);CP(t,n2,.95f,1.25f);mt(M,o,o+2,o+1,2);
+    for(int i=0;i<=m;i++){float u=(float)i/m,g=.07f+.55f*u*u,z=v*(.34f+.72f*u);int o=CP(mix3(a,e,u),n,g,z);CP(mix3(b,f,u),n,g,z);if(i){mt(M,o-2,o,o-1,2);mt(M,o-1,o,o+1,2);}}
+    v3 n2=qro(q,nrm(crs(sub(t,e),sub(f,e))));int o=CP(e,n2,.66f,v*1.12f);CP(f,n2,.66f,v*1.12f);CP(t,n2,1.15f,1.3f);mt(M,o,o+2,o+1,2);
     if(both){v3 t0=V(-tx,0,-tz);n2=qro(q,nrm(crs(sub(b,a),sub(t0,a))));o=CP(a,n2,.45f,v);CP(b,n2,.45f,v);CP(t0,n2,.95f,1.2f);mt(M,o,o+1,o+2,2);}}}
-// ---- 光るきのこ：柄と、ふちが垂れたかさ
-static void shroom(msh*M,v3 p,float h,float w,v3 c,float em,rng*R){int n=h>2?14:9;v3 P[7];float Q[7],lx=(rnf(R)-.5f)*h*.35f,lz=(rnf(R)-.5f)*h*.35f;float k0[4]={.10f,.2f,0,0};for(int i=0;i<7;i++){float t=i/6.f;P[i]=V(p.x+lx*t*t,p.y-.1f+h*.86f*t,p.z+lz*t*t);Q[i]=h*(.045f+.05f*powf(fmaxf(0,1-t),2.2f)+.02f*t*t);}
-  tube(M,P,Q,7,n>9?9:6,0,0,add(mul(c,.45f),V(.14f,.15f,.14f)),mul(c,em*.10f),k0,2,0);
-  float r=h*w;v3 o=P[6];static const float pf[7][4]={{0,.02f,.9f,-1},{.45f,-.02f,.85f,-1},{.93f,-.14f,.62f,-.8f},{1.0f,-.05f,1.05f,0},{.92f,.20f,.55f,.6f},{.55f,.42f,.40f,.9f},{0,.50f,.34f,1}};int v0=M->nv,i0=M->ni;float f=rnf(R)*9;
-  for(int i=0;i<7;i++)for(int j=0;j<n;j++){float a=j*2*PI/n,b=1+.10f*sinf(a*3+f)+.05f*sinf(a*7+f*2);mv(M,V(o.x+cosf(a)*r*pf[i][0]*b,o.y+r*pf[i][1]*(1+.15f*sinf(a*2+f)),o.z+sinf(a)*r*pf[i][0]*b),V(0,pf[i][3],0),c,mul(c,em*pf[i][2]),pf[i][2],.55f,0,0);}
-  for(int i=0;i<6;i++)for(int j=0;j<n;j++){int a=v0+i*n+j,b=v0+i*n+(j+1)%n;mt(M,a,b,a+n,2);mt(M,b,b+n,a+n,2);}calcN(M,v0,i0);}
+// ---- 光るきのこ：根もとがふくらんだ柄、つば、ひだのあるかさの裏、まだらの表。かさの形は 3 とおり
+static void shroom(msh*M,v3 p,float h,float w,v3 c,float em,rng*R){int big=h>2.4f,n=big?18:h>.9f?10:6,m=big?6:3,ty=rnu(R)%3,v0=M->nv,i0=M->ni,row=0;float r=h*w,lx=(rnf(R)-.5f)*h*.32f,lz=(rnf(R)-.5f)*h*.32f,f=rnf(R)*9,sh=.88f*h;v3 iv=add(mul(c,.30f),V(.42f,.42f,.37f));
+  #define SV(a_,R_,Y_,t_,nx_,ny_,C_,E_,K_,F_) mv(M,V(p.x+lx*(t_)*(t_)+cosf(a_)*(R_),p.y-.12f+(Y_),p.z+lz*(t_)*(t_)+sinf(a_)*(R_)),V(cosf(a_)*(nx_),ny_,sinf(a_)*(nx_)),C_,mul(c,em*(E_)),K_,F_,0,0)
+  for(int i=0;i<=m;i++,row++){float t=(float)i/m,q=h*(.030f+.050f*powf(fmaxf(1e-4f,1-t),2.6f)+.012f*t*t);for(int j=0;j<n;j++){float a=j*2*PI/n;SV(a,q*(1+.12f*sinf(a*3+f+t*4)),sh*t,t,1,0,mul(iv,.45f+.55f*t),.05f+.20f*t*t,.02f+.20f*t*t*t,0);}}
+  static const float pf[3][7][4]={{{.30f,-.03f,.95f,-1},{.90f,-.10f,.72f,-.9f},{1.0f,-.05f,1.05f,0},{.95f,.14f,.42f,.5f},{.72f,.34f,.30f,.8f},{.36f,.47f,.26f,1},{0,.51f,.24f,1}},{{.30f,.03f,.95f,-1},{.92f,.02f,.72f,-1},{1.0f,.02f,1.05f,0},{.97f,.09f,.42f,.7f},{.70f,.17f,.30f,.95f},{.34f,.21f,.26f,1},{0,.20f,.24f,1}},{{.24f,.02f,.95f,-1},{.78f,-.30f,.75f,-.8f},{.86f,-.34f,1.05f,0},{.80f,-.10f,.42f,.3f},{.56f,.28f,.30f,.6f},{.28f,.56f,.26f,.8f},{0,.74f,.24f,1}}};
+  for(int i=0;i<7;i++,row++)for(int j=0;j<n;j++){float a=j*2*PI/n,b=1+.09f*sinf(a*3+f)+.05f*sinf(a*5+f*2),g=i<2?(j&1?.45f:1.25f):1,sp=i>3&&gn(cosf(a)*3.1f+f,i*1.7f,sinf(a)*3.1f)>.10f?1.9f:1;const float*q=pf[ty][i];SV(a,r*q[0]*b,sh+r*q[1]*(1+.12f*sinf(a*2+f)),1,q[3]<0?.3f:1-q[3]*.7f,q[3],i>2?mul(mix3(c,V(.5f,.5f,.5f),.12f),sp*.85f):c,q[2]*g*sp*.9f,q[2]*g*sp*.62f,i==2?.9f:.35f);}
+  for(int i=0;i<row-1;i++)for(int j=0;j<n;j++){int a=v0+i*n+j,b=v0+i*n+(j+1)%n;mt(M,a,b,a+n,2);mt(M,b,b+n,a+n,2);}calcN(M,v0,i0);}
 // ---- 卵：でこぼこの楕円。K の 2 つ目が負なら、内側から光る膜
 #define EGV 6
 typedef struct{int v0,nv,i0,ni,k;v3 p,c;qt q;float r,em;}egi;static egi EG[4000];static int NEG;
