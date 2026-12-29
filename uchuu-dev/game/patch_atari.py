@@ -4,6 +4,7 @@ r("function clearMap(){","function clearMap(){atClear();")
 # 建物：くずれている間は、下がっていく屋上の高さで人を受けとめる（敵と車両と弾は、前のまま通す）。敵と車両は、がれきの、ならした高さに乗る
 r("    if(b.state!==0)continue;if(b.y0>0&&pos.y+1.7<b.y0)continue; // raised boxes (railings) do not block anyone passing underneath\n    if(pos.x<b.minX-r-1||pos.x>b.maxX+r+1||pos.z<b.minZ-r-1||pos.z>b.maxZ+r+1)continue;\n    if(pos.y>=b.top-.35){\n      if(pos.x>b.minX-floorR&&pos.x<b.maxX+floorR&&pos.z>b.minZ-floorR&&pos.z<b.maxZ+floorR)floor=Math.max(floor,b.top);",
   "    let bt=b.top;if(b.state!==0){if(b.state!==1||r>=.6||(bt=atSink(b))<.1)continue;}if(b.y0>0&&pos.y+1.7<b.y0)continue; // raised boxes (railings) do not block anyone passing underneath\n    if(pos.x<b.minX-r-1||pos.x>b.maxX+r+1||pos.z<b.minZ-r-1||pos.z>b.maxZ+r+1)continue;\n    if(pos.y>=bt-.35){\n      if(pos.x>b.minX-floorR&&pos.x<b.maxX+floorR&&pos.z>b.minZ-floorR&&pos.z<b.maxZ+floorR)floor=Math.max(floor,bt);")
+r("    if(pos.y>=bt-.35){\n","    if(b.ap&&r<.6&&b.state===0&&atSkip(b,pos))continue;\n    if(pos.y>=bt-.35){\n") # 家と岩：人は、見えている形で当てる
 r("pos.y>=pl.top-.62)floor=Math.max(floor,pl.top);}\n  return {floor,hit};","pos.y>=pl.top-.62)floor=Math.max(floor,pl.top);}\n  AT.f=r>=.6?atRough(pos.x,pos.z):-1e9;if(AT.f>floor)floor=AT.f;\n  return {floor,hit};")
 # 自分
 r("c.floor=Math.max(c.floor,pushFromProps(P.pos,.55,1.5));\n  if(P.pos.y<=c.floor){P.pos.y=c.floor;","c.floor=Math.max(c.floor,pushFromProps(P.pos,.55,1.5));c.floor=Math.max(c.floor,atMan(P.pos,groundY(P.pos.x,P.pos.z),P.vel));\n  if(P.pos.y<=c.floor&&!(P.vel.y>3&&c.floor===AT.ff)||atStick(P,c.floor)){atRise(P.pos,c.floor,P.vel,dt);")
@@ -46,3 +47,23 @@ r("const m=shade(new THREE.Mesh(Y.done(),gyMat()),true,true);m.position.set(cx,0
 # 壊れる物：人は、見えている形で当てる（敵と車両は前のまま）。.55 は人（自分と隊員）の呼びだし
 r("function collideBk(pos,r){\n","function collideBk(pos,r){if(r===.55)return;\n")
 r("function finalizeBks(){\n","function finalizeBks(){finalizeBks0();atBks();}\nfunction finalizeBks0(){\n")
+# ビル、家、岩：見えている形で当てる（人、弾、ロケット、カメラ。敵と車両は前のままの箱）
+r("batchBuildings();sgDone();vtDip();}","atBlds();batchBuildings();sgDone();vtDip();}")
+r("function finalizeIB(){\n  for(const k in IB){const B=IB[k];if(!B.list.length)continue;\n","function finalizeIB(){\n  for(const k in IB){const B=IB[k];if(!B.list.length)continue;atHs(k,B);\n")
+r("b.body.position.set(x,yb+hh,z);PHYS.addBody(b.body);}\n  buildings.push(b);return b;","b.body.position.set(x,yb+hh,z);PHYS.addBody(b.body);}\n  atRock(m,b);buildings.push(b);return b;")
+r("b.body.addShape(new CANNON.Box(CV(hx,h/2,hx)));b.body.position.set(x,h/2,z);PHYS.addBody(b.body);}\n  buildings.push(b);return b;","b.body.addShape(new CANNON.Box(CV(hx,h/2,hx)));b.body.position.set(x,h/2,z);PHYS.addBody(b.body);}\n  atRock(m,b);buildings.push(b);return b;")
+r("  b.top=b.h=g-.1;if(b.body){","  atGone(b);b.top=b.h=g-.1;if(b.body){")
+r("  let best=tmax,kind=null,obj=null;\n  for(const e of enemies){\n    if(e.dead){if(e.body){","  let best=tmax,kind=null,obj=null,N=null;\n  for(const e of enemies){\n    if(e.dead){if(e.body){")
+r("if(b.state!==0)continue;const t=rayBox(o,d,b);if(t>tmin&&t<best){best=t;kind='bld';obj=b;}}","if(b.state!==0)continue;if(b.sp){const t=atRayB(b,o,d,tmin,best);if(t>=0){best=t;kind='bld';obj=b;N=AT_N.slice();}continue;}const t=rayBox(o,d,b);if(t>tmin&&t<best){best=t;kind='bld';obj=b;}}")
+r("  return {t:best,kind,obj};\n}\n","  return {t:best,kind,obj,n:kind==='bld'&&obj.sp?N:null};\n}\n")
+r("function hitNormal(hit,hp,out){\n","function hitNormal(hit,hp,out){if(hit.n)return out.set(hit.n[0],hit.n[1],hit.n[2]);\n")
+r("const h=rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}","const h=b.sp&&!VEH.cur&&(b.ay>1e8||pivot.y<b.top&&pivot.x>b.minX-.6&&pivot.x<b.maxX+.6&&pivot.z>b.minZ-.6&&pivot.z<b.maxZ+.6)?atRayB(b,pivot,dir,0,t+.35):rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}")
+r("const t=rayBox(m,c.clone().divideScalar(L||1),b);if(t>=0&&t<L-e.r){blocked=true;break;}","const t=atRayB(b,m,c.clone().divideScalar(L||1),0,L);if(t>=0&&t<L-e.r){blocked=true;break;}")
+r("if(b.state!==0)continue;const t=rayBox(m,c,b);if(t>=0&&t<L-e.r){bl=true;break;}}","if(b.state!==0)continue;const t=atRayB(b,m,c,0,L);if(t>=0&&t<L-e.r){bl=true;break;}}")
+r("r.pos.y<b.top-.3&&r.pos.y>(b.y0||0)-.2){if(r.impact)boom=true;","r.pos.y<b.top-.3&&r.pos.y>(b.y0||0)-.2&&(!b.sp||atSeg(b,r.pos,r.vel,dt/steps)&&(r.impact||Math.abs(AT_N[1])<.6))){if(r.impact)boom=true;")
+r("r.pos.y<b.top&&r.pos.y>(b.y0||0)-.2){boom=true;break;}}","r.pos.y<b.top&&r.pos.y>(b.y0||0)-.2&&(!b.sp||atSeg(b,r.pos,r.vel,dt/steps))){boom=true;break;}}")
+r("w.pos.z<b.maxZ&&w.pos.y<b.top){gone=true;break;}}","w.pos.z<b.maxZ&&w.pos.y<b.top&&(!b.sp||atSeg(b,w.pos,w.vel,dt))){gone=true;break;}}")
+r("g.pos.z<b.maxZ&&g.pos.y<b.top){gone=true;break;}}","g.pos.z<b.maxZ&&g.pos.y<b.top&&(!b.sp||atSeg(b,g.pos,g.vel,dt))){gone=true;break;}}")
+r("function floorAt(x,z){let f=groundY(x,z);for(const b of bNear(x,z,.5))if(b.state===0&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)f=Math.max(f,b.top);return f;}","function floorAt(x,z){let f=groundY(x,z);for(const b of bNear(x,z,.5))if(b.state===0&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)f=Math.max(f,atRoof(b,x,z));return f;}")
+r("if(b.state===0&&r.pos.y>b.top-.8&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)f=Math.max(f,b.top);return f;}","if(b.state===0&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ){const t=atRoof(b,x,z);if(r.pos.y>t-.8)f=Math.max(f,t);}return f;}")
+r("function tossWall(r,b){const x=","function tossWall(r,b){if(b.sp){const n=AT_N,v=r.vel,q=v.x*n[0]+v.y*n[1]+v.z*n[2];if(q<0){v.x-=1.42*q*n[0];v.y-=1.42*q*n[1];v.z-=1.42*q*n[2];}return;}const x=")
