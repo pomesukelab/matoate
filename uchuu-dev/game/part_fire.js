@@ -36,7 +36,7 @@ void main(){vec3 F=xH-iA.xyz;float D=max(length(F),.001),S=abs(iA.w),k=step(0.,i
   vF=vec4(realFogB.rgb+realFogC.rgb*pow(max(dot(V/max(d,1e-3),realSunDir),0.),7.),1.-(1.-smoothstep(fogNear,fogFar,d)*realFogB.w)*exp(-O));}
 #endif
 }`,
-    fragmentShader:`uniform sampler2D xa,xD;uniform vec3 fxA,fxS,xS;uniform float xG;varying vec4 vU,vB,vC;
+    fragmentShader:`uniform sampler2D xa;uniform highp sampler2D xD;uniform vec3 fxA,fxS,xS;uniform float xG;varying vec4 vU,vB,vC;
 #ifdef VRLIT
 #include <fog_pars_fragment>
 #else
@@ -45,7 +45,8 @@ varying vec4 vF;
 void main(){
  // となりのコマへ、なめらかに移る。炎は上へ流れるので、流れる分だけずらして重ねる（二重に見えない）。2 コマ分が 1 枚に入っている（fgBake）
  vec4 w=texture2D(xa,(vU.zw+vec2(vU.x,vU.y+(vB.w>0.?0.:.026*vB.y*clamp(2.14-2.326*vU.y,0.,1.))))*.125);vec2 q=mix(w.rg,w.ba,vB.y);
- float a=q.r,e=max(q.g-vB.z*a,0.)*vB.x,l=min(a,e*1.7),t=e/(a+.004);a=(l+(a-l)*vC.y)*vC.x*min(vC.w,1.);if(a<.01)discard;if(xS.z>.5){float z=texture2D(xD,gl_FragCoord.xy*xS.xy).g;if(z>0.)a*=clamp((z-abs(vB.w))*vC.z+1.,0.,1.);}
+ float a=q.r,e=max(q.g-vB.z*a,0.)*vB.x,l=min(a,e*1.7),t=e/(a+.004);a=(l+(a-l)*vC.y)*vC.x*min(vC.w,1.);if(a<.01)discard;
+ if(xS.z>.5){float y=texelFetch(xD,ivec2(gl_FragCoord.xy*xS.xy),0).g,z=(y-abs(vB.w))*vC.z+1.;if(y>0.&&z>-.35)a*=clamp(z,0.,1.);} // 空は 0。板よりずっと手前の値は、動いた物（見まわしたときの柱や敵）の残りなので使わない
  vec3 c=mix(vec3(.50,.066,.007),vec3(1.75,.46,.062),clamp(t*2.5-.5,0.,1.));c=mix(c,vec3(2.35,1.12,.27),clamp(t*2.38-1.38,0.,1.))*clamp(t*3.6-.07,0.,1.)*xG;
  c+=(fxA*.050+fxS*.022)*(1.-.6*t);gl_FragColor=vec4(c,a);
 #ifdef VRLIT
@@ -53,7 +54,7 @@ void main(){
 #else
  gl_FragColor.rgb=mix(c,vF.rgb,vF.a);
 #endif
-}`}),o=FG.m=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;o.name='fire';scene.add(o);FG.w=3;FG.ok=true;FG.t=2;})().catch(e=>{FG.t=3;console.warn('大きな炎',e);});}
+}`}),o=FG.m=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4.1;o.visible=false;o.name='fire';scene.add(o);FG.w=3;FG.ok=true;FG.t=2;})().catch(e=>{FG.t=3;console.warn('大きな炎',e);});}
 function fgPut(o){const L=FG.list;if(L.length>=FG.max-2){let w=0,v=1e9;for(let i=0;i<L.length;i++){const q=L[i],k=q.k?(1-q.age/q.life)*2:q.t;if(k<v){v=k;w=i;}}L.splice(w,1);} // いっぱいのときは、いちばん早く消える物から
   o.fl=Math.random()<.5?-1:1;o.f=Math.random()*32;o.roll=o.roll||0;o.so=o.so===undefined?1:o.so;o.age=0;L.push(o);return o;}
 // その場で燃える炎。S：炎の絵の大きさ m（火の高さは、およそ .75 倍）、T：秒。すぐ近くで燃えていれば、その炎を大きく、長くする（数は増やさない）
@@ -94,7 +95,7 @@ function fgBurn(e){if(e.fgP&&e.fgP.t>0&&e.fgP.e===e){e.fgP.t=Math.max(e.fgP.t,.4
 function fgDragon(m,d){const j=FL.jet[0]=FL.jet[0]||{};j.x=m.x;j.y=m.y;j.z=m.z;j.t=.12;j.cd=0;j.L=7.5;let a=Math.atan2(d.x,d.z);if(a<0)a+=6.2831853;j.d=Math.floor(a*651.8986)%4096+clamp(Math.asin(clamp(d.y,-1,1))/Math.PI+.5,.001,.998);
   for(let i=0;i<4;i++){const s=flR(16,40);fgPut({k:1,x:m.x+d.x*.9,y:m.y+d.y*.9,z:m.z+d.z*.9,vx:d.x*s+flR(-2,2),vy:d.y*s+flR(-.6,1.6),vz:d.z*s+flR(-2,2),drag:2.6,rise:4,s0:.6,s1:flR(3.6,5.6),life:flR(.42,.66),roll:flR(-3,3),so:.45});}}
 // スマホと PC：描く直前に、ひとつ前のコマの奥行き（すき間の影の絵 d の緑）を渡す。S：これから描く画面
-function fgDepth(d,S){if(!FG.m||!FG.m.visible)return;const U=FG.m.material.uniforms;U.xD.value=d.texture;U.xS.value.set(1/S.width,1/S.height,1);}
+function fgDepth(d,S){if(!FG.m||!FG.m.visible)return;const U=FG.m.material.uniforms;U.xD.value=d.texture;U.xS.value.set(d.width/S.width,d.height/S.height,1);}
 function fgClear(){FG.list.length=0;FG.on[0]=FG.on[1]=null;FG.w=3;if(FG.m){FG.m.visible=false;FG.m.geometry.instanceCount=0;}}
 // 炎のまわり：明かり（昼はほとんど見えない。夜と地下だけ、まわりの道と壁を照らす）、立ちのぼる黒い煙、舞い上がる火の粉、燃える音。w：燃えている広さ、f：いちばん目立つ炎
 function fgAround(dt,w,f){const g=FG;g.li+=((f?Math.min(1,w/260):0)-g.li)*Math.min(1,dt*6);if(!f)return;const q=1-Math.exp(-dt*7),x=f.x,y=f.y+f.q*.35,z=f.z;if(g.lp.distanceToSquared(f)>900)g.lp.set(x,y,z);else{g.lp.x+=(x-g.lp.x)*q;g.lp.y+=(y-g.lp.y)*q;g.lp.z+=(z-g.lp.z)*q;}
