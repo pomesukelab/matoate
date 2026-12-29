@@ -1,7 +1,7 @@
-// VR のロックオンの印を撮る（両目の絵）：SEED=7 W=1600 H=900 node test2.mjs ./lockvshot.mjs     K=hm,ads,mx,car で選ぶ（hm＝ハンター、ads＝目の前に構えて照準器をのぞく、mx＝マルチロック、car＝ロケット砲車）。絵は /tmp/sh/lkv_*.jpg
+// VR のロックオンの印を撮る（両目の絵）：SEED=7 W=1600 H=900 node test2.mjs ./lockvshot.mjs     K=hm,ads,mx,car で選ぶ、NICE=1 で見本用（止まっている車両をどける）（hm＝ハンター、ads＝目の前に構えて照準器をのぞく、mx＝マルチロック、car＝ロケット砲車）。絵は /tmp/sh/lkv_*.jpg
 import {J,vready,vinit,vstep,vdraw,vshot,trig,clearFoes} from './vlib.mjs';const {ev,S,errs,p}=X,E=process.env,K=(E.K||'hm,ads,mx,car').split(',');
 await J(`(()=>{save.owned=ARSENAL.map(w=>w.id);save.loadout=['HM0','MX0'];VRS.help=false;return 1;})()`);await ev(m=>{__vr.VRstart(m);},+(E.ML||1));await vready();
-await J(`(()=>{VRS.help=false;P.maxhp=P.hp=1e6;P.invuln=1e9;updateWaves=()=>{};G.pending=[];for(const n of npcs){n.alive=false;n.m.root.visible=n.m.sh.visible=false;}window.FX=[];
+await J(`(()=>{VRS.help=false;VRS.fps=false;if(${E.NICE?1:0}){for(const o of VEH.list)o.pos.z-=400;}else P.maxhp=P.hp=1e6;P.invuln=1e9;updateWaves=()=>{};G.pending=[];for(const n of npcs){n.alive=false;n.m.root.visible=n.m.sh.visible=false;}window.FX=[];
  const o=new V3(P.pos.x,P.pos.y+3,P.pos.z),d=new V3();let b=0,bd=0;for(let i=0;i<72;i++){const a=i/72*6.2832;d.set(Math.sin(a),0,Math.cos(a));const t=rayWorld(o,d,.3,260).t;if(t>bd){bd=t;b=a;}}window.YAW=b;
  window.FOE=(ty,d,a)=>{const f=[Math.sin(YAW),Math.cos(YAW)],e=spawnEnemy(ty,P.pos.x+f[0]*d+f[1]*a,P.pos.z+f[1]*d-f[0]*a);e.aggro=true;e.emT=0;e.yaw=YAW+Math.PI+.4;e.maxhp=e.hp=1e6;e.def=Object.assign(Object.create(Object.getPrototypeOf(e.def)),e.def,{spd:0});FX.push(e);return FX.length-1;};return 1;})()`);await clearFoes();await vinit();await vstep(10);
 const face=a=>J(`(()=>{VR.yaw+=wrapPi(${a}-P.yaw);return 1;})()`);

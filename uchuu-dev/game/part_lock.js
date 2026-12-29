@@ -26,8 +26,8 @@ function lkFrame(dt){const D=lkSpec();if(!D){if(LK.on)lkOff();return;}LK.on=true
   // 続いているロック：外れた、遠い、隠れた、たおれた
   LK.i++;for(let i=LK.L.length-1;i>=0;i--){const l=LK.L[i],e=l.e;l.s+=dt;if(e.dead||e.hidden){LK.L.splice(i,1);continue;}const q=lkAng(e,o,d);l.o=q.o/a+q.a*1.5;l.on=q.o<=a*.35;l.x=q.o>D.k||q.L>R*1.15?l.x+dt:0;
     if(!D.thru&&LK.i%LK.L.length===i)l.h=lkSee(e)?0:l.h+dt*LK.L.length;if(l.x>.35||l.h>1.2){LK.L.splice(i,1);lkSnd(-1);}}
-  // 次にロックする敵：照準にいちばん近い 1 体。物かげの敵は、しばらく外して次を見る
-  let b=null,bs=1e9;if(D.n<2||LK.L.length<D.n)for(const e of enemies){if(e.dead||e.hidden||lkHas(e)||LK.bl.size&&LK.bl.get(e)>time)continue;const q=lkAng(e,o,d);if(q.L>R||q.o>a)continue;const s=q.o/a+q.a*1.5-(e===LK.c?.3:0);if(s<bs){bs=s;b=e;}}
+  // 次にロックする敵：照準にいちばん近い 1 体。物かげの敵は、しばらく外して次を見る。閉じかけている敵は、合わせる範囲にいる間は変えない（.8。敵が固まっていると、手のふるえで次々に入れかわって、いつまでも閉じない）
+  let b=null,bs=1e9;if(D.n<2||LK.L.length<D.n)for(const e of enemies){if(e.dead||e.hidden||lkHas(e)||LK.bl.size&&LK.bl.get(e)>time)continue;const q=lkAng(e,o,d);if(q.L>R||q.o>a)continue;const s=q.o/a+q.a*1.5-(e===LK.c?.8:0);if(s<bs){bs=s;b=e;}}
   if(b&&D.n<2&&LK.L.length&&(LK.L[0].on||bs>LK.L[0].o-.2))b=null;if(b&&!D.thru&&!lkSee(b)){if(LK.bl.size>60)LK.bl.clear();LK.bl.set(b,time+.3);b=null;}
   if(b&&b===LK.c){LK.g=0;LK.t+=dt/D.t;if(LK.t>=1){if(D.n<2)LK.L.length=0;LK.L.push({e:b,s:0,o:0,x:0,h:0,on:true});LK.c=null;lkSnd(LK.L.length);}}
   else if(b||!LK.c||LK.c.dead||LK.c.hidden||(LK.g+=dt)>.15){LK.c=b;LK.t=LK.g=0;} // 指や手がふるえて一瞬外れても、はじめからにはしない
