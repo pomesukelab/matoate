@@ -6,8 +6,8 @@
 const FG={t:0,ok:false,max:84,list:[],ord:[],m:null,A:null,B:null,C:null,w:0,on:[null,null],gt:[0,0],lp:new V3(),li:0,st:0,ht:0,hot:[],oc:new Uint8Array(1024),ar:0};
 const fgUses=w=>!!w&&(w.kind==='flame'||w.ex==='np'||w.ex==='db'||w.sup==='el');
 // 描くときに絵を読む回数を 1 回ですませるため、同じ所にとなりのコマも入れた絵を、はじめに 1 回だけ GPU で作る（赤緑＝このコマ、青と濃さ＝次のコマ。地面の炎は、1 コマで上へ流れる分だけずらしておく）
-function fgBake(src){const rt=new THREE.WebGLRenderTarget(2048,2048,{depthBuffer:false,stencilBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),sc=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{t:{value:src}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`uniform sampler2D t;varying vec2 v;void main(){vec2 c=floor(v*8.),p=v*8.-c;float f=c.y*8.+c.x,k=step(31.5,f),h=k>.5?min(f+1.,59.):mod(f+1.,32.);p.y=clamp(p.y-(1.-k)*.026*smoothstep(.02,.45,.94-p.y),.002,.998);gl_FragColor=vec4(texture2D(t,v).rg,texture2D(t,(vec2(mod(h,8.),floor(h*.125+.001))+p)*.125).rg);}`,depthTest:false,depthWrite:false,toneMapped:false,blending:THREE.NoBlending}));q.frustumCulled=false;sc.add(q);
+function fgBake(src){const rt=new THREE.WebGLRenderTarget(2048,2048,{depthBuffer:false,stencilBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapNearestFilter}),sc=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{t:{value:src}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`uniform sampler2D t;varying vec2 v;void main(){vec2 c=floor(v*8.),p=v*8.-c;float f=c.y*8.+c.x,k=step(31.5,f),h=k>.5?min(f+1.,59.):mod(f+1.,32.);p.y=clamp(p.y-(1.-k)*.026*clamp(2.14-2.326*p.y,0.,1.),.002,.998);gl_FragColor=vec4(texture2D(t,v).rg,texture2D(t,(vec2(mod(h,8.),floor(h*.125+.001))+p)*.125).rg);}`,depthTest:false,depthWrite:false,toneMapped:false,blending:THREE.NoBlending}));q.frustumCulled=false;sc.add(q);
   const R=renderer,x=R.xr.enabled,L=R.vrLit,o=R.getRenderTarget();R.vrLit=false;R.xr.enabled=false;R.setRenderTarget(rt);R.render(sc,new THREE.OrthographicCamera(-1,1,1,-1,0,1));R.setRenderTarget(o);R.xr.enabled=x;R.vrLit=L;q.geometry.dispose();q.material.dispose();return rt.texture;}
 function fgLoad(){if(FG.t)return;FG.t=1;armSnd();(async()=>{const q=await fetch('fp/x/kaen.webp');if(!q.ok)throw 0;const im=await createImageBitmap(await q.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),gl=renderer.getContext();
   // 赤と緑だけを使うので、2 成分の絵として送る。送れない端末では、ふつうの絵にする。送ったあと、fgBake で、となりのコマも入れた絵に作りかえる
@@ -16,17 +16,18 @@ function fgLoad(){if(FG.t)return;FG.t=1;armSnd();(async()=>{const q=await fetch(
   const g=new THREE.InstancedBufferGeometry(),n=FG.max;g.setAttribute('position',new THREE.Float32BufferAttribute([-.475,.13,0,-.38,.01,0,.38,.01,0,.475,.13,0,.475,.70,0,.27,.95,0,-.27,.95,0,-.475,.70,0],3));g.setIndex([0,1,2,0,2,3,0,3,4,0,4,7,7,4,5,7,5,6]); // 絵のない角は、はじめから描かない
   for(const k of ['A','B','C']){const a=FG[k]=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('i'+k,a);}g.instanceCount=0;g.userData.keep=true;
   const m=new THREE.ShaderMaterial({uniforms:Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog,REALFOGU]),{xa:{value:t},xG:{value:1},xH:{value:new V3()},xD:{value:null},xS:{value:new V3()},fxA:{value:REALU.fxA},fxS:{value:REALU.fxS}}),transparent:true,depthWrite:false,fog:true,
+    // vU＝絵の中の場所と、絵のます　vB＝燃えつきた分の割りもどし、次のコマの割合、燃えつきた分、目からの奥行き（その場の炎は負）　vC＝濃さ、すすの濃さ、1／厚み、1／足もとをぼかす高さ
     // iA＝場所（0 は地面、1 はまん中）と大きさ m（負なら左右を裏返す）　iB＝傾き、コマ、燃えつきた割合、種類（その場の炎は負、火の雲は正。大きさから 1 を引いた値は、下から描かない割合）　iC＝濃さ、すすの濃さ、炎の厚み m、足もとをぼかす高さ
     // 炎には厚みがあるとみなして、板をその分だけ手前に置く。スマホと PC は、ひとつ前のコマの奥行き（すき間の影の絵）を読み、地面・壁・敵の体に近い所をぼかす（板がまっすぐ切れて見えない）。VR は奥行きの絵がないので、手前に置くだけ
-    vertexShader:`attribute vec4 iA,iB,iC;uniform vec3 xH,xS;varying vec2 vU;varying vec4 vB,vC;
+    vertexShader:`attribute vec4 iA,iB,iC;uniform vec3 xH,xS;varying vec4 vU,vB,vC;
 #ifdef VRLIT
 #include <fog_pars_vertex>
 #else
 uniform vec3 realSunDir;uniform vec4 realFogA,realFogB,realFogC;uniform float fogNear,fogFar;varying vec4 vF;
 #endif
 void main(){vec3 F=xH-iA.xyz;float D=max(length(F),.001),S=abs(iA.w),k=step(0.,iB.w),c=cos(iB.x),s=sin(iB.x);F/=D;vec3 X=normalize(vec3(F.z+.00001,0.,-F.x)),Y=normalize(mix(mix(cross(F,X),vec3(0.,1.,0.),.8),cross(F,X),k));
- vec2 u=mix(position.xy,vec2(position.x+.005,position.y+.04),k);u.y=max(u.y,abs(iB.w)-1.);vec2 q=vec2(u.x,u.y-mix(.0625,.47,k));vec3 P=iA.xyz+((X*c+Y*s)*q.x+(Y*c-X*s)*q.y)*S;vU=vec2(u.x*sign(iA.w)+.5,1.-u.y);vB=iB;vC=iC;vC.w=max(iC.w,(1.-xS.z)*(1.-k)*.075);vC.z=min(iC.z*mix(mix(1.,.3,smoothstep(0.,.5,u.y)),1.,xS.z),D*.6);
- vec4 mvPosition=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*mvPosition;vec4 z=projectionMatrix*viewMatrix*vec4(P+F*vC.z,1.);gl_Position.z=z.z/z.w*gl_Position.w;vB.w=-mvPosition.z*(k*2.-1.);
+ vec2 u=mix(position.xy,vec2(position.x+.005,position.y+.04),k);u.y=max(u.y,abs(iB.w)-1.);vec2 q=vec2(u.x,u.y-mix(.0625,.47,k));vec3 P=iA.xyz+((X*c+Y*s)*q.x+(Y*c-X*s)*q.y)*S;float f=floor(iB.y),h=min(iC.z*mix(mix(1.,.3,smoothstep(0.,.5,u.y)),1.,xS.z),D*.6);vU=vec4(u.x*sign(iA.w)+.5,1.-u.y,mod(f,8.),floor(f*.125+.001));vB=vec4(1./(1.-iB.z*.62),iB.y-f,iB.z*.62,0.);vC=vec4(iC.xy,1./max(h,.01),1./(max(iC.w,(1.-xS.z)*(1.-k)*.075)+.001));
+ vec4 mvPosition=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*mvPosition;vec4 z=projectionMatrix*viewMatrix*vec4(P+F*h,1.);gl_Position.z=z.z/z.w*gl_Position.w;vB.w=-mvPosition.z*(k*2.-1.);
 #ifdef VRLIT
 #include <fog_vertex>
 #else
@@ -35,17 +36,17 @@ void main(){vec3 F=xH-iA.xyz;float D=max(length(F),.001),S=abs(iA.w),k=step(0.,i
   vF=vec4(realFogB.rgb+realFogC.rgb*pow(max(dot(V/max(d,1e-3),realSunDir),0.),7.),1.-(1.-smoothstep(fogNear,fogFar,d)*realFogB.w)*exp(-O));}
 #endif
 }`,
-    fragmentShader:`uniform sampler2D xa,xD;uniform vec3 fxA,fxS,xS;uniform float xG;varying vec2 vU;varying vec4 vB,vC;
+    fragmentShader:`uniform sampler2D xa,xD;uniform vec3 fxA,fxS,xS;uniform float xG;varying vec4 vU,vB,vC;
 #ifdef VRLIT
 #include <fog_pars_fragment>
 #else
 varying vec4 vF;
 #endif
-void main(){float f=floor(vB.y),b=vB.y-f;
+void main(){
  // となりのコマへ、なめらかに移る。炎は上へ流れるので、流れる分だけずらして重ねる（二重に見えない）。2 コマ分が 1 枚に入っている（fgBake）
- vec4 w=texture2D(xa,(vec2(mod(f,8.),floor(f*.125+.001))+clamp(vec2(vU.x,vU.y+(vB.w>0.?0.:.026*b*smoothstep(.02,.45,.94-vU.y))),.006,.994))*.125);vec2 q=mix(w.rg,w.ba,b);
- float a=q.r,e=max(q.g-vB.z*.62*a,0.)/(1.-vB.z*.62),l=min(a,e*1.7),t=e/(a+.004);a=(l+(a-l)*vC.y)*vC.x*clamp((1.-vU.y)/(vC.w+.001),0.,1.);if(a<.01)discard;if(xS.z>.5){float z=texture2D(xD,gl_FragCoord.xy*xS.xy).g;if(z>0.)a*=clamp((z-abs(vB.w))/vC.z+1.,0.,1.);}
- vec3 c=mix(vec3(.50,.066,.007),vec3(1.75,.46,.062),smoothstep(.20,.60,t));c=mix(c,vec3(2.35,1.12,.27),smoothstep(.58,1.,t))*smoothstep(.02,.30,t)*xG;
+ vec4 w=texture2D(xa,(vU.zw+vec2(vU.x,vU.y+(vB.w>0.?0.:.026*vB.y*clamp(2.14-2.326*vU.y,0.,1.))))*.125);vec2 q=mix(w.rg,w.ba,vB.y);
+ float a=q.r,e=max(q.g-vB.z*a,0.)*vB.x,l=min(a,e*1.7),t=e/(a+.004);a=(l+(a-l)*vC.y)*vC.x*min((1.-vU.y)*vC.w,1.);if(a<.01)discard;if(xS.z>.5){float z=texture2D(xD,gl_FragCoord.xy*xS.xy).g;if(z>0.)a*=clamp((z-abs(vB.w))*vC.z+1.,0.,1.);}
+ vec3 c=mix(vec3(.50,.066,.007),vec3(1.75,.46,.062),clamp(t*2.5-.5,0.,1.));c=mix(c,vec3(2.35,1.12,.27),clamp(t*2.38-1.38,0.,1.))*clamp(t*3.6-.07,0.,1.)*xG;
  c+=(fxA*.050+fxS*.022)*(1.-.6*t);gl_FragColor=vec4(c,a);
 #ifdef VRLIT
 #include <fog_fragment>
@@ -99,9 +100,9 @@ function fgClear(){FG.list.length=0;FG.on[0]=FG.on[1]=null;FG.w=3;if(FG.m){FG.m.
 function fgAround(dt,w,f){const g=FG;g.li+=((f?Math.min(1,w/260):0)-g.li)*Math.min(1,dt*6);if(!f)return;const q=1-Math.exp(-dt*7),x=f.x,y=f.y+f.q*.35,z=f.z;if(g.lp.distanceToSquared(f)>900)g.lp.set(x,y,z);else{g.lp.x+=(x-g.lp.x)*q;g.lp.y+=(y-g.lp.y)*q;g.lp.z+=(z-g.lp.z)*q;}
   const k=g.li*(.35+2.3*REALU.night.x)*(.88+.12*Math.sin(G.time*13.7)*Math.sin(G.time*7.9));if(flashLight.intensity<k){flashLight.position.copy(g.lp);flashLight.intensity=k;}
   aLoop('fire','fireL',.8*g.li*Math.min(1,f.a),1,g.lp,24);
-  if((g.st-=dt)>0)return;g.st=flR(.5,.75);const L=g.list,c=L[Math.random()*L.length|0];if(!c||c.k||c.dl>0||c.D>150)return;
+  if((g.st-=dt)>0)return;g.st=flR(.85,1.2);const L=g.list,c=L[Math.random()*L.length|0];if(!c||c.k||c.dl>0||c.D>150)return;
   for(let i=0;i<3;i++)sparks.emit(c.x+flR(-.3,.3)*c.q,c.y+c.q*flR(.2,.5),c.z+flR(-.3,.3)*c.q,flR(-2.5,2.5),flR(8,15),flR(-2.5,2.5),flR(.6,1.1),1,.5,.16);
-  if(!xfOn()||c.e||c.q<5||XF.list.length>50)return;const b=flR(.03,.05);xfAdd({k:1,f0:.04,x:c.x,y:c.y+c.q*.74,z:c.z,vx:flR(-.5,.5),vy:flR(3.4,5),vz:flR(-.5,.5),drag:.3,rise:.3,s0:c.q*flR(.5,.65),s1:c.q*flR(1.05,1.5),life:flR(2.4,3.4),al:VR.on?.6:.46,roll:flR(-3,3),spin:flR(-.2,.2),r:b,g:b*.95,b:b*.9,gy:-1e4});}
+  if(!xfOn()||c.e||c.q<5||XF.list.length>50)return;const b=flR(.03,.05);xfAdd({k:1,f0:.04,x:c.x,y:c.y+c.q*.74,z:c.z,vx:flR(-.5,.5),vy:flR(3.4,5),vz:flR(-.5,.5),drag:.3,rise:.3,s0:c.q*flR(.5,.65),s1:c.q*flR(.95,1.3),life:flR(2.4,3.4),al:VR.on?.6:.46,roll:flR(-3,3),spin:flR(-.2,.2),r:b,g:b*.95,b:b*.9,gy:-1e4});}
 // 手前の炎で隠れる所は描かない。画面を 32×32 のますに分け、近い炎から順に、濃い所（9 割より濃い）に印を付けていく。全部隠れる炎は描かず（急に消えないよう .1 秒かけて消す）、下のほうだけ隠れる炎は、隠れない高さから上だけを描く。O は遠い順に並べて返す
 // 描く広さの合計（画面何枚分か）にも上限を付ける。炎がたくさん重なっても、重くならない（遠い炎から消す）
 function fgHide(O,dt){const E=camera.matrixWorld.elements,M=camera.projectionMatrix.elements,kx=VR.on?.62:M[0],ky=VR.on?.62:M[5],C=FG.oc,q=Math.min(1,dt*10),cl=v=>v<0?0:v>31?31:v|0,cap=VR.on?3:4;C.fill(0);O.sort((a,b)=>b.D-a.D);let w=0,S=0;
