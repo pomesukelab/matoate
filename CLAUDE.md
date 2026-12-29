@@ -37,7 +37,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_toss.js`、`patch_toss.py` | VR で、トリガーを引いたまま腕を振って手榴弾を投げる（発煙筒、地雷、自動の銃も）。落ちる所の点線、壁でのはね返り（スマホにも効く） |
 | `part_lit.js`、`lit_chunk.js`、`part_env.js` | VR 用の軽い光、空、煙 |
 | `part_fx.js` | 爆発の炎と煙（`XP`、`xfBoom`）、建物が崩れるときの砂ぼこり（`xfFall`）。どちらも VR とスマホの両方。絵の作り方は、流れの計算 `asset/fx/boom.c` → `pack.py`（VR）、`pack_p.py`（スマホ） |
-| `part_world.js`、`part_cull.js`、`part_win.js`、`part_grass.js`、`part_hole.js`、`part_hangar.js` | 街の描画、間引き、窓、草、弾の跡、格納庫の作戦室 |
+| `part_world.js`、`part_cull.js`、`part_win.js`、`part_grass.js`、`part_hole.js`、`part_hangar.js` | 街の描画、間引き、窓、草、弾の跡、格納庫の作戦室。**VR の隊員は、見えている間は毎コマ動かす（`vrAnim`。休ませるのは、見えていないときと 40m より遠いときだけ）。休ませるコマに、銃・向き・場所のどれかだけを替えない（体と銃がずれて、震えて見える）** |
 | `part_stair.js`、`patch_stair.py` | 登れる階段。建物の非常階段（VR でもスマホでも同じ鉄の階段。屋上の壁に出口が開く）、高架道路、歩道橋、神社の石段 |
 | `part_far.js`、`patch_far.py` | 遊べる範囲の外の景色（街の続き、山、海、渓谷のがけ、煙、地平線）。絵の作り方は `asset/far/`。山の森は、斜面を横から見た絵（`fp/x/mori.webp`）を、見る人のまわりの円に立てて貼る（`farHillMat`）。**sRGB の絵は、読むだけで線形の色になる（three の改造）。`fLin` を重ねると真っ黒に近くなる**。**`FAR_LIT` は、しぶきや粉じんの頂点の計算にも入るので、`texture2DLodEXT` など画素だけで使える物は入れない（塀の外の影は `FAR_SH` に分けてある）** |
 | `part_sea.js`、`patch_sea.py` | 港の海と渓谷の川の波。形は動かさず、波の絵（計算で作る。つなぎ目なし）で面の傾きだけを変える。映りは、スマホと PC はひとつ前のコマの画面、VR は空の色。港の海の上は `seaAt(x)`（弾は水面でしぶきを上げ、弾の跡・こげ跡・しみは残さない） |
@@ -175,7 +175,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | がれきや庭の物の上に立った所、がれきの上の敵を撮る | `LAZY=1 ML=1 K=rub,foe node soloph_run.mjs ./atshot.mjs`（`K=pt PT="x,z,0,0"` で好きな所。`PAGE=前の版.html O=o` で前の版。使い方はファイルの頭） |
 | 前の版で作った途中のセーブを、新しい版で再開できるか（街の作り方を変えたとき） | `ML=0,1,5,7 node sv_old.mjs 前の版.html index.html`。最後が「全部 ○」なら通過 |
 | 同じ種から、どの端末でも同じ街ができるか（街の作り方を変えたとき） | `node sv_seed.mjs`、`MAPS=city,port node sv_dev.mjs`（引き継ぎの「違い」が「なし」なら通過） |
-| 公開する一式で起動するか（`pub.sh` のあと） | `node pubtest.mjs`（`FLAT=1` でスマホ表示）|
+| 公開する一式で起動するか（`pub.sh` のあと） | Quest `node pubtest.mjs`、PC `FLAT=pc node pubtest.mjs`、iPhone `FLAT=ph node pubtest.mjs`（題字から出撃まで、ページのボタンで進む。**3 つとも動かす**。1 つずつ）|
 | スマホの描画の量を前の版と比べる | `SEED=7 node wt.mjs 前の版.html index.html`（`SEED` で同じ街になる。`M=0` で作戦）|
 | スマホの計算時間の内わけ | `SEED=7 node wp.mjs 前の版.html index.html`（あとに書いた版が重く出やすいので、順番を入れかえてもう 1 回）|
 | スマホの重さの小さな差（2 つの版を交互に測る） | `M=作戦 N=5 node wab.mjs 前の版.html index.html`（計算だけ。`RIDE=tank,mlrs SEAT=b CALM=1` で、車両の機銃を撃ち続けている間。`SEAT=a` は主な武器。`ED=9` を足すと噛まれている間、`DRV=1 ED=-14` を足すと追われて走る間）。`DRAW=1` を付けると、描く側の時間（三角形と画素の重さの目安。比の誤差は ±3〜4%）|
@@ -192,6 +192,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 隊員の動きの連続写真（隊員、銃を変えたとき） | `AT=-75,-70,4.95 A=fire,reload,turn,grab,knock,die WP=ar,sg,sr,rl FW=1 node sq.mjs 名前`（`WHO=me` で三人称の自分、`PAGE=前の版.html`、カメラは `CAM=`。使い方はファイルの頭）|
 | 隊員の身ぶりと会話の連続写真（台詞、身ぶり、隊員の動きを変えたとき） | `L=q_tidle_A_3,q_tidle_S_4 N=12 DT=.7 node ges.mjs 名前`（`L` は無線の声の番号。`AIM=1` で敵がいるとき、`ANG=1` で腕の向きと敵の向きの数字も出す）。二人プレイの両方の画面に出るかは `HOST=ph node coop.mjs ./gesnet.mjs`（「全部 OK」なら通過）|
 | 人の見た目を、いろいろな向きと動きで何回も撮る（人の形や絵を変えたとき） | スマホ `node live.mjs` を開いたままにして `asset/hito/toru.py` で撮る（使い方は `toru.py` の頭）、VR `W=960 H=700 SEED=7 node test2.mjs ./hitov.mjs`。重さは `SQUAD=1 CALM=1 M=1 node wab.mjs 前の版.html index.html`（隊員を前に並べたまま測る） |
+| VR で、隊員が震えたり、がたついたりして見えないか（隊員の動き、間引き、銃の向き、隊員の移動を変えたとき） | `NODRAW=1 SEED=7 W=480 H=320 node test2.mjs ./gata.mjs`（約 40 秒。`K=立つ,走る,見回す,戦う,乗る,がれき,飛ぶ` で場面、`HZ=36` でコマ数が落ちたとき、`ML=0` で地図、`V=5` で大きく動いた所の前後のコマ、`PAGE=../前の版.html` で前の版。「全部 OK」なら通過） |
 | 隊員の体や敵が、1 コマだけ飛んでいないか（隊員・敵の動き、敵の移動を変えたとき） | `ML=7 node pop.mjs`（`ML=1` で都市。約 50 秒。目安はファイルの頭。`V=1` で飛びの前後の数字も出す）|
 | 敵の声・足音が動きと合っているか（敵の動き、音を変えたとき） | `LOG=1 NOV=1 T=ant,wasp node evmov.mjs x.mp4`（鳴った音の時刻と名前だけ）、`node evmov.mjs 出力.mp4` で 8 種類の音つきの動画（約 6 分）、`PLAY=14 STEM=1` で撃ち合う場面（新しい音と前からの音を別々の WAV にも出す）|
 | 作戦 26 を始まりから終わりまで、自動で 2 回続けて遊ぶ（山の主、`part_m26.js` を変えたとき） | `ML=25 LAZY=1 NODRAW=1 node soloph_run.mjs ./m26.mjs`（「全部 ○」なら通過。`A=save` で 7 か所のセーブと「続きから」、`NODRAW` なしの `A=wt DSF=2` で重さ、`A=shot` で場面ごとの絵）、VR で途中で止まらないか `W=480 H=320 node test2.mjs ./m26vr.mjs`（「計算式の合計」が 0 なら通過）|
@@ -204,7 +205,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 ## 公開
 
 1. 上の試験を通す
-2. `./pub.sh` で `uchuu/` に写す → `cd t && node pubtest.mjs`
+2. `./pub.sh` で `uchuu/` に写す → `cd t && node pubtest.mjs && FLAT=pc node pubtest.mjs && FLAT=ph node pubtest.mjs`（PC だけは、ページを開いた瞬間に街を作り始めるので、ほかの 2 つが動いても止まることがある）
 3. `uchuu/` と `uchuu-dev/` をいっしょにコミットして `main` に入れる
 4. `gh api "repos/pomesukelab/matoate/actions/runs?per_page=1"` で、公開の成功を確かめる
 
