@@ -17,8 +17,8 @@ r("const c=collide(P.pos,.55,.3);clampB(P.pos,.5);P.floorY=c.floor;if(P.pos.y<=c
 # 敵：がれきの山を下りるときも、足を付けたまま歩く
 r("    const c=collide(e.pos,e.r*.75,e.r*.8);\n","    const c=collide(e.pos,e.r*.75,e.r*.8),rb=AT.f===c.floor;\n")
 r("    if(e.pos.y<=c.floor){e.pos.y=c.floor;if(!fly&&!e.onGround","    if(e.pos.y<=c.floor||rb&&!fly&&!e.climb&&atStick(e,c.floor)){e.pos.y=c.floor;if(!fly&&!e.onGround")
-r("e.onGround=e.pos.y<=floorAt(e.pos.x,e.pos.z)+.9;","e.onGround=e.pos.y<=atFloor(e.pos.x,e.pos.z)+.9;")
-r("const f=floorAt(e.pos.x+ux*D*k/4,e.pos.z+uz*D*k/4)-e.pos.y;if(f>top)top=f;","const f=atFloor(e.pos.x+ux*D*k/4,e.pos.z+uz*D*k/4)-e.pos.y;if(f>top)top=f;")
+r("e.onGround=e.pos.y<=floorAt(e.pos.x,e.pos.z)+.9;","e.onGround=e.pos.y<=atFloorE(e.pos.x,e.pos.z)+.9;")
+r("const f=floorAt(e.pos.x+ux*D*k/4,e.pos.z+uz*D*k/4)-e.pos.y;if(f>top)top=f;","const f=atFloorE(e.pos.x+ux*D*k/4,e.pos.z+uz*D*k/4)-e.pos.y;if(f>top)top=f;")
 # 落ちた品物、二人プレイの相方と隊員の影、助け起こす輪、投げる道すじ、車両の傾き、倒れた体
 r("clampB(m.position,1);const fl=floorAt(m.position.x,m.position.z);","clampB(m.position,1);const fl=atFloor(m.position.x,m.position.z);")
 r("pk.chk=.4;const f=floorAt(pk.m.position.x,pk.m.position.z);if(f<pk.fl-.2){","pk.chk=.4;const f=atFloor(pk.m.position.x,pk.m.position.z);if(f>pk.fl+.05&&pk.rest)pk.m.position.y=f+pk.h;if(f<pk.fl-.2){")
@@ -54,10 +54,10 @@ r("b.body.position.set(x,yb+hh,z);PHYS.addBody(b.body);}\n  buildings.push(b);re
 r("b.body.addShape(new CANNON.Box(CV(hx,h/2,hx)));b.body.position.set(x,h/2,z);PHYS.addBody(b.body);}\n  buildings.push(b);return b;","b.body.addShape(new CANNON.Box(CV(hx,h/2,hx)));b.body.position.set(x,h/2,z);PHYS.addBody(b.body);}\n  atRock(m,b);buildings.push(b);return b;")
 r("  b.top=b.h=g-.1;if(b.body){","  atGone(b);b.top=b.h=g-.1;if(b.body){")
 r("  let best=tmax,kind=null,obj=null;\n  for(const e of enemies){\n    if(e.dead){if(e.body){","  let best=tmax,kind=null,obj=null,N=null;\n  for(const e of enemies){\n    if(e.dead){if(e.body){")
-r("if(b.state!==0)continue;const t=rayBox(o,d,b);if(t>tmin&&t<best){best=t;kind='bld';obj=b;}}","if(b.state!==0)continue;if(b.sp){const t=atRayB(b,o,d,tmin,best);if(t>=0){best=t;kind='bld';obj=b;N=AT_N.slice();}continue;}const t=rayBox(o,d,b);if(t>tmin&&t<best){best=t;kind='bld';obj=b;}}")
+r("if(b.state!==0)continue;const t=rayBox(o,d,b);if(t>tmin&&t<best){best=t;kind='bld';obj=b;}}","if(b.state!==0)continue;if(b.sp){const t=atRayB(b,o,d,tmin,best);if(t>=0){best=t;kind='bld';obj=b;N=AT_N.slice();}continue;}const t=rayBox(o,d,b);if(t>tmin&&t<best){best=t;kind='bld';obj=b;}}\n  for(const q of AT.S){const t=atRayB(q,o,d,tmin,best);if(t>=0){best=t;kind='bld';obj=q.b;N=AT_N.slice();}}")
 r("  return {t:best,kind,obj};\n}\n","  return {t:best,kind,obj,n:kind==='bld'&&obj.sp?N:null};\n}\n")
 r("function hitNormal(hit,hp,out){\n","function hitNormal(hit,hp,out){if(hit.n)return out.set(hit.n[0],hit.n[1],hit.n[2]);\n")
-r("const h=rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}","const h=b.sp&&!VEH.cur&&(b.ay>1e8||pivot.y<b.top&&pivot.x>b.minX-.6&&pivot.x<b.maxX+.6&&pivot.z>b.minZ-.6&&pivot.z<b.maxZ+.6)?atRayB(b,pivot,dir,0,t+.35):rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}")
+r("const h=rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}","const h=b.sp&&!VEH.cur&&(b.ay>1e8||pivot.y<b.top&&pivot.x>b.minX-.6&&pivot.x<b.maxX+.6&&pivot.z>b.minZ-.6&&pivot.z<b.maxZ+.6)?atRayB(b.sl||b,pivot,dir,0,t+.35):rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<t)t=Math.max(.4,h-.35);}")
 r("const t=rayBox(m,c.clone().divideScalar(L||1),b);if(t>=0&&t<L-e.r){blocked=true;break;}","const t=atRayB(b,m,c.clone().divideScalar(L||1),0,L);if(t>=0&&t<L-e.r){blocked=true;break;}")
 r("if(b.state!==0)continue;const t=rayBox(m,c,b);if(t>=0&&t<L-e.r){bl=true;break;}}","if(b.state!==0)continue;const t=atRayB(b,m,c,0,L);if(t>=0&&t<L-e.r){bl=true;break;}}")
 r("r.pos.y<b.top-.3&&r.pos.y>(b.y0||0)-.2){if(r.impact)boom=true;","r.pos.y<b.top-.3&&r.pos.y>(b.y0||0)-.2&&(!b.sp||atSeg(b,r.pos,r.vel,dt/steps)&&(r.impact||Math.abs(AT_N[1])<.6))){if(r.impact)boom=true;")
@@ -67,3 +67,16 @@ r("g.pos.z<b.maxZ&&g.pos.y<b.top){gone=true;break;}}","g.pos.z<b.maxZ&&g.pos.y<b
 r("function floorAt(x,z){let f=groundY(x,z);for(const b of bNear(x,z,.5))if(b.state===0&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)f=Math.max(f,b.top);return f;}","function floorAt(x,z){let f=groundY(x,z);for(const b of bNear(x,z,.5))if(b.state===0&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)f=Math.max(f,atRoof(b,x,z));return f;}")
 r("if(b.state===0&&r.pos.y>b.top-.8&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)f=Math.max(f,b.top);return f;}","if(b.state===0&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ){const t=atRoof(b,x,z);if(r.pos.y>t-.8)f=Math.max(f,t);}return f;}")
 r("function tossWall(r,b){const x=","function tossWall(r,b){if(b.sp){const n=AT_N,v=r.vel,q=v.x*n[0]+v.y*n[1]+v.z*n[2];if(q<0){v.x-=1.42*q*n[0];v.y-=1.42*q*n[1];v.z-=1.42*q*n[2];}return;}const x=")
+
+# 目印の建物と、港のクレーン
+r("cx=x0+16,cz=z0+16,k=LAND[key];","cx=x0+16,cz=z0+16,k=LAND[key],n0_=buildings.length,m0_=worldGroup.children.length;")
+r("      }\n  }\n}\nfunction addFlatBuilding(","      }\n    atLand(k,cx,cz,n0_,m0_);}\n}\nfunction addFlatBuilding(")
+r("b.body.position.set(x,17,z);PHYS.addBody(b.body);}buildings.push(b);}}\n","b.body.position.set(x,17,z);PHYS.addBody(b.body);}buildings.push(b);}atLook('crane',buildings.slice(-4),[[cg]],B-12,cz,.12);}\n")
+r("add(cx,cz+sz*hs,wb+1.6,1.15,.55);}\n","add(cx,cz+sz*hs,wb+1.6,1.15,.55);}atLook('rtg',buildings.slice(-6),[[g]],cx,cz,.12);\n")
+for a,n in (("for(const b of buildings){if(b.state===0&&r.pos.x>b.minX",2),("for(const b of buildings){if(b.state===0&&w.pos.x>b.minX",1),("for(const b of buildings){if(b.state===0&&g.pos.x>b.minX",1),("let blocked=false;for(const b of buildings){if(b.state!==0)continue;const t=atRayB(b,m,",1)):
+  r(a,a.replace("for(const b of buildings){","for(let k_=0,n_=atN();k_<n_;k_++){const b=atI(k_);"),n)
+# 「続きから」の置き場所：見えている形の外（玄関先など）なら、そのまま
+r("return buildings.some(b=>b.state===0&&x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r&&y<b.top-.4&&y>(b.y0||0)-1.6);}","return buildings.some(b=>b.state===0&&x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r&&y<b.top-.4&&y>(b.y0||0)-1.6&&!(r<.5&&b.ap&&b.ap.length&&atSkip(b,{x,y,z})));}")
+r("_m.makeTranslation(B-1.1,0,Z0+9+i*18);bm.setMatrixAt(i,_m);}worldGroup.add(shade(bm,true,false));","_m.makeTranslation(B-1.1,0,Z0+9+i*18);bm.setMatrixAt(i,_m);}worldGroup.add(shade(bm,true,false));atIn('係船柱',bm,.06);")
+# 歩道橋の階段の中へ、橋の下から入れないように
+r("      br.rails=rb;}\n    bridges.push(br);n++;","      br.rails=rb;}\n    atSteps(wp.slice(1),br);bridges.push(br);n++;")

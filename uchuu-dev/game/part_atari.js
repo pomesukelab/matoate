@@ -4,7 +4,7 @@
 //   がれき：建物がこわれたときに、見えている形（part_rub.js の ruBuild）から作る（atRub）
 //   かけらと、倒れた木：物理計算の箱が止まったときに作る（atBox）
 // 人（自分、隊員）は atMan で、AT_UP より低い所へは上がり、高い所からは押し出される。敵と車両は、ならした高さ（atRough）に乗る。どちらも高さと場所を直すだけで、速さと強さは変えない
-const ATC=16,AT_UP=.5,AT_UR=1,AT_UB=.85,AT_R=.30,AT={g:new Map(),R:[],B:[],hit:0,hh:0,nx:0,nz:0,sp:0,f:-1e9,ff:-1e9,st:0,t:0}; // g：16m 角ごとの一覧、R：がれきの一覧
+const ATC=16,AT_UP=.5,AT_UR=1,AT_UB=.85,AT_R=.30,AT={g:new Map(),R:[],B:[],hit:0,hh:0,nx:0,nz:0,sp:0,f:-1e9,ff:-1e9,st:0,t:0,S:[]}; // g：16m 角ごとの一覧、R：がれきの一覧、S：目印の建物とクレーンの、見えている形
 class AtP{constructor(h,nx,nz,s,ox,oz,u,mx){this.h=h;this.nx=nx;this.nz=nz;this.s=this.t=s;this.ox=ox;this.oz=oz;this.u=u;if(mx===undefined){mx=0;for(let i=0;i<h.length;i++)if(h[i]>mx)mx=h[i];}this.mx=mx; // s,t：ますの横と奥行き（m）、ox,oz：ます目の始まり（形の座標）、u：1 の高さ（m）、mx：いちばん高います
   this.x=0;this.y=0;this.z=0;this.c=1;this.n=0;this.k=1;this.r=AT_R;this.up=AT_UP;this.on=true;this.w=null;this.b=null;this.hb=null;this.it=null;this.K=null;this.x0=this.x1=this.z0=this.z1=0;}
   // x,y,z：置いた所、c,n：向き、k：高さの倍率、r：人の体の半径、up：走っているとき、これより低い所へは上がる、w：ならした高さ（がれきだけ）、b：がれきの元の建物、hb：付いている建物（くずれ始めたら効かない）、it：壊れる物（壊れたら効かない）
@@ -15,7 +15,7 @@ function atAdd(q){const W=q.nx*q.s,D=q.nz*q.t;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
   q.K=[];const m=.6;for(let i=Math.floor((x0-m)/ATC);i<=Math.floor((x1+m)/ATC);i++)for(let j=Math.floor((z0-m)/ATC);j<=Math.floor((z1+m)/ATC);j++){const k=atKey(i,j);let L=AT.g.get(k);if(!L)AT.g.set(k,L=[]);L.push(q);q.K.push(k);}
   q.x0=x0;q.x1=x1;q.z0=z0;q.z1=z1;return q;}
 function atDel(q){if(!q||!q.K)return;q.on=false;for(const k of q.K){const L=AT.g.get(k),i=L?L.indexOf(q):-1;if(i>=0)L.splice(i,1);}q.K=null;const i=AT.R.indexOf(q);if(i>=0)AT.R.splice(i,1);}
-function atClear(){AT.g.clear();atFree();AT.R.length=0;for(const o of AT.B)o.b.at=null;AT.B.length=0;}
+function atClear(){AT.g.clear();atFree();AT.R.length=0;for(const o of AT.B)o.b.at=null;AT.B.length=0;AT.S.length=0;}
 const atOn=q=>q.on&&!(q.it&&!q.it.alive)&&!(q.hb&&q.hb.state!==0);
 const atCell=(x,z)=>AT.g.get(atKey(Math.floor(x/ATC),Math.floor(z/ATC)));
 // 三角形を、真上から見た高さの表 F へ写す（ますの中心で測る。同じますでは高いほうを残す）
@@ -104,10 +104,10 @@ function atRayQ(q,o,d,t){const h=Math.hypot(d.x,d.z),g=Math.min(q.s,q.t)*.7,st=M
 // 地面から続いている部分のいちばん上の高さ。すきまが 1.6m より広い所（木の枝、軒、鉄棒の下）は、下を通れるので数えない。屋根のある囲い（物置など）の中は、屋根の高さまで埋める
 const AT_HU=.0125,AT_NB=32,AT_HI=3.1;let atMb=new Uint32Array(0),atTb=new Float32Array(0),atTr=new Float32Array(0);
 const atRoom=n=>{if(atTr.length<n*9){const t=new Float32Array(Math.max(n*9,atTr.length*2,36864));t.set(atTr);atTr=t;}},atFree=()=>{atMb=new Uint32Array(0);atTb=atTr=new Float32Array(0);};
-// 形 g の三角形のうち、高さ .06〜AT_HI にかかる物を atTr に集めて、枚数を返す。y：地面の高さ、m：置き方、grp：この組だけ
+// 形 g の三角形のうち、高さ .06〜AT_HI にかかる物を atTr に集めて、枚数を返す。y：地面の高さ、m：置き方、grp：この組だけ、add：これまでの枚数（続きに足す）
 function atTris(g,o){const p=g.attributes.position,n=p.count,I=g.index?g.index.array:null,N=I?I.length:n,E=o.m&&o.m.elements,V=new Float32Array(n*3),y0=o.y||0,G=o.grp,G0=G?G.start:0,G1=G?Math.min(N,G.start+G.count):N;
   for(let i=0,j=0;i<n;i++,j+=3){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(E){V[j]=E[0]*x+E[4]*y+E[8]*z+E[12];V[j+1]=E[1]*x+E[5]*y+E[9]*z+E[13]-y0;V[j+2]=E[2]*x+E[6]*y+E[10]*z+E[14];}else{V[j]=x;V[j+1]=y-y0;V[j+2]=z;}}
-  atRoom((G1-G0)/3);let k=0;for(let t=G0;t<G1;t+=3){const a=(I?I[t]:t)*3,b=(I?I[t+1]:t+1)*3,c=(I?I[t+2]:t+2)*3,p=V[a+1],q=V[b+1],r=V[c+1];if(p<.06&&q<.06&&r<.06||p>AT_HI&&q>AT_HI&&r>AT_HI)continue;const T=atTr;T[k]=V[a];T[k+1]=p;T[k+2]=V[a+2];T[k+3]=V[b];T[k+4]=q;T[k+5]=V[b+2];T[k+6]=V[c];T[k+7]=r;T[k+8]=V[c+2];k+=9;}return k/9;}
+  const k0=(o.add||0)*9;atRoom(k0/9+(G1-G0)/3);let k=k0;for(let t=G0;t<G1;t+=3){const a=(I?I[t]:t)*3,b=(I?I[t+1]:t+1)*3,c=(I?I[t+2]:t+2)*3,p=V[a+1],q=V[b+1],r=V[c+1];if(p<.06&&q<.06&&r<.06||p>AT_HI&&q>AT_HI&&r>AT_HI)continue;const T=atTr;T[k]=V[a];T[k+1]=p;T[k+2]=V[a+2];T[k+3]=V[b];T[k+4]=q;T[k+5]=V[b+2];T[k+6]=V[c];T[k+7]=r;T[k+8]=V[c+2];k+=9;}return k/9;}
 const atMap=(g,s,o)=>atGrid(atTris(g,o||{}),s,o||{});
 // atTr の n 枚から、ます s の地図を作る。win：この四角の中だけ、hi：高さの上限、trunk：木の幹、cut(x,z)：true の所は空ける
 function atGrid(n,s,o){const T=atTr,N=n*9,HI=o.hi||AT_HI,W=o.win;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;if(!n)return null;
@@ -124,7 +124,7 @@ function atGrid(n,s,o){const T=atTr,N=n*9,HI=o.hi||AT_HI,W=o.win;let x0=1e9,x1=-
       if(W){if(ex>1e-6||ex<-1e-6){const u=(x0-X)/ex,w=(x1-X)/ex;p=Math.max(p,Math.min(u,w));q=Math.min(q,Math.max(u,w));}else if(X<x0||X>x1)continue;if(ez>1e-6||ez<-1e-6){const u=(z0-Z)/ez,w=(z1-Z)/ez;p=Math.max(p,Math.min(u,w));q=Math.min(q,Math.max(u,w));}else if(Z<z0||Z>z1)continue;}
       if(p>q)continue;for(let k=Math.floor(p*K),k1=Math.ceil(q*K);k<=k1;k++){const w=K?k/K:0,y=Y+ey*w;if(y<0||y>HI)continue;const i=Math.floor((X+ex*w-x0)/s),j=Math.floor((Z+ez*w-z0)/s);if(i<0||j<0||i>=nx||j>=nz)continue;const c=j*nx+i,e=y*10|0,m=1<<e;any=true;if(M[c]&m){if(B[c*AT_NB+e]<y)B[c*AT_NB+e]=y;}else{M[c]|=m;B[c*AT_NB+e]=y;}}}}
   if(!any)return null;const H=new Uint8Array(C);any=false;
-  if(o.trunk){for(let q=0;q<C;q++)if(M[q]>>>2){H[q]=250;any=true;}return any?atCrop(H,nx,nz,s,x0,z0):null;} // 木：.2〜1.2m の高さにある幹だけを、高い柱として数える
+  if(o.trunk){for(let q=0;q<C;q++)if(M[q]>>>2){H[q]=250;any=true;}if(!any)return null;const Q=[],go=q=>{if(!H[q]){H[q]=1;Q.push(q);}};for(let i=0;i<nx;i++){go(i);go((nz-1)*nx+i);}for(let j=0;j<nz;j++){go(j*nx);go(j*nx+nx-1);}for(let a=0;a<Q.length;a++){const q=Q[a],i=q%nx;if(i)go(q-1);if(i<nx-1)go(q+1);if(q>=nx)go(q-nx);if(q<C-nx)go(q+nx);}for(let q=0;q<C;q++)H[q]=H[q]===1?0:250;return atCrop(H,nx,nz,s,x0,z0);} // 木：.2〜1.2m の高さにある幹だけを、高い柱として数える。中は埋める
   const F=new Float32Array(C),A=new Float32Array(C);for(let q=0;q<C;q++){let m=M[q],t=0;if(!m)continue;let a=0;for(let e=0;e<AT_NB-1;e++){if(!(m>>>e&1))continue;const y=B[q*AT_NB+e];a=y;if(t>=0){if(e*.1-t<1.6)t=y;else t=-1-t;}}F[q]=t<0?-1-t:t;A[q]=a;}
   // 外から歩いて入れない所を探す（1m より高い所は壁）。上に屋根があれば、中を屋根の高さまで埋める
   let hi=false;for(let q=0;q<C&&!hi;q++)hi=A[q]>=1.6;const S=new Uint8Array(C),Q=[];const go=q=>{if(!S[q]&&F[q]<1){S[q]=1;Q.push(q);}};if(hi){for(let i=0;i<nx;i++){go(i);go((nz-1)*nx+i);}for(let j=0;j<nz;j++){go(j*nx);go(j*nx+nx-1);}}
@@ -138,6 +138,9 @@ function atCrop(H,nx,nz,s,x0,z0){let a=nx,b=-1,c=nz,d=-1;for(let j=0;j<nz;j++)fo
 const AT_DE={庭:.15,畑:.15,公園:.15,生け垣:.12,神社:.18,給水塔:.18,照明塔:.15,車止め:.1,校庭:.12,高架の街灯:.12},AT_MC=new Map(),_atm=new THREE.Matrix4();
 function atShape(key,g,s,o){let q=AT_MC.get(key);if(q===undefined){q=atMap(g,s,o);AT_MC.set(key,q);}return q;}
 function atDeco(im,o){const s=o&&AT_DE[o.name];if(!s||!im||!im.count)return;const q=atShape(o.name+(o.at===undefined?'':o.at),im.geometry,s);if(!q)return;const A=im.instanceMatrix.array;for(let i=0;i<im.count;i++)atSet(q,A,i*16);}
+// 歩道橋の階段：段の下はコンクリートの固まり。前は、橋の下から中へ入れた。L：段 [x0,x1,z0,z1,高さ] の一覧、br：こわれたら効かない
+function atSteps(L,br){for(const p of L){const h=new Uint8Array(1);h[0]=Math.min(250,p.top/AT_HU+.5);const q=new AtP(h,1,1,p.maxX-p.minX,p.minX,p.minZ,AT_HU);q.t=p.maxZ-p.minZ;q.it=br;q.r=.28;atAdd(q);}}
+function atIn(n,im,s){const q=atShape(n,im.geometry,s);if(q)for(let i=0;i<im.count;i++)atSet(q,im.instanceMatrix.array,i*16);}
 function atSet(q,A,o){const a=Math.hypot(A[o],A[o+2]),b=Math.hypot(A[o+8],A[o+10]);if(a<.01||b<.01)return null;const y=A[o+13],p=q.put(A[o+12],y,A[o+14],Math.atan2(-A[o+2],A[o]),a,b);p.k=Math.hypot(A[o+4],A[o+5],A[o+6]);return atAdd(p);}
 // 壊れる物（塀、柵、ベンチ、自転車、街灯、木など）：形ごとの地図を、置いた数だけ使う
 function atBks(){for(const n in BK){const d=BK[n],L=d.items;if(!L.length)continue;const tree=!!d.baseLo||!!TREEX.sp&&TREEX.sp[n],br=d.he[0]*d.he[2]*4;const q=atShape('bk:'+n,d.base,tree?.09:br>9?.12:.08,tree?{hi:1.2,trunk:1,grp:d.base.groups[0]}:undefined);if(!q)continue;q.r=.34;for(const it of L){if(!it.alive)continue;const p=q.put(it.x,groundY(it.x,it.z),it.z,it.yaw,it.s,it.s);p.k=it.s;p.it=it;atAdd(p);}}}
@@ -167,13 +170,24 @@ function atRayB(b,o,d,t0,t1){if(!b.sp)return rayBox(o,d,b);let r=-1;for(const q 
 // 動く物（ロケット、手榴弾、酸など）が、いまのコマで形に当たったか。p：いまの場所、v：速さ、h：時間
 const _atO=new V3(),_atD=new V3();function atSeg(b,p,v,h){const L=v.length()*h;if(L<1e-5)return false;_atD.copy(v).normalize();_atO.copy(p).addScaledVector(_atD,-L-.05);return atRayB(b,_atO,_atD,0,L+.1)>=0;}
 // 家：形ごとに 1 回だけ作る（地図、三角形）。B：part_house.js の家の一覧
-function atHs(key,B){if(!/^hs\d/.test(key)||!B.list.length)return;const h=B.list[0].b.h,q=atShape('ie:'+key,B.geo,.1,{y:-h/2}),S=atSoup('ie:'+key,[[B.geo]]);if(!q)return;q.r=.38;for(const {b} of B.list){const x=b.mesh.position.x,z=b.mesh.position.z,w=b.mesh.rotation.y,p=q.put(x,0,z,w);p.hb=b;b.ap=[atAdd(p)];b.ay=2.6;b.sp=[new AtS(S,x,h/2,z,w)];}}
+function atHs(key,B){if(key==='ytruck')return atYt(B);if(!/^hs\d/.test(key)||!B.list.length)return;const h=B.list[0].b.h,q=atShape('ie:'+key,B.geo,.1,{y:-h/2}),S=atSoup('ie:'+key,[[B.geo]]);if(!q)return;q.r=.38;for(const {b} of B.list){const x=b.mesh.position.x,z=b.mesh.position.z,w=b.mesh.rotation.y,p=q.put(x,0,z,w);p.hb=b;b.ap=[atAdd(p)];b.ay=2.6;b.sp=[new AtS(S,x,h/2,z,w)];}}
+// 港の荷台のトラック：コンテナを積んだ物と、空の物
+function atYt(B){const M=new THREE.Matrix4().makeTranslation(-2,2.845,0);for(const {b} of B.list){const c=b.insts.length>1&&IB.ctr,k=c?'yt:1':'yt:0',x=b.mesh.position.x,z=b.mesh.position.z,w=b.mesh.rotation.y,G=c?[[B.geo],[IB.ctr.geo,M]]:[[B.geo]];let q=AT_MC.get(k);if(q===undefined){let n=0;for(const [g,m] of G)n=atTris(g,{m,add:n});q=atGrid(n,.1,{});AT_MC.set(k,q);}if(!q)continue;const p=q.put(x,0,z,w);p.r=.34;p.hb=b;b.ap=[atAdd(p)];b.ay=c?2.6:1e9;b.sp=[new AtS(atSoup(k,G),x,0,z,w)];}}
+// 目印の建物（電波塔、ドーム、ホテル、神社、給水塔）と、港のクレーン。前は、見えない箱をいくつか重ねただけだった
+// L：その箱（敵と車両は、前のまま箱で当てる）、G：[形, 置き方] の一覧（x,z がまん中）、s：人の地図のますの大きさ（0 なら、人は前からの物のまま）。AT.S の物は、建物の形をしているので、弾の計算が建物と同じに扱える
+function atLook(key,L,G,x,z,s){let q=null;if(s){q=AT_MC.get(key);if(q===undefined){let n=0;for(const [g,m] of G)n=atTris(g,{m,add:n});q=atGrid(n,s,{});AT_MC.set(key,q);}if(q){q=atAdd(q.put(x,0,z,0));q.r=.34;}}
+  const S=new AtS(atSoup(key,G),x,0,z,0),o={mesh:L[0].mesh,minX:S.minX,maxX:S.maxX,minZ:S.minZ,maxZ:S.maxZ,y0:S.y0,top:S.top,state:0,hp:Infinity,sp:[S],col:L[0].col,b:L[0]};AT.S.push(o);for(const b of L){b.sp=[];b.sl=o;if(q){b.ap=[q];b.ay=2.6;}}}
+const atN=()=>buildings.length+AT.S.length,atI=k=>k<buildings.length?buildings[k]:AT.S[k-buildings.length]; // 建物と AT.S を続けて調べるとき
+function atLand(k,cx,cz,n0,m0){const L=buildings.slice(n0).filter(b=>!b.mesh.geometry||!b.mesh.visible);if(!L.length)return;
+  if(k==='shrine')return atLook('la:'+k,L,[[shGeo(),new THREE.Matrix4().makeRotationY(Math.PI)]],cx,cz,0);if(k==='water')return atLook('la:'+k,L,[[wtGeo()]],cx,cz,0);if(k==='school')return;
+  const T=new THREE.Matrix4().makeTranslation(-cx,0,-cz),G=[];for(let i=m0;i<worldGroup.children.length;i++){const m=worldGroup.children[i];if(!m.isMesh||m.isInstancedMesh||!m.visible||!m.geometry)continue;m.updateMatrix();G.push([m.geometry,T.clone().multiply(m.matrix)]);}atLook('la:'+k,L,G,cx,cz,.15);}
 // 岩（森と渓谷）：もとの形 8 つを、置いた大きさに合わせてのばす
 function atRock(o,b){o.updateMatrixWorld(true);b.ap=[];b.ay=1e9;b.sp=[];o.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,s=.025,Y=.62;let q=AT_MC.get(g);if(!q){const p=g.attributes.position,I=g.index?g.index.array:Array.from({length:p.count},(_,i)=>i),P=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){P[i*3]=p.getX(i);P[i*3+1]=p.getY(i)+Y;P[i*3+2]=p.getZ(i);}let R=0;for(let i=0;i<P.length;i++)if(i%3!==1)R=Math.max(R,Math.abs(P[i]));const nx=Math.ceil(R*2/s)+1,F=new Float32Array(nx*nx);atRast(P,I,0,I.length,F,nx,nx,s,-nx*s/2,-nx*s/2);const H=new Uint8Array(nx*nx);for(let i=0;i<H.length;i++)H[i]=F[i]>0?clamp(F[i]/.006+.5,1,250):0;q=new AtP(H,nx,nx,s,-nx*s/2,-nx*s/2,.006);q.r=.36;AT_MC.set(g,q);}
     const E=m.matrixWorld.elements,a=Math.hypot(E[0],E[2]),k=E[5],c=Math.hypot(E[8],E[10]),w=Math.atan2(-E[2],E[0]),p=q.put(E[12],E[13]-Y*k,E[14],w,a,c);p.k=k;p.hb=b;b.ap.push(atAdd(p));b.sp.push(new AtS(atSoup(g,[[g]]),E[12],E[13],E[14],w,a,k,c));});}
 const atGone=b=>{if(b.ap)for(const q of b.ap)atDel(q);b.ap=b.sp=null;b.ay=0;};
-// 上に乗れる高さ（岩は、見えている形。ほかは箱の上）
-const atRoof=(b,x,z)=>b.ay>1e8?atOver(b,x,z):b.top;
+// 上に乗れる高さ（岩と空のトラックは、見えている形。ほかは箱の上で、玄関先やひさしの下は、足もとの地面）
+const atRoof=(b,x,z)=>{if(!b.ap)return b.top;const y=atOver(b,x,z);return b.ay>1e8||y<1?y:b.top;};
+function atFloorE(x,z){let f=Math.max(groundY(x,z),atRough(x,z));for(const b of bNear(x,z,.5))if(b.state===0&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)f=Math.max(f,b.top);return f;} // 敵は、箱の上を歩く
 // ---- ビル：壁から .3m より先まで出ている物（玄関のひさしの柱、室外機、1 階のバルコニーなど）と、階段で登れる屋上の設備
 function atBlds(){for(const b of buildings){const g=b.state===0&&b.rb&&b.rb.geometry,p=g&&g.attributes.position;if(!p||!p.array||p.isInterleavedBufferAttribute)continue;const A=p.array,I=g.index?g.index.array:null,N=I?I.length:p.count,hw=b.w/2,hd=b.d/2,y0=b.rb===b.lm?-b.h/2:0,X=hw+.31,Z=hd+.31,cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;
     const go=(y,out)=>{let k=0;for(let t=0;t<N;t+=3){const a=(I?I[t]:t)*3,c=(I?I[t+1]:t+1)*3,d=(I?I[t+2]:t+2)*3,u=A[a+1]-y,v=A[c+1]-y,w=A[d+1]-y;if(u<.06&&v<.06&&w<.06||u>AT_HI&&v>AT_HI&&w>AT_HI)continue;if(out&&A[a]<X&&A[c]<X&&A[d]<X&&A[a]>-X&&A[c]>-X&&A[d]>-X&&A[a+2]<Z&&A[c+2]<Z&&A[d+2]<Z&&A[a+2]>-Z&&A[c+2]>-Z&&A[d+2]>-Z)continue;atRoom(k/9+1);const T=atTr;T[k]=A[a];T[k+1]=u;T[k+2]=A[a+2];T[k+3]=A[c];T[k+4]=v;T[k+5]=A[c+2];T[k+6]=A[d];T[k+7]=w;T[k+8]=A[d+2];k+=9;}return k/9;};

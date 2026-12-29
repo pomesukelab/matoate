@@ -55,7 +55,7 @@
   const pos=V(0,0,0),who={};
   const settle=(x,y,z)=>{ // 自分と同じ順番で押し出す。何が押したかも残す
     pos.set(x,y,z);who.n='';let fl=-1e9;for(let it=0;it<3;it++){const X=pos.x,Z=pos.z;let a=pos.x,b=pos.z;const w=n=>{if(Math.abs(pos.x-a)+Math.abs(pos.z-b)>.02&&!who.n)who.n=n;a=pos.x;b=pos.z;};
-      if(VST.list.length)vstWalls(pos,.55);w('階段');const c=collide(pos,VST.on?.36:.55,.3);w(c.hit?'建物:'+(c.hit.kd||c.hit.ty||(c.hit.obj?'物':c.hit.insts?'家':c.hit.vt||'箱')):'橋');collideBk(pos,.55);w('街の物');vkWalls(pos,.42);w('車両');const f=pushFromProps(pos,.55,1.5);w('動く物');fl=Math.max(c.floor,f);if(typeof atMan==='function'){fl=Math.max(fl,atMan(pos,groundY(pos.x,pos.z)));w('高さの地図');}if(Math.abs(pos.x-X)+Math.abs(pos.z-Z)<.004)break;}
+      if(VST.list.length)vstWalls(pos,.55);w('階段');const c=collide(pos,VST.on?.36:.55,.3);w(c.hit?'建物:'+(c.hit.kd||c.hit.ty||(c.hit.obj?'物':c.hit.insts?'家':c.hit.vt||'箱')):'橋');collideBk(pos,.55);w('街の物');vkWalls(pos,.42);w('車両');const f=pushFromProps(pos,.55,1.5);w('動く物');fl=Math.max(c.floor,f);if(typeof atMan==='function'){fl=Math.max(fl,atMan(pos,groundY(pos.x,pos.z)));w('高さの地図');}clampB(pos,.5);w('地図のふち');if(Math.abs(pos.x-X)+Math.abs(pos.z-Z)<.004)break;}
     return fl;};
   const near=(i,k,R,m)=>{for(let b=-R;b<=R;b++)for(let a=-R;a<=R;a++){const u=i+a,v=k+b;if(u<0||v<0||u>=NX||v>=NZ||a*a+b*b>R*R+1)continue;const q=v*NX+u;if(MASK[q]&m)return q;}return -1;};
   // 点 (x,z) から rad の中に、高さ m の所がますの一部でもかかるか
@@ -66,17 +66,19 @@
     // 1 地面から
     let y=g,seen=false;for(const up of CF.level==='roof'?[0]:[0,1.9]){const fl=settle(x,g+up,z),mv=Math.hypot(pos.x-x,pos.z-z);
       if(mv>.05){if(!up){cnt.block++;if(!IMG[k*W_+i])IMG[k*W_+i]=1;if(mv>.12&&mv<.54&&near2(x,z,.8,bits(.3,1.75))<0){REC.push([res.wall,who.n,x,z,g,mv,k*W_+i]);IMG[k*W_+i]=4;}}continue;}
-      const f=Math.max(fl,CF.level==='roof'?g:-1e9);if(up&&f<=y+.05)continue; // 同じ床
+      let f=Math.max(fl,CF.level==='roof'?g:-1e9);if(up&&f<=y+.05)continue; // 同じ床
+      if(up){f=Math.max(f,settle(x,f,z));if(Math.hypot(pos.x-x,pos.z-z)>.05)continue;} // 上から下りて、その高さに立ったとき、横の物に押されるなら、そこには立てない
       if(!up){cnt.free++;FL[k*W_+i]=f;}y=f;const h=f-g;if(h>2.2)continue;
       const mb=bits(h+.45,Math.min(2.7,h+1.5)),qb=near2(x,z,CF.rad||.24,mb);if(qb>=0){REC.push([res.body,nameAt(qb,mb),x,z,f,h,k*W_+i]);IMG[k*W_+i]=up?6:2;continue;}
       const mf=bits(h+.13,h+.45),qf=ck*NX+ci;if(MASK[qf]&mf){let t=0;for(let s=31;s>=0;s--)if(MASK[qf]&mf&(1<<s)){t=(s+1)*SL+LO-h;break;}REC.push([res.foot,nameAt(qf,mf),x,z,f,t,k*W_+i]);if(IMG[k*W_+i]!==2)IMG[k*W_+i]=up?7:3;continue;}
       if(h>.15){const ma=bits(h-.25,h+.12);if(near2(x,z,.28,ma)<0){REC.push([res.air,'高さ'+(Math.round(h*5)/5).toFixed(1),x,z,f,h,k*W_+i]);IMG[k*W_+i]=5;}}}}
-  {const Q=new Int32Array(W_*H_);let a=0,b=0;const go=q=>{if(!RCH[q]&&FL[q]===FL[q]){RCH[q]=1;Q[b++]=q;}};const sp=CF.spawn||[SPAWN.x,SPAWN.z],si=(sp[0]-bb[0])/st|0,sk=(sp[1]-bb[2])/st|0;for(let d=0;d<30&&!b;d++)for(let v=-d;v<=d;v++)for(let u=-d;u<=d;u++)if(si+u>=0&&si+u<W_&&sk+v>=0&&sk+v<H_&&!b)go((sk+v)*W_+si+u);
+  {const Q=new Int32Array(W_*H_);let a=0,b=0;const go=q=>{if(!RCH[q]&&FL[q]===FL[q]){RCH[q]=1;Q[b++]=q;}};const sp=CF.spawn||[SPAWN.x,SPAWN.z],si=(sp[0]-bb[0])/st|0,sk=(sp[1]-bb[2])/st|0;for(let d=0;d<30&&!b;d++)for(let v=-d;v<=d;v++)for(let u=-d;u<=d;u++)if(si+u>=0&&si+u<W_&&sk+v>=0&&sk+v<H_&&!b)go((sk+v)*W_+si+u);if(!b){for(let i=0;i<W_;i++){go(i);go((H_-1)*W_+i);}for(let k=0;k<H_;k++){go(k*W_);go(k*W_+W_-1);}} // BOX が出発地点から遠いときは、ふちから
     while(a<b){const q=Q[a++],i=q%W_,f=FL[q];for(const n of [i?q-1:-1,i<W_-1?q+1:-1,q-W_,q+W_])if(n>=0&&n<RCH.length&&!RCH[n]&&FL[n]-f<1.95)go(n);}cnt.reach=b;}
   const ok=q=>{if(RCH[q])return true;const i=q%W_,k=q/W_|0;for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const a=i+u,b=k+v;if(a>=0&&b>=0&&a<W_&&b<H_&&RCH[b*W_+a])return true;}return false;};
   const edge=(x,z)=>{let d=1e9;for(const b of bNear(x,z,3))if(b.state===0){const u=Math.max(b.minX-x,x-b.maxX),v=Math.max(b.minZ-z,z-b.maxZ),e=u>0&&v>0?Math.hypot(u,v):Math.max(u,v);d=Math.min(d,e);}return d;};
   let far=0;for(const r of REC){if(!ok(r[6])){far++;IMG[r[6]]=8;continue;}const e=r[0]===res.wall?9:edge(r[2],r[3]);add(r[0],r[1]+(e<2.5?' [建物から'+(e<.6?'.6':e<1.2?'1.2':'2.5')+'m以内]':''),r[2],r[3],r[4],r[5]);}cnt.far=far;
   const T2=performance.now(),out={map:MAPTYPE,bb,W:W_,H:H_,st,cnt,ms:[T1-T0,T2-T1].map(Math.round),tris:nt,pts:ns,src:src.length,skip:[...skip].sort((a,b)=>b[1]-a[1]).slice(0,40)};
   for(const k in res)out[k]=[...res[k]].map(([n,r])=>({n,m2:+(r.n*st*st).toFixed(1),ex:r.ex.sort(()=>Math.random()-.5).slice(0,CF.ex||3).map(e=>e.map(v=>+v.toFixed(2)))})).sort((a,b)=>b.m2-a.m2);
+  if(CF.pts){out.pt=REC.filter(r=>ok(r[6])&&r[1].includes(CF.pts)).map(r=>{let L='';if(CF.pts==='階段'){let bd=9;for(const st of VST.list){const p=st.p,s=(p.ax==='x'?r[3]:r[2])-p.s,t=((p.ax==='x'?r[2]:r[3])-p.wall)*p.sg,d=Math.max(0,-s,s-ST_S)+Math.max(0,-t,t-ST_T);if(d<bd){bd=d;L=(p.flip?'逆 ':'順 ')+s.toFixed(2)+' '+t.toFixed(2);}}}return [r[0]===res.body?'体':r[0]===res.foot?'足':r[0]===res.air?'浮':'壁',+r[2].toFixed(2),+r[3].toFixed(2),+r[5].toFixed(2),L];});}
   if(CF.img){let s='';for(let i=0;i<IMG.length;i+=8192)s+=String.fromCharCode.apply(null,IMG.subarray(i,i+8192));out.img=btoa(s);}
   return JSON.stringify(out);})
