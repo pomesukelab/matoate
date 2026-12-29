@@ -1,8 +1,8 @@
 // VR で、隊員が震えて見えないか：描かれる所（腰、頭、右手、足、銃の先）を毎コマ測り、1 コマごとに行ったり来たりしているコマを数える
-// NODRAW=1 SEED=7 W=480 H=320 node test2.mjs ./gata.mjs   （約 1 分。K=立つ,走る,見回す,戦う,がれき,飛ぶ で場面、HZ=36 でコマ数が落ちたとき、ML=作戦、V=1 で例。PAGE=../pub60.html で前の版。「全部 OK」なら通過）
+// NODRAW=1 SEED=7 W=480 H=320 node test2.mjs ./gata.mjs   （約 1 分。K=立つ,走る,見回す,戦う,乗る,がれき,飛ぶ で場面、HZ=36 でコマ数が落ちたとき、ML=作戦、V=1 で例。PAGE=../pub60.html で前の版。「全部 OK」なら通過）
 // 足は、着いた瞬間に少し戻るので、数 % 残る。がたつきは、壁や車に当たって跳んだとき、飛ばされたときにも出る
 // 数え方：続く 3 コマで、1cm より大きく動いて、次のコマで 1cm より大きく逆へ動いた物を「往復」とする。見えていない隊員のコマは数えない
-const {ev,S}=X,E=process.env,ML=+(E.ML||1),HZ=+(E.HZ||72),KS=(E.K||'立つ,走る,見回す,戦う,がれき,飛ぶ').split(',');
+const {ev,S}=X,E=process.env,ML=+(E.ML||1),HZ=+(E.HZ||72),KS=(E.K||'立つ,走る,見回す,戦う,乗る,がれき,飛ぶ').split(',');
 const J=s=>ev(s=>{const r=__vr.ev_(s);return r===undefined?null:r;},s);let ng=0;
 await ev(m=>{__vr.VRstart(m);},ML);for(let i=0;i<200;i++){await S(300);if(await J("G.state==='playing'&&!VR.loading&&!VR.warm"))break;}
 await J(`(()=>{VRS.help=false;P.maxhp=P.hp=1e9;P.invuln=1e9;updateWaves=()=>{};G.pending=[];for(const e of enemies)e.dead=true;for(const n of npcs){if(n.wait)joinSquad(n.grp);n.maxhp=n.hp=1e9;}
@@ -30,6 +30,7 @@ const RUN={
  戦う:async()=>{await J(`(()=>{for(let i=0;i<14;i++){const a=i/14*6.283+.2,d=14+i%4*6,e=spawnEnemy(['ant','spider','ant','wasp'][i%4],P.pos.x+Math.sin(a)*d,P.pos.z+Math.cos(a)*d);if(e){e.aggro=true;e.hp=e.maxhp=1e9;}}return 1;})()`);await near(4,20);await step(60);await rec('戦う',260);await J('for(const e of enemies)e.dead=true');await step(20);},
  がれき:async()=>{const h=await J(`(()=>{const c=buildings.filter(b=>b.hp!==Infinity&&b.state===0&&b.w*b.d>60).map(b=>[Math.hypot((b.minX+b.maxX)/2-P.pos.x,(b.minZ+b.maxZ)/2-P.pos.z),b]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(q=>q[1]);for(const b of c)coGone(b);const b=c[0],x=(b.minX+b.maxX)/2,z=(b.minZ+b.maxZ)/2,l=Math.hypot(x-P.pos.x,z-P.pos.z);window.GB=[x,z];P.pos.x=x+(P.pos.x-x)/l*(Math.max(b.w,b.d)/2+6);P.pos.z=z+(P.pos.z-z)/l*(Math.max(b.w,b.d)/2+6);P.pos.y=groundY(P.pos.x,P.pos.z);VR.yaw+=Math.atan2(x-P.pos.x,z-P.pos.z)-P.yaw;return c.map(b=>[b.ty||'家',b.w|0,b.d|0].join(' ')).join('、');})()`);await step(4);
   await J(`(()=>{const L=npcs.filter(n=>n.alive);L.forEach((n,j)=>{const a=j/L.length*6.283,d=3+j%3*2;n.pos.set(GB[0]+Math.sin(a)*d,6,GB[1]+Math.cos(a)*d);n.vel.set(0,0,0);n.onGround=false;n.roamT=0;});return 1;})()`);await step(90);await stick(0,-.5);await rec('がれき（'+h+'）',260);await stick(0,0);},
+ 乗る:async()=>{await J('(()=>{const t=VEH.list[0];if(t)P.pos.set(t.pos.x-3.4,t.pos.y,t.pos.z);return 1;})()');await step(6);if(!await J('(()=>{vehToggle();return VEH.cur?1:0;})()')){console.log('－ 乗る（この地図には車両がない）');return;}await step(80);await near(7,22);await stick(0,-1);await step(50);await rec('乗る（戦車で走る）',200);await stick(0,0);await step(30);await J('vehToggle();1');await step(30);},
  飛ぶ:async()=>{await near(5,18);await step(30);await J(`(()=>{const L=npcs.filter(n=>n.alive);L.forEach((n,j)=>{const a=j*2.4;knockNPC(n,new V3(Math.sin(a),0,Math.cos(a)),9+j,7);});return 1;})()`);await rec('飛ぶ（爆風で飛ばされて、起き上がる）',HZ*4);}
 };
 for(const k of KS)if(RUN[k])await RUN[k]();

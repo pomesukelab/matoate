@@ -189,7 +189,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 隊員の動きの連続写真（隊員、銃を変えたとき） | `AT=-75,-70,4.95 A=fire,reload,turn,grab,knock,die WP=ar,sg,sr,rl FW=1 node sq.mjs 名前`（`WHO=me` で三人称の自分、`PAGE=前の版.html`、カメラは `CAM=`。使い方はファイルの頭）|
 | 隊員の身ぶりと会話の連続写真（台詞、身ぶり、隊員の動きを変えたとき） | `L=q_tidle_A_3,q_tidle_S_4 N=12 DT=.7 node ges.mjs 名前`（`L` は無線の声の番号。`AIM=1` で敵がいるとき、`ANG=1` で腕の向きと敵の向きの数字も出す）。二人プレイの両方の画面に出るかは `HOST=ph node coop.mjs ./gesnet.mjs`（「全部 OK」なら通過）|
 | 人の見た目を、いろいろな向きと動きで何回も撮る（人の形や絵を変えたとき） | スマホ `node live.mjs` を開いたままにして `asset/hito/toru.py` で撮る（使い方は `toru.py` の頭）、VR `W=960 H=700 SEED=7 node test2.mjs ./hitov.mjs`。重さは `SQUAD=1 CALM=1 M=1 node wab.mjs 前の版.html index.html`（隊員を前に並べたまま測る） |
-| VR で、隊員が震えたり、がたついたりして見えないか（隊員の動き、間引き、銃の向き、隊員の移動を変えたとき） | `NODRAW=1 SEED=7 W=480 H=320 node test2.mjs ./gata.mjs`（約 40 秒。`K=立つ,走る,見回す,戦う,がれき,飛ぶ` で場面、`HZ=36` でコマ数が落ちたとき、`ML=0` で地図、`V=5` で大きく動いた所の前後のコマ、`PAGE=../前の版.html` で前の版。「全部 OK」なら通過） |
+| VR で、隊員が震えたり、がたついたりして見えないか（隊員の動き、間引き、銃の向き、隊員の移動を変えたとき） | `NODRAW=1 SEED=7 W=480 H=320 node test2.mjs ./gata.mjs`（約 40 秒。`K=立つ,走る,見回す,戦う,乗る,がれき,飛ぶ` で場面、`HZ=36` でコマ数が落ちたとき、`ML=0` で地図、`V=5` で大きく動いた所の前後のコマ、`PAGE=../前の版.html` で前の版。「全部 OK」なら通過） |
 | 隊員の体や敵が、1 コマだけ飛んでいないか（隊員・敵の動き、敵の移動を変えたとき） | `ML=7 node pop.mjs`（`ML=1` で都市。約 50 秒。目安はファイルの頭。`V=1` で飛びの前後の数字も出す）|
 | 敵の声・足音が動きと合っているか（敵の動き、音を変えたとき） | `LOG=1 NOV=1 T=ant,wasp node evmov.mjs x.mp4`（鳴った音の時刻と名前だけ）、`node evmov.mjs 出力.mp4` で 8 種類の音つきの動画（約 6 分）、`PLAY=14 STEM=1` で撃ち合う場面（新しい音と前からの音を別々の WAV にも出す）|
 | 作戦 26 を始まりから終わりまで、自動で 2 回続けて遊ぶ（山の主、`part_m26.js` を変えたとき） | `ML=25 LAZY=1 NODRAW=1 node soloph_run.mjs ./m26.mjs`（「全部 ○」なら通過。`A=save` で 7 か所のセーブと「続きから」、`NODRAW` なしの `A=wt DSF=2` で重さ、`A=shot` で場面ごとの絵）、VR で途中で止まらないか `W=480 H=320 node test2.mjs ./m26vr.mjs`（「計算式の合計」が 0 なら通過）|
