@@ -82,6 +82,9 @@ r("_m.makeTranslation(B-1.1,0,Z0+9+i*18);bm.setMatrixAt(i,_m);}worldGroup.add(sh
 r("      br.rails=rb;}\n    bridges.push(br);n++;","      br.rails=rb;}\n    atBridge(br,wp,[[-.9,-1],[-.9,1],[RW+.9,-1],[RW+.9,1]].map(q=>L2W(...q)));bridges.push(br);n++;")
 r("function dropRails(br){if(!br.rails)return;","function dropRails(br){if(br.at)br.at.state=2;if(!br.rails)return;")
 r("  rsEnd();if(NXG.on)nxSplat();","  atFree();rsEnd();if(NXG.on)nxSplat();")
+# 二人プレイ：相方と隊員の足もとを、自分の画面のがれきに合わせる
+r("  m.root.position.copy(RP.pos);m.root.rotation.y=RP.sy;","  m.root.position.copy(RP.pos);m.root.position.y+=atShow(RP,RP.pos,dt);m.root.rotation.y=RP.sy;")
+r("n.yaw=angLerp(n.yaw,n.tyaw||0,k);m.root.position.copy(n.pos);m.root.rotation.y=n.yaw;","n.yaw=angLerp(n.yaw,n.tyaw||0,k);m.root.position.copy(n.pos);m.root.position.y+=atShow(n,n.pos,dt);m.root.rotation.y=n.yaw;")
 # 地底の壁と床のはし
 r("  C.y=(x,z)=>C.near(x,z).y+C.bump(x,z);","  C.y=(x,z)=>{const r=C.near(x,z);return r.y+C.bump(x,z)+atRim(r.d/(r.w+3));};")
 r("cvPast(x,y,z,pad)||r.d>r.w+1.8-(pad||0)||y>r.y+r.h*.9-(pad||0)||y<r.y-.6;}","cvPast(x,y,z,pad)||y<r.y-.6||atOut(r,x,y,z,pad);}")

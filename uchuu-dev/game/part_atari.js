@@ -62,6 +62,12 @@ function atFoot(q,pos,gy){if(q.y>gy+1.5)gy=q.y;const R=.40;if(pos.x<q.x0-R||pos.
 const atStick=(o,f)=>o.onGround&&o.vel.y<=0&&o.pos.y-f<.42;
 // 床へ上がる：がれきや低い物へは、1 秒に AT_VU m までの速さで上がる（よじ登る間は、進みも遅くなる）。ほかの床へは、すぐに付ける
 const AT_VU=5.5;function atRise(p,f,v,dt){const d=f-p.y;if(f!==AT.ff||d<=AT_VU*dt||d>1.4){p.y=f;return;}p.y+=AT_VU*dt;const l=d-AT_VU*dt;if(l>.12){const k=Math.exp(-dt*Math.min(1,(l-.12)*2.5)*22);v.x*=k;v.z*=k;}}
+// 相方と、参加した側に見える隊員：がれきの形は端末の種類（スマホと Quest）で少し違うので、足もとを自分の画面のがれきに合わせる。見た目だけで、場所は変えない
+// o：覚えておく所（aD：ずれ、aY：前の高さ）、p：届いた場所。足す高さを返す
+const _atW=new V3();function atShow(o,p,dt){const L=AT.R.length?atCell(p.x,p.z):null,v=(p.y-(o.aY===undefined?p.y:o.aY))/Math.max(dt,1e-3);o.aY=p.y;let t=0,r=false;
+  if(L&&v<4&&v>-4)for(const q of L)if(q.w&&p.x>q.x0&&p.x<q.x1&&p.z>q.z0&&p.z<q.z1){r=true;break;}
+  if(r){const s=AT.sp,g=groundY(p.x,p.z);AT.sp=0;let f=collide(_atW.set(p.x,p.y+.4,p.z),.3,.3).floor;_atW.set(p.x,p.y+.4,p.z);for(const q of L)if(atOn(q)){const y=atFoot(q,_atW,g);if(y>f)f=y;}AT.sp=s;f-=p.y;if(f<.9&&f>-.9)t=f;}
+  o.aD=(o.aD||0)+(t-(o.aD||0))*Math.min(1,dt*10);return o.aD;}
 // くずれている途中の建物：屋上の高さ。人は、下りきるまで中へ入れない
 function atSink(b){const p=Math.min(1,b.t/2.6);return b.top-(Math.max(b.h,b.top||0)+.2)*p*p;}
 // 弾：がれきの面に当たるか。当たらなければ t1 を返す
