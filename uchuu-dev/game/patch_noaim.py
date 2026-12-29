@@ -1,6 +1,6 @@
 # 自動エイムをなくす直し（「まだオートエイムが有効になっています」「機銃もあります」）。patch.py の最後のほうで読み込む
 # ---- 弾が当たる広さ：自分が狙って撃つ弾は、見えている体の形に当たったときだけ（part_hm.js）
-r("    if(raySphere(o,d,e.pos,enemyReach(e))<0)continue;\n    const n=enemySpheres(e,sphBuf);","    if(HM.on){const t=hmRay(e,o,d,tmin,best);if(t!==undefined){if(t>=0){best=t;kind='enemy';obj=e;}continue;}}\n    if(raySphere(o,d,e.pos,enemyReach(e))<0)continue;\n    const n=enemySpheres(e,sphBuf);")
+r("    if(raySphere(o,d,e.pos,enemyReach(e))<0)continue;\n    const n=enemySpheres(e,sphBuf);","    if(HM.on){const t=hmHit(e,o,d,tmin,best);if(t!==undefined){if(t>=0){best=t;kind='enemy';obj=e;}continue;}}\n    if(raySphere(o,d,e.pos,enemyReach(e))<0)continue;\n    const n=enemySpheres(e,sphBuf);")
 r("const hit=rayWorld(o,d,from,","const hit=rayAim(o,d,from,") # 銃と機銃
 r("const hit=rayWorld(o,d,camOff.dist*.9,w.range+camOff.dist);const hp=","const hit=rayAim(o,d,camOff.dist*.9,w.range+camOff.dist);const hp=") # ロケット（まん中に見えている所へ飛ばす）
 r("if(rpArm(RP.wk,o,d));else if(RP.wk==='gun'){const hit=rayWorld(o,d,.3,","if(rpArm(RP.wk,o,d));else if(RP.wk==='gun'){const hit=rayAim(o,d,.3,") # 相方の銃（見た目だけ）

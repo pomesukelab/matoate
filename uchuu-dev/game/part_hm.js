@@ -4,7 +4,7 @@
 // 使うのは、自分が狙って撃つ弾と、狙いの印だけ（rayAim）。隊員、自動の銃、ガンシップ、爆発、ロケットの接触は、前のままの玉（rayWorld）で、強さは変わらない。
 // 姿は、最後に画面に出したもの（enSync が A.hm に残した行列と身ぶり）。動きの計算は part_en.js の enPose と同じ。**あちらを変えたら、ここも変える**（t/hitfit.mjs で、画面の絵と当たる所のずれを測れる）
 // HMP＝当たる広さに足すゆとり（m。粗い形と画面の形の差を埋める分。20 m 先で、画面の 1 点ほど）、HML＝使う細かさの段（種類の並びは ENS と同じ）
-const HM={on:0,g:[]},HMP=.05,HML=[1,1,1,1,2,2,1];
+const HM={on:0,nr:false,g:[]},HMP=.05,HML=[1,1,1,1,2,2,1];
 const hmC=(a,b,c,d)=>[a*c-b*d,a*d+b*c],hmN=(x,y)=>{const l=Math.hypot(x,y)||1;return [x/l,y/l];},hmL=(a,b,t)=>a+(b-a)*t,hmS=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const hmX=(v,t)=>{const c=Math.cos(t),s=Math.sin(t);return [v[0],c*v[1]-s*v[2],s*v[1]+c*v[2]];},hmY=(v,t)=>{const c=Math.cos(t),s=Math.sin(t);return [c*v[0]+s*v[2],v[1],c*v[2]-s*v[0]];};
 const hmR=(v,a,t)=>{const c=Math.cos(t),s=Math.sin(t),k=(a[0]*v[0]+a[1]*v[1]+a[2]*v[2])*(1-c);return [v[0]*c+(a[1]*v[2]-a[2]*v[1])*s+a[0]*k,v[1]*c+(a[2]*v[0]-a[0]*v[2])*s+a[1]*k,v[2]*c+(a[0]*v[1]-a[1]*v[0])*s+a[2]*k];};
@@ -69,4 +69,7 @@ function hmRay(e,o,d,a,b){const h=e.A&&e.A.hm;if(!EN.ok||!h||EN.f-h.f>1)return u
     const n=1/D,tx=ox-x,ty=oy-y,tz=oz-z,u=(tx*px+ty*py+tz*pz)*n;if(u<0||u>1)continue;const qx=ty*ez-tz*ey,qy=tz*ex-tx*ez,qz=tx*ey-ty*ex,v=(dx*qx+dy*qy+dz*qz)*n;if(v<0||u+v>1)continue;const t=(fx*qx+fy*qy+fz*qz)*n;if(t>a&&t<b){best=t;b=t;}}}
   return best;}
 // 自分が狙って撃つ弾と、狙いの印のための rayWorld
-function rayAim(o,d,a,b,skip){HM.on=1;try{return rayWorld(o,d,a,b,skip);}finally{HM.on=0;}}
+// 三人称の銃は、カメラから見て自分の真横（a＝カメラの近さの 9 割）から先だけを調べる。目の前の敵は、照準に重なっている脚や腹が、それより手前に出ていることがあり、見えているのに弾が素通りしていた（100 発に 4 発ほど）
+// → 自分の前にいる敵だけは、体の大きさの半分ほど手前まで調べる。自分のうしろにいる敵には当てない。ロケットと支援の照準は、うしろへ飛んでしまうので使わない
+function hmHit(e,o,d,a,b){if(HM.nr&&a+.01<b){const x=e.pos.x-P.pos.x,z=e.pos.z-P.pos.z,r=e.r+6;if(x*x+z*z<r*r&&x*d.x+z*d.z>.4*Math.hypot(d.x,d.z)&&hmRay(e,o,d,Math.max(.1,a-e.r*.56),a)>=0)return a+.01;}return hmRay(e,o,d,a,b);}
+function rayAim(o,d,a,b,skip){const k=W.st[W.cur].kind;HM.on=1;HM.nr=a>1&&!skip&&a===camOff.dist*.9&&!VR.on&&!VEH.cur&&(k==='gun'||k==='arc'||k==='beam');try{return rayWorld(o,d,a,b,skip);}finally{HM.on=0;HM.nr=false;}}
