@@ -52,8 +52,8 @@ function onTk(m){if(!m||G.state!=='playing')return;const now=performance.now();
 // 相方が主砲や機関砲を撃った（ロケット弾は、1 発ずつ別に届く）
 function coBang(v){const T=VTanks.get(v);if(!T||!T.mz)return;if(v.kind==='apc'){vkCannon(v,T,false);return;}const m=new V3(),d=new V3();T.root.updateMatrixWorld(true);m.copy(T.mz).applyMatrix4(T.gun.matrixWorld);d.set(0,0,1).transformDirection(T.gun.matrixWorld);muzzleFlash(m,d,true);tkFired(v,m,d);}
 // 相方の機銃の 1 発：炎、弾の筋、音、薬きょう
-function coShot(){const v=coMaV(),T=v&&VTanks.get(v);if(!T)return false;if(!CO.mg.on)return true;const m=T.G[v.kind==='tank'?1-mgMe():0];if(!m)return true;const o=new V3(),d=new V3();T.root.updateMatrixWorld(true);mgAt(m,o,d);
-  const hit=rayWorld(o,d,.3,220);addTracer(o,o.clone().addScaledVector(d,hit.t));mgKick(T,m);muzzleFlash(o,d,false);if(npcSfxT<=0){npcSfxT=.05;if(v===VEH.cur){playS('ar'+(RND$()*4|0),{rate:rand(.64,.70),gain:.85});playS('boom0',{rate:2.2,gain:.18,lp:3000});}else sfx.npcShot(clamp(1-v.pos.distanceTo(P.pos)/150,.12,1),v.pos.distanceTo(P.pos),v.pos);}return true;}
+function coShot(){const v=coMaV(),T=v&&VTanks.get(v);if(!T)return false;if(!CO.mg.on)return true;const m=T.G[v.kind==='tank'?1-mgMe():0];if(!m)return true;const o=new V3(),d=new V3();T.root.updateMatrixWorld(true);mgAt(m,o,d);sgMate(d,SGK.mg);
+  const hit=rayAim(o,d,.3,220);addTracer(o,o.clone().addScaledVector(d,hit.t));mgKick(T,m);muzzleFlash(o,d,false);if(npcSfxT<=0){npcSfxT=.05;if(v===VEH.cur){playS('ar'+(RND$()*4|0),{rate:rand(.64,.70),gain:.85});playS('boom0',{rate:2.2,gain:.18,lp:3000});}else sfx.npcShot(clamp(1-v.pos.distanceTo(P.pos)/150,.12,1),v.pos.distanceTo(P.pos),v.pos);}return true;}
 // ---- 相手が動かしている車両：届いた動きを少し遅らせて、なめらかにつなぐ
 const _ct=[0,0,0,0,0,0,0,0,0,0];
 function coFollow(v,dt){const C=coN(v),B=C.buf;if(!B.length||C.off==null)return;
