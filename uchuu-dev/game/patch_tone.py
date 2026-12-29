@@ -15,3 +15,5 @@ r("headlamp.intensity=w.night?2.8:0;","headlamp.intensity=w.night?2.8:0;headlamp
 r("  C.fog_pars_vertex='#ifdef USE_FOG\\n varying float fogDepth;","  C.lights_pars_begin=C.lights_pars_begin.replace('spotLight.distance, spotLight.decay );','spotLight.distance, spotLight.decay )*( spotLight.decay < 1.05 ? min( 1.0, 0.15 + lightDistance * 0.02 ) : 1.0 );');\n  C.fog_pars_vertex='#ifdef USE_FOG\\n varying float fogDepth;")
 # 5 スマホと PC の夕方の街：日の低いときは、夕日の当たった壁からはね返る暖かい光が、かげの中の壁と道にも届く（VR は 3 の vrBn）。lw は日の低さ（昼 0.05、夕方 0.74）
 r("const gnd=[0,1,2].map(k=>gAlb*(sunI*sc[k]*Math.max(0,sd.y)*.9+amb[k])*[1,.97,.92][k]);","const gnd=[0,1,2].map(k=>gAlb*(sunI*sc[k]*Math.max(0,sd.y)*.9+amb[k])*[1,.97,.92][k]+(VR.on?0:.085*lw*sunI*sc[k]));")
+# 駐車場のまわりの、足もとの影の帯をやめる：平らな所なので影はない。向きを回した駐車場では、帯だけが車道に残っていた
+r("  PARKLOTS.push({stalls});\n  addAO(cx-15.8,cx+15.8,cz-7.75,cz+7.75,.6);}","  PARKLOTS.push({stalls});}")

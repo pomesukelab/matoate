@@ -123,7 +123,7 @@ r("""			if (material.id !== _currentMaterialId) {
 			}
 """)
 r("""if (material.isShaderMaterial || material.isMeshPhongMaterial || material.isMeshToonMaterial || material.isMeshStandardMaterial || material.envMap) {
-					const uCamPos""","""if (vrM || material.isShaderMaterial || material.isMeshPhongMaterial || material.isMeshToonMaterial || material.isMeshStandardMaterial || material.envMap) {
+					const uCamPos""","""if (vrM || material.isShaderMaterial || material.isMeshPhongMaterial || material.isMeshToonMaterial || material.isMeshStandardMaterial || material.isMeshBasicMaterial || material.isMeshLambertMaterial || material.envMap) {
 					const uCamPos""")
 r("material.isMeshStandardMaterial || material.isShaderMaterial || material.isShadowMaterial || material.skinning) {\n					p_uniforms.setValue(_gl, 'viewMatrix'","vrM || material.isMeshStandardMaterial || material.isShaderMaterial || material.isShadowMaterial || material.skinning) {\n					p_uniforms.setValue(_gl, 'viewMatrix'")
 # ---- 色の絵は GPU の sRGB 変換（正しく混ざり、計算も減る）
@@ -335,5 +335,44 @@ r("""				if (materialProperties.vrMode !== (_this.vrLit === true)) {
 					needsProgramChange = true;
 ""","""				if (materialProperties.vrMode !== (_this.vrLit === true) || materialProperties.vrGl !== (_this.vrGl === true)) {
 					needsProgramChange = true;
+""")
+# 捨て忘れた形の後始末：形そのものがもう使われていないのに、描くときの控え（VAO と頂点の配列）だけが残り続けていた。形が片づけられたら、控えも捨てる
+r("""		const geometries = {};
+		const wireframeAttributes = new WeakMap();
+""","""		const geometries = {};
+		const wireframeAttributes = new WeakMap();
+		const lostGeometries = typeof FinalizationRegistry === 'function' ? new FinalizationRegistry(function (id) {
+			if (geometries[id] !== true) return;
+			delete geometries[id];
+			bindingStates.releaseStatesOfGeometry({ id: id });
+			info.memory.geometries--;
+		}) : null;
+""")
+r("""			geometries[geometry.id] = true;
+			info.memory.geometries++;
+			return geometry;""","""			geometries[geometry.id] = true;
+			info.memory.geometries++;
+			if (lostGeometries !== null) lostGeometries.register(geometry, geometry.id);
+			return geometry;""")
+# 同じ形をまとめて描く束（InstancedMesh）は、束ごとに VAO を持つ。束が片づけられても、形のほうが使われ続けている間は VAO と置き場所の配列が残っていたので、束といっしょに捨てる
+r("""		const bindingStates = {};
+		const defaultState = createBindingState(null);
+		let currentState = defaultState;
+""","""		const bindingStates = {};
+		const defaultState = createBindingState(null);
+		let currentState = defaultState;
+		const lostInstances = typeof FinalizationRegistry === 'function' ? new FinalizationRegistry(function (q) {
+			const m = bindingStates[q.g] && bindingStates[q.g][q.p];
+			if (m === undefined || m[q.k] === undefined) return;
+			if (m[q.k] === currentState) { currentState = defaultState; bindVertexArrayObject(null); }
+			deleteVertexArrayObject(m[q.k].object);
+			delete m[q.k];
+		}) : null;
+""")
+r("""				state = createBindingState(createVertexArrayObject());
+				stateMap[wireframe] = state;
+""","""				state = createBindingState(createVertexArrayObject());
+				stateMap[wireframe] = state;
+				if (lostInstances !== null && object.isInstancedMesh === true) lostInstances.register(object, { g: geometry.id, p: program.id, k: wireframe });
 """)
 open('tv/three-vr.js','w',encoding='utf-8').write(s)

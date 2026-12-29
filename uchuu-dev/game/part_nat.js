@@ -96,8 +96,17 @@ function nxGround(){NXG.on=true;NXG.P=[];NXG.C=[];NXR=[];const go=MAPTYPE==='gor
   vec3 c=mix(a,g,k);c=mix(c,vec3(${go?'.180,.142,.094':'.112,.077,.046'})*(.52+2.6*d.g),p*.94);c*=(1.-.62*s.b)*(.78+.42*s.a);diffuseColor.rgb*=c;nGN=(an.xy-.5)*2.*(1.-k*.75)*(1.-p*.7);}`).replace('#include <normal_fragment_maps>','normal=normalize(normal+(viewMatrix*vec4(nGN.x,0.,nGN.y,0.)).xyz);');};
   m.customProgramCacheKey=()=>'nxground'+MAPTYPE;return m;}
 // 川の水：岸へ行くほど浅くすき通り、水ぎわに細い波が寄る
-function nxRiver(m){m.userData.vrPlain=false;const pk=m.customProgramCacheKey;m.onBeforeCompile=sh=>{sh.uniforms.nTm=NXG.t;sh.vertexShader='varying vec3 vWr;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWr=(modelMatrix*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader='uniform vec4 nTm;varying vec3 vWr;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+// 川の映り（スマホと PC）：折り返した先にある木・岩・がけを、ひとつ前のコマの画面と奥行きからたどる（part_wet.js の wtKeep）。見つからなければ、がけ（318m 四方）の所の画面を映す。画面の外は、前のまま空の色
+const NXRV=`
+#ifndef VRLIT
+ if(uWk.x>0.){vec3 wR=inverseTransformDirection(reflect(-geometry.viewDir,normal),viewMatrix);wR.y=max(abs(wR.y),.012);vec4 a=uWp*vec4(vWr,1.),b=uWp*vec4(wR,0.),q;
+  vec2 e=mix(vec2(1e-4),wR.xz,step(1e-4,abs(wR.xz)));e=(sign(e)*318.-vWr.xz)/e;float s=clamp(min(e.x,e.y),20.,640.),p=0.,t=2.5;
+  for(int i=0;i<7;i++){q=a+b*t;if(t>s||max(abs(q.x),abs(q.y))>q.w)break;float d=q.w-textureLod(uWd,q.xy/q.w*.5+.5,0.).g;if(d>0.&&d<1.5+t*.35){s=max(p,t-d/max(b.w,.05));break;}p=t;t*=1.95;}
+  q=a+b*s;if(q.w>.1){vec2 u=q.xy/q.w*.5+.5;vec3 c=textureLod(uWt,u,0.).rgb*.5+textureLod(uWt,u+vec2(0.,.012),0.).rgb*.25+textureLod(uWt,u-vec2(0.,.009),0.).rgb*.25;
+   radiance=mix(radiance,min(c,vec3(9.)),smoothstep(1.12,.92,max(abs(u.x*2.-1.),u.y*2.-1.)));}}
+#endif`;
+function nxRiver(m){m.userData.vrPlain=false;m.defines=Object.assign({},m.defines,{VRRIV:''});WTU.r=1;const pk=m.customProgramCacheKey;m.onBeforeCompile=sh=>{sh.uniforms.nTm=NXG.t;const U=sh.uniforms;U.uWt=WTU.t;U.uWd=WTU.d;U.uWp=WTU.pv;U.uWk=WTU.k;sh.vertexShader='varying vec3 vWr;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWr=(modelMatrix*vec4(transformed,1.)).xyz;');
+    sh.fragmentShader='uniform vec4 nTm;varying vec3 vWr;\n#ifndef VRLIT\nuniform sampler2D uWt,uWd;uniform mat4 uWp;uniform vec4 uWk;\n#endif\n'+sh.fragmentShader.replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>'+NXRV).replace('#include <map_fragment>',`#include <map_fragment>
  {float d=8.5*(1.+.18*sin(vWr.z/23.))-abs(vWr.x-(75.+38.*sin(vWr.z/85.)+14.*sin(vWr.z/31.+1.))),w=sin(vWr.z*.83+vWr.x*.31)*.22+sin(vWr.z*2.1-vWr.x*1.3)*.12+sin(vWr.z*5.3+vWr.x*3.7)*.05;d+=w-.35;if(d<0.)discard;
   float q=d+.10*sin(nTm.x*1.3+vWr.z*.7),br=smoothstep(.15,.85,.5+.32*sin(vWr.z*.47+nTm.x*.21)+.26*sin(vWr.z*1.9-nTm.x*.37+vWr.x)),f=((1.-smoothstep(.0,.18,abs(q-.17)))*.34+(1.-smoothstep(0.,.10,abs(q-.62+.12*sin(vWr.z*1.7+nTm.x*.6))))*.15)*br;diffuseColor.a*=smoothstep(-.25,3.4,d);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.68,.68),f);diffuseColor.a=max(diffuseColor.a,f);}`);};m.customProgramCacheKey=()=>'nxriver'+(pk?pk.call(m):'');m.needsUpdate=true;return m;}
 const nxOff=(x,z)=>{const c=riverX(z),d=x-c;return Math.abs(d)<10.5?c+(d<0?-1:1)*(10.5+Math.abs(d)*.3):x;};

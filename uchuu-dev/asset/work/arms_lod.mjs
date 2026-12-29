@@ -3,7 +3,7 @@
 //   node arms_lod.mjs gun  名前…   out/<名前>.bin    → out/p/<名前>.bin（スマホと PC の手に持つ銃。回る銃身だけ別の部品）
 import fs from 'fs';
 const D=new URL('.',import.meta.url).pathname,B=process.env.OUT||D+'out/';globalThis.window=globalThis;(0,eval)(fs.readFileSync('/home/claude/uvr2/t/meshopt.js','utf8')+';globalThis.MOPT=MOPT;');const S=MOPT.MeshoptSimplifier;await S.ready;
-const AIR={BOMBER:[1,.42,.16],STRIKER:[1,.45,.18],GUNSHIP:[1,.42,.17],CRUISE:[1,.4],BOMB:[.60,.22],SENTRY:[1,.45,.18]},ER=[.002,.010,.035];
+const AIR={BOMBER:[1,.42,.16],STRIKER:[1,.45,.18],GUNSHIP:[1,.42,.17],CRUISE:[1,.4],BOMB:[.60,.22],HELI:[1,.40,.14],SENTRY:[1,.45,.18]},ER=[.002,.010,.035];
 const [mode,...names]=process.argv.slice(2);
 function read(f){const b=fs.readFileSync(f),n=b.readUInt32LE(0),h=JSON.parse(b.subarray(4,4+n).toString());let o=4+n;const v=h.v,take=(A,c)=>{const q=new A(b.buffer.slice(b.byteOffset+o,b.byteOffset+o+v*c*A.BYTES_PER_ELEMENT));o+=v*c*A.BYTES_PER_ELEMENT;return q;};const P=take(Int16Array,4),N=take(Int8Array,4),T=take(Int8Array,4),U=take(Uint16Array,2),R=h.i32?Uint32Array:Uint16Array;return {h,P,N,T,U,I:Uint32Array.from(new R(b.buffer.slice(b.byteOffset+o,b.byteOffset+o+h.i*R.BYTES_PER_ELEMENT)))};}
 function simp(M,ix,ratio,err){if(ratio>=1)return ix;const n=M.h.v,p=new Float32Array(n*3),a=new Float32Array(n*5);for(let i=0;i<n;i++)for(let c=0;c<3;c++){p[i*3+c]=M.P[i*4+c]/32767*M.h.s+M.h.c[c];a[i*5+c]=M.N[i*4+c]/127;if(c<2)a[i*5+3+c]=M.U[i*2+c]/65535;}

@@ -146,3 +146,16 @@ $('saveBtn').addEventListener('click',()=>svPause(svManual()));
 $('loadBtn').addEventListener('click',()=>{const h=(svList()[stageIdx]||{}).m;if(h)svGo({i:stageIdx,k:'m',h});});
 addEventListener('pagehide',()=>{if(G.state==='playing')svAuto();});
 svUI();svDetail(selMission);
+
+// ---- 画面の中身が消えたとき ----
+// iPhone で別のアプリから戻ったあとなどに、まれに、描くための中身（WebGL）が全部消える。形の元は送ったあとに捨てているので、その場では描き直せない。ここまでを保存して、ページを開き直す
+// 開き直したら、続きの始め方を知らせる。二人プレイの途中だったときは、二人プレイの画面を開く（番号は入ったまま。coLast）。すぐにまた消えたときは、自動では開き直さない（くり返さないように）
+let GLLOST=0;
+function glCard(t,b,fn){const d=document.createElement('div'),p=document.createElement('p');d.id='glCard';d.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:200;width:min(420px,calc(100vw - 48px));padding:20px 22px;border-radius:14px;border:2px solid rgba(58,214,255,.8);background:rgba(4,14,27,.95);color:#fff;font:700 16px/1.7 var(--f-jp);text-align:center';
+  p.textContent=t;p.style.margin='0 0 14px';d.appendChild(p);const q=document.createElement('button');q.type='button';q.className='go';q.textContent=b;q.addEventListener('click',e=>{e.stopPropagation();fn(d);});d.appendChild(q);document.body.appendChild(d);return d;}
+renderer.domElement.addEventListener('webglcontextlost',()=>{if(VR.on||GLLOST)return;GLLOST=1;const play=G.state==='playing'||G.state==='paused',sv=play&&!!svPut('a'),n=Date.now();let old=0;
+  try{old=(JSON.parse(sessionStorage.getItem('hf.gl')||'{}').t)||0;sessionStorage.setItem('hf.gl',JSON.stringify({t:n,sv:sv?1:0,co:NET.role||''}));}catch(e){}
+  const go=()=>location.reload(),auto=n-old>120000;glCard('画面の中身が消えました。'+(sv?'ここまでを保存したので、':'')+'ページを開き直します。','開き直す',go);if(!auto)return;
+  const t=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',t);setTimeout(go,1200);};document.addEventListener('visibilitychange',t);t();});
+function glBack(){let q=null;try{q=JSON.parse(sessionStorage.getItem('hf.gl')||'null');}catch(e){}if(!q||q.done||Date.now()-q.t>180000)return;q.done=1;try{sessionStorage.setItem('hf.gl',JSON.stringify(q));}catch(e){}
+  if(q.co&&!NET.role)coOpen(1);if(q.co==='guest')return;if(q.sv)glCard('画面の中身が消えたので、ページを開き直しました。'+(q.co?'「部屋を作る」で同じ番号の部屋を作り直してから、「続きから」を押すと、二人で続きができます。':'「続きから」を押すと、さっきの所から始まります。'),'OK',d=>d.remove());}
