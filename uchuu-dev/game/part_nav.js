@@ -82,7 +82,7 @@ function nvSim(r,T,n,h,f){const q=_nvq;q.pos.copy(r.pos);q.vel.copy(r.vel);q.rt=
 // 壁のすぐ手前に立っているとき、筒の先が壁に付いているか、中に入っていることがある。体のまん中から見て、壁の 90cm 手前まで、撃つ場所を引っこめる
 function nvBack(r){const c=VR.on?camera.position:P.pos,o=_nv1.set(c.x,r.pos.y,c.z),d=_nv2.subVectors(r.pos,o),L=d.length();if(L<.05||L>4)return;d.divideScalar(L);let h=atHitB(o,d,0,L+.9);for(const b of SLABS){const t=rayBox(o,d,b);if(t>=0&&t<h)h=t;}if(h<L+.9)r.pos.copy(o).addScaledVector(d,Math.max(0,h-.9));}
 const NVD=[[1,.5,0],[.6,.45,0],[.3,.4,0],[0,.5,0],[0,.3,0],[0,.4,.8],[0,.35,2.5],[0,.3,9]];
-function nvGo(r,d0){const e=r.tgt;if(!e)return false;const T=lkAt(e,_nv0),d=d0.clone().normalize();r.nc=.1;r.nk=0;if(nvClr(r.pos,T,1.6*e.s))return false;if(!r.path)nvBack(r);const R=nvPlan(r.pos,T,r.tgt);if(!R)return false;nvSet(r,R);nvNear(r.pos);
+function nvGo(r,d0){const e=r.tgt;if(!e)return false;const T=lkAt(e,_nv0),d=d0.clone().normalize();r.nc=.1;r.nk=0;if(!r.path)nvBack(r);if(nvClr(r.pos,T,1.6*e.s))return false;const R=nvPlan(r.pos,T,r.tgt);if(!R)return false;nvSet(r,R);nvNear(r.pos);
   const w=new V3().subVectors(R[0],r.pos).normalize(),bv=w.clone(),all=nvLen(r.pos,R);let bs=-1e9;for(const [k,sp,u] of NVD){const v=r.vel.copy(d).multiplyScalar(k).addScaledVector(w,1-k);if(v.lengthSq()<.02)v.copy(w);v.normalize();v.y+=u;v.setLength(r.spd*sp);
     const n=nvSim(r,T,44,.0125),q=_nvq;let S=n*2-q.g;if(n===44){let L=0;if(q.pos.distanceToSquared(T)>9){let a=q.pos;for(let i=q.ri;i<R.length;i++){L+=a.distanceTo(R[i]);a=R[i];}}S=1000+all-L-(1-k)*7-q.g*6;if(k===1&&!q.g&&L<all-9)n9=1;}
     if(S>bs){bs=S;bv.copy(v);}if(n9){n9=0;break;}}
