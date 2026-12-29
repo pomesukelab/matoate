@@ -1,3 +1,4 @@
+static void cnt(const char*n){static int o;if(getenv("CNT"))fprintf(stderr,"  %-12s %d\n",n,W.ni/3-o);o=W.ni/3;} // 置いた物の三角形の数（CNT=1 で出す）
 // どの作戦でも使う：岩のでこぼこ、置く場所さがし、よく置く物のまとまり
 static float sC(float i){int k=(int)clampf(i,0,40);return mixf(CPS[k],CPS[k+1],i-k);}
 static void stage(const cpt*cp,int n,const sta*t,int m){pathMake(cp,n);for(int i=0;i<n;i++){float b=1e9;for(int k=0;k<NF;k++){float d=hypotf(FS[k].x-cp[i].x,FS[k].z-cp[i].z);if(d<b&&(i==0||FS[k].s>=CPS[i-1])){b=d;CPS[i]=FS[k].s;}}}CPS[n]=PL;NST=m;for(int i=0;i<m;i++){ST[i]=t[i];ST[i].s=sC(t[i].s);}}
@@ -5,6 +6,9 @@ static inline float frc(float v){return v-floorf(v);}
 // big 大きなうねり、mid 鋭い出っぱりとえぐれ、str 地層の段（どれも m）。正なら空気が広がる
 static float rockN(v3 p,float big,float mid,float str){float n=big*1.7f*fbm(p.x*.030f,p.y*.036f,p.z*.030f+5,3),r=gn(p.x*.082f+3,p.y*.105f,p.z*.082f+7),r2=gn(p.x*.19f+3,p.y*.23f+9,p.z*.19f+7);n+=mid*(fabsf(r)*2.6f-.62f)+mid*.42f*(fabsf(r2)*2.6f-.6f);
   if(str>0){float y=p.y+2.6f*gn(p.x*.045f,p.y*.05f,p.z*.045f+30),a=frc(y*.23f),b=frc(y*.61f+.3f);n+=str*(ss(0,.18f,a)*(1-ss(.70f,1,a))-.6f)+str*.40f*(ss(0,.2f,b)*(1-ss(.65f,1,b))-.6f);}return n;}
+// 割れた岩のかたまり：かたむけた箱のます目で、かたまりごとに出入りさせ、さかい目を割れ目にする（-1〜1）
+static float blk(v3 p,float cs,float ry,float rz){float c=cosf(ry),s=sinf(ry),X=p.x*c-p.z*s,Z=p.x*s+p.z*c,c2=cosf(rz),s2=sinf(rz),Y=p.y*c2-X*s2;X=p.y*s2+X*c2;X/=cs;Y/=cs*.72f;Z/=cs;int a=floorf(X),b=floorf(Y),d=floorf(Z);float f1=9,f2=9,v=0;for(int k=-1;k<2;k++)for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){uint32_t h=hsh(a+i,b+j,d+k);float u=fmaxf(fabsf(X-a-i-.12f-.76f*(h&255)/255.f),fmaxf(fabsf(Y-b-j-.12f-.76f*(h>>8&255)/255.f),fabsf(Z-d-k-.12f-.76f*(h>>16&255)/255.f)));if(u<f1){f2=f1;f1=u;v=(h>>24)/255.f;}else if(u<f2)f2=u;}
+  float e=f2-f1;return (v*2-1)*ss(0,.16f,e)-.45f*(1-ss(0,.10f,e));}
 static float bumpF(float x,float z){return .85f*fbm(x*.060f,3,z*.060f,3)+.16f*gn(x*.33f,8,z*.33f)+.05f*gn(x*.9f,8,z*.9f);}
 // 道の点 s から、角度 a（0 右、π/2 真上、π 左）の向きに光線を飛ばした先の壁
 static int wallAt(float s,float a,float up,v3*p,v3*n){smp q=atS(s);v3 o=V(q.x,gy(q.x,q.z)+up,q.z),d=V(q.tz*cosf(a),sinf(a),-q.tx*cosf(a));return hitW(o,d,200,p,n);}

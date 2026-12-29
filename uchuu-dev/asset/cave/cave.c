@@ -7,6 +7,9 @@ typedef struct{v3 p,c;float I,r,R;int fl;}lit; // I 強さ、r 光る物の大�
 static lit LT[4000];static int NL;
 static float WM[6000][4];static int NWM;static void worm(v3 p,float r){if(NWM<6000){float t[4]={p.x,p.y,p.z,r};memcpy(WM[NWM++],t,sizeof t);}} // 光る虫：点だけ（形は無い）
 static void light(v3 p,v3 c,float I,float r){LT[NL++]=(lit){p,c,I,r,0,0};}
+static void lightF(v3 p,v3 c,float I,float r){LT[NL++]=(lit){p,c,I,r,0,1};} // 岩だけを照らす小さな灯り（動く物には当てない）
+// 上からさす光のすじ：p を通って d の向きへ、太さ r。ゲームでは、空中の光の筒も描く（v はその濃さ）
+typedef struct{v3 p,d,c;float r,I,L,v;}sunT;static sunT SUN[12];static int NSUN;static void sun(v3 p,v3 d,v3 c,float r,float I,float L,float v){SUN[NSUN++]=(sunT){p,nrm(d),c,r,I,L,v};}
 static float CPS[64];static sta ST[64];static int NST;
 static float *HG;static int hx,hz;static float hx0,hz0; // 床の高さ（.5m ごと）
 static float floH(float x,float z){float u=(x-hx0)*2,v=(z-hz0)*2;int i=clampf(u,0,hx-2),j=clampf(v,0,hz-2);u=clampf(u-i,0,1);v=clampf(v-j,0,1);const float*p=HG+j*hx+i;return mixf(mixf(p[0],p[1],u),mixf(p[hx],p[hx+1],u),v);}
@@ -32,9 +35,12 @@ static void water(float xa,float za,float xb,float zb,float st,float (*lv)(float
   for(int j=0;j<h-1;j++)for(int i=0;i<w-1;i++){int o=j*w+i,q[4]={o,o+1,o+w+1,o+w},a=0,b=1;for(int k=0;k<4;k++){if(K[q[k]]==3)a=1;if(!K[q[k]])b=0;}if(!a||!b)continue;if(fabsf(Y[o]-Y[q[2]])>.6f)continue;for(int k=0;k<4;k++)if(G[q[k]]<0)G[q[k]]=mv(&W,V(xa+q[k]%w*st,Y[q[k]],za+q[k]/w*st),V(0,1,0),V(1,1,1),E0,X[q[k]]*.5f+.5f,Z[q[k]]*.5f+.5f,clampf(D[q[k]]/4,0,1),0);mt(&W,G[q[0]],G[q[3]],G[q[1]],6);mt(&W,G[q[1]],G[q[3]],G[q[2]],6);}
   free(G);free(Y);free(D);free(X);free(Z);free(K);}
 // ---- 滝。x, z, 上の高さ, 下の高さ, 幅, 向き, 前へ出る長さ
-static float FALL[8][7];static int NFALL;
-static void fall(float x,float z,float y1,float y0,float w,float yaw,float sp){float t[7]={x,z,y1,y0,w,yaw,sp};memcpy(FALL[NFALL++],t,sizeof t);}
+static float FALL[12][10];static int NFALL; // 終わりの 3 つは、その場所の光
+static void fall(float x,float z,float y1,float y0,float w,float yaw,float sp){float t[10]={x,z,y1,y0,w,yaw,sp,0,0,0};memcpy(FALL[NFALL++],t,sizeof t);}
 #include "common.h"
+#include "man.h"
+#include "veg.h"
+static int (*NOE)(float x,float z); // 敵を入れない所
 #include "s13.h"
 #include "s14.h"
 #include "s15.h"
@@ -70,7 +76,9 @@ static void paint(void){int nv=W.nv;unsigned char*fl=malloc(nv);
   #pragma omp parallel for schedule(static,512)
   for(int i=0;i<nv;i++){vtx*q=W.v+i;nea n=nearP(q->p.x,q->p.z);int f=q->n.y>.72f&&fabsf(q->p.y-floH(q->p.x,q->p.z))<.8f;MAT(q->p,q->n,&n,&q->c,q->k,&f);fl[i]=f;}
   for(int i=0;i<W.ni;i+=3)if(fl[W.i[i]]&&fl[W.i[i+1]]&&fl[W.i[i+2]])W.m[i/3]=1;
-  int*D=calloc(nv,4);for(int i=0;i<W.ni;i++)if(!W.m[i/3]&&fl[W.i[i]]){int a=W.i[i];if(!D[a]){vtx q=W.v[a];nea n=nearP(q.p.x,q.p.z);int f=0;MAT(q.p,q.n,&n,&q.c,q.k,&f);D[a]=mv(&W,q.p,q.n,q.c,q.e,q.k[0],q.k[1],q.k[2],q.k[3]);}W.i[i]=D[a];}free(D);free(fl);}
+  int*D=calloc(nv,4);for(int i=0;i<W.ni;i++)if(!W.m[i/3]&&fl[W.i[i]]){int a=W.i[i];if(!D[a]){vtx q=W.v[a];nea n=nearP(q.p.x,q.p.z);int f=0;MAT(q.p,q.n,&n,&q.c,q.k,&f);D[a]=mv(&W,q.p,q.n,q.c,q.e,q.k[0],q.k[1],q.k[2],q.k[3]);}W.i[i]=D[a];}{ // 床のふち（壁の岩と分け合う点）に印を付ける：K の 3 つ目は、石の多さ（0〜.5）か、ふち（.5〜1）
+    float*E=calloc(nv,4),*Z=calloc(nv,4);for(int i=0;i<nv;i++)if(D[i]&&fl[i])E[i]=1;for(int i=0;i<W.ni;i+=3)if(W.m[i/3]==1){float e=0;for(int k=0;k<3;k++)e=fmaxf(e,E[W.i[i+k]]);for(int k=0;k<3;k++)Z[W.i[i+k]]=fmaxf(Z[W.i[i+k]],e*.42f);}for(int i=0;i<nv;i++)if(fl[i]){float e=fmaxf(E[i],Z[i]);W.v[i].k[2]=e>0?.5f+.5f*e:clampf(W.v[i].k[2],0,1)*.5f;}free(E);free(Z);}
+  free(D);free(fl);}
 // ================= 明かり
 typedef struct{v3 d,l;float w;}gi;static v3 *RAD,*LD,*LI,*DD;static float *DW;
 #define ALB .40f
@@ -79,6 +87,7 @@ static void bake(int bounce,int rays){int n=W.nv;RAD=calloc(n,sizeof(v3));LD=cal
   #pragma omp parallel for schedule(dynamic,256)
   for(int i=0;i<n;i++){const vtx*q=W.v+i;rng r={i*7+1};v3 o=mad(q->p,q->n,.08f),L=E0,D=E0;float w=0;for(int j=0;j<NL;j++){const lit*t=LT+j;v3 d=sub(t->p,o);float d2=dot(d,d),l=sqrtf(d2),e=t->I/(d2+t->r*t->r*.6f+.2f);if(e<.02f)continue;e*=ss(.02f,.07f,e);if(t->R>0)e*=ss(t->R,t->R*.6f,l);float c=dot(d,q->n)/fmaxf(l,1e-3f)*.86f+.14f;if(c<=0||e<=0)continue;e*=c;int m=SEE&&!SEE[i]?1:e>.25f?6*SHQ:e>.06f?3*SHQ:SHQ,h=0;for(int k=0;k<m;k++){v3 g=V(rnr(&r,-1,1),rnr(&r,-1,1),rnr(&r,-1,1));v3 s=sub(mad(t->p,g,t->r*.8f),o);float sl=len(s),T=sl-t->r*1.05f-.12f;if(T<=.05f){h++;continue;}s=mul(s,1/sl);if(bvhHit(&BV,o,s,&T,0,0,1)<0)h++;}
       e*=(float)h/m;L=mad(L,t->c,e);float y=e*lum(t->c);D=mad(D,d,y/fmaxf(l,1e-3f));w+=y;}
+    for(int j=0;j<NSUN;j++){const sunT*t=SUN+j;float c=-dot(t->d,q->n);if(c<=0)continue;v3 g=sub(o,t->p);float a=dot(g,t->d),l=len(mad(g,t->d,-a)),k=ss(t->r,t->r*.70f,l+t->r*.16f*gn(o.x*.35f,o.y*.1f,o.z*.35f));if(a<=0||k<=0)continue;int h=0,m=5;for(int e=0;e<m;e++){v3 s=nrm(add(mul(t->d,-1),mul(V(rnr(&r,-1,1),rnr(&r,-1,1),rnr(&r,-1,1)),.022f)));float T=a;if(bvhHit(&BV,o,s,&T,0,0,1)<0)h++;}float e=t->I*k*c*h/m;L=mad(L,t->c,e);float y=e*lum(t->c);D=mad(D,t->d,-y);w+=y;}
     LD[i]=L;DD[i]=D;DW[i]=w;}
   for(int b=0;b<bounce;b++){
     #pragma omp parallel for
@@ -114,13 +123,14 @@ static void eggOut(FILE*F){ico*G=icoG(2);for(int i=0;i<NEG;i++){const egi*e=EG+i
   int g[2]={EGV,G->nv};fwrite(g,4,2,F);for(int k=0;k<EGV;k++)for(int i=0;i<G->nv;i++){v3 p=eggV(G->v[i],k);fwrite(&p,4,3,F);}for(int L=1;L<3;L++){ico*g=icoG(L);fwrite(&g->ni,4,1,F);fwrite(g->i,4,g->ni,F);}}
 // 道の点（2m ごと）の、左右の歩けるはしまでの長さと、天井までの高さ
 static void wayOut(FILE*F){for(int i=0;i<NF;i+=4){smp q=FS[i];float o[3];for(int s=0;s<2;s++){float t=0;for(;t<60;t+=.5f){float x=q.x+(s?1:-1)*q.tz*t,z=q.z-(s?1:-1)*q.tx*t;int a=(x-wx0)*2,b=(z-wz0)*2;if(a<0||b<0||a>=ww||b>=wh||WG[(size_t)b*ww+a]<=0)break;}o[s]=t;}float t=80;int h=bvhHit(&BV,V(q.x,floH(q.x,q.z)+2.5f,q.z),V(0,1,0),&t,0,0,0);o[2]=t+2.5f;(void)h;fwrite(o,4,3,F);}}
-static void dump(const char*f){FILE*F=fopen(f,"wb");int n=W.nv,m=W.ni/3,h[8]={0x43415632,n,m,NF,NL,N0,NEG,0};fwrite(h,4,8,F);float*b=malloc(sizeof(float)*19*n);
+static void fallLit(void){for(int f=0;f<NFALL;f++){float*t=FALL[f];v3 L=E0;for(int k=0;k<5;k++){v3 o=V(t[0]+sinf(t[5])*(1.2f+t[6]*k/4),mixf(t[2]-1,t[3]+1.5f,k/4.f),t[1]+cosf(t[5])*(1.2f+t[6]*k/4));for(int j=0;j<NL;j++){v3 d=sub(LT[j].p,o);float d2=dot(d,d),l=sqrtf(d2),e=LT[j].I/(d2+LT[j].r*LT[j].r*.6f+.2f),T=l-LT[j].r;if(e<.01f)continue;if(T>.1f&&bvhHit(&BV,o,mul(d,1/l),&T,0,0,1)>=0)continue;L=mad(L,LT[j].c,e*.2f);}}t[7]=fminf(L.x,2);t[8]=fminf(L.y,2);t[9]=fminf(L.z,2);}}
+static void dump(const char*f){fallLit();{int k=0;for(int i=0;i<NL;i++)if(!LT[i].fl)LT[k++]=LT[i];NL=k;}FILE*F=fopen(f,"wb");int n=W.nv,m=W.ni/3,h[8]={0x43415632,n,m,NF,NL,N0,NEG,NSUN};fwrite(h,4,8,F);float*b=malloc(sizeof(float)*19*n);
   for(int i=0;i<n;i++){const vtx*q=W.v+i;float*o=b+i*19;v3 L=add(LD[i],LI[i]),D=mul(DD[i],1/fmaxf(DW[i],1e-5f));nea e=nearP(q->p.x,q->p.z);float t[19]={q->p.x,q->p.y,q->p.z,q->n.x,q->n.y,q->n.z,q->c.x,q->c.y,q->c.z,q->k[0],q->k[1],q->k[2],q->k[3],L.x,L.y,L.z,D.x,D.y,D.z};memcpy(o,t,sizeof t);}
   fwrite(b,4,19*(size_t)n,F);float*s=malloc(4*n);for(int i=0;i<n;i++)s[i]=nearP(W.v[i].p.x,W.v[i].p.z).s;fwrite(s,4,n,F);fwrite(W.i,4,m*3,F);fwrite(W.m,1,m,F);while(ftell(F)&3)fputc(0,F);
   fwrite(FS,sizeof(smp),NF,F);for(int i=0;i<NL;i++){float t[8]={LT[i].p.x,LT[i].p.y,LT[i].p.z,LT[i].c.x,LT[i].c.y,LT[i].c.z,LT[i].I,LT[i].r};fwrite(t,4,8,F);}
   fwrite(CPS,4,64,F);
   // 床の高さ（.5m ごと）
-  fwrite(&NFALL,4,1,F);fwrite(FALL,4,7*NFALL,F);
+  fwrite(&NFALL,4,1,F);fwrite(FALL,4,10*NFALL,F);fwrite(SUN,sizeof(sunT),NSUN,F);
   int g[2]={hx,hz};float g0[2]={hx0,hz0};fwrite(g,4,2,F);fwrite(g0,4,2,F);fwrite(HV,4,(size_t)hx*hz,F);
   int g2[2]={ww,wh};float g3[2]={wx0,wz0};fwrite(g2,4,2,F);fwrite(g3,4,2,F);fwrite(WG,1,(size_t)ww*wh,F);while(ftell(F)&3)fputc(0,F);fwrite(WE,1,(size_t)ww*wh,F);while(ftell(F)&3)fputc(0,F);{int g6[2]={dw,dh};fwrite(g6,4,2,F);fwrite(DM,1,(size_t)dw*dh,F);while(ftell(F)&3)fputc(0,F);}
   int g4[4]={gbx,gby,gbz,gbn};float g5[4]={gx0,gy0b,gz0,GV};fwrite(g4,4,4,F);fwrite(g5,4,4,F);fwrite(BI,2,gbx*gby*gbz,F);while(ftell(F)&3)fputc(0,F);fwrite(BT,1,(size_t)729*gbn,F);while(ftell(F)&3)fputc(0,F);eggOut(F);wayOut(F);fwrite(&NWM,4,1,F);fwrite(WM,4,4*NWM,F);fclose(F);free(b);free(s);}

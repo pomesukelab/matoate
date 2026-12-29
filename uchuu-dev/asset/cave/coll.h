@@ -19,14 +19,15 @@ static unsigned char*reach(const unsigned char*B,int w,int h,float cell){unsigne
   free(Q);return C;}
 // 幅が r の 2 倍（ます目の数）より細い所を取りのぞく：はしから r より内側だけを残し、道から続く分を、また r だけ広げる（細いすきまに入って、出られなくならないように）
 static unsigned char*opn(unsigned char*C,int w,int h,float r,float cell){float*I=edt(C,0,w,h);unsigned char*K=malloc((size_t)w*h);for(size_t i=0;i<(size_t)w*h;i++)K[i]=C[i]&&I[i]>=r;unsigned char*R=reach(K,w,h,cell);float*O=edt(R,1,w,h);for(size_t i=0;i<(size_t)w*h;i++)C[i]=C[i]&&O[i]<=r;free(I);free(K);free(R);free(O);return C;}
+static float flr(float x,float z){float y;return deckY(x,z,&y)?y:floH(x,z);} // 仮の橋の上は、橋の床
 static void walkMap(void){int r=WR,w=(hx-1)/2*r+1,h=(hz-1)/2*r+1;unsigned char*B=calloc((size_t)w*h,1);
   #pragma omp parallel for schedule(dynamic,8)
-  for(int j=0;j<h;j++)for(int i=0;i<w;i++){float x=hx0+(float)i/r,z=hz0+(float)j/r;nea n=nearP(x,z);if(hypotf(x-n.x,z-n.z)>BB[0]+20)continue;float f=floH(x,z);if(f<pathY(x,z)-WALKD)continue;float gx=floH(x+.35f,z)-floH(x-.35f,z),gz=floH(x,z+.35f)-floH(x,z-.35f);if(hypotf(gx,gz)>.95f)continue;static const float H[5]={.5f,.9f,1.4f,2.0f,2.7f};int ok=1;for(int k=0;k<5&&ok;k++)if(fieldN(V(x,f+H[k],z),&n)<.06f)ok=0;B[(size_t)j*w+i]=ok;}
+  for(int j=0;j<h;j++)for(int i=0;i<w;i++){float x=hx0+(float)i/r,z=hz0+(float)j/r;nea n=nearP(x,z);if(hypotf(x-n.x,z-n.z)>BB[0]+20)continue;float f=flr(x,z);if(f<pathY(x,z)-WALKD)continue;float gx=flr(x+.35f,z)-flr(x-.35f,z),gz=flr(x,z+.35f)-flr(x,z-.35f);if(hypotf(gx,gz)>.95f)continue;static const float H[5]={.5f,.9f,1.4f,2.0f,2.7f};int ok=1;for(int k=0;k<5&&ok;k++)if(fieldN(V(x,f+H[k],z),&n)<.06f)ok=0;B[(size_t)j*w+i]=ok;}
   WC=opn(reach(B,w,h,1.f/r),w,h,.65f*r,1.f/r);ww=(w-1)/2+1;wh=(h-1)/2+1;wx0=hx0;wz0=hz0;WG=wOut(WC,w,h);int t=0;for(size_t i=0;i<(size_t)w*h;i++)t+=WC[i];fprintf(stderr,"歩ける所 %.0f m2\n",t/(float)(r*r));free(B);}
 // 見えている床の高さ：壁ぎわは、床が壁へなめらかに上がるので、できた形へ上から線を落として測る（足が埋まらないように）
 static float*HV;static void seenFloor(const bvh*B,int n0){HV=malloc(4*(size_t)hx*hz);memcpy(HV,HG,4*(size_t)hx*hz);
   #pragma omp parallel for schedule(dynamic,8)
-  for(int j=0;j<hz;j++)for(int i=0;i<hx;i++){float x=hx0+i*.5f,z=hz0+j*.5f,f=HG[j*hx+i];int a=clampf(i,0,ww-1),b=clampf(j,0,wh-1);if(WG[(size_t)b*ww+a]<-25)continue;v3 o=V(x,f+1.3f,z);if(field(o)<.02f)continue;float t=3,u,v;int h=bvhHit(B,o,V(0,-1,0),&t,&u,&v,0);if(h>=0)HV[j*hx+i]=clampf(o.y-t,f-.35f,f+.9f);}(void)n0;}
+  for(int j=0;j<hz;j++)for(int i=0;i<hx;i++){float x=hx0+i*.5f,z=hz0+j*.5f,f=HG[j*hx+i];int a=clampf(i,0,ww-1),b=clampf(j,0,wh-1);{float y;if(deckY(x,z,&y)){HV[j*hx+i]=y;continue;}}if(WG[(size_t)b*ww+a]<-25)continue;v3 o=V(x,f+1.3f,z);if(field(o)<.02f)continue;float t=3,u,v;int h=bvhHit(B,o,V(0,-1,0),&t,&u,&v,0);if(h>=0)HV[j*hx+i]=clampf(o.y-t,f-.35f,f+.9f);}(void)n0;}
 // 置いた物の高さの地図（人が乗る、ぶつかる）。.15m ごと、1 の高さは 1.25cm、地面から。地面から続いている部分だけで、すきまが 1.6m より広い所は下を通れる
 #define DMS .15f
 static unsigned char*DM;static int dw,dh;
@@ -43,6 +44,7 @@ static void decoMap(int t0,int t1){dw=(int)((ww-1)*.5f/DMS);dh=(int)((wh-1)*.5f/
   // 敵がよける物：1.2m より高く、広さが .5m2 より大きいかたまり
   int w=(ww-1)*2+1,h=(wh-1)*2+1;unsigned char*E=malloc((size_t)w*h);memcpy(E,WC,(size_t)w*h);int*Q=malloc(4*C);unsigned char*D=calloc(C,1);for(size_t q0=0;q0<C;q0++){if(D[q0]||DM[q0]<96)continue;int qa=0,qb=0;Q[qb++]=q0;D[q0]=1;while(qa<qb){int o=Q[qa++],i=o%dw,j=o/dw;for(int v=-1;v<2;v++)for(int u=-1;u<2;u++){int a=i+u,b=j+v;if(a<0||b<0||a>=dw||b>=dh)continue;size_t q=(size_t)b*dw+a;if(!D[q]&&DM[q]>=96){D[q]=1;Q[qb++]=q;}}}
     if(qb*DMS*DMS<.5f)continue;for(int k=0;k<qb;k++){float x=(Q[k]%dw+.5f)*DMS,z=(Q[k]/dw+.5f)*DMS;int i=x*WR+.5f,j=z*WR+.5f;if(i>=0&&j>=0&&i<w&&j<h)E[(size_t)j*w+i]=0;}}
+  if(NOE)for(int j=0;j<h;j++)for(int i=0;i<w;i++)if(E[(size_t)j*w+i]&&NOE(hx0+(float)i/WR,hz0+(float)j/WR))E[(size_t)j*w+i]=0;
   for(int k=0;k<NF;k++)for(int v=-3;v<=3;v++)for(int u=-3;u<=3;u++){int i=(FS[k].x-hx0)*WR+u,j=(FS[k].z-hz0)*WR+v;if(i>=0&&j>=0&&i<w&&j<h&&WC[(size_t)j*w+i])E[(size_t)j*w+i]=1;}
   unsigned char*E2=opn(reach(E,w,h,1.f/WR),w,h,.7f*WR,1.f/WR);WE=wOut(E2,w,h);long a=0,b=0;for(size_t i=0;i<(size_t)w*h;i++){a+=WC[i];b+=E2[i];}fprintf(stderr,"置いた物 %.0f m2　敵の歩ける所 %.0f / %.0f m2\n",nz*DMS*DMS,b/(float)(WR*WR),a/(float)(WR*WR));free(M);free(S);free(F);free(R);free(E);free(E2);free(Q);free(D);}
 // 岩までの距離：8×8×8 の箱（はしの点は、となりと同じ値を持つ）
