@@ -1,6 +1,6 @@
 # 軽い形を作る：帯の下の布を押しこむ → 見えない所を捨てる → 面を減らす → 型紙を 1 枚の絵に並べる → low.npz
 import sys,os,time,pickle,numpy as np; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import mesh as X, rig as R, kit as K, body as B, hito as H, wear as WE, trimesh, meshoptimizer as MO, xatlas
+import mesh as X, rig as R, kit as K, body as B, hito as H, wear as WE, waki as WK, trimesh, meshoptimizer as MO, xatlas
 from kit import nrm,MAT,MI
 from scipy.spatial import cKDTree
 O='/home/claude/hito/'; SZ=2048
@@ -63,12 +63,14 @@ def run():
     gm=tmesh([q for q in allg if q['lo']]); 
     for kind in('jacket','pants'):
         d=dict(np.load(O+f'h_{kind}.npz')); P=press(d,allg,kind); N=X.vnorm(P,d['F']); d['P']=P; d['N']=N; np.savez(O+f'p_{kind}.npz',P=P.astype(np.float32),N=N.astype(np.float32))
+        if kind=='jacket': d['W']=WK.fix(P,d['F'],d['lab'],d['W'],wt.pw)
         F,FU,UV=d['F'],d['FU'],d['UV']; K_=np.stack([X.tri(F),X.tri(FU)],2).reshape(-1,2); uq,inv=np.unique(K_,axis=0,return_inverse=True); T=inv.reshape(-1,3); vi,ui=uq[:,0],uq[:,1]
         ul_=np.empty(len(UV),int); ul_[FU.reshape(-1)]=np.repeat(d['lab'],4)
         # 見えない所を捨てる（装備の裏）
         c=P[vi][T].mean(1); n=nrm(N[vi][T].mean(1)); sub=np.random.default_rng(0).permutation(len(T))[:0]; hid=np.zeros(len(P),bool); s_=np.arange(0,len(P),3); oc=occl(gm,P[s_].astype(float),d['Ns'][s_].astype(float),24,.05); tr=cKDTree(P[s_]); hs=tr.query(P,k=3)[1]; hv=(oc[hs]>.995).all(1)
         A=X.adj(F,len(P)); 
         for _ in range(3): hv=hv&(np.asarray((A@(~hv).astype(float))).ravel()<.5) # ふちは残す
+        if kind=='jacket': hv&=WK.fix.d>.085 # わきの下は、腕を上げると見えるので残す
         T=T[~hv[vi][T].all(1)]
         at=np.concatenate([d['Ns'][vi]*1.0,N[vi]*1.0,d['UV'][ui]*0],1); lo,e=simp(P[vi],T,300,errc,at[:,:6],[.004,.004,.004,.010,.010,.010]); u,t=np.unique(lo,return_inverse=True); t=t.reshape(-1,3); print(kind,'面',len(T),'→',len(t),'点',len(u),'隠れた点',int(hv.sum()),round(time.time()-t0,1),flush=True)
         parts.append(dict(name=kind,P=P[vi[u]],N=d['Ns'][vi[u]],T=t,uv=d['UV'][ui[u]],W=d['W'][vi[u]],dens=1.,opt=0,mat=0,hv=vi[u],puv=d['UV'][ui[u]].copy(),pl=ul_[ui[u]],own=-1))
