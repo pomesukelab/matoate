@@ -80,13 +80,13 @@ const MI_VS=`attribute vec4 aR,iP,iD,iE;attribute float aK;uniform float uT,uM;v
 ${FAR_LIT}
 void main(){vec4 mvPosition=vec4(0.,0.,1.,1.);vP=vec4(0.);vC=vec3(0.);float t=uT-iD.w,life=iE.y,S=iP.w,K=iE.z;
  if(t>=0.&&t<life){vec2 q=position.xy;vec3 A=normalize(iD.xyz);vec4 r=fract(aR+iE.x*vec4(.731,.419,.573,.287));float px=uM/projectionMatrix[1][1];
-  if(aK<.5){float T=.075+.03*K,k=t/T;vec4 c=viewMatrix*vec4(iP.xyz,1.);float L=-c.z;if(k<1.&&L>.4){float a=iE.x*39.,R=S*mix(.72,1.12,sqrt(k)),f=1.-min(.5,.6*S/L);c.xyz*=f;c.xy+=vec2(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a))*R*f;mvPosition=c;vP=vec4(q,k,1.);vC=vec3(iE.x,(1.-k*k)*smoothstep(.8,3.,L),0.);}}
+  if(aK<.5){float T=.075+.03*K,k=t/T;vec4 c=viewMatrix*vec4(iP.xyz,1.);float L=-c.z;if(k<1.&&L>.4){float a=iE.x*39.,R=S*mix(.92,1.42,sqrt(k)),f=1.-min(.5,.6*S/L);c.xyz*=f;c.xy+=vec2(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a))*R*f;mvPosition=c;vP=vec4(q,k,1.);vC=vec3(iE.x,(1.-k*k)*smoothstep(.8,3.,L),0.);}}
   else{float ph=r.x*6.2832,th=mix(.08,1.5,pow(r.y,.75));vec3 X=normalize(abs(A.y)<.9?vec3(-A.z,0.,A.x):vec3(0.,A.z,-A.y)),d=A*cos(th)+(X*cos(ph)+cross(A,X)*sin(ph))*sin(th);
    if(aK<24.5){float lf=mix(.13,.60,r.w*r.w)*(.85+.35*K),v=mix(5.,27.,r.z*r.z)*(.45+.55*sqrt(S)),s=max(0.,t-.032),e1=(1.-exp(-2.6*t))/2.6,e0=(1.-exp(-2.6*s))/2.6;if(t<lf&&fract(r.x*7.7+r.z)<.55+.45*min(1.,S*.7)){
      vec3 p=iP.xyz+d*v*e1-vec3(0.,9.*t*t,0.),o=iP.xyz+d*v*e0-vec3(0.,9.*s*s,0.);p.y=max(p.y,iE.w+.04);o.y=max(o.y,iE.w+.04);vec3 h=(viewMatrix*vec4(p,1.)).xyz,y=(viewMatrix*vec4(o,1.)).xyz;
      if(h.z<-.4&&y.z<-.4){float w=S*.013*mix(.6,1.4,r.x),W=max(w,-px*.95*h.z);vec2 f=h.xy-y.xy;float L=length(f);f=L>1e-4?f/L:vec2(0.,1.);vec3 c=q.x>0.?h:y;c.xy+=f*(q.x*W)+vec2(-f.y,f.x)*(q.y*W);mvPosition=vec4(c,1.);vP=vec4(q.x*.5+.5,q.y,1.-t/lf,2.);vC=vec3(.55+.6*r.w,mix(1.,w/W,.3),0.);}}}
    else{float lf=life*(.55+.45*r.w),v=mix(2.5,10.,r.z)*(.5+.5*sqrt(S)),e=(1.-exp(-1.2*t))/1.2;vec3 p=iP.xyz+d*v*e-vec3(0.,9.*t*t,0.);if(t<lf){float gd=step(p.y,iE.w+.04);p.y=max(p.y,iE.w+.04);vec3 a=normalize(r.xyz-.499),b=normalize(cross(a,vec3(.31,.9,.2)));float an=r.w*6.28+t*mix(9.,30.,r.x)*(1.-gd);vec3 Y=b*cos(an)+cross(a,b)*sin(an);a=mix(a,vec3(a.x,.05,a.z),gd);
-     float z=-(viewMatrix*vec4(p,1.)).z,w=S*mix(.02,.075,r.w*r.w),W=max(w,px*.9*z);if(z>.5){mvPosition=viewMatrix*vec4(p+(Y*q.x+a*q.y*.7)*W,1.);vec3 N=normalize(cross(Y,a));vP=vec4(q,min(1.,(1.-t/lf)*5.)*mix(1.,w/W,.7),3.);vC=(r.y<.5?vec3(.40,.41,.41):r.y<.8?vec3(.12,.12,.125):vec3(.46,.25,.03))*(mix(F_GD,F_SK,N.y*.5+.5)+F_SC*.6*abs(dot(N,fSun)));}}}}
+     float z=-(viewMatrix*vec4(p,1.)).z,w=min(S,1.7)*mix(.02,.075,r.w*r.w),W=max(w,px*.9*z);if(z>.5){mvPosition=viewMatrix*vec4(p+(Y*q.x+a*q.y*.7)*W,1.);vec3 N=normalize(cross(Y,a));vP=vec4(q,min(1.,(1.-t/lf)*5.)*mix(1.,w/W,.7),3.);vC=(r.y<.5?vec3(.40,.41,.41):r.y<.8?vec3(.12,.12,.125):vec3(.46,.25,.03))*(mix(F_GD,F_SK,N.y*.5+.5)+F_SC*.6*abs(dot(N,fSun)));}}}}
  }
  gl_Position=mvPosition.z<0.?projectionMatrix*mvPosition:vec4(2.,2.,2.,1.);
 #include <fog_vertex>
@@ -134,12 +134,20 @@ function mchHit(e,p,dir,n){const c=camera.position,L=Math.hypot(p.x-c.x,p.y-c.y,
   mchSpark(q.x+N.x*.06,q.y+N.y*.06,q.z+N.z*.06,x*.55+N.x*.6,y*.55+N.y*.6,z*.55+N.z*.6,S*1.05,n>20?.6:n>9?.25:0);
   if(k<4&&L<120&&(n>=10||sbR()<.5))duAdd(q.x,q.y,q.z,N.x,N.y+.1,N.z,S*1.15,MCHD,n>20?1:.8);
   if(ok&&!mchG(e,MCR.pl)&&(n>9||sbR()<.45))mchMark(e,clamp(.085*Math.sqrt(n/14)*(.85+.4*sbR())*(n>20?1.15:1.3),.045,.2));
-  if(ok&&!e.dead){const fx=Math.sin(e.yaw),fz=Math.cos(e.yaw),lx=dir.x*fz-dir.z*fx,lz=dir.x*fx+dir.z*fz,f=Math.min(1.6,Math.sqrt(n/14))*.55;A.W[7]=clamp(A.W[7]+(MCR.z*lx-MCR.x*lz)*f*.62,-5,5);A.W[6]=clamp(A.W[6]+(MCR.y-3.4)*lz*f*.42,-5,5);A.W[1]=clamp(A.W[1]-lx*(MCR.y-1.5)*f*.10,-4,4);A.ht=1.6;}} // 当たった所を押されて、上半身がねじれ、のけぞる
+  if(ok&&!e.dead){const fx=Math.sin(e.yaw),fz=Math.cos(e.yaw),lx=dir.x*fz-dir.z*fx,lz=dir.x*fx+dir.z*fz,f=Math.min(1.6,Math.sqrt(n/14))*.55;A.W[7]=clamp(A.W[7]+(MCR.z*lx-MCR.x*lz)*f*.95,-5,5);A.W[6]=clamp(A.W[6]+(MCR.y-3.4)*lz*f*.55,-5,5);A.W[1]=clamp(A.W[1]-lx*(MCR.y-1.5)*f*.15,-4,4);A.ht=1.6;}} // 当たった所を押されて、上半身がねじれ、のけぞる
+
+// 当たった音：厚い鉄の板の「ガンッ」。強い弾（狙撃銃、砲、爆発）は、低く長く鳴る（part_evo.js の evHit から。force：隊員 3、小銃 4、散弾 6、狙撃銃 12、小数は車両の機銃）
+function mchSnd(e,force,blast){if(e.hidden)return;const p=_cfb.set(e.pos.x,e.pos.y+3.6*e.s,e.pos.z);if(blast){if(force>1)evS('robot_hvy',p,1.05,52,mchR(.80,.92),1);return;}if(force<3)return;
+  if(force%1)evS('robot_hit',p,.85,48,mchR(.80,.90),1);else if(force>9)evS('robot_hvy',p,1.25,60,1,1);else if(force>=4)evS('robot_hit',p,force>5?1.15:.95,48,force>5?.86:1,1);else evS('robot_hit',p,.42,18,1.1,0,3);}
+
+// 飛ぶ向き（横）を、見る人から w m より近くを通らないように、少しだけ横へそらす。p：場所、v：速さ
+function mchAway(p,v,w){const c=camera.position,x=c.x-p.x,z=c.z-p.z,s=Math.hypot(v.x,v.z),d=Math.hypot(x,z);if(s<1||d>60||d<.5)return;const a=x*v.x+z*v.z,k=x*v.z-z*v.x;if(a<=0)return;const n=Math.asin(Math.min(.97,w/d))-Math.atan2(Math.abs(k),a);if(n<=0)return;const f=k<0?-n:n,C=Math.cos(f),S=Math.sin(f),X=v.x*C-v.z*S;v.z=v.x*S+v.z*C;v.x=X;}
 
 // ---- 外れた板。放物線で飛び、地面で 1〜2 回はずんで、平らに寝る
 const MCFN=MOB?34:60,_cfa=new V3(),_cfb=new V3(),mchR=(a,b)=>a+sbR()*(b-a);
 function mchFly(e,j,sp,up,o){if(MCH.fr.length>=MCFN)MCH.fr.shift();const g=MCH.pg[j],c=g.userData.c,i=MCH.pp[j],M=mchMat(e),q=new Q(),d=MCHP[j][5],p=mchPt(e,i,c[0],c[1],c[2],new V3());if(M)q.setFromRotationMatrix(_cI.extractRotation(M[i]));else q.setFromAxisAngle(_cV.set(0,1,0),e.yaw);
   const v=_cfa.set(d[0]+mchR(-.35,.35),d[1]+mchR(-.1,.3),d[2]+mchR(-.35,.35)).normalize().applyQuaternion(q).multiplyScalar(sp*mchR(.75,1.25));v.y+=up*mchR(.7,1.3);
+  mchAway(p,v,4.5);
   const f=Object.assign({j,p,q,s:e.s,v:v.clone(),w:new V3(mchR(-1,1),mchR(-1,1),mchR(-1,1)).normalize().multiplyScalar(mchR(3,9)),t:0,T:mchR(13,18),b:0,z:0,sm:0,qa:null,qb:null,pos:null,vel:null,spd:20,dm:.35},o||{});f.pos=f.p;f.vel=f.v;MCH.fr.push(f);return f;}
 function mchPlate(e,j,show){e.gone=(e.gone||0)|1<<(j+3);if(!show){mchLose(e,j);return;}const A=e.A,f=mchFly(e,j,mchR(5,8),mchR(5,8)),p=f.p,d=_cfb.copy(f.v).normalize();mchLose(e,j);const L=p.distanceTo(camera.position);
   mchSpark(p.x,p.y,p.z,d.x,d.y,d.z,2.1*(1+clamp((L-14)/60,0,1)),1);duAdd(p.x,p.y,p.z,d.x,d.y,d.z,3,MCHD,1);if(xfOn())xfAdd({k:1,f0:.08,x:p.x,y:p.y,z:p.z,vx:d.x*3,vy:1.6,vz:d.z*3,drag:2,rise:.5,s0:1.3,s1:4,life:1.1,al:.5,roll:mchR(-3,3),spin:.2,r:.07,g:.068,b:.065,gy:-1e4});
@@ -183,7 +191,7 @@ function mchLive(e,dt){const A=e.A,f=clamp(1-e.hp/e.maxhp,0,1),want=Math.min(10,
   if(f>.62&&(A.el=(A.el||0)-dt)<=0){A.el=mchR(.45,1.5)*(1.6-f);const q=A.wd[sbR()*A.wd.length|0],p=mchPt(e,q[0],q[1],q[2],q[3],_cfa);mchSpark(p.x,p.y,p.z,mchR(-1,1),.2,mchR(-1,1),mchR(1.1,1.7)*(1+clamp((L-14)/60,0,1)),.1);}}
 
 // ---- 倒したとき：体のあちこちで小さな爆発が続き、最後に大爆発
-function mchDie(e,dir,force){if(!MCH.ok||!EN.ok||!e.A||!MCH.im)return false;const b=!!e.kb,d={e,t:0,k:0,T:b?.52:1.16,ev:b?[0,.17,.32,.43]:[0,.20,.37,.51,.64,.75,.85,.94,1.02],p:new V3()};mchPt(e,1,0,4.2,0,d.p);MCH.die.push(d);return true;}
+function mchDie(e,dir,force){if(!MCH.ok||!EN.ok||!e.A||!MCH.im)return false;const b=!!e.kb,d={e,t:0,k:0,T:b?.52:1.16,dx:dir?dir.x:0,dz:dir?dir.z:1,ev:b?[0,.17,.32,.43]:[0,.20,.37,.51,.64,.75,.85,.94,1.02],p:new V3()};mchPt(e,1,0,4.2,0,d.p);MCH.die.push(d);return true;}
 function mchBurst(d){const e=d.e,A=e.A,T=MCH.T;let k=0,i=0;const cp=camera.position;for(let n=0;n<24;n++){k=sbR()*T.length/9|0;for(const c of MCH.C)if(k>=c.s&&k<c.s+c.n)i=c.p;if(!(i<2||i<4&&T[k*9+1]>4.1))continue;mchPt(e,i,T[k*9],T[k*9+1],T[k*9+2],_cfa);mchPt(e,1,0,4.2,0,_cfb);if((_cfa.x-_cfb.x)*(cp.x-_cfb.x)+(_cfa.z-_cfb.z)*(cp.z-_cfb.z)>(n<18?2.5:0)*Math.hypot(cp.x-_cfb.x,cp.z-_cfb.z))break;} // 胴と肩の、見ている側のどこか
   const K=1+.11*d.k+mchR(0,.3),p=mchPt(e,i,T[k*9],T[k*9+1],T[k*9+2],_cfa).clone(),q=mchPt(e,1,0,4.2,0,_cfb),nx=p.x-q.x,ny=p.y-q.y,nz=p.z-q.z,l=Math.hypot(nx,ny,nz)||1,X=nx/l,Y=ny/l,Z=nz/l;
   if(xfOn()){xfAdd({k:0,x:p.x+X*.8,y:p.y+Y*.8+.2,z:p.z+Z*.8,vx:X*3.5,vy:Y*3+2,vz:Z*3.5,drag:3,s0:3.6*K,s1:6.2*K,life:mchR(.8,1.05),al:1,heat:1.5,roll:mchR(-1,1),r:.06,g:.054,b:.048,gy:-1e4});
@@ -191,35 +199,35 @@ function mchBurst(d){const e=d.e,A=e.A,T=MCH.T;let k=0,i=0;const cp=camera.posit
   else addFX(FIRE,p.x,p.y,p.z,X*4,Y*4+2,Z*4,2,4,.5,'hot');
   for(let j=0;j<3;j++)flAdd({k:2,x:p.x,y:p.y,z:p.z,vx:X*mchR(7,15)+mchR(-4,4),vy:Y*mchR(6,12)+mchR(2,7),vz:Z*mchR(7,15)+mchR(-4,4),drag:2.4,rise:-6,s0:.7*K,s1:2.3*K,life:mchR(.4,.65),roll:mchR(-3,3)});
   mchSpark(p.x,p.y,p.z,X,Y+.2,Z,3.4*K,1);flashLight.position.set(p.x+X*2,p.y+Y*2+1,p.z+Z*2);flashLight.intensity=Math.max(flashLight.intensity,3.4);
-  if(!evS('robot_pop',p,1.35,60,mchR(.86,1.14),1))sfx.boomAt(p,.5);G.shake=Math.max(G.shake,.16*clamp(1-p.distanceTo(P.pos)/60,0,1));
+  if(!evS('robot_pop',p,1.7,60,mchR(.86,1.14),1))sfx.boomAt(p,.5);G.shake=Math.max(G.shake,.16*clamp(1-p.distanceTo(P.pos)/60,0,1));
   A.W[6]+=mchR(-2.6,2.6);A.W[7]+=mchR(-3,3);A.W[1]+=mchR(-1.2,1.2);A.ht=1.6;A.hj=1;if(sbR()<.7){const j=mchPick(e);if(j){mchPlate2(e,j,mchR(8,13),mchR(5,11));}}d.k++;}
 function mchPlate2(e,j,sp,up,sm){e.gone=(e.gone||0)|1<<(j+3);mchLose(e,j);const f=mchFly(e,j,sp,up,{sm:sm||0});return f;}
 // 大爆発。まわりへの効きめ（近くの敵がひるむ、木や看板がたおれる、物が飛ぶ）は、前の爆発（10m、傷 0）と同じ物を、この瞬間に 1 回だけ
 function mchBoom(d){const e=d.e,s=e.s,A=e.A,p=mchPt(e,1,0,4.1,0,d.p),V=VR.on,gy=groundY(p.x,p.z),R=12,now=SB.T;MCH.bn=now-MCH.bt<1?MCH.bn+1:0;MCH.bt=now;const m=1/(1+.45*MCH.bn),N=n=>Math.max(1,Math.round(n*m*clamp(VW.dq||1,.6,1.1)));
   {const b=e.body;e.body=null;MCH.now=true;try{explode(p.clone(),10,0,NET.host?'guest':'host');}finally{MCH.now=false;e.body=b;}}
   // 音、光、ゆれ
-  if(!evS('robot_boom',p,2.3,150,mchR(.95,1.05),1))sfx.boomAt(p,1);const D=p.distanceTo(P.pos);G.shake=Math.max(G.shake,clamp(1.15-D/115,0,1)*.92);flashLight.position.set(p.x,p.y+3,p.z);flashLight.intensity=Math.max(flashLight.intensity,(V?5:7)+6*REALU.night.x);
+  if(evS('robot_boom',p,3.4,150,mchR(.95,1.05),1))playAt('boom1',p,{gain:1.1,ref:90,rate:.8});else sfx.boomAt(p,1);const D=p.distanceTo(P.pos);G.shake=Math.max(G.shake,clamp(1.15-D/115,0,1)*.92);flashLight.position.set(p.x,p.y+3,p.z);flashLight.intensity=Math.max(flashLight.intensity,(V?3.4:7)+(V?4:6)*REALU.night.x);
   mchSpark(p.x,p.y,p.z,0,1,0,R*.85,2);addFX(GLOW,p.x,p.y+1,p.z,0,0,0,R*1.1,R*1.9,.12,'flash');sparkBurst(p,R*1.25);splat(p.x,gy,p.z,mchR(21,25),[.045,.04,.036],45);if(!AIR.wave)AIR.wave={x:p.x,y:gy,z:p.z,R:R*2.4,t:0};
-  if(xfOn()){const l=V?1:.8;
-    xfAdd({k:0,x:p.x,y:p.y+R*.10,z:p.z,vx:0,vy:R*.16,vz:0,drag:1,s0:R*2.3,s1:R*3,life:2.5,al:1,heat:1.7,roll:mchR(-.3,.3),r:.045,g:.040,b:.036,gy});
+  if(xfOn()){const l=V?1:.8,cx=camera.position.x-p.x,cz=camera.position.z-p.z,cd=Math.hypot(cx,cz)||1,cq=Math.min(R*.36,cd*.28)/cd;for(const f of XF.list)if(Math.hypot(f.x-p.x,f.y-p.y,f.z-p.z)<R*1.7)f.life=Math.min(f.life,Math.max(f.age/.78,f.age+.10));
+    xfAdd({k:0,x:p.x+cx*cq,y:p.y+R*.10,z:p.z+cz*cq,vx:0,vy:R*.16,vz:0,drag:1,s0:R*2.3,s1:R*3.1,life:2.8,al:1,heat:2.4,roll:mchR(-.3,.3),r:.045,g:.040,b:.036,gy});
     for(let i=0,n=N(6);i<n;i++){const a=i/n*6.283+mchR(-.4,.4),q=R*mchR(.45,.7);xfAdd({k:0,delay:mchR(.02,.16),x:p.x+Math.cos(a)*q,y:p.y+R*mchR(-.25,.35),z:p.z+Math.sin(a)*q,vx:Math.cos(a)*R*.62,vy:R*mchR(.05,.35),vz:Math.sin(a)*R*.62,drag:2.2,s0:R*mchR(1.3,1.7),s1:R*mchR(1.9,2.5),life:mchR(1.8,2.4),al:1,heat:1.6,roll:mchR(-.9,.9),r:.05,g:.044,b:.04,gy});}
     for(let i=0,n=N(4);i<n;i++)xfAdd({k:0,delay:.10+.13*i,x:p.x+mchR(-.18,.18)*R,y:p.y+R*(.55+.42*i),z:p.z+mchR(-.18,.18)*R,vx:0,vy:R*mchR(.5,.75),vz:0,drag:1.1,s0:R*(1.5-.12*i),s1:R*(2.2-.1*i),life:mchR(1.9,2.5),al:1,heat:1.6,roll:mchR(-.6,.6),r:.045,g:.041,b:.037,gy}); // 上へのびる火の柱
-    for(let i=0,n=N(3);i<n;i++){const a=sbR()*6.283,q=R*mchR(.35,.75);xfAdd({k:0,delay:.34+.2*i+mchR(0,.08),x:p.x+Math.cos(a)*q,y:p.y+R*mchR(-.1,.7),z:p.z+Math.sin(a)*q,vx:Math.cos(a)*R*.3,vy:R*.3,vz:Math.sin(a)*R*.3,drag:1.8,s0:R*mchR(1,1.25),s1:R*mchR(1.6,2),life:mchR(1.4,1.8),al:1,heat:1.6,roll:mchR(-.9,.9),r:.05,g:.044,b:.04,gy});}
+    for(let i=0,n=N(3);i<n;i++){const a=sbR()*6.283,q=R*mchR(.35,.75);xfAdd({k:0,delay:.16+.22*i+mchR(0,.06),x:p.x+Math.cos(a)*q+cx*cq*1.5,y:p.y+R*mchR(-.1,.7),z:p.z+Math.sin(a)*q+cz*cq*1.5,vx:Math.cos(a)*R*.3,vy:R*.3,vz:Math.sin(a)*R*.3,drag:1.8,s0:R*mchR(1.1,1.35),s1:R*mchR(1.8,2.2),life:mchR(1.6,2),al:1,heat:2,roll:mchR(-.9,.9),r:.05,g:.044,b:.04,gy});}
     for(let i=0,n=N(8);i<n;i++){const c=mchR(.028,.050);xfAdd({k:1,f0:.12,delay:.9+.16*i,x:p.x+mchR(-.35,.35)*R,y:p.y+R*(.15+.32*i),z:p.z+mchR(-.35,.35)*R,vx:mchR(-1,1),vy:R*mchR(.34,.55),vz:mchR(-1,1),drag:.42,rise:.6,s0:R*mchR(1,1.35),s1:R*mchR(1.9,2.6),life:mchR(3.6,5.8)*l,al:V?.85:.74,roll:mchR(-3,3),spin:mchR(-.1,.1),r:c*1.04,g:c,b:c*.95,gy:gy-9});}
     for(let i=0,n=N(10);i<n;i++){const a=i/n*6.283+mchR(-.25,.25),v=R*mchR(1.25,1.9),c=mchR(.85,1.1);xfAdd({k:1,f0:0,delay:mchR(0,.08),x:p.x+Math.cos(a)*R*.3,y:gy+R*.07,z:p.z+Math.sin(a)*R*.3,vx:Math.cos(a)*v,vy:mchR(.5,1.8),vz:Math.sin(a)*v,drag:2,s0:R*.32,s1:R*mchR(.9,1.25),life:mchR(1.8,2.9)*l,al:V?.6:.5,roll:mchR(-.6,.6),r:.30*c,g:.265*c,b:.21*c,gy});}}
   for(let i=0,n=Math.round((MOB?10:18)*m);i<n;i++){const a=sbR()*6.283,u=mchR(.15,1),v=mchR(12,26);flAdd({k:2,x:p.x,y:p.y,z:p.z,vx:Math.cos(a)*v,vy:v*u,vz:Math.sin(a)*v,drag:1.5,rise:-14,s0:1.4,s1:mchR(3.2,5.2),life:mchR(.6,1),roll:mchR(-3,3)});} // 飛び散る火のかたまり
   // 残っていた板と、もう 1 組分のかけら。いくつかは煙を引く
-  let k=0;for(let j=1;j<11;j++)if(!mchG(e,j)){mchPlate2(e,j,mchR(13,24),mchR(8,17),k++<4?mchR(.9,1.5):0);}for(let i=0,n=Math.round((MOB?8:16)*m);i<n;i++){const f=mchFly(e,1+(sbR()*10|0),mchR(12,27),mchR(6,19),{sm:i<3?mchR(.9,1.5):0,dm:.7});f.s*=mchR(.35,.8);const a=sbR()*6.283,q=Math.hypot(f.v.x,f.v.z);f.v.x=Math.cos(a)*q;f.v.z=Math.sin(a)*q;}
+  let k=0;for(let j=1;j<11;j++)if(!mchG(e,j)){mchPlate2(e,j,mchR(13,24),mchR(8,17),k++<4?mchR(.9,1.5):0);}for(let i=0,n=Math.round((MOB?8:16)*m);i<n;i++){const f=mchFly(e,1+(sbR()*10|0),mchR(12,27),mchR(6,19),{sm:i<3?mchR(.9,1.5):0,dm:.7});f.s*=mchR(.35,.8);const a=sbR()*6.283,q=Math.hypot(f.v.x,f.v.z);f.v.x=Math.cos(a)*q;f.v.z=Math.sin(a)*q;mchAway(f.p,f.v,4.5);}
   // 手足
-  const fx=Math.sin(e.yaw),fz=Math.cos(e.yaw);for(let i=0;i<4;i++){const sd=i&1?-1:1,arm=i<2,h=arm?mchR(8,13):mchR(5,8),b=mchR(-4,4);mchLimb(e,i,sd*fz*h+fx*b,arm?mchR(9,15):mchR(6,10),-sd*fx*h+fz*b,arm?3.2:2);}
-  e.gone=0x3FFF;A.bn=1;A.dm=2.74;mchLose(e,-1); // 部位 1〜4 と、板 1〜10 を全部かくす
-  const b=e.body;if(b){b.wakeUp();if(e.sl)e.sl.t=99;const v=b.velocity;v.x=v.x*.4+mchR(-1.6,1.6);v.z=v.z*.4+mchR(-1.6,1.6);v.y=Math.max(v.y,mchR(6.5,8.5));b.angularVelocity.scale(.3,b.angularVelocity);b.angularVelocity.x+=mchR(-.7,.7);b.angularVelocity.z+=mchR(-.7,.7);} // 胴は重いので、少し跳ねるだけ
+  const fx=Math.sin(e.yaw),fz=Math.cos(e.yaw);for(let i=0;i<4;i++){const sd=i&1?-1:1,arm=i<2,h=arm?mchR(8,13):mchR(5,8),b=mchR(-4,4),v=_cfa.set(sd*fz*h+fx*b,0,-sd*fx*h+fz*b);mchAway(p,v,8);mchLimb(e,i,v.x,arm?mchR(9,15):mchR(6,10),v.z,arm?3.2:2);}
+  e.gone=0x3FFF;A.bn=1;A.bt=SB.T;A.dm=2.74+.1*REALU.night.x;mchLose(e,-1); // 部位 1〜4 と、板 1〜10 を全部かくす
+  const b=e.body;if(b){b.wakeUp();if(e.sl)e.sl.t=99;const v=b.velocity;v.x=v.x*.4+mchR(-1.6,1.6);v.z=v.z*.4+mchR(-1.6,1.6);v.y=Math.max(v.y,mchR(6.5,8.5));const a=Math.atan2(d.dx,d.dz)+mchR(-.9,.9),w=mchR(1.15,1.6);b.angularVelocity.set(Math.cos(a)*w,mchR(-.5,.5),-Math.sin(a)*w);} // 胴は重いので、少し跳ねて、撃たれた向きへゆっくり倒れながら落ちる
   MCH.wk.push({e,t:0,T:mchR(17,21),x:p.x,z:p.z,gf:0,g:Array.from({length:MOB?4:7},()=>{const a=sbR()*6.283,q=mchR(3,13),x=p.x+Math.cos(a)*q,z=p.z+Math.sin(a)*q;return [x,floorAt(x,z),z,mchR(5,11),mchR(.8,1.5)];})});while(MCH.wk.length>(MOB?4:7))MCH.wk.shift();}
 // 残がいの火と黒い煙、地面に散った火
 function mchBurn(w,x,y,z,dt,k){const cp=camera.position,X=cp.x-x,Z=cp.z-z,D=Math.hypot(X,Z)||1,far=D>90?2:1;if(D>230)return;
-  if(k>.05&&(w.f1=(w.f1||0)-dt)<=0){const n=FL.list.length;w.f1=mchR(.07,.12)*far*(n>90?3.5:n>55?1.8:1);const a=mchR(0,6.283),u=mchR(0,3.2),q=mchR(0,2.6),s=mchR(.75,1.25)*(.45+.55*k);flAdd({k:sbR()<.6?0:1,x:x+Math.cos(a)*u+X/D*q,y:y+mchR(-1.6,2.2),z:z+Math.sin(a)*u+Z/D*q,vx:0,vy:.5,vz:0,s0:2.2*s,s1:6.6*s,life:mchR(.8,1.25),roll:mchR(-.16,.16)});}
+  if(k>.05&&(w.f1=(w.f1||0)-dt)<=0){const n=FL.list.length;w.f1=mchR(.06,.10)*far*(n>90?3.5:n>55?1.8:1);const a=mchR(0,6.283),u=mchR(0,3),q=mchR(.4,3),s=mchR(.8,1.35)*(.4+.6*k);flAdd({k:sbR()<.6?0:1,x:x+Math.cos(a)*u+X/D*q,y:y+mchR(-1.8,2),z:z+Math.sin(a)*u+Z/D*q,vx:0,vy:.5,vz:0,s0:2.6*s,s1:8*s,life:mchR(.8,1.25),roll:mchR(-.16,.16)});}
   if((w.f2=(w.f2||0)-dt)<=0&&xfOn()){const n=XF.list.length;w.f2=mchR(.24,.34)*far*(n>70?2.2:n>40?1.4:1);const c=mchR(.024,.042)*(k>.05?1:2);xfAdd({k:1,f0:.05,x:x+mchR(-1.6,1.6),y:y+2.6+mchR(0,1.5),z:z+mchR(-1.6,1.6),vx:mchR(-.5,.5),vy:mchR(6,8.5),vz:mchR(-.5,.5),drag:.22,rise:.4,s0:mchR(2.6,3.6),s1:mchR(9,13),life:mchR(3.2,4.8)*(VR.on?1:.85),al:(VR.on?.68:.58)*(.45+.55*k),roll:mchR(-3,3),spin:mchR(-.25,.25),r:c,g:c*.96,b:c*.93,gy:-1e4});}}
-function mchWreck(dt){const L=MCH.wk;for(let i=L.length-1;i>=0;i--){const w=L[i],e=w.e;w.t+=dt;if(w.t>w.T+5||!e.dead||!(e.deathT>.5)){L.splice(i,1);continue;}const b=e.body?e.body.position:null,x=b?b.x:w.x,y=b?b.y:e.pos.y+2,z=b?b.z:w.z;if(w.t>.4)mchBurn(w,x,y,z,dt,clamp((w.T-w.t)/7,0,1));
+function mchWreck(dt){const L=MCH.wk;for(let i=L.length-1;i>=0;i--){const w=L[i],e=w.e;w.t+=dt;if(w.t>w.T+5||!e.dead||!(e.deathT>.5)){L.splice(i,1);continue;}const b=e.body?e.body.position:null,x=b?b.x:w.x,y=b?b.y:e.pos.y+2,z=b?b.z:w.z;if(w.t>.4){const k=clamp((w.T-w.t)/7,0,1),I=REALU.night.x*k*(1.5+.5*Math.sin(w.t*13)+.35*Math.sin(w.t*31));mchBurn(w,x,y,z,dt,k);if(I>flashLight.intensity){flashLight.position.set(x,y+4,z);flashLight.intensity=I;}}
     if((w.gf-=dt)<=0){const n=FL.list.length;w.gf=mchR(.05,.09)*(n>80?4:n>45?2:1);const q=w.g[sbR()*w.g.length|0];if(w.t<q[3]&&Math.hypot(q[0]-camera.position.x,q[2]-camera.position.z)<130){const k=q[4]*clamp((q[3]-w.t)/3,.3,1);flAdd({k:sbR()<.6?0:1,x:q[0]+mchR(-.6,.6),y:q[1]-.1,z:q[2]+mchR(-.6,.6),vx:0,vy:.2,vz:0,s0:1*k,s1:mchR(1.9,3)*k,life:mchR(.7,1.1),roll:mchR(-.16,.16)});}}}}
 
 // ---- 毎コマ（sbDraw のあと）

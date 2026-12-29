@@ -6,9 +6,9 @@ const ACT={d:{ant:[0,1,.44,0,0,.3],acid:[0,1.05,.70,0,0,.3],queen:[0,1.3,1.1,0,0
   lie:{ant:[.30,.24],acid:[.30,.24],queen:[.38,0],spider:[.12,.34],beetle:[.10,.05],robot:[.30,0]}, // 弾で倒したとき、横になる割合と、背中になる割合（残りは腹ばい）
   h:{ant:[0,0,.44],acid:[0,0,.70],queen:[0,0,1.1],spider:[0,0,.38],beetle:[0,0,0,.70],robot:[0,0,0,0,1.0]}, // 技が終わっても、しばらく続ける秒数
   // pv=のけぞるときに動かさない所（高さ、前後）、w=揺れの速さ、z=揺れのおさまり、m=撃たれたときの動きやすさ、n=頭が横を向く限度
-  k:[{pv:[1.9,-.35],w:13,z:.34,m:1,n:.62},{pv:[1.2,-.1],w:14,z:.34,m:1.15,n:0,tw:.34},{pv:[1.1,0],w:12,z:.26,m:1.5,n:.5},{pv:[1.0,-.8],w:10,z:.42,m:.42,n:.2},{pv:[1.3,0],w:15,z:.22,m:1.5,n:0},{pv:[3.1,-.1],w:8,z:.40,m:.30,n:.5},{pv:[1.9,-.35],w:6.5,z:.40,m:.26,n:.5}]};
+  k:[{pv:[1.9,-.35],w:13,z:.34,m:1,n:.62},{pv:[1.2,-.1],w:14,z:.34,m:1.15,n:0,tw:.34},{pv:[1.1,0],w:12,z:.26,m:1.5,n:.5},{pv:[1.0,-.8],w:10,z:.42,m:.42,n:.2},{pv:[1.3,0],w:15,z:.22,m:1.5,n:0},{pv:[3.1,-.1],w:8,z:.36,m:.48,n:.5},{pv:[1.9,-.35],w:6.5,z:.40,m:.26,n:.5}]};
 const aSS=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x);},_aq=new Q(),_aq2=new Q(),_av=new V3(),_ae=new THREE.Euler();let _aU=-1;
-function actNew(e){const f=n=>new Float32Array(n),z=1e-9;return e.A={c:0,n:0,hs:0,b:0,b0:0,c0:-1,k:e.type==='queen'?6:e.def.mesh,sf:-1,sb:null,t:z,u:z,yw:e.yaw+z,o:f(13),S:f(13),V:f(13),g:f(13),H:f(8),W:f(8),q:new Q(),T:new V3(),ht:z,hj:z,pl:z,rc:z,dt:z,pw:z,gp:z,vf:z,ad:z,ja:z,tr:z,t0:z,td:z,a0:z,by:z,sw:z,bk:z,zz:z,dr:z,ep:null,mx:null,pm:null,pi:null,ip:null,ls:null,lh:null,wd:null,pu:-9,pq:-9,lf:-9,mi:0,bn:0,dm:z,pt:z,st:z,fr:z,el:z};}
+function actNew(e){const f=n=>new Float32Array(n),z=1e-9;return e.A={c:0,n:0,hs:0,b:0,b0:0,c0:-1,k:e.type==='queen'?6:e.def.mesh,sf:-1,sb:null,t:z,u:z,yw:e.yaw+z,o:f(13),S:f(13),V:f(13),g:f(13),H:f(8),W:f(8),q:new Q(),T:new V3(),ht:z,hj:z,pl:z,rc:z,dt:z,pw:z,gp:z,vf:z,ad:z,ja:z,tr:z,t0:z,td:z,a0:z,by:z,sw:z,bk:z,zz:z,dr:z,ep:null,mx:null,pm:null,pi:null,ip:null,ls:null,lh:null,wd:null,pu:-9,pq:-9,lf:-9,mi:0,bn:0,bt:-9,dm:z,pt:z,st:z,fr:z,el:z};}
 // いまの動きの番号と、進み（_aU。わからないときは -1）
 const aNow=(v,d)=>{_aU=1-v/d;return 1;};
 function actNow(e){const f=aNow;_aU=-1;switch(e.type){

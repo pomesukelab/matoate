@@ -1,7 +1,7 @@
 // 敵を倒した瞬間の、体の動きとしぶきを続けて撮る（part_act.js の倒れ方、part_spl.js のしぶきを変えたとき）
 // T=ant,spider（敵）　F=4（弾の強さ。隊員 3、小銃 4、散弾銃 6、狙撃銃 12）か W=HR0（本物の銃で撃つ。HP=3 で 3 発目に倒れる）　B=1 で爆発　FD=15（距離）　SIDE=0（0 正面、1.57 横、3.14 うしろ）
 // 街は種 SEED（7）で決まり、AT がなければ、いちばん開けた所を自分で選ぶ。REPL='R?R.seed:(Math.random()*1e9)|0=>R?R.seed:7' を付けて動かす
-// TS=.03,.1,.2 で撮る時刻、FPS=30 SEC=2.5 で動画用に全部のコマ　CAM=角度,高さの角度,距離,見る高さ,画角（なければ、遊ぶときの画面）　AT=x,z,向き　KS=1,2,3 で乱数を変えてくり返す　HUD=1 で画面の部品も出す　LOG=1 で数字
+// TS=.03,.1,.2 で撮る時刻、FPS=30 SEC=2.5 で動画用に全部のコマ　CAM=角度,高さの角度,距離,見る高さ,画角（なければ、遊ぶときの画面）　AT=x,z,向き　KS=1,2,3 で乱数を変えてくり返す　HUD=1 で画面の部品も出す　FPV=1 で一人称　LOG=1 で数字
 // RUB=1 で、近くのビルをこわして、がれきの山の上で倒す（RUB=2 なら 2 番目に近いビル）
 // 絵は SH（/tmp/sh/）の 名前_敵_番号_コマ.jpg。NODRAW=1 LOG=1 で数字だけ
 import {J,init,step,gun} from './alib.mjs';import fs from 'fs';
@@ -14,7 +14,7 @@ if(E.RUB){const q=JSON.parse(await J(`(()=>{const L=buildings.filter(b=>b.hp!==I
 if(!E.HUD)await p.addStyleTag({content:'.hud,#hud,#touchUI,#vignette,#armor,#weapon{display:none!important}'});
 await J(`(()=>{for(const n of npcs){n.fireCd=1e9;n.alive=false;n.pos.set(0,-60,0);n.m&&n.m.root&&(n.m.root.visible=false);}dropFrom=()=>{};updateWaves=()=>{};G.spawnT=1e9;G.pending=[];for(const v of (VEH.list||[]))v.pos.set(v.pos.x+400,v.pos.y,v.pos.z);
  P.pos.set(${AT[0]},groundY(${AT[0]},${AT[1]}),${AT[1]});P.yaw=${AT[2]};P.pitch=${E.PT||-.04};P.vel.set(0,0,0);const q=PHYS;PHYS=null;bkNear(P.pos.x,P.pos.z,${E.CLR||22},it=>breakBk(it,0,0,0));PHYS=q;for(const o of props)if(o.body&&Math.hypot(o.body.position.x-P.pos.x,o.body.position.z-P.pos.z)<${E.CLR||22}){o.body.position.y=-60;o.body.type=CANNON.Body.STATIC;}return 1;})()`);
-if(E.W)await gun(E.W);await step(30);await X.S(500);
+if(E.W)await gun(E.W);if(E.FPV)await J('(()=>{fpvToggle();return 1;})()');await step(30);await X.S(500);
 await J(`(()=>{const u=updateCamera,C=${E.CAM?JSON.stringify(E.CAM.split(',').map(Number)):'null'};updateCamera=function(...a){u(...a);const o=window.__co;if(!o||!C)return;const y=o[3]+C[0],s=o[4];camera.position.set(o[0]+Math.sin(y)*Math.cos(C[1])*C[2],o[1]+C[3]+Math.sin(C[1])*C[2],o[2]+Math.cos(y)*Math.cos(C[1])*C[2]);camera.lookAt(o[0],o[1]+C[3],o[2]);if(C[4]){camera.fov=C[4];camera.updateProjectionMatrix();}camera.updateMatrixWorld();};return 1;})()`);
 const KS=(E.KS||'1').split(',').map(Number),F=+(E.F||4);
 // STAT=16：敵ごとに 16 回、向きを変えて倒し、4 秒後の姿と、とちゅうの速さを数える（描かない）
