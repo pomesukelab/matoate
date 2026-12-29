@@ -17,7 +17,7 @@ await J(`(()=>{
   window.hurtOf=(e,f)=>{let h=0;const h0=hurtEnemy;hurtEnemy=function(x,g){if(x===e)h+=g;return h0.apply(this,arguments);};try{f();}finally{hurtEnemy=h0;}return Math.round(h);};
   const Q=GRIDMAP[MAPTYPE]?[RW/2,BS+14]:[P.pos.x,P.pos.z];window.OX=Q[0];window.OZ=Q[1];for(let i=props.length-1;i>=0;i--){const q=propPos(props[i]);if(Math.abs(q.x-Q[0])<14&&q.z>Q[1]-30&&q.z<Q[1]+130){scene.remove(props[i].mesh);if(props[i].body)PHYS.remove(props[i].body);props.splice(i,1);}}
   KEEP=foe('ant',OX,OZ-320);noFoe();return 1;})()`);
-const near=(a,b)=>Math.abs(a-b)<1e-9,BACK=5.5,HIGH=7.2,WB=4.2; // 見えているいちばん高い所は、アリの背中が約 5.1m、ハチの背中が約 3.8m（前の玉は 4.5m まで）
+const near=(a,b)=>Math.abs(a-b)<1e-9,BACK=E.FP?6.8:5.5,HIGH=E.FP?8.5:7.2,WB=4.2; // 見えているいちばん高い所は、アリの背中が約 5.1m、ハチの背中が約 3.8m（前の玉は 4.5m まで）。一人称は、目の高さ（1.5m）から見上げるので、手前の脚のひざ（高さ 5.2m まで動く）の上を通るように、高く狙う
 if(K.includes('foot')){console.log('---- 歩くとき：20m 先の、横を向いたアリ');
   const S=E.W?E.W.split(',').map(w=>[w.replace(/\d+$/,'')]):JSON.parse(await J(`JSON.stringify([...new Set(ARSENAL.map(w=>w.series))].map(s=>[s]))`));
   for(const [s] of S){await J('(()=>{noFoe();return 1;})()');const q=JSON.parse(await J(`JSON.stringify((()=>{const w=ARSENAL.find(x=>x.series==='${s}');return [w.name,w.kind,!!w.home,!!(w.sup||w.th),w.ex||''];})())`));if(q[3])continue;await gun(s+'0');
@@ -34,7 +34,7 @@ if(K.includes('near')){console.log('---- 歩くとき：目の前（2.5〜6m）�
    const T=top_(e,(.15+pr()*1.5)*e.s,(pr()-.5)*4.4),l=(pr()-.5)*3*e.s;T.x+=Math.cos(e.yaw)*l;T.z-=Math.sin(e.yaw)*l;aimAt(T);const c=camera.position,k=camOff.dist*.9;aimDir(d);const see=rayAim(c,d,.1,60);if(see.kind!=='enemy'||see.t<1||(e.pos.x-P.pos.x)*d.x+(e.pos.z-P.pos.z)*d.z<.5)continue;o.n++;if(rayAim(c,d,k,k+80).kind!=='enemy'){o.miss++;if(o.ex.length<4)o.ex.push([t,+D.toFixed(1),+see.t.toFixed(1),+k.toFixed(1)]);}}
   // 自分のうしろ（カメラと自分の間）の敵：照準に重なっていても、弾は前へ飛ぶ
   G.zoom=false;for(let i=0;i<24;i++){noFoe();P.yaw=i*.26;P.pitch=-.05;STEP(12);aimDir(d);const c=camera.position.clone(),e=foe(['ant','spider'][i%2],c.x+d.x*2.4,c.z+d.z*2.4,undefined,i);e.pos.y=c.y+d.y*2.4-1.2*e.s;STEP(1);aimDir(d);const k=camOff.dist*.9;let far=0;for(let t=.1;t<k+9;){const h=rayAim(camera.position,d,t,60);if(h.kind!=='enemy')break;far=h.t;t=h.t+.02;}if(!far||far>k)continue;o.bn++;if(rayAim(camera.position,d,k,k+80).kind==='enemy')o.bh++;}
-  return o;})())`));ok('見えている敵に当たる（素通りは 1% まで）',r.n>80&&r.miss/r.n<=.01,`${r.n-r.miss}/${r.n} `+JSON.stringify(r.ex));ok('自分のうしろの敵には当たらず、弾は前へ飛ぶ',r.bn>8&&r.bh===0,`${r.bh}/${r.bn}`);}
+  return o;})())`));ok('見えている敵に当たる（素通りは 1% まで）',r.n>80&&r.miss/r.n<=.01,`${r.n-r.miss}/${r.n} `+JSON.stringify(r.ex));if(E.FP)console.log('－ 一人称では、カメラと自分の間が無いので、自分のうしろの敵は見ない');else ok('自分のうしろの敵には当たらず、弾は前へ飛ぶ',r.bn>8&&r.bh===0,`${r.bh}/${r.bn}`);}
 const ride=k=>J(`(()=>{if(VEH.cur)vehToggle();noFoe();const v=window.LV=VEH.list.find(q=>q.kind==='${k}');VEH.list.forEach((o,i)=>{if(o!==v&&Math.hypot(o.pos.x-OX,o.pos.z-OZ)<40)o.pos.z=OZ-60-i*9;});v.pos.set(OX,floorAt(OX,OZ),OZ);v.yaw=v.turYaw=0;v.spd=0;v.rl=0;P.pos.set(v.pos.x+vkD(v).hw+1.2,v.pos.y,v.pos.z);P.vel.set(0,0,0);return 1;})()`);
 const seat=mg=>J(`(()=>{if(!VEH.cur)return [G.state,P.downT,P.downed];if(!!VEH.cur.mg!==${mg})tkSeat();return 1;})()`);
 const mark=()=>J(`JSON.stringify((()=>{const q=SG.p.clone().project(camera);return {x:q.x*SG.W/2,y:-q.y*SG.H/2,d:SG.d,on:SG.on,k:SG.key.split(',')[0]};})())`).then(JSON.parse);

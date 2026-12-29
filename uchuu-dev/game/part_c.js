@@ -47,7 +47,7 @@ function vrScope(){ // メインの描画の前に呼ぶ。描いたら true
   const f=clamp((w.zoomFov||13)*.4,3.5,8);if(VSC.cam.fov!==f){VSC.cam.fov=f;VSC.cam.updateProjectionMatrix();}muzzle(VSC.cam.position);VR.R.getWorldQuaternion(VSC.cam.quaternion);
   vrHide(VSC.cam);renderer.xr.enabled=false;renderer.setRenderTarget(VSC.rt);VL.env=true;try{vlDraw(VSC.cam);}finally{VL.env=false;renderer.setRenderTarget(null);renderer.xr.enabled=true;for(const o of VHD)o.visible=true;}return true;}
 if(window.MOPT)MOPT.MeshoptSimplifier.ready.then(()=>{VW.mok=true;});
-function vrDraw(){VR.fn=(VR.fn||0)+1;REALX.up();const wm=VR.warm>0;if(wm)vwmOn();fpShadow();const w=worldGroup.children;worldGroup.children=VR.lobby?[]:CULL.live;if(CULL.grp)CULL.grp.visible=!VR.lobby;try{const s=vrScope();if(s)scene.autoUpdate=false;vlDraw(VR.cam);}finally{scene.autoUpdate=true;worldGroup.children=w;if(wm)vwmOff();}} // 描く間だけ、隠した元の街を外しておく
+function vrDraw(){VR.fn=(VR.fn||0)+1;REALX.up();const wm=VR.warm>0;if(wm)vwmOn();fpShadow();const w=worldGroup.children;worldGroup.children=VR.lobby?[]:CULL.live;if(CULL.grp)CULL.grp.visible=!VR.lobby;VR.mu=true;try{const s=vrScope();if(s)scene.autoUpdate=false;vlDraw(VR.cam);}finally{VR.mu=false;scene.autoUpdate=true;worldGroup.children=w;if(wm)vwmOff();}} // 描く間だけ、隠した元の街を外しておく
 
 // ---- 毎フレーム：頭・手・ボタンを読む
 function vrRot(x,z,o){const c=Math.cos(VR.yaw),s=Math.sin(VR.yaw);o[0]=x*c+z*s;o[1]=-x*s+z*c;return o;}

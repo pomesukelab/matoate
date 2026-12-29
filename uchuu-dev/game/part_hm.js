@@ -3,8 +3,8 @@
 // 「まだオートエイムが有効になっています」「機銃もあります」と言われて、画面に出ている形（part_en.js の粗い形）に、本当に当たったかを調べるようにした。
 // 使うのは、自分が狙って撃つ弾と、狙いの印だけ（rayAim）。隊員、自動の銃、ガンシップ、爆発、ロケットの接触は、前のままの玉（rayWorld）で、強さは変わらない。
 // 姿は、最後に画面に出したもの（enSync が A.hm に残した行列と身ぶり）。動きの計算は part_en.js の enPose と同じ。**あちらを変えたら、ここも変える**（t/hitfit.mjs で、画面の絵と当たる所のずれを測れる）
-// HMP＝当たる広さに足すゆとり（m。粗い形と画面の形の差を埋める分。20 m 先で、画面の 1 点ほど）、HML＝使う細かさの段（種類の並びは ENS と同じ）
-const HM={on:0,nr:false,g:[]},HMP=.05,HML=[1,1,1,1,2,2,1];
+// HMP＝当たる広さに足すゆとり（m。粗い形と画面の形の差を埋める分。20 m 先で、画面の 1 点ほど）、HML＝使う細かさの段、HMS＝体の大きさ（TYPES の scale）。種類の並びは ENS と同じ
+const HM={on:0,nr:false,g:[]},HMP=.05,HML=[1,1,1,1,2,2,1],HMS=[1.65,2,1.9,2.6,1.6,2.9,5.6];
 const hmC=(a,b,c,d)=>[a*c-b*d,a*d+b*c],hmN=(x,y)=>{const l=Math.hypot(x,y)||1;return [x/l,y/l];},hmL=(a,b,t)=>a+(b-a)*t,hmS=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const hmX=(v,t)=>{const c=Math.cos(t),s=Math.sin(t);return [v[0],c*v[1]-s*v[2],s*v[1]+c*v[2]];},hmY=(v,t)=>{const c=Math.cos(t),s=Math.sin(t);return [c*v[0]+s*v[2],v[1],c*v[2]-s*v[0]];};
 const hmR=(v,a,t)=>{const c=Math.cos(t),s=Math.sin(t),k=(a[0]*v[0]+a[1]*v[1]+a[2]*v[2])*(1-c);return [v[0]*c+(a[1]*v[2]-a[2]*v[1])*s+a[0]*k,v[1]*c+(a[2]*v[0]-a[0]*v[2])*s+a[1]*k,v[2]*c+(a[0]*v[1]-a[1]*v[0])*s+a[2]*k];};
@@ -12,7 +12,8 @@ const hmV=(v,q)=>{const x=q[1]*v[2]-q[2]*v[1]+q[3]*v[0],y=q[2]*v[0]-q[0]*v[2]+q[
 const hmM=(v,u,q,y)=>{const w=hmC(v[0]*u[0]+v[2]*u[1],v[1],q[0],q[1]),h=hmC(w[0],v[2]*u[0]-v[0]*u[1],y[0],y[1]);return [h[0]*u[0]-h[1]*u[1],w[1],h[0]*u[1]+h[1]*u[0]];};
 const hmA=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],hmB=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],hmQ=v=>[v.x,v.y,v.z,v.w];
 // ---- 形：同じ場所の頂点をまとめ、同じ動きをする組（部位、ひざから先か、頭の動きがかかるか）に分ける。毛は入れない
-function hmGeo(k,s){let G=HM.g[k];if(G)return G;const g=EN.L[k][HML[k]].geometry,P=g.attributes.position.array,N=g.attributes.normal.array,A=g.attributes.aL.array,I=g.index.array,U=EN.U[k],me=!!ENS[k].mech,H=U.eH.value,K=U.eK.value,id=new Map(),V=[],T=[];
+// 敵の模型を読み終えたあと、1 コマに 1 種類ずつ作っておく（part_en.js の enLoad・enOn）。はじめて狙ったコマで作ると、そのコマだけ 4〜12ms よけいにかかった
+function hmGeo(k){let G=HM.g[k];if(G)return G;const s=HMS[k];const g=EN.L[k][HML[k]].geometry,P=g.attributes.position.array,N=g.attributes.normal.array,A=g.attributes.aL.array,I=g.index.array,U=EN.U[k],me=!!ENS[k].mech,H=U.eH.value,K=U.eK.value,id=new Map(),V=[],T=[];
   const add=i=>{const p=A[i*4],m=p?K[p].w:0,y=A[i*4+1],w=A[i*4+3],x=P[i*3],Y=P[i*3+1],z=P[i*3+2],h=m<.5?hmS(H[0].x,H[0].y,me?Y:z):0,sg=m<.5?(h<=0?0:h>=1?1:2):m<1.5&&me&&p>2?w:y>230?2:y>127?1:0,key=[p,sg,m>.5&&m<1.5&&w<.5?1:0,Math.round(x*2e3),Math.round(Y*2e3),Math.round(z*2e3)].join();
     let j=id.get(key);if(j===undefined){id.set(key,j=V.length);V.push({p,m,sg,w,h,x,y:Y,z,n:[0,0,0],k:p*1e4+sg*10+(m>.5&&m<1.5&&w<.5?1:0)});}const n=V[j].n;for(let c=0;c<3;c++)n[c]+=N[i*4+c];return j;};
   for(let i=0;i<I.length;i+=3){if(A[I[i]*4+2]>127||A[I[i+1]*4+2]>127||A[I[i+2]*4+2]>127)continue;const a=add(I[i]),b=add(I[i+1]),c=add(I[i+2]);if(a!==b&&b!==c&&a!==c)T.push(a,b,c);}
@@ -60,7 +61,7 @@ function hmKeep(A,k){const h=A.hm||(A.hm={f:0,k,m:new Float32Array(16),e:new Flo
 // ---- 光線が体に当たる所までの距離。当たらなければ -1、姿が分からない敵（画面に出ていない、前の模型）は undefined
 const _hmo=new V3(),_hmd=new V3();
 function hmRay(e,o,d,a,b){const h=e.A&&e.A.hm;if(!EN.ok||!h||EN.f-h.f>1)return undefined;const s=e.s,O=ENS[h.k];_hmo.set(h.m[12],h.m[13],h.m[14]);if(raySphere(o,d,_hmo,(O.R+1.6)*s)<0)return -1;
-  const G=hmGeo(h.k,s);let S=null;for(const q of G.s)if(q&&q.e===e&&q.f===h.f&&q.h===h)S=q;
+  const G=hmGeo(h.k);let S=null;for(const q of G.s)if(q&&q.e===e&&q.f===h.f&&q.h===h)S=q;
   if(!S){S=G.s[G.i=(G.i+1)%8]||(G.s[G.i]={X:new Float32Array(G.X.length),c:new Float32Array(G.cs.length*6),m:new M4()});S.e=e;S.f=h.f;S.h=h;S.m.fromArray(h.m).invert();hmPose(G,h.e,S.X);hmBox(G,S.X,S.c);}
   const E=h.e,Bi=[-E[4],-E[5],-E[6],Math.sqrt(Math.max(0,1-E[4]*E[4]-E[5]*E[5]-E[6]*E[6]))];_hmo.copy(o).applyMatrix4(S.m);_hmd.copy(o).add(d).applyMatrix4(S.m).sub(_hmo);
   const p=hmV([_hmo.x-E[13],_hmo.y-1.2-E[7],_hmo.z-E[11]],Bi),q=hmV([_hmd.x,_hmd.y,_hmd.z],Bi);p[1]+=1.2;const [ox,oy,oz]=p,[dx,dy,dz]=q,X=S.X,T=G.T,N=S.c,ix=1/(dx||1e-12),iy=1/(dy||1e-12),iz=1/(dz||1e-12);let best=-1,j=-6;
