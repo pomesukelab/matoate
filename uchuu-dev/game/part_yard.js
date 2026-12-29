@@ -1,6 +1,6 @@
 // ================= 住宅地の庭 =================
 // 家の裏が広い芝生だけだったので、区画ごとに庭を置く。形は 6 種類（家庭菜園、物干しと花、和風、物置、子どもの庭、家のない区画の畑）で、1 種類を 1 回の描画で並べる。
-// 低い物と細い物だけで、当たり判定はない（歩く所は変わらない）。絵は fp/x/gy.webp（作り方は asset/town/yard.py）、部品は家の道具（hsNew）を使う
+// 低い物と細い物だけ。人は見えている形に当たる（part_atari.js の atDeco）。敵、車両、弾は素通り。絵は fp/x/gy.webp（作り方は asset/town/yard.py）、部品は家の道具（hsNew）を使う
 NXF.gy=['gy','#8d8b84'];
 // 絵の帯。行の番号は、家の絵（1024 行）と同じ数え方にそろえてある（絵は 512 行なので、半分の行）
 Object.assign(HSS,{g:[3,253,1.6],c:[259,509,1.6],f:[515,765,1.6],l:[771,1021,1.6]});
@@ -88,7 +88,7 @@ function gyDone(){const Q=GYQ;GYQ=[];GYR=[];if(!Q.length)return;const M=q=>_m.co
   for(const q of Q){const e=M(q).elements;for(const [a,b,c,d] of GYG[q[0]]){const X=[a,b].flatMap(x=>[c,d].map(v=>e[0]*x-e[8]*v+e[12])),Z=[a,b].flatMap(x=>[c,d].map(v=>e[2]*x-e[10]*v+e[14]));GYR.push([Math.min(...X),Math.max(...X),Math.min(...Z),Math.max(...Z)]);}}
   for(let k=0;k<GYF.length;k++){const L=Q.filter(q=>q[0]===k);if(!L.length)continue;const mk=lo=>{const Y=gyNew(900+k*17);Y.curb();GYF[k](Y,lo);const g=Y.done();if(!lo&&Y.G.P.length)g.userData.leaf=Y.G.geo();return g;},f=k===5,im=new THREE.InstancedMesh(mk(),gyMat(),L.length);im.frustumCulled=false;im.geometry.userData.vr=f?{d0:46,d1:95,far:360}:{d0:42,d1:75,far:130}; // 原点は道のふちなので、奥行き（19m）の分だけ遠くに取る
     L.forEach((q,i)=>{im.setMatrixAt(i,M(q));im.setColorAt(i,_col.setRGB(q[6],q[6],q[6]));});shade(im,false,true);gyLeaf(im.geometry.userData.leaf,L.length,i=>M(L[i]),{name:'庭の葉',vr:44,d1:MOB?36:70});if(twTake(im,f?{name:'畑',lo:twOn()?mk(1):null,d0:MOB?42:90,cast:false}:{name:'庭',d1:MOB?80:150,cast:false}))worldGroup.add(im);}}
-// ---- 学校の校庭：白線の入った砂の地面と、ゴール、鉄棒、ジャングルジム、朝礼台、旗ざお（1 回の描画）。当たり判定はない（前のゴールの柱と同じ）
+// ---- 学校の校庭：白線の入った砂の地面と、ゴール、鉄棒、ジャングルジム、朝礼台、旗ざお（1 回の描画）。当たるのは人だけ（上と同じ）
 let SCHT=null;
 function schTex(){if(SCHT)return SCHT;const W=1024,H=614,k=W/30,[c,x]=cv(W,H),R=mulberry32(77),L=(w,a)=>{x.lineWidth=w*k;x.strokeStyle=`rgba(240,238,230,${a})`;};x.fillStyle='#918875';x.fillRect(0,0,W,H);
   const blot=(X,Y,r,q,col,n)=>{for(let i=0;i<n;i++){const u=R()*6.283,d=Math.pow(R(),.6)*r;x.fillStyle=col+(.03+.05*R()).toFixed(3)+')';x.beginPath();x.ellipse((X+Math.cos(u)*d)*k,(Y+Math.sin(u)*d*q)*k,(.15+R()*.5)*k,(.1+R()*.35)*k,R()*3,0,7);x.fill();}};
