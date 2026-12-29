@@ -109,9 +109,9 @@ function coGrace(ms){if(NET.room&&NET.room.grace)NET.room.grace(ms);}
 function coGiveUp(){leaveRoom().then(()=>{coopMsg('相手とつながらなくなりました。もう一度、番号を入れてください。');});}
 function coGuestMsg(){NET.msg=NET.hostBusy?`部屋 ${NET.code}：ホストは作戦中です。`:`部屋 ${NET.code} に参加しました。ホストの出撃を待っています。`;}
 function coJoined(){try{sfx.pickup();}catch(e){}if(coBusy()&&!NET.on)coRejoin();else toastSafe(`${NET.mateNick||'相方'} が参加した`);}
-function coMateOut(){NET.on=false;removeRP();CO.g=0;CO.mg.on=0;toastSafe(`${NET.mateNick||'相方'} が作戦を離れた`);if(P.downed&&G.state==='playing'){P.downed=false;endGame(false);}renderCoop();}
+function coMateOut(){NET.on=false;removeRP();CO.g=0;CO.mg.on=0;toastSafe(`${NET.mateNick||'相方'} が作戦を離れた`);if(P.downed&&G.state==='playing'&&!isWon()){P.downed=false;endGame(false);}renderCoop();}
 // ホストが作戦室へ戻った
-function coLobby(){if(NET.role==='host'&&NET.room){if(NET.on)NET.room.emit('ctl',{t:'title'}).catch(()=>{});coH(0);}NET.on=false;NET.late=0;NET.seed=null;NET.startMsg=null;removeRP();P.downed=false;coReset();if(!VR.on){VEH.cur=null;if(VTanks.size)tkOff();coHud();}}
+function coLobby(){if(NET.role==='host'&&NET.room){if(NET.on)NET.room.emit('ctl',{t:'title'}).catch(()=>{});coH(0);}NET.on=false;NET.late=0;NET.seed=null;NET.startMsg=null;removeRP();P.downed=false;P.downT=0;coReset();if(!VR.on){VEH.cur=null;if(VTanks.size)tkOff();coHud();}}
 // 参加した側が、自分で作戦室へ戻った（「途中から参加」で戻れる）
 function coOut(){if(NET.role==='guest'&&NET.room)NET.room.presence({g:{nick:nickOf(),out:NET.ep|0||1}}).catch(()=>{});}
 function coGo(){const b=$('goBtn'),g=NET.role==='guest';if(!b)return;b.disabled=g;if(g)b.textContent='ホストの出撃を待っています';else if(NET.role==='host'&&NET.matePeer&&b.className==='go')b.textContent=`二人で出撃（${DIFFS[diffIdx].name}）`;}

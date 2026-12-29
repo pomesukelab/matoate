@@ -47,7 +47,7 @@ function svSnap(){
     k:pickups.map(q=>[SVPK.indexOf(q.kind),R(q.m.position.x,10),R(q.m.position.y,10),R(q.m.position.z,10),q.big?1:0]),
     V:VEH.list.map(v=>[v.kind,R(v.pos.x,100),R(v.pos.y,100),R(v.pos.z,100),R(v.yaw,1e3),R(v.turYaw,1e3),R(v.pitch,1e3),R(v.hp,10),v.ammo|0,v.mag|0,R(v.rl||0,10),R(v.cd||0,10),v.dead?1:0,v.mgA===undefined?-1:v.mgA,R(Math.max(0,v.mgR||0),10)]),vc:V?VEH.list.indexOf(V):-1,vm:V&&V.mg?1:0,
     b,bd,r:bridges.map((q,i)=>q.alive||q.fixed?null:[i,Math.round(q.c.x*10),Math.round(q.c.z*10)]).filter(Boolean),s,c,arm:armSave()};}
-function svCan(){return (G.state==='playing'||G.state==='paused')&&!SV.busy&&!VR.loading&&NET.role!=='guest'&&!P.downed&&P.hp>0;}
+function svCan(){return (G.state==='playing'||G.state==='paused')&&!SV.busy&&!VR.loading&&NET.role!=='guest'&&(!P.downed&&P.hp>0||isWon());}
 function svPut(k){ // 保存する。できたら見出しを返す
   if(!svCan())return null;let s,h;
   try{const o=svSnap();h={v:1,t:Date.now(),m:o.m,d:o.d,w:o.g.w,n:WAVES.length,x:o.g.x>=0?1:0,vr:VR.on?1:0,run:o.run};s=JSON.stringify(h)+'\n'+JSON.stringify(o);}catch(e){console.warn('セーブ',e);return null;}

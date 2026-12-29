@@ -87,10 +87,11 @@ function vrMessage(dt){
   if(VR.loading){a='出撃準備中';b='街を作っています。少しお待ちください';}
   else if(VR.noPad>1.5){a='コントローラーを持ってください';b='手だけでは操作できません';}
   else if(UI.view){}
-  else if(G.state==='playing'&&P.downed){a='戦闘不能';b=NET.mateRev>0?'救助中…　'+Math.round(NET.mateRev*100)+'%':'相方がそばに3秒いると、起き上がれます';}
+  else if(G.state==='playing'&&P.downed&&!downWon()){a='戦闘不能';b=NET.mateRev>0?'救助中…　'+Math.round(NET.mateRev*100)+'%':'相方がそばに3秒いると、起き上がれます';}
   else if(G.state==='playing'&&NET.on&&RP&&RP.down&&reviveT>0)b='救助中…　'+Math.round(reviveT/REV_T*100)+'%';
   else if(G.bannerT>0&&H.banner.style.opacity!=='0'){a=H.bBig.textContent;b=H.bSub.hidden?'':H.bSub.textContent;}
   else if(G.toastT>0)b=H.toast.textContent;
+  else if(G.state==='playing'&&P.downed)b=WONTX;
   else if(G.state==='playing'&&NET.on&&RP&&RP.down)b=(NET.mateNick||'相方')+' が戦闘不能。緑の円に3秒いると救助';
   else if(G.state==='playing'&&VEH.near&&!VEH.cur)b=(VRS.lefty?'A':'X')+' で'+VEH.near.name+'に乗る'+(coMaV()===VEH.near?`（${NET.mateNick||'相方'}と二人で）`:'');
   else if(G.state==='playing'&&!VEH.cur&&VST.near)b='非常階段から屋上へ上がれる';
