@@ -109,10 +109,10 @@ function atTris(g,o){const p=g.attributes.position,n=p.count,I=g.index?g.index.a
   for(let i=0,j=0;i<n;i++,j+=3){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(E){V[j]=E[0]*x+E[4]*y+E[8]*z+E[12];V[j+1]=E[1]*x+E[5]*y+E[9]*z+E[13]-y0;V[j+2]=E[2]*x+E[6]*y+E[10]*z+E[14];}else{V[j]=x;V[j+1]=y-y0;V[j+2]=z;}}
   const k0=(o.add||0)*9;atRoom(k0/9+(G1-G0)/3);let k=k0;for(let t=G0;t<G1;t+=3){const a=(I?I[t]:t)*3,b=(I?I[t+1]:t+1)*3,c=(I?I[t+2]:t+2)*3,p=V[a+1],q=V[b+1],r=V[c+1];if(p<.06&&q<.06&&r<.06||p>AT_HI&&q>AT_HI&&r>AT_HI)continue;const T=atTr;T[k]=V[a];T[k+1]=p;T[k+2]=V[a+2];T[k+3]=V[b];T[k+4]=q;T[k+5]=V[b+2];T[k+6]=V[c];T[k+7]=r;T[k+8]=V[c+2];k+=9;}return k/9;}
 const atMap=(g,s,o)=>atGrid(atTris(g,o||{}),s,o||{});
-// atTr の n 枚から、ます s の地図を作る。win：この四角の中だけ、hi：高さの上限、trunk：木の幹、cut(x,z)：true の所は空ける
+// atTr の n 枚から、ます s の地図を作る。win：この四角の中だけ、side：四角のこの側は建物の壁（0 横の小さい側、1 横の大きい側、2 奥行きの小さい側、3 大きい側）、hi：高さの上限、trunk：木の幹、cut(x,z)：true の所は空ける
 function atGrid(n,s,o){const T=atTr,N=n*9,HI=o.hi||AT_HI,W=o.win;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;if(!n)return null;
   if(W){let lo=1e9;for(let t=0;t<N;t+=9){const u=Math.min(T[t],T[t+3],T[t+6]),v=Math.max(T[t],T[t+3],T[t+6]),p=Math.min(T[t+2],T[t+5],T[t+8]),q=Math.max(T[t+2],T[t+5],T[t+8]);if(u>=W[1]||v<=W[0]||p>=W[3]||q<=W[2])continue;if(u<x0)x0=u;if(v>x1)x1=v;if(p<z0)z0=p;if(q>z1)z1=q;lo=Math.min(lo,T[t+1],T[t+4],T[t+7]);}
-    if(lo>=1.6)return null;x0=x0>W[0]?W[0]+Math.floor((x0-W[0])/s)*s:W[0];z0=z0>W[2]?W[2]+Math.floor((z0-W[2])/s)*s:W[2];x1=Math.min(W[1],x1+s*.01);z1=Math.min(W[3],z1+s*.01);} // 形のある所だけに、ちぢめる。頭より高い物だけなら、作らない
+    if(lo>=1.6)return null;x0=x0>W[0]?W[0]+Math.floor((x0-W[0])/s)*s:W[0];z0=z0>W[2]?W[2]+Math.floor((z0-W[2])/s)*s:W[2];x1=Math.min(W[1],x1+s*.01);z1=Math.min(W[3],z1+s*.01);if(o.side===0)x0=W[0];if(o.side===1)x1=W[1];if(o.side===2)z0=W[2];if(o.side===3)z1=W[3];} // 形のある所だけに、ちぢめる。頭より高い物だけなら、作らない
   else{for(let i=0;i<N;i+=3){const x=T[i],z=T[i+2];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z;}x0-=s*1.5;z0-=s*1.5;x1+=s*1.5;z1+=s*1.5;}
   const nx=Math.ceil((x1-x0)/s),nz=Math.ceil((z1-z0)/s),C=nx*nz;if(atMb.length<C){atMb=new Uint32Array(C);atTb=new Float32Array(C*AT_NB);}const M=atMb,B=atTb;M.fill(0,0,C);x1=x0+nx*s;z1=z0+nz*s;
   const st=s*.62;let any=false;
@@ -127,9 +127,10 @@ function atGrid(n,s,o){const T=atTr,N=n*9,HI=o.hi||AT_HI,W=o.win;let x0=1e9,x1=-
   if(o.trunk){for(let q=0;q<C;q++)if(M[q]>>>2){H[q]=250;any=true;}if(!any)return null;const Q=[],go=q=>{if(!H[q]){H[q]=1;Q.push(q);}};for(let i=0;i<nx;i++){go(i);go((nz-1)*nx+i);}for(let j=0;j<nz;j++){go(j*nx);go(j*nx+nx-1);}for(let a=0;a<Q.length;a++){const q=Q[a],i=q%nx;if(i)go(q-1);if(i<nx-1)go(q+1);if(q>=nx)go(q-nx);if(q<C-nx)go(q+nx);}for(let q=0;q<C;q++)H[q]=H[q]===1?0:250;return atCrop(H,nx,nz,s,x0,z0);} // 木：.2〜1.2m の高さにある幹だけを、高い柱として数える。中は埋める
   const F=new Float32Array(C),A=new Float32Array(C);for(let q=0;q<C;q++){let m=M[q],t=0;if(!m)continue;let a=0;for(let e=0;e<AT_NB-1;e++){if(!(m>>>e&1))continue;const y=B[q*AT_NB+e];a=y;if(t>=0){if(e*.1-t<1.6)t=y;else t=-1-t;}}F[q]=t<0?-1-t:t;A[q]=a;}
   // 外から歩いて入れない所を探す（1m より高い所は壁）。上に屋根があれば、中を屋根の高さまで埋める
-  let hi=false;for(let q=0;q<C&&!hi;q++)hi=A[q]>=1.6;const S=new Uint8Array(C),Q=[];const go=q=>{if(!S[q]&&F[q]<1){S[q]=1;Q.push(q);}};if(hi){for(let i=0;i<nx;i++){go(i);go((nz-1)*nx+i);}for(let j=0;j<nz;j++){go(j*nx);go(j*nx+nx-1);}}
+  let hi=false;for(let q=0;q<C&&!hi;q++)hi=A[q]>=1.6;const S=new Uint8Array(C),Q=[],E=o.side;let th=1;const go=q=>{if(!S[q]&&F[q]<th){S[q]=1;Q.push(q);}},rim=()=>{for(let i=0;i<nx;i++){if(E!==2)go(i);if(E!==3)go((nz-1)*nx+i);}for(let j=0;j<nz;j++){if(E!==0)go(j*nx);if(E!==1)go(j*nx+nx-1);}};if(hi)rim();
   const fl=Q=>{for(let a=0;a<Q.length;a++){const q=Q[a],i=q%nx;if(i)go(q-1);if(i<nx-1)go(q+1);if(q>=nx)go(q-nx);if(q<C-nx)go(q+nx);}};if(hi)fl(Q);
   if(hi)for(let q=0;q<C;q++){if(S[q]||F[q]>=1)continue;Q.length=0;go(q);fl(Q);let r=0;for(const c of Q)if(A[c]>=1.6)r++;if(r>Q.length*.5)for(const c of Q)F[c]=Math.max(A[c],1.6);}
+  if(hi){S.fill(0);Q.length=0;th=2.3;rim();fl(Q);for(let q=0;q<C;q++)if(!S[q])F[q]=HI;} // ジャンプでも入れない所（家の中、建物の壁とベランダの間など）は、埋める。飛ばされて中へ入ると、出られなくなるため
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const q=j*nx+i,f=F[q];if(f<.07)continue;if(o.cut&&o.cut(x0+(i+.5)*s,z0+(j+.5)*s))continue;H[q]=Math.min(250,f/AT_HU+.5);any=true;}
   return any?atCrop(H,nx,nz,s,x0,z0):null;}
 // まわりの空いたますを捨てる
@@ -197,7 +198,7 @@ function atFloorE(x,z){let f=Math.max(groundY(x,z),atRough(x,z));for(const b of 
 function atBlds(){for(const b of buildings){const g=b.state===0&&b.rb&&b.rb.geometry,p=g&&g.attributes.position;if(!p||!p.array||p.isInterleavedBufferAttribute)continue;const A=p.array,I=g.index?g.index.array:null,N=I?I.length:p.count,hw=b.w/2,hd=b.d/2,y0=b.rb===b.lm?-b.h/2:0,X=hw+.31,Z=hd+.31,cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;
     const go=(y,out)=>{let k=0;for(let t=0;t<N;t+=3){const a=(I?I[t]:t)*3,c=(I?I[t+1]:t+1)*3,d=(I?I[t+2]:t+2)*3,u=A[a+1]-y,v=A[c+1]-y,w=A[d+1]-y;if(u<.06&&v<.06&&w<.06||u>AT_HI&&v>AT_HI&&w>AT_HI)continue;if(out&&A[a]<X&&A[c]<X&&A[d]<X&&A[a]>-X&&A[c]>-X&&A[d]>-X&&A[a+2]<Z&&A[c+2]<Z&&A[d+2]<Z&&A[a+2]>-Z&&A[c+2]>-Z&&A[d+2]>-Z)continue;atRoom(k/9+1);const T=atTr;T[k]=A[a];T[k+1]=u;T[k+2]=A[a+2];T[k+3]=A[c];T[k+4]=v;T[k+5]=A[c+2];T[k+6]=A[d];T[k+7]=w;T[k+8]=A[d+2];k+=9;}return k/9;};
     const put=(q,y)=>{if(!q)return;q.x=cx;q.y=y;q.z=cz;q.hb=b;atAdd(q);},n=go(y0,true),D=3;
-    if(n){put(atGrid(n,.1,{win:[-hw-D,hw+D,Z,hd+D]}),0);put(atGrid(n,.1,{win:[-hw-D,hw+D,-hd-D,-Z]}),0);put(atGrid(n,.1,{win:[X,hw+D,-Z,Z]}),0);put(atGrid(n,.1,{win:[-hw-D,-X,-Z,Z]}),0);}
+    if(n){put(atGrid(n,.1,{win:[-hw-D,hw+D,Z,hd+D],side:2}),0);put(atGrid(n,.1,{win:[-hw-D,hw+D,-hd-D,-Z],side:3}),0);put(atGrid(n,.1,{win:[X,hw+D,-Z,Z],side:0}),0);put(atGrid(n,.1,{win:[-hw-D,-X,-Z,Z],side:1}),0);}
     if(b.vg)put(atGrid(go(y0+b.h,false),.12,{win:[-hw,hw,-hd,hd]}),b.h);}}
 // ---- 地底の壁：前は、見えている岩の 2〜5m 手前に見えない壁があり、岩が出っぱった所では体が埋もれ、弾は岩の手前の空中で止まった。見えている網（cvBuild の WP）から、次の 2 つを取る
 // wn：段ごと、角度ごとの、だ円（横 w+4、高さ h）に対する大きさ（弾、カメラ）　　wd：体の高さでの、道のまん中から壁までの長さ。左右（人、敵）
