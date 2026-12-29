@@ -7263,7 +7263,7 @@ function atSoftAt(q,x,z){const u=(x-q.x-q.ox)/q.s-.5,v=(z-q.z-q.oz)/q.s-.5,i=Mat
 // ならした高さ（敵、車両、死がい、落ちた品物など）。がれきが無ければ -1e9
 function atRough(x,z){if(!AT.R.length)return -1e9;const L=atCell(x,z);if(!L)return -1e9;let f=-1e9;for(const q of L)if(q.w){const y=atSoftAt(q,x,z);if(y>f)f=y;}return f<.03?-1e9:f;}
 // 見えている面の高さ（弾、ロケット、カメラ）
-function atTop(x,z){if(!AT.R.length)return 0;const L=atCell(x,z);if(!L)return 0;let f=0;for(const q of L){if(!q.w)continue;const i=Math.floor((x-q.x-q.ox)*4),j=Math.floor((z-q.z-q.oz)*4);if(i<0||j<0||i>=q.nx||j>=q.nz)continue;const y=q.h[j*q.nx+i]*.01*q.k;if(y>f)f=y;}return f;}
+function atTop(x,z){if(!AT.R.length)return -1e9;const L=atCell(x,z);if(!L)return -1e9;let f=-1e9;for(const q of L){if(!q.w)continue;const i=Math.floor((x-q.x-q.ox)*4),j=Math.floor((z-q.z-q.oz)*4);if(i<0||j<0||i>=q.nx||j>=q.nz)continue;const y=q.h[j*q.nx+i]*.01*q.k;if(y>.03&&y>f)f=y;}return f;} // 無い所は、どの地面よりも下にする（0 を返すと、地面が 0 より低い地底や地下道で、撃ったロケット弾がその場で破裂する）
 const atFloor=(x,z)=>Math.max(floorAt(x,z),atRough(x,z));
 // ---- 人。pos を、つっかえる所から押し出して、足もとの高さを返す（何も無ければ -1e9）。gy：その場の地面
 // AT.hit：押された回数、AT.hh：つっかえた物の高さ（足もとから。隊員が、飛びこえられるかを決める）、AT.ff：返した高さ
