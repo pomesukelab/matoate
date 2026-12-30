@@ -159,7 +159,8 @@ static void decoMap(int t0,int t1){dw=(int)((ww-1)*.5f/DMS);dh=(int)((wh-1)*.5f/
   // 体の入らない細いすきま（幅 .6m より細い所）は、両わきの低いほうの高さまでうめる：飛ばされてはまると、出られなくなるため
   dClose(F);dKeep(F);dClose(F);long nz=0;for(size_t q=0;q<C;q++){DM[q]=(unsigned char)clampf(F[q]/.0125f+.5f,0,250);nz+=DM[q]>0;}
   // 高くしてふさいだ広い所（柱のならびの裏など）は、歩ける所からも外す：ふちの岩の上から、見えない台の上へ歩いて出ないように（はしの .5m は残すので、柱のまわりの当たりは変わらない）
-  {int w=(ww-1)*2+1,h=(wh-1)*2+1;unsigned char*K=malloc(C);for(size_t q=0;q<C;q++)K[q]=F[q]>=3.f;float*I=edt(K,0,dw,dh);long n=0;for(int j=0;j<h;j++)for(int i=0;i<w;i++){size_t o=(size_t)j*w+i;if(!WC[o])continue;int u=(float)i/WR/DMS,v=(float)j/WR/DMS;if(u<0||v<0||u>=dw||v>=dh)continue;size_t q=(size_t)v*dw+u;if(K[q]&&I[q]*DMS>.5f){WC[o]=0;n++;}}free(K);free(I);free(WG);WG=wOut(WC,w,h);fprintf(stderr,"ふさいだ中 %.0f m2\n",n/(float)(WR*WR));}
+  {int w=(ww-1)*2+1,h=(wh-1)*2+1;unsigned char*K=malloc(C);for(size_t q=0;q<C;q++)K[q]=F[q]>=3.f;float*I=edt(K,0,dw,dh);long n=0;for(int j=0;j<h;j++)for(int i=0;i<w;i++){size_t o=(size_t)j*w+i;if(!WC[o])continue;int u=(float)i/WR/DMS,v=(float)j/WR/DMS;if(u<0||v<0||u>=dw||v>=dh)continue;size_t q=(size_t)v*dw+u;if(K[q]&&I[q]*DMS>.5f){WC[o]=0;n++;}}free(K);free(I);{unsigned char*D=reach(WC,w,h,1.f/WR);free(WC);WC=opn(D,w,h,.60f*WR,1.f/WR);} // ふさいだ所と岩の間に残る、細い帯も外す
+    free(WG);WG=wOut(WC,w,h);fprintf(stderr,"ふさいだ中 %.0f m2\n",n/(float)(WR*WR));}
 
   // 置いた物（.55m より高い物は、よじ登れない）をよけて、始まりから、どの道もはしまで歩けるか。体は半径 .45m
   {unsigned char*H=calloc(C,1);int r=ceilf(.45f/DMS);for(int j=0;j<dh;j++)for(int i=0;i<dw;i++){size_t q=(size_t)j*dw+i;int wi=clampf(i*DMS*2,0,ww-1),wj=clampf(j*DMS*2,0,wh-1);H[q]=WG[(size_t)wj*ww+wi]>3;}

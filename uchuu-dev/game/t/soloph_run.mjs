@@ -1,5 +1,5 @@
 // スマホ 1 台だけで、二人で戦車に乗っている場面を作る（絵の調整用。通信はしない）
-import {createRequire} from 'module';import fs from 'fs';
+import {createRequire} from 'module';import fs from 'fs';import {fpf} from './cvf.mjs';
 const {chromium}=createRequire('/opt/npm-tools/node_modules/')('playwright');const R='/home/claude/uvr2/t/',rd=f=>fs.readFileSync(R+f);
 const three=fs.readFileSync('/home/claude/uvr2/tv/three-vr.min.js'),cannon=rd('node_modules/cannon/build/cannon.min.js');
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
@@ -7,7 +7,7 @@ const EXP='window.__vr={ev_:s=>eval(s),MISSIONS_:MISSIONS,buildings_:()=>buildin
 const c=await b.newContext(process.env.UA==='pc'?{userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',viewport:{width:+(process.env.BW||1280),height:+(process.env.BH||720)}}:{userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',viewport:{width:+(process.env.BW||844),height:+(process.env.BH||390)},deviceScaleFactor:+(process.env.DSF||1),isMobile:true,hasTouch:true});
 await c.route('**/*',r=>{const u=r.request().url();
  if(u==='https://game.test/')return r.fulfill({contentType:'text/html; charset=utf-8',body:(s=>{for(const q of (process.env.REPL||'').split('@@').filter(Boolean)){const [x,y]=q.split('=>');if(!s.includes(x))console.log('置換なし',x.slice(0,60));s=s.split(x).join(y);}return s;})(rd(process.env.PAGE||'index.html').toString()).replace('window.__vr={',EXP)});
- if(u.includes('/fp/')){try{return r.fulfill({contentType:u.endsWith('.jpg')?'image/jpeg':u.endsWith('.webp')?'image/webp':'application/octet-stream',body:fs.readFileSync((q=>process.env.CVD&&/^cv\/c\d+\.bin$/.test(q)?process.env.CVD+q.slice(2):R+'fp/'+q)(u.split('/fp/')[1].split('?')[0]))});}catch(e){return r.fulfill({status:404,body:''});}} // CVD=別の場所 で、地下の形（c13.bin など）をそこから読む（前の版との見くらべ用）
+ if(u.includes('/fp/')){try{return r.fulfill({contentType:u.endsWith('.jpg')?'image/jpeg':u.endsWith('.webp')?'image/webp':'application/octet-stream',body:fs.readFileSync(fpf(R,process.env.PAGE||'index.html',u.split('/fp/')[1].split('?')[0]))});}catch(e){return r.fulfill({status:404,body:''});}}
  if(u.includes('meshopt'))return r.fulfill({contentType:'text/javascript',body:rd('meshopt.js')});if(u.includes('three'))return r.fulfill({contentType:'text/javascript',body:three,headers:{'access-control-allow-origin':'*'}});if(u.includes('cannon'))return r.fulfill({contentType:'text/javascript',body:cannon,headers:{'access-control-allow-origin':'*'}});
  if(u.includes('soldier_glb'))return r.fulfill({contentType:'application/wasm',body:rd('soldier_glb.wasm')});return r.abort();});
 if(process.env.SEED)await c.addInitScript(s=>{let a=s>>>0;window.RSEED=n=>{a=(n||s)>>>0;};Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};},+process.env.SEED); // SEED=7 で、いつも同じ乱数（出撃の時刻がずれると、街は変わる）

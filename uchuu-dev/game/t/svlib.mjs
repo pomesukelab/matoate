@@ -1,5 +1,5 @@
 // セーブの試験の土台。1 つのブラウザの中で、閉じて開き直しても保存が残ることまで試せる
-import {createRequire} from 'module';import fs from 'fs';import {execFileSync} from 'child_process';import {createHash} from 'crypto';
+import {createRequire} from 'module';import fs from 'fs';import {fpf} from './cvf.mjs';import {execFileSync} from 'child_process';import {createHash} from 'crypto';
 const {chromium}=createRequire('/opt/npm-tools/node_modules/')('playwright');
 const R=process.env.TD||'/home/claude/uvr2/t/',rd=f=>fs.readFileSync(R+f);
 const UAS={ph:{userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',viewport:{width:844,height:390},deviceScaleFactor:1,isMobile:true,hasTouch:true},
@@ -15,7 +15,7 @@ export async function open(kind='ph',o={}){
   await c.route('**/*',r=>{const u=r.request().url();
     if(u.startsWith('https://game.test/')&&!u.slice(18).replace(/[?#].*/,''))return r.fulfill({contentType:'text/html; charset=utf-8',body:rd(page).toString().replace('window.__vr={',EXP)});
     if(o.net&&u.includes('peerjs.min'))return T.noLib?r.abort():r.fulfill({contentType:'text/javascript',body:rd('peerjs.min.js')});if(o.net&&u.startsWith('http://127.0.0.1:'+PORT))return r.continue();
-    if(u.includes('/fp/')){try{return r.fulfill({contentType:u.endsWith('.jpg')?'image/jpeg':u.endsWith('.webp')?'image/webp':'application/octet-stream',body:fs.readFileSync(R+'fp/'+u.split('/fp/')[1].split('?')[0])});}catch(e){return r.fulfill({status:404,body:''});}}
+    if(u.includes('/fp/')){try{return r.fulfill({contentType:u.endsWith('.jpg')?'image/jpeg':u.endsWith('.webp')?'image/webp':'application/octet-stream',body:fs.readFileSync(fpf(R,page,u.split('/fp/')[1].split('?')[0]))});}catch(e){return r.fulfill({status:404,body:''});}}
     if(u.includes('/art/')&&o.art){try{return r.fulfill({contentType:'image/jpeg',body:fs.readFileSync(R+'../art/'+u.split('/art/')[1].split('?')[0])});}catch(e){return r.fulfill({status:404,body:''});}}
     if(o.fonts&&/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u)){const f='/tmp/svfont/'+createHash('md5').update(u).digest('hex');try{if(!fs.existsSync(f)){fs.mkdirSync('/tmp/svfont',{recursive:true});execFileSync('curl',['-sSf','-m','20','-A','Mozilla/5.0 Chrome/140.0.0.0','-o',f,u]);}return r.fulfill({contentType:u.includes('googleapis')?'text/css':'font/woff2',body:fs.readFileSync(f),headers:{'access-control-allow-origin':'*'}});}catch(e){return r.abort();}}
     if(u.includes('meshopt'))return r.fulfill({contentType:'text/javascript',body:rd('meshopt.js')});if(u.includes('/art/'))return r.abort();

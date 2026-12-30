@@ -4,7 +4,7 @@
 // 遠くの粗い形は 1 コマに 1 つずつ作られるので、全部作ってから測る（作る前に測ると、近くの細かい形のまま描いた時間になる）。
 // 「機械のむらを除いた比」：画面全体の加工（どちらの版も同じ計算）の時間を時計にして、測っている間に機械が速くなったり遅くなったりした分を除く。こちらを見る
 // SwiftShader（CPU で描く）の時間なので、実機の時間ではない。頂点と画素の計算の量の目安
-import {createRequire} from 'module';import fs from 'fs';
+import {createRequire} from 'module';import fs from 'fs';import {fpf} from './cvf.mjs';
 const {chromium}=createRequire('/opt/npm-tools/node_modules/')('playwright');const R='/home/claude/uvr2/t/',rd=f=>fs.readFileSync(R+f),N=+(process.env.N||2),SD=+(process.env.SEED||7),F=process.argv.slice(2);
 const three0=fs.readFileSync('/home/claude/uvr2/tv/three-vr.min.js'),cannon=rd('node_modules/cannon/build/cannon.min.js');
 const JOB=`(()=>{const R=renderer,o=R.renderBufferDirect,g=R.getContext(),b=new Uint8Array(4),tf=g.createFramebuffer(),tt=g.createTexture(),s0=[P.pos.x,P.pos.y,P.pos.z,P.yaw];try{removeSquad();}catch(e){}
@@ -22,7 +22,7 @@ async function one(pg,ml){const t3=R+pg.replace('.html','.three.js'),three=fs.ex
  const c=await b.newContext({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',viewport:{width:1266,height:585},deviceScaleFactor:1,isMobile:true,hasTouch:true});
  await c.route('**/*',r=>{const u=r.request().url(),Q=(o,t)=>r.fulfill({contentType:t,body:o,headers:{'access-control-allow-origin':'*'}});
   if(u==='https://game.test/')return Q(rd(pg).toString().replace('NET.on=false;NET.seed=null;','NET.on=false;NET.seed='+SD+';').replace('window.__vr={','window.__vr={ev_:s=>eval(s),startGame,'),'text/html; charset=utf-8');
-  if(u.includes('/fp/')){try{return Q(fs.readFileSync(R+'fp/'+u.split('/fp/')[1].split('?')[0]),u.endsWith('.jpg')?'image/jpeg':u.endsWith('.webp')?'image/webp':'application/octet-stream');}catch(e){return r.fulfill({status:404,body:''});}}
+  if(u.includes('/fp/')){try{return Q(fs.readFileSync(fpf(R,pg,u.split('/fp/')[1].split('?')[0])),u.endsWith('.jpg')?'image/jpeg':u.endsWith('.webp')?'image/webp':'application/octet-stream');}catch(e){return r.fulfill({status:404,body:''});}}
   if(u.includes('meshopt'))return Q(rd('meshopt.js'),'text/javascript');if(u.includes('three'))return Q(three,'text/javascript');if(u.includes('cannon'))return Q(cannon,'text/javascript');if(u.includes('soldier_glb'))return Q(rd('soldier_glb.wasm'),'application/wasm');return r.abort();});
  const p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message.slice(0,200)));try{await p.goto('https://game.test/',{timeout:120000});for(let i=0;i<90;i++){await p.waitForTimeout(700);if(await p.evaluate(()=>!!window.__vr&&document.body.classList.contains('ready')))break;}
   await p.evaluate(()=>__vr.ev_('typeof cwLoad==="undefined"?0:(CW.keep=1,Promise.all([12,13,14].map(i=>cwLoad(i)||0)).then(()=>1))'));await p.evaluate(m=>{document.querySelector('#title').hidden=true;__vr.startGame(m);},ml);await p.waitForTimeout(2500);await p.evaluate(()=>{__vr.renderer.setAnimationLoop(null);});await p.waitForTimeout(3000);

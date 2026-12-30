@@ -1,7 +1,7 @@
 // Quest（エミュレーター）とスマホ表示を、手元の PeerServer でつないで試す。DRAW=vr|ph|both|none（描画する側）
 // HOST=ph を付けると、部屋を作る側（A）もスマホになる（スマホ同士）。Quest 用に書いた試験も、だいたいそのまま動く（作戦室のボタンを、スマホの画面のボタンに読みかえる）
 // EXA・EXB＝それぞれのブラウザの起動のしかた、STUN＝外から見た住所を返すサーバー、HIDE=1＝家の中の住所を隠す（ふつうのブラウザと同じ）。t/vpn/ の試験で使う。EXB=1＝参加する側を別のブラウザで動かす（片方のページを閉じる試験。同じブラウザだと、閉じている間もう片方も数秒止まる）。PAGE2＝参加する側だけ別の版（新しい版と前の版の組み合わせ）
-import {createRequire} from 'module';import fs from 'fs';
+import {createRequire} from 'module';import fs from 'fs';import {fpf} from './cvf.mjs';
 const rq=createRequire('/opt/npm-tools/node_modules/'),{chromium}=rq('playwright');const {PeerServer}=createRequire('/home/claude/net/node_modules/')('peer');
 const R='/home/claude/uvr2/t/',rd=f=>fs.readFileSync(R+f),DRAW=process.env.DRAW||'none',HP=process.env.HOST==='ph';
 const three=fs.readFileSync('/home/claude/uvr2/tv/three-vr.min.js'),cannon=rd('node_modules/cannon/build/cannon.min.js'),iwer=rd('node_modules/iwer/build/iwer.min.js').toString();
@@ -12,7 +12,7 @@ const th=pg=>{const f=R+(pg||process.env.PAGE||'index.html').replace('.html','.t
 const route=(c,pg)=>c.route('**/*',r=>{const u=r.request().url();
  if(u.startsWith('https://game.test/')&&!u.slice(18).replace(/[?#].*/,''))return r.fulfill({contentType:'text/html; charset=utf-8',body:(s=>{for(const q of (process.env.REPL||'').split('@@').filter(Boolean)){const [x,y]=q.split('=>');if(!s.includes(x))console.log('置換なし',x.slice(0,60));s=s.split(x).join(y);}return s;})(rd(pg||process.env.PAGE||'index.html').toString()).replace('window.__vr={',EXP)});
  if(u.includes('peerjs.min'))return r.fulfill({contentType:'text/javascript',body:rd('peerjs.min.js')});
- if(u.includes('/fp/')){try{return r.fulfill({contentType:u.endsWith('.jpg')?'image/jpeg':u.endsWith('.webp')?'image/webp':'application/octet-stream',body:fs.readFileSync(R+'fp/'+u.split('/fp/')[1].split('?')[0])});}catch(e){return r.fulfill({status:404,body:''});}}
+ if(u.includes('/fp/')){try{return r.fulfill({contentType:u.endsWith('.jpg')?'image/jpeg':u.endsWith('.webp')?'image/webp':'application/octet-stream',body:fs.readFileSync(fpf(R,pg||process.env.PAGE||'index.html',u.split('/fp/')[1].split('?')[0]))});}catch(e){return r.fulfill({status:404,body:''});}}
  if(u.includes('meshopt'))return r.fulfill({contentType:'text/javascript',body:rd('meshopt.js')});if(u.includes('/art/'))return r.abort();
  if(u.includes('three'))return r.fulfill({contentType:'text/javascript',body:th(pg),headers:{'access-control-allow-origin':'*'}});if(u.includes('cannon'))return r.fulfill({contentType:'text/javascript',body:cannon,headers:{'access-control-allow-origin':'*'}});
  if(u.includes('soldier_glb'))return r.fulfill({contentType:'application/wasm',body:rd('soldier_glb.wasm')});if(u.includes('localhost:9000')||u.includes('127.0.0.1:9000'))return r.continue();return r.abort();});
