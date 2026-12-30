@@ -22,3 +22,9 @@ for nm,T,thr in(('スマホと PC',P,.006),('VR',V,.004)):
         o=np.maximum.reduce([X-e[0],Y-e[1],-Y-e[2],X+np.abs(Y)-e[3]]);k=o>0;S[int(y>=36)].append((area(e),len(xs)/n/n))
         if k.any():lost+=int(k.sum());print('  %s コマ %.2f：%d 画素（いちばん遠い %.3f、いちばん濃い %.3f）'%(nm,y,k.sum(),o.max(),m[ys[k],xs[k]].max()))
     print(nm,'｜'.join('%s：八角形 %.2f（絵のある所 %.2f、四角は 1）'%(q,*np.mean(S[i],0)) for i,q in enumerate(('火','煙'))),'はみ出し',lost,'画素')
+# 火の板の明るさの平均（スマホと PC。火の板は、光の向きの絵を読まずに、この平均を使う。XF_VS の「iB.w>0.」の行の数字と、だいたい同じならよい）
+G=np.asarray(Image.open(D+'fxp_a.webp').convert('RGB')).astype(float)/255;H=np.asarray(Image.open(D+'fxp_b.webp').convert('RGB')).astype(float)/255;L=[]
+for f in range(8,36):
+    a,b=cell(G,f).reshape(-1,3),cell(H,f).reshape(-1,3);m=(b[:,1]*1.04-.02>.8)&(b[:,0]**2*2<.25);L.append(np.c_[a[m],b[m]])
+r,t,l,_,al,h=np.concatenate(L).mean(0);y=(r+l)/2;k=.95/h
+print('火の板の明るさ：横 %.2f、上 %.2f、下 %.2f、手前 %.2f、向こう %.2f、まわりの光 %.2f'%(y*k,t*k,.2*k,h*k,y*(1-.6*al)*k,(.46*t+.2*h)/h))

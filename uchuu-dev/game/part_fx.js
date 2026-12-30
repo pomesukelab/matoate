@@ -9,7 +9,7 @@ const XF_VS=`attribute vec4 iA,iB,iC;uniform vec3 xH,fxSun;varying vec2 vU;varyi
 #ifdef VRLIT
 #include <fog_pars_vertex>
 #else
-uniform vec3 realSunDir;uniform vec4 realFogA,realFogB,realFogC;uniform float fogNear,fogFar;varying vec4 vF,vC;varying float vD;
+uniform vec3 realSunDir,fxA,fxS;uniform vec4 realFogA,realFogB,realFogC;uniform float fogNear,fogFar;varying vec4 vF,vC;varying float vD;
 #endif
 void main(){vec3 F=xH-iA.xyz;F/=max(length(F),.001);vec3 X=normalize(vec3(F.z+.00001,0.,-F.x)),Y=cross(F,X);float c=cos(iB.x),s=sin(iB.x);vec3 X2=X*c+Y*s,Y2=Y*c-X*s;float S=abs(iA.w),fl=sign(iA.w);
  // 絵のないふちは、はじめから描かない（四角の半分以上は、すけていて何も無い）。板は八角形で、コマごとに、その絵がちょうど入る大きさにする。E＝幅、上、下、ななめ（絵のまん中から）。絵を作り直したら asset/fx/fuchi.py で確かめる
@@ -29,6 +29,7 @@ void main(){vec3 F=xH-iA.xyz;F/=max(length(F),.001);vec3 X=normalize(vec3(F.z+.0
  vD=1./max(H,.01);
  // スマホと PC：1 枚の中で変わらない物（絵のます 2 つ、光の向き）と、かすみ（式は fog_fragment と同じ）は、画素ごとではなく、板の角で計算する
  {float f=floor(iB.y),m=min(f+1.,K?35.:47.);vC=vec4(mod(f,8.),floor(f*.125+.001),mod(m,8.),floor(m*.125+.001));vB.y=iB.y-f;vB.x=d;vLl=normalize(vLl);
+  if(iB.w>0.){vec3 p=vLl*vLl;vT*=fxS*(p.x*.64+p.y*(vLl.y>0.?.65:.23)+p.z*(vLl.z>0.?.95:.27))+fxA*.52;vLl=iC.rgb*fxA*.34;} // 火の板は、光の向きの絵を読まない。向きごとの明るさの平均をここで計算し、手前からの光（xb の青）だけで濃淡を付ける
   vec3 V=P-cameraPosition;d=length(V);float b=max(realFogA.y,1e-4),y=clamp(V.y*b,-30.,30.),k=abs(y)>1e-3?(1.-exp(-y))/y:1.,O=realFogA.x*exp(-clamp((cameraPosition.y-realFogA.z)*b,-30.,30.))*k*max(d-realFogA.w,0.);
   vF=vec4(realFogB.rgb+realFogC.rgb*pow(max(dot(V/max(d,1e-3),realSunDir),0.),7.),1.-(1.-smoothstep(fogNear,fogFar,d)*realFogB.w)*exp(-O));}
 #endif
@@ -41,8 +42,9 @@ void main(){float b=vB.y;vec2 u=vec2(vU.x,1.-vU.y),K=vec2(.125,.1666667),p0=(vC.
  vec3 q=mix(texture2D(xb,p0).rgb,texture2D(xb,p1).rgb,b);float al=clamp(q.g*1.04-.02,0.,1.)*vB.z*clamp(vG,0.,1.);if(al<.006)discard;
  // 壁・地面・物に近い所をぼかす。xD は、ひとつ前のコマの奥行き（すき間の影の絵の緑。目からの距離 m、空は 0）。板よりずっと手前の値は、動いた物の残りなので使わない
  float z=(texelFetch(xD,ivec2(gl_FragCoord.xy*xS),0).g-vB.x)*vD+1.;if(z>-.35){al*=clamp(z,0.,1.);if(al<.006)discard;}
- vec3 a=vB.w>0.?texture2D(xa,b>.5?p1:p0).rgb:mix(texture2D(xa,p0).rgb,texture2D(xa,p1).rgb,b),l=vLl,p=l*l;float s=p.x*(l.x>0.?a.r:a.b)+p.y*(l.y>0.?a.g:.2)+p.z*(l.z>0.?q.b:.5*(a.r+a.b)*(1.-.6*q.g));vec3 c=vT*(fxS*s*.95+fxA*(.34+.46*a.g+.2*q.b));
- if(vB.w>0.){float e=q.r*q.r*vB.w,k=clamp(e*3.3,0.,1.),j=clamp((e-.3)*1.6,0.,1.);c*=1.-.72*clamp(e*5.,0.,1.);c+=mix(mix(vec3(1.,.15,.01),vec3(1.,.36,.035),k),vec3(1.,.72,.32),j)*e*sqrt(sqrt(sqrt(e)))*xG;}
+ vec3 c;
+ if(vB.w>0.){float e=q.r*q.r*vB.w,k=clamp(e*3.3,0.,1.),j=clamp((e-.3)*1.6,0.,1.);c=(vT*q.b+vLl)*(1.-.72*clamp(e*5.,0.,1.));c+=mix(mix(vec3(1.,.15,.01),vec3(1.,.36,.035),k),vec3(1.,.72,.32),j)*e*sqrt(sqrt(sqrt(e)))*xG;}
+ else{vec3 a=mix(texture2D(xa,p0).rgb,texture2D(xa,p1).rgb,b),l=vLl,p=l*l;float s=p.x*(l.x>0.?a.r:a.b)+p.y*(l.y>0.?a.g:.2)+p.z*(l.z>0.?q.b:.5*(a.r+a.b)*(1.-.6*q.g));c=vT*(fxS*s*.95+fxA*(.34+.46*a.g+.2*q.b));}
  gl_FragColor=vec4(mix(c,vF.rgb,vF.a),al);
 }`}),o=XP.m=new THREE.Mesh(xfGeo(),m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;o.name='boom';scene.add(o);XP.ok=true;XP.w=3;xfDots();}).catch(()=>{XP.t=2;});}
 function xfInit(a,b){
