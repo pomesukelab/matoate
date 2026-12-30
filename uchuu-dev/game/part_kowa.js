@@ -160,7 +160,13 @@ function*koMap(K){const b=K.b,B=K.D.map||[b.minX-3.2,b.maxX+3.2,b.minZ-3.2,b.max
   if(any){m.lo=new Uint8Array(N);m.g0=new Uint8Array(N);for(let i=0;i<N;i++)if(D[i]){m.lo[i]=Math.min(250,Math.max(1,D[i]/U));m.g0[i]=Math.min(250,G[i]/U+.5);}}yield;
   // 敵・車両が乗る、ならした高さ：地面から歩いて上がれない、頭より高い物（鉄骨など）は、無い物として数える（下をくぐる）
   if(far){const R=new Uint8Array(N),S=[],up=.9/U,z=.55/U;for(let i=0;i<N;i++)if(h[i]<=z){R[i]=1;S.push(i);}yield;while(S.length){const i=S.pop(),x=i%nx;for(let e=0;e<4;e++){const j=e===0?(x?i-1:-1):e===1?(x<nx-1?i+1:-1):e===2?i-nx:i+nx;if(j<0||j>=N||R[j]||h[j]-h[i]>up)continue;R[j]=1;S.push(j);}}w=h.slice();for(let i=0;i<N;i++)if(!R[i]&&D[i]-G[i]>=1.95)w[i]=m.g0[i];yield;}
+  // 誘導ミサイルの道（part_nav.js の nvCol）用の、2m ますの表：a は地面から詰まっている高さ、b〜c は上に渡っている物の下と上
+  {const n=nx+7>>3,k=nz+7>>3,V=m.nv={n,k,a:new Float32Array(n*k),b:new Float32Array(n*k).fill(99),c:new Float32Array(n*k)};for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const e=j*nx+i,f=(j>>3)*n+(i>>3),t=T[e];if(D[e]-G[e]>1.95){if(G[e]>V.a[f])V.a[f]=G[e];if(D[e]<V.b[f])V.b[f]=D[e];if(t>V.c[f])V.c[f]=t;}else if(t>V.a[f])V.a[f]=t;}yield;}
   m.w=atSoft(w,nx,nz,.6/U);AT.R.push(atAdd(m));K.rm=m;if(b)b.rm=m;}
+// 壊れた物の残骸で、誘導ミサイルの柱（まん中 x,z、広さ ±M）がふさがっている所：KNV.a は地面からの高さ、KNV.b〜c は上に渡っている物。残骸が無ければ false
+const KNV={a:0,b:99,c:0};
+function koNv(x,z,M){let f=false,p=null,o=null;KNV.a=0;KNV.b=99;KNV.c=0;for(let e=0;e<4;e++){const L=atCell(e&1?x+M:x-M,e&2?z+M:z-M);if(!L||L===p||L===o)continue;o=p;p=L;for(const q of L){const V=q.nv;if(!V)continue;const a=Math.max(0,Math.floor((x-M-q.ox)/2)),b=Math.min(V.n-1,Math.floor((x+M-q.ox)/2)),c=Math.max(0,Math.floor((z-M-q.oz)/2)),d=Math.min(V.k-1,Math.floor((z+M-q.oz)/2));
+    for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){const n=j*V.n+i;f=true;if(V.a[n]>KNV.a)KNV.a=V.a[n];if(V.c[n]>0){if(V.b[n]<KNV.b)KNV.b=V.b[n];if(V.c[n]>KNV.c)KNV.c=V.c[n];}}}}return f;}
 // 車両が急な残骸へ乗り上げるとき：u は、このままだと上へ動く速さ。6m/s をこえる分だけ、減速する（止まりはしない）
 function koUp(v,u,dt){if(u>6&&Math.abs(v.spd)>3)v.spd*=Math.max(.6,1-dt*(u-6)*3);}
 // ---- 毎コマ
