@@ -15,6 +15,7 @@ await X(`(()=>{const p=P.pos,w=wstat,g=(x,z)=>groundY(p.x+x,p.z+z);if(CAVE)retur
 await X("UI.hits.find(h=>h.s==='save').fn()");await S(1200);if(D)await T.shot('sv_vr_pause1');const A=await X(SUM);L('保存',await X("({k:Object.keys(localStorage).filter(k=>k.startsWith('hf.sv1.')),n:(localStorage.getItem('hf.sv1.m.'+stageIdx)||'').length,btn:UI.svN})"));
 await T.boot();L('タイトル',await X("[$('contBtn').hidden,$('contBtn').textContent].join()"));await ev(()=>document.getElementById('contBtn').click());
 ok('続きから',await T.until("G.state==='playing'&&!VR.loading",90000));const B=await X(SUM);
-// 時刻は進む。再開してすぐ、敵が小物や車を押したり、味方が敵を倒したりすることがある
-const df=Object.keys(A).filter(k=>A[k]!==B[k]&&k!=='t'&&!((k==='小物'||k==='車')&&B[k]>=A[k]&&B[k]<A[k]+(k==='車'?4:24))&&!((k==='kills'||k==='敵')&&B.kills-A.kills===A.敵-B.敵&&B.kills-A.kills<4));ok('元どおり',!df.length,df.map(k=>`${k} ${A[k]} → ${B[k]}`).join(' | ')||Object.keys(A).filter(k=>A[k]===B[k]).join());await S(3000);if(D)await T.shot('sv_vr_go');L('そのあと',await X(SUM.replace('return {','return {状態:G.state,乗っている:VEH.cur&&VEH.cur.kind,銃:W.cur,')));
+// 時刻は進む。再開してすぐ、敵が小物や車を押したり、味方が敵を倒したり（倒れた敵が箱を落とすこともある）することがある
+const df=Object.keys(A).filter(k=>A[k]!==B[k]&&k!=='t'&&!((k==='小物'||k==='車')&&B[k]>=A[k]&&B[k]<A[k]+(k==='車'?4:24))&&!((k==='kills'||k==='敵')&&B.kills-A.kills===A.敵-B.敵&&B.kills-A.kills<4)&&!(k==='箱'&&B[k]>A[k]&&B[k]-A[k]<=B.kills-A.kills));ok('元どおり',!df.length,df.map(k=>`${k} ${A[k]} → ${B[k]}`).join(' | ')||Object.keys(A).filter(k=>A[k]===B[k]).join());await S(3000);if(D)await T.shot('sv_vr_go');L('そのあと',await X(SUM.replace('return {','return {状態:G.state,乗っている:VEH.cur&&VEH.cur.kind,銃:W.cur,')));
+if(['tank','apc','mlrs'].includes(process.env.RIDE))ok('再開した車両で、砲手のモニターが出る',await T.until('!!(MON.g&&MON.g.visible&&MON.on)',20000)); // part_mon.js
 L(ng?`× ${ng} 件`:'全部 ○','エラー '+JSON.stringify([...new Set(T.errs)].slice(0,6)));await T.close();

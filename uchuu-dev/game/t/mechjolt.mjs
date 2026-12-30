@@ -1,0 +1,7 @@
+// 歩行兵器を小銃で撃ち続けたときの、上半身の揺れ（度）。数字だけ：NODRAW=1 LAZY=1 SEED=7 node soloph_run.mjs ./mechjolt.mjs
+import {J,init,step,gun} from './alib.mjs';await init();
+await J(`(()=>{for(const n of npcs){n.fireCd=1e9;n.alive=false;n.pos.set(0,-60,0);}dropFrom=()=>{};updateWaves=()=>{};G.pending=[];for(const e of enemies)if(e.body)PHYS.remove(e.body);enemies.length=0;const e=spawnEnemy('robot',P.pos.x,P.pos.z+26);e.pos.set(P.pos.x,groundY(P.pos.x,P.pos.z+26),P.pos.z+26);e.yaw=Math.PI;e.tgt=P;e.retgt=1e9;e.cd=e.cd2=1e9;e.aggro=true;e.beh='pause';e.bT=1e9;e.spd*=.001;e.hp=e.maxhp=1e6;P.invuln=1e9;return 1;})()`);
+await step(60);
+for(const [F,D,gap,nm] of [[4,12,6,'小銃（毎秒 10 発）'],[3,8,9,'隊員 1 人'],[6,60,45,'散弾銃'],[12,300,60,'狙撃銃']]){
+ const r=JSON.parse(await J(`(()=>{const e=enemies[0],A=e.A,o=[];const d=new V3(0,0,1);for(let i=0;i<60;i++)STEP(1);const b=[A.o[0],A.o[6],A.o[7],A.o[1]];for(let i=0;i<120;i++){if(i%${gap}===0){const p=new V3(e.pos.x+(RND$()*2-1)*1.4,e.pos.y+3.9*e.s,e.pos.z-3);hurtEnemy(e,${D},d,${F});bleed(e,p,d,${F>9?30:F>5?22:14});}STEP(1);o.push([A.o[0]-b[0],A.o[6]-b[1],A.o[7]-b[2],A.o[1]-b[3]]);}return JSON.stringify(o);})()`));
+ const R=57.3,f=k=>{const v=r.map(q=>q[k]*R),m=v.reduce((a,b)=>a+b)/v.length;let j=0;for(let i=1;i<v.length;i++)j=Math.max(j,Math.abs(v[i]-v[i-1]));return '平均 '+m.toFixed(1)+' 幅 '+(Math.max(...v)-Math.min(...v)).toFixed(1)+' 1コマ '+j.toFixed(1);};console.log(nm,'| 体の前後',f(0),'| 上半身の前後',f(1),'| 上半身のひねり',f(2),'| 体の横',f(3));}

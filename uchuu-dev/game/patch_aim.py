@@ -32,6 +32,6 @@ r("if(s>.01)s*=shad();}","if(s>.01)s*=shad(min(1.,dot(n,uSunDir)));}")
 # ---- 設定と説明
 r("const VRS={turn:30,","const VRS={ads:1,turn:30,")
 r("['手元の操作説明','help',","['銃を目の前に構えたとき','ads',[['目に合わせる',1],['合わせない',0]]],['手元の操作説明','help',")
-r("R.forEach(([n,k,O],q)=>{const y=116+q*66;uT(x,n,44,y+40,28,UC.tx,'left',700,400);O.forEach(([t,v],j)=>uB(x,470+j*184,y,176,56,t,","R.forEach(([n,k,O],q)=>{const y=108+q*60;uT(x,n,44,y+36,27,UC.tx,'left',700,410);O.forEach(([t,v],j)=>uB(x,470+j*184,y,176,52,t,")
+r("R.forEach(([n,k,O],q)=>{const y=116+q*66;uT(x,n,44,y+40,28,UC.tx,'left',700,400);O.forEach(([t,v],j)=>uB(x,470+j*184,y,176,56,t,","R.forEach(([n,k,O],q)=>{const y=106+q*54;uT(x,n,44,y+34,27,UC.tx,'left',700,410);O.forEach(([t,v],j)=>uB(x,470+j*184,y,176,47,t,")
 # ---- 試験から見えるようにする
 r("window.__vr={","window.__vr={ADS,")

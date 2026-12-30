@@ -12,7 +12,7 @@ function flLoad(){if(FL.t)return;FL.t=1;(async()=>{const q=await fetch('fp/x/fla
 void main(){vec3 F=xH-iA.xyz;F/=max(length(F),.001);vec3 X=normalize(vec3(F.z+.00001,0.,-F.x)),Y=cross(F,X);vD=step(3.5,iB.w);float k=iB.w-4.*vD,S=abs(iA.w),j=step(2.5,k),p=step(1.5,k)-j,c=cos(iB.x),s=sin(iB.x);vK=vec3(1.-step(.5,k)+j,step(.5,k)-p-j,p);Y=normalize(mix(mix(Y,vec3(0.,1.,0.),.8),Y,p));
  float l=sign(iA.w),x=mix(position.x*.86-.03*l,position.x,p),y=mix(position.y*.74+.02,position.y*.85+.08,p); // 絵のない所は、はじめから描かない
  vec3 P=iA.xyz+((X*c+Y*s)*x*.6667+(Y*c-X*s)*(y-mix(.06,.42,p)))*S;vU=vec2(x*l+.5,1.-y);vB=iB.yz;
- if(j>.5){float a=floor(iB.x)*.00153398,b=(fract(iB.x)-.5)*3.1415927;vec3 D=vec3(sin(a)*cos(b),sin(b),cos(a)*cos(b));P=iA.xyz+D*(position.y*S)+normalize(cross(D,F)+vec3(0.,.0001,0.))*position.x*min(S*.3,2.4)*mix(.10,1.,position.y);vU=vec2(position.x+.5,mix(.36,1.,position.y));}
+ if(j>.5){float a=floor(iB.x)*.00153398,b=(fract(iB.x)-.5)*3.1415927;vec3 D=vec3(sin(a)*cos(b),sin(b),cos(a)*cos(b));P=iA.xyz+D*(position.y*S)+normalize(cross(D,F)+vec3(0.,.0001,0.))*position.x*min(S*.3,3.4)*mix(.16,1.,position.y);vU=vec2(position.x+.5,mix(.36,1.,position.y));}
  vec4 mvPosition=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`,
@@ -22,7 +22,7 @@ void main(){float f=floor(vB.x),e=dot(texture2D(xa,(vec2(mod(f,8.),floor(f*.125+
  e=clamp((e-vB.y)/(1.-vB.y*.7),0.,1.);float a=min(e*1.55,.94);if(a<.012)discard;
  vec3 c=mix(mix(vec3(1.,.17,.012),vec3(1.,.50,.12),e),vec3(1.,.70,.30),smoothstep(.72,1.,e));c*=pow(e,1.35)*xG/a;if(vD>.5){a=min(e*.62,.42)*(1.+.6*vK.x);c=mix(vec3(.46,.64,.88),vec3(.90,.96,1.),e)*(fxA*(.75+.35*e)+fxS*(.16+.40*e*e));}gl_FragColor=vec4(c,a);
 #include <fog_fragment>
-}`}),o=FL.m=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;o.name='flame';scene.add(o);FL.w=3;FL.ok=true;})().catch(()=>{FL.t=2;});}
+}`}),o=FL.m=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4.05;o.visible=false;o.name='flame';scene.add(o);FL.w=3;FL.ok=true;})().catch(()=>{FL.t=2;});}
 const flR=(a,b)=>a+Math.random()*(b-a);
 function flAdd(o){const L=FL.list;if(L.length>=FL.max-1)L.shift();o.age=0;o.fl=Math.random()<.5?-1:1;o.f0=Math.random()*32;o.roll=o.roll||0;o.drag=o.drag||0;o.rise=o.rise||0;if(o.e){o.ex=o.e.pos.x;o.ey=o.e.pos.y;o.ez=o.e.pos.z;}L.push(o);return o;}
 // 前の点の火（addFX の FIRE）を置き換える。速く飛ぶ物は火のかたまり、ほかは立ちのぼる炎

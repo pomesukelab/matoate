@@ -85,3 +85,6 @@ r("WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'?1:0;","WTU.r=MAPTYPE==='gorge'||MAP
 r("window.__vr={get rockets()","window.__vr={cwOn:()=>CW.D?CWK[stageIdx]:'',cwAll:()=>{CW.keep=1;return Promise.all([12,13,14].map(i=>cwLoad(i)||0)).then(()=>1);},get rockets()")
 # 爆発で、天井から砂と小石が落ちる（part_cwl.js）
 r("  if(xfOn()){xfBoom(p,R);return;}\n","  cwlQuake(p,R);if(xfOn()){xfBoom(p,R);return;}\n")
+# ---- 爆発の煙としぶきの明るさ。新しい地底の hemi は、人と敵に当てる光そのもの（岩の明るさに合わせてある）なので、前の地底のように何倍にもしない
+r("h=hemi.intensity*3.2,a=hemi.color,b=hemi.groundColor;A.x","h=hemi.intensity*(CW.D?1:3.2),a=hemi.color,b=hemi.groundColor;A.x")
+r("U.fSky.value.set(a.r*h,a.g*h,a.b*h).multiplyScalar(1.7);U.fGnd.value.set(b.r*h,b.g*h,b.b*h).multiplyScalar(1.7);","U.fSky.value.set(a.r*h,a.g*h,a.b*h).multiplyScalar(CW.D?1:1.7);U.fGnd.value.set(b.r*h,b.g*h,b.b*h).multiplyScalar(CW.D?1:1.7);")

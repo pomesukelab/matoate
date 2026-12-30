@@ -5,7 +5,7 @@
 // スマホと PC では画面の細かさで描けるように HTML の小さな絵、Quest では同じ形を細い板で作る（sgGeo）
 // 単位は m と rad。SGD＝狙いを合わせておく距離（スマホは視点から、Quest は手から）
 const SGD={tank:105,apc:92,mg:46,vr:400,vrMg:60},SGC='#ffc21a',SGH='#ff4b3a',SGN='#c9c0ac',SGMC='#dcffe9',SGK0='rgba(4,8,6,.58)';
-const SG={on:false,k:'',key:'',p:new V3(),i:0,t:0,z:0,h:0,r:1,a:0,kk:0,e:false,w:false,d:0,cv:null,W:0,H:0,S:0,ring:null,v:null};
+const SG={on:false,k:'',key:'',p:new V3(),i:0,t:0,z:0,R:0,h:0,r:1,a:0,kk:0,e:false,w:false,d:0,cv:null,W:0,H:0,S:0,ring:null,v:null};
 const _g1=new V3(),_g2=new V3(),_g3=new V3(),_gm=new M4(),_go={y:0,p:0},_gh={t:0,b:null};
 // ---- 向き
 function sgPoint(o,D){if(VR.on)return VR.R.getWorldPosition(o).addScaledVector(VR.aim,D);const c=Math.cos(P.pitch);return o.set(Math.sin(P.yaw)*c,Math.sin(P.pitch),Math.cos(P.yaw)*c).multiplyScalar(D).add(camera.position);}
@@ -41,7 +41,7 @@ function sgState(dt){const v=VEH.cur,T=v&&VTanks.get(v),k=!T||v.dead||P.downT>0|
   const A=vkAmmo(v),nw=SG.k!==k,rr=A.r?clamp(A.p,0,1):1;SG.kk=nw?0:A.a<SG.a?Math.min(1,SG.kk+(k==='mg'?.3:1)):SG.r<1&&rr===1?-.55:SG.kk*Math.exp(-dt*11);SG.a=A.a;SG.k=k;SG.r=rr;SG.e=!A.r&&A.a<=0;SG.w=false;
   if(k==='mlrs'){if(!T.fp||v.fd===undefined)return false;SG.p.copy(T.fp);SG.d=v.fd;SG.w=v.te>.16;}
   else{if(!(v.mg?mgMuzzle(_g1,_g2):tkMuzzle(_g1,_g2)))return false;SG.p.copy(_g1).addScaledVector(_g2,sgFar(v,_g1));
-    if(VR.on){const C=camera.position,a=sgEye(_g1,_g2.copy(SG.p));if(nw||(SG.i^=1))SG.t=1/clamp(rayAim(C,_g2,a,a+400).t,2.5,160);SG.z=nw?SG.t:SG.z+(SG.t-SG.z)*(1-Math.exp(-dt*24));SG.d=1/SG.z;SG.p.copy(C).addScaledVector(_g2,SG.d);}} // Quest：左右の目で二重に見えないよう、奥行きだけを、印の所に見えている物に合わせる（目から見た向きは変わらない）
+    if(VR.on){const C=camera.position,a=sgEye(_g1,_g2.copy(SG.p));if(nw||(SG.i^=1)){const t=rayAim(C,_g2,a,a+400).t;SG.t=1/clamp(t,2.5,160);SG.R=t<a+399?t-a:0;}SG.z=nw?SG.t:SG.z+(SG.t-SG.z)*(1-Math.exp(-dt*24));SG.d=1/SG.z;SG.p.copy(C).addScaledVector(_g2,SG.d);}} // Quest：左右の目で二重に見えないよう、奥行きだけを、印の所に見えている物に合わせる（目から見た向きは変わらない）
   return SG.on=true;}
 // ---- いつもの印。一辺を 40 に分けた単位。線の並び [太さ,x,y,x,y,…] を返す（y は下が正）。h＝当たった（赤くなって開く）、q＝Quest（遠くて細かい線が消えるので、かぎ印と点だけにする）
 // 四すみのかぎ印は、戦車砲と機関砲だけ。ロケット砲車には付けない（ロックオンの印 part_lock.js も四すみのかぎ形で、重なると見分けられない）

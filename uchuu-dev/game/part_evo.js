@@ -38,7 +38,7 @@ function evBody(e,q){if(!EV.v.body)return false;const p=e.cp,s=e.s;if(e.type==='
   evS('body',p,Math.min(1.7,.45+.5*q),16+s*5,clamp(1.55/Math.sqrt(s),.55,1.25),s>2.2);return s<4;}
 // 弾が当たった音：虫の殻、甲虫のかたい甲、機械の金属。自分の弾は、遠くでも手ごたえが分かるように鳴らす
 //   炎・光線・冷気（force<3）は、それぞれの音が鳴り続けるので、ここでは鳴らさない。車両でひいたとき（毎コマ当たる）は、重い音を間をあけて鳴らす
-function evHit(e,force,blast,ric){if(blast||force<3||e.hidden||!EV.v.hit_c)return;if(VEH.cur&&force%1){const A=e.A;if(!(A.rm>G.time)){A.rm=G.time+.4;evS('body',e.pos,.7,20,clamp(1.5/Math.sqrt(e.s),.6,1.2),1);}return;}const me=force>=4,n=e.def.mech?'hit_m':e.type==='beetle'?'hit_a':'hit_c';evS(n,_evp.set(e.pos.x,e.pos.y+e.s*.9,e.pos.z),(me?.5:.26)*(n==='hit_a'&&!ric?.6:1),me?34:12,evR(e)*(n==='hit_a'&&!ric?.8:1),0,3);}
+function evHit(e,force,blast,ric){if(blast||force<3||e.hidden||!EV.v.hit_c)return;if(VEH.cur&&force%1){const A=e.A||actNew(e);if(!(A.rm>G.time)){A.rm=G.time+.4;evS('body',e.pos,.7,20,clamp(1.5/Math.sqrt(e.s),.6,1.2),1);}return;}const me=force>=4,n=e.def.mech?'hit_m':e.type==='beetle'?'hit_a':'hit_c';evS(n,_evp.set(e.pos.x,e.pos.y+e.s*.9,e.pos.z),(me?.5:.26)*(n==='hit_a'&&!ric?.6:1),me?34:12,evR(e)*(n==='hit_a'&&!ric?.8:1),0,3);}
 // 倒れるとき、体液が飛び散る音
 function evBurst(e,p){if(!EV.v.burst)return false;evS('burst',p,.34+.16*Math.min(2.2,e.s),16+e.s*5,clamp(1.5/Math.sqrt(e.s),.55,1.15));return true;}
 // 人の足音：かたい地面と、草や土で使い分ける（me=自分）

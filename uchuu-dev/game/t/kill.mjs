@@ -1,7 +1,7 @@
 // 敵を倒した瞬間の、体の動きとしぶきを続けて撮る（part_act.js の倒れ方、part_spl.js のしぶきを変えたとき）
 // T=ant,spider（敵）　F=4（弾の強さ。隊員 3、小銃 4、散弾銃 6、狙撃銃 12）か W=HR0（本物の銃で撃つ。HP=3 で 3 発目に倒れる）　B=1 で爆発　FD=15（距離）　SIDE=0（0 正面、1.57 横、3.14 うしろ）
 // 街は種 SEED（7）で決まり、AT がなければ、いちばん開けた所を自分で選ぶ。REPL='R?R.seed:(Math.random()*1e9)|0=>R?R.seed:7' を付けて動かす
-// TS=.03,.1,.2 で撮る時刻、FPS=30 SEC=2.5 で動画用に全部のコマ　CAM=角度,高さの角度,距離,見る高さ,画角（なければ、遊ぶときの画面）　AT=x,z,向き　KS=1,2,3 で乱数を変えてくり返す　HUD=1 で画面の部品も出す　LOG=1 で数字
+// TS=.03,.1,.2 で撮る時刻、FPS=30 SEC=2.5 で動画用に全部のコマ　CAM=角度,高さの角度,距離,見る高さ,画角（なければ、遊ぶときの画面）　AT=x,z,向き　KS=1,2,3 で乱数を変えてくり返す　HUD=1 で画面の部品も出す　FPV=1 で一人称　LOG=1 で数字
 // RUB=1 で、近くのビルをこわして、がれきの山の上で倒す（RUB=2 なら 2 番目に近いビル）
 // 絵は SH（/tmp/sh/）の 名前_敵_番号_コマ.jpg。NODRAW=1 LOG=1 で数字だけ
 import {J,init,step,gun} from './alib.mjs';import fs from 'fs';
@@ -14,7 +14,7 @@ if(E.RUB){const q=JSON.parse(await J(`(()=>{const L=buildings.filter(b=>b.hp!==I
 if(!E.HUD)await p.addStyleTag({content:'.hud,#hud,#touchUI,#vignette,#armor,#weapon{display:none!important}'});
 await J(`(()=>{for(const n of npcs){n.fireCd=1e9;n.alive=false;n.pos.set(0,-60,0);n.m&&n.m.root&&(n.m.root.visible=false);}dropFrom=()=>{};updateWaves=()=>{};G.spawnT=1e9;G.pending=[];for(const v of (VEH.list||[]))v.pos.set(v.pos.x+400,v.pos.y,v.pos.z);
  P.pos.set(${AT[0]},groundY(${AT[0]},${AT[1]}),${AT[1]});P.yaw=${AT[2]};P.pitch=${E.PT||-.04};P.vel.set(0,0,0);const q=PHYS;PHYS=null;bkNear(P.pos.x,P.pos.z,${E.CLR||22},it=>breakBk(it,0,0,0));PHYS=q;for(const o of props)if(o.body&&Math.hypot(o.body.position.x-P.pos.x,o.body.position.z-P.pos.z)<${E.CLR||22}){o.body.position.y=-60;o.body.type=CANNON.Body.STATIC;}return 1;})()`);
-if(E.W)await gun(E.W);await step(30);await X.S(500);
+if(E.W)await gun(E.W);if(E.FPV)await J('(()=>{fpvToggle();return 1;})()');await step(30);await X.S(500);
 await J(`(()=>{const u=updateCamera,C=${E.CAM?JSON.stringify(E.CAM.split(',').map(Number)):'null'};updateCamera=function(...a){u(...a);const o=window.__co;if(!o||!C)return;const y=o[3]+C[0],s=o[4];camera.position.set(o[0]+Math.sin(y)*Math.cos(C[1])*C[2],o[1]+C[3]+Math.sin(C[1])*C[2],o[2]+Math.cos(y)*Math.cos(C[1])*C[2]);camera.lookAt(o[0],o[1]+C[3],o[2]);if(C[4]){camera.fov=C[4];camera.updateProjectionMatrix();}camera.updateMatrixWorld();};return 1;})()`);
 const KS=(E.KS||'1').split(',').map(Number),F=+(E.F||4);
 // STAT=16：敵ごとに 16 回、向きを変えて倒し、4 秒後の姿と、とちゅうの速さを数える（描かない）
@@ -32,8 +32,9 @@ for(const T of (E.T||'ant').split(','))for(const ks of KS){
  if(E.W)await J(`(()=>{const e=enemies[0];e.hp=e.maxhp=W.st[0].dmg*(W.st[0].pellets||1)*${+(E.HP||3)}-1;W.ammo[0]=W.st[0].mag;W.reloadT[0]=0;return 1;})()`);
  let t=TS[0]<0?TS[0]:0,k0=0;const cl=async()=>J(E.W?`(()=>{input.fire=true;return 1;})()`:`(()=>{const e=enemies[0],o=new V3(P.pos.x,P.pos.y+1.6,P.pos.z),d=new V3(e.pos.x,e.pos.y+1.5*e.s,e.pos.z).sub(o).normalize();${E.B?'explode(new V3(e.pos.x-d.x*3,e.pos.y+.4,e.pos.z-d.z*3),8,1e9,"me")':`const h=rayWorld(o,d,.3,200),q=o.clone().addScaledVector(d,h.t);hurtEnemy(e,1e9,d,${F});bleed(e,q,d,${F>9?30:14},false);`};return 1;})()`);
  let done=false,row=[];if(t>=0){await cl();done=true;}
- for(let i=0;i<TS.length;i++){let n=Math.max(0,Math.round((TS[i]-t)*60));if(!done&&TS[i]>=0){await cl();done=true;}t+=n/60;while(n>1){const m=Math.min(6,n-1);await step(m);n-=m;}
+ for(let i=0;i<TS.length;i++){let n=Math.max(0,Math.round((TS[i]-t)*60));const dr=n>1?2:1; // 2 コマ続けて描く（ひとつ前のコマの奥行きを使う絵があるため）
+ if(!done&&TS[i]>=0){await cl();done=true;}t+=n/60;while(n>dr){const m=Math.min(6,n-dr);await step(m);n-=m;}
   if(E.W&&await J(`enemies[0]&&enemies[0].dead?1:0`)&&!E.HOLD)await J(`(()=>{input.fire=false;return 1;})()`);
   const L=E.LOG?await J(`(()=>{const e=enemies[0];if(!e||!e.cq)return null;const b=e.body,q=e.cq;return [e.cp.y-GF(e.cp.x,e.cp.z),1-2*(q.x*q.x+q.z*q.z),e.A?e.A.sw:0,b.velocity.y,Math.hypot(b.velocity.x,b.velocity.z),Math.hypot(b.angularVelocity.x,b.angularVelocity.y,b.angularVelocity.z),Math.hypot(e.cp.x-window.__co[0],e.cp.z-window.__co[2]),e.sl?e.sl.t:-1].map(v=>+(+v||0).toFixed(2));})()`):null;if(L)console.log(T,ks,TS[i],JSON.stringify(L));
-  if(process.env.NODRAW){await step(1);continue;}const u=await J(`(()=>{window.__draw=true;frame(lastT+16.667);return 1;})()`);const f=`${SH}${O}_${T}_${ks}_${String(i).padStart(3,'0')}.jpg`;await p.screenshot({path:f,type:'jpeg',quality:90,timeout:120000});row.push(f);}
+  if(process.env.NODRAW){await step(dr);continue;}const u=await J(`(()=>{window.__draw=true;for(let i=0;i<${dr};i++)frame(lastT+16.667);return 1;})()`);const f=`${SH}${O}_${T}_${ks}_${String(i).padStart(3,'0')}.jpg`;await p.screenshot({path:f,type:'jpeg',quality:90,timeout:120000});row.push(f);}
  await J(`(()=>{input.fire=false;return 1;})()`);console.log(T,ks,row.length,await J('frame.err?String(frame.err.stack).slice(0,300):null'));}

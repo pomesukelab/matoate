@@ -34,7 +34,7 @@ void main(){float a=iB.x+t*iB.y/max(iA.w,.5),w=a*3.+iB.x*7.,R=iA.w*(1.+.22*sin(w
     fragmentShader:`uniform float t;uniform vec3 f,r;varying vec2 vQ;varying vec3 vK;varying float vZ;${CWL_FOG}
 void main(){float x=vQ.x,g,b;vec3 C;if(vK.y>.5){float y=vQ.y-.55*sin(x*5.2-t*2.1+vK.x)*(.65-.35*x);g=smoothstep(.20*(1.-x*x),0.,abs(y))*.16;vec2 q=vec2((fract(x*7.)-.5)/7.*4.5,y);b=exp(-dot(q,q)*90.)*(1.-x*x);C=mix(vec3(.10,.55,.95),vec3(.35,1.,.75),x*.5+.5)*(g+b*1.3);}
  else{float y=vQ.y-.50*sin(x*2.6-t*7.*vK.z+vK.x)*(.5-.5*x),w=x>-.62?.50*sqrt(max(0.,1.-(x-.18)*(x-.18)*1.55)):.10+(-.62-x)*1.1;g=smoothstep(w,w*.15,abs(y))*step(-.98,x);b=exp(-(x*x*1.6+vQ.y*vQ.y*4.)*2.);C=mix(vec3(.10,.80,.85),vec3(.30,1.,.62),fract(vK.x*3.7))*(g*(.34+.66*smoothstep(-.6,.5,x))+b*.20);}
- float e=max(abs(vQ.x),abs(vQ.y));gl_FragColor=vec4(C*(.55+.30*sin(t*.9+vK.x*9.))*smoothstep(1.,.8,e)*(1.-cwg(vZ))*1.15,1.);}`});
+ float e=max(abs(vQ.x),abs(vQ.y));gl_FragColor=vec4(C*(.55+.30*sin(t*.9+vK.x*9.))*smoothstep(1.,.8,e)*(1.-cwg(vZ))*1.9,1.);}`});
   // しずく：落ちる水のすじと、水面の輪、岩の上のはね
   if(k===22)return CWM[22]=new THREE.ShaderMaterial({fog:false,side:THREE.DoubleSide,...add,uniforms:{T:U.T,px:U.px,s:U.s,g:U.g,...F},vertexShader:`attribute float aP;attribute vec4 iA,iB;uniform float T,px;varying vec2 vQ;varying vec3 vK;
 void main(){float h=iA.y-iA.w,tf=sqrt(h/4.9),P=1.8+4.6*fract(iB.x*7.31),t=mod(T+iB.x*47.,P+tf),D=distance(cameraPosition,vec3(iA.x,mix(iA.y,iA.w,.7),iA.z));vQ=position.xy;vK=vec3(0.);vec4 o=vec4(2.,2.,2.,1.);
@@ -61,7 +61,7 @@ function cwlMake(D){const R=mulberry32(4242),k=CWK[stageIdx],r={};CWL.F=[];CWL.Q
       if(!c){for(let j=0;j<8;j++){const u=(R()-.5)*15,v=(R()-.5)*1.2*b.w,p=cwlAt(l,m+u,v+o*.5,r),t=cwUp(p.x,p.y+3,p.z);if(t<50&&t>2){q.X=p.x;q.Z=p.z;q.Y=p.y+3+t-.06;q.h=1;break;}}if(!q.h)continue;}f.B.push(q);}
     if(f.B.length)CWL.F.push(f);}
   CWL.m=null;if(CWL.F.length)CWL.m=cwlAdd(cwlBatGeo(),20,0);
-  {const A=[],B=[];for(const [rr,x,y,z,d] of cwlPools(D)){const n=Math.min(MOB?6:8,3+Math.round(rr)),e=clamp(.35+d*.75,.5,1);for(let i=0;i<n;i++){A.push(x+(R()-.5)*rr*.3,y,z+(R()-.5)*rr*.3,rr*(.28+.42*R()));B.push(R()*6.28,(.35+.55*R())*(R()<.5?-1:1),(.24+.28*R())*e,0);}if(rr>5&&d>.8){A.push(x,y,z,rr*.62);B.push(R()*6.28,.42,2.3+R(),1);}}if(A.length)cwlAdd(cwlInst(1,A.length/4,{iA:A,iB:B}),21,3);}
+  {const A=[],B=[];for(const [rr,x,y,z,d] of cwlPools(D)){const n=Math.min(MOB?9:13,4+Math.round(rr*1.2)),e=clamp(.35+d*.75,.5,1);for(let i=0;i<n;i++){A.push(x+(R()-.5)*rr*.3,y,z+(R()-.5)*rr*.3,rr*(.28+.42*R()));B.push(R()*6.28,(.35+.55*R())*(R()<.5?-1:1),(.40+.42*R())*e,0);}if(rr>5&&d>.8){A.push(x,y,z,rr*.62);B.push(R()*6.28,.55,3.2+1.2*R(),1);}}if(A.length)cwlAdd(cwlInst(1,A.length/4,{iA:A,iB:B}),21,3);}
   {const A=[],B=[],d=D.drip||[];for(let i=0;i<d.length;i+=4){const y=cwWat(d[i],d[i+2]);A.push(d[i],d[i+1],d[i+2],d[i+3]);B.push(R(),Math.abs(y-d[i+3])<.3?1:0,0,0);}if(A.length)cwlAdd(cwlInst(2,A.length/4,{iA:A,iB:B}),22,5);}
   {const A=[],B=[],n=MOB?5:8;for(const [l,m,o,s] of CWLS[k]||[]){if(!D.lan[l])continue;const p=cwlAt(l,m,o,r),y=CAVE.y(p.x,p.z);for(let i=0;i<n;i++){A.push(p.x,y+.1,p.z,s*(.85+.3*R()));B.push(R(),i/n,.13+.03*R(),4.2*s);}}if(A.length)cwlAdd(cwlInst(1,A.length/4,{iA:A,iB:B}),23,5);}}
 function cwlSay(k,x,y,z,g,ref,rate){if(AC&&AMB.b&&AMB.P&&ambGet(k))playAt('m_'+k,new V3(x,y,z),{gain:g,ref,rate:rate*(.94+Math.random()*.12)});}
@@ -90,5 +90,5 @@ function cwlBats(dt,loud){const A=CWL.A,px=P.pos.x,pz=P.pos.z,cx=camera.position
 // 進む向きに体を向け、曲がる方へ傾ける
 function cwlGo(b,x,y,z,dt){const dx=x-b.x,dy=y-b.y,dz=z-b.z,l=Math.hypot(dx,dz);if(dt>0&&l>1e-4&&l<4){let e=Math.atan2(dx,dz)-b.yaw;e-=Math.round(e/6.2832)*6.2832;const k=b.q?Math.min(1,dt*11):1;b.yaw+=e*k;b.rol+=(clamp(-e*2.4,-1,1)-b.rol)*Math.min(1,dt*7);b.pit+=(clamp(Math.atan2(dy,l),-.9,.9)*.7-b.pit)*Math.min(1,dt*8);b.q=1;}b.x=x;b.y=y;b.z=z;}
 // ---- 爆発で、天井から砂と小石が落ちる。近い所ほど早く、少しずつずれて
-const CWLD={k:0,d:[.62,.50,.38],c:[.24,.19,.14],a:.62,z:1.15,t:1.9};
+const CWLD={k:0,d:[.46,.39,.31],c:[.24,.19,.14],a:.62,z:1.15,t:1.9};
 function cwlQuake(p,R){if(!CW.D||R<2.5||CWL.Q.length>10)return;const n=Math.min(MOB?3:5,1+Math.round(R*.45));for(let i=0;i<n;i++){const a=i*2.4+Math.random(),d=R*(.25+1.1*Math.random())*(i?1:.4),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(cwW(x,z)<.3)continue;const y=CAVE.y(x,z),t=cwUp(x,Math.max(y+1.5,p.y+.5),z);if(t>32)continue;const Y=Math.max(y+1.5,p.y+.5)+t;CWL.Q.push([.10+t*.012+Math.random()*.45+i*.09,x,Y-.12,z,1.1+Math.min(1.5,R*.12)+Math.random()*.6,(Math.random()-.5)*.3,(Math.random()-.5)*.3]);}}
