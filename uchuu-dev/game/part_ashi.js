@@ -29,7 +29,7 @@ function asBush(x,z){if(!UND.ok||UND.B)return 0;const i=Math.floor(x/UND.T),j=Ma
 function asPlay(n,x,y,z,g,f,rate,pan){const v=AS.v[n];if(!v)return false;let i=Math.random()*v.length|0;if(v.length>1&&i===AS.la[n])i=(i+1)%v.length;AS.la[n]=i;const nm=v[i],G=g*(AS.g[nm]||1),r=(rate||1)*rand(.96,1.05);if(pan!=null&&!VR.on)return playS(nm,{gain:G,rate:r,pan});return playAt(nm,_evp.set(x,y,z),{gain:G,ref:f,rate:r});}
 // 1 歩（g＝足の強さ .5〜1、me＝自分）。左右の足で、高さと向きを少し変える。ぬれた道では、水の音を少し足す
 function asFoot(x,y,z,g,me){const n=asSurf(x,y,z);if(!AS.v[n]||!AC)return false;const L=evEar(),d=Math.hypot(x-L.x,y-L.y,z-L.z);if(!me){if(d>26||EV.tf<1)return true;EV.tf--;}
-  const s=(AS.ft^=1)?1:-1,r=(1+s*.022)*(.93+.07*g),pan=me?s*.09:null,q=g*(me?.36:.32),f=5;asPlay(n,x,y,z,q,f,r,pan);if(n==='fa'&&WETU.value>0&&y<groundY(x,z)+.3)asPlay('fw',x,y,z,q*.42,f,r*1.12,pan);
+  const s=(AS.ft^=1)?1:-1,r=(1+s*.022)*(.93+.07*g),pan=me?s*.09:null,q=g*(me?.36:.32)*(n==='fm'?1.6:1),f=5;asPlay(n,x,y,z,q,f,r,pan);if(n==='fa'&&WETU.value>0&&y<groundY(x,z)+.3)asPlay('fw',x,y,z,q*.42,f,r*1.12,pan);
   if(n==='fs'&&d<16){const b=asBush(x,z);if(b>.3)asPlay('fh',x,y+.3,z,q*(.30+.30*Math.min(1,b*.6)),f,r,pan);}
   if(me||d<7)asPlay('fk',x,y+.9,z,(me?.075:.06)*g*g,f,rand(.94,1.08),pan);return true;}
 function asLand(x,y,z,k){if(!AS.v.fl)return false;const n=asSurf(x,y,z);asPlay('fl',x,y,z,.24*k,6,1,0);asPlay(n,x,y,z,.20*k,6,.88,0);return true;}
