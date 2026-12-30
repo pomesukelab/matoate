@@ -3,9 +3,10 @@
 r("if(e.dead){if(e.body){const t=raySphere(o,d,e.body.position,e.r*.85);","if(e.dead){if(e.body&&!HM.rk){const t=raySphere(o,d,e.body.position,e.r*.85);")
 r("  if(BKGRID.size){const rb=rayBk(o,d,best,tmin);","  if(BKGRID.size&&!HM.rk){const rb=rayBk(o,d,best,tmin);")
 r("if(a>=0&&a<.6)continue;}const pp=propPos(p);const ts=raySphere(o,d,pp,p.r+p.he.y);","if(a>=0&&a<.6)continue;}if(HM.rk&&nrMove(p))continue;const pp=propPos(p);const ts=raySphere(o,d,pp,p.r+p.he.y);")
-# ---- 地面までの長さ。前の洞くつ（part_cave.js）だけは、前の式のまま
+# ---- 地面までの長さ：自分と相方が狙って撃つ物（rayAim。HM.on）だけを、正しい計算にする
+# 隊員、自動の銃、ガンシップの線は、前の式のまま（いっしょに直すと、森で隊員の弾が丘をこえなくなって、受ける傷がふえた）。前の洞くつ（part_cave.js）も、前の式のまま
 r("  if(d.y<-1e-4&&!CW.D){const t=(groundY(o.x+d.x*Math.min(best,60),o.z+d.z*Math.min(best,60))-o.y)/d.y;if(t>tmin&&t<best){best=t;kind='ground';obj=null;}}",
-  "  if(CAVE){if(d.y<-1e-4&&!CW.D){const t=(groundY(o.x+d.x*Math.min(best,60),o.z+d.z*Math.min(best,60))-o.y)/d.y;if(t>tmin&&t<best){best=t;kind='ground';obj=null;}}}else{const t=nrGnd(o,d,tmin,best);if(t>tmin&&t<best){best=t;kind='ground';obj=null;}}")
+  "  if(HM.on&&!CAVE){const t=nrGnd(o,d,tmin,best);if(t>tmin&&t<best){best=t;kind='ground';obj=null;}}else if(d.y<-1e-4&&!CW.D){const t=(groundY(o.x+d.x*Math.min(best,60),o.z+d.z*Math.min(best,60))-o.y)/d.y;if(t>tmin&&t<best){best=t;kind='ground';obj=null;}}")
 # ---- 撃つ
 r("      const hit=rayAim(o,d,camOff.dist*.9,w.range+camOff.dist);const hp=o.clone().addScaledVector(d,hit.t);\n      const dir=hp.clone().sub(mz).normalize();if(w.grav)dir.y+=.08;if(w.multi",
   "      const hit=nrHit(w,o,d,m);const hp=o.clone().addScaledVector(d,hit.t);\n      const dir=nrDir(w,hp.clone().sub(mz));if(w.multi")

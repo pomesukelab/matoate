@@ -4,6 +4,7 @@
 //   FE=.25 で、照準が体のまん中に近いときだけ撃つ（ふだんは .6）。弾が当たる広さを変えたときは、両方で見る
 //   PAGE=../前の版.html … で前の版。D=1 で難易度（0 から）、MAX=600 でゲームの秒数の上限、TILL=1 で最後まで進まない作戦の中身を出す
 //   FX=3 で、ゲームの 3 秒ごとに 1 枚だけ描いて、効果（火、煙、しぶき、弾など）を描く時間を測る（作戦を通した重さを、前の版と比べる。1 回 1〜2 分。ほかの重い作業を止めて、1 本だけで）
+// 敵は、人と同じに、見えている物だけをねらう（rwv。pub72 までは、森と渓谷で、丘の向こうの敵も見えていた）
 // 自分は倒れない。受けた傷を、はじめの体力（200）で割った数が「倒れた回数の目安」。人より下手なので、前の版とくらべた差だけを見る
 import {open} from './svlib.mjs';
 const E=process.env,ms=(E.ML||'0,1').split(',').map(Number),seeds=(E.SEEDS||'1').split(',').map(Number),LO=(E.LO||'HR+ST').split('/').map(x=>x.split('+')),MAX=+(E.MAX||600),D=+(E.D||1);
@@ -32,10 +33,11 @@ await X(`(()=>{
   let c=g<0?b:g;const P_=[];while(c>=0&&P_.length<2000){P_.push(c);c=NV.p[c];}P_.reverse();return {see:g>=0,L:P_.map(c=>[NV.x0+(c%w+.5)*NV.c,NV.z0+(Math.floor(c/w)+.5)*NV.c])};};
  B.reset=()=>Object.assign(B,{stk:0,tp:0,pa:null,pT:0,idle:0,idleMax:0,hi:0,e:null,tT:0,nx:0,ny:0,sT:0,sd:1,ax:0,az:0,st:0,px:0,pz:0,dT:0,dd:0,shot:0,oor:0,see:0,none:0,n0:0,far:0});
  const mid=(e,o)=>{enemySpheres(e,sphBuf);return o.copy(sphBuf[0].c);},R=()=>VT.r();
- const open_=c=>{v4.set(P.pos.x,P.pos.y+1.35,P.pos.z);v5.copy(c).sub(v4);const l=v5.length(),m=Math.min(l,10),h=rayWorld(v4,v5.divideScalar(l),.1,m);return !h.kind||h.kind==='enemy'||h.t>=m;};
+ const rwv=(o,d,a,b)=>{const g=groundY;groundY=()=>-1e9;let h;try{h=rayWorld(o,d,a,b);}finally{groundY=g;}for(let t=a;t<h.t;t+=.7)if(o.y+d.y*t<g(o.x+d.x*t,o.z+d.z*t))return {t,kind:'ground'};return h;}; // 人と同じ見え方：丘の向こうの敵は見えない（rayWorld の地面の式は、森と渓谷では正しくない）
+ const open_=c=>{v4.set(P.pos.x,P.pos.y+1.35,P.pos.z);v5.copy(c).sub(v4);const l=v5.length(),m=Math.min(l,10),h=rwv(v4,v5.divideScalar(l),.1,m);return !h.kind||h.kind==='enemy'||h.t>=m;};
  B.step=dt=>{const cam=camera.position,w=W.st[W.cur],L=lim(w),o2=W.st[1-W.cur],L2=lim(o2);input.fire=false;joy.vx=joy.vy=0;keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=false;if(P.downT>0||P.downed)return;
   B.nx+=(-B.nx*dt*2)+(R()-.5)*.05*Math.sqrt(dt*30)*.16;B.ny+=(-B.ny*dt*2)+(R()-.5)*.05*Math.sqrt(dt*30)*.12;
-  if((B.tT-=dt)<=0||B.e&&B.e.dead){B.tT=.3;let b=null,bs=1e9,near=1e9,any=null,an=1e9;for(const e of enemies){if(e.dead||e.hidden)continue;const d=e.pos.distanceTo(P.pos);if(d<near)near=d;if(d<an){an=d;any=e;}if(d>Math.max(L,L2)+8)continue;const s=d+(e===B.e?-6:0)+(e.aggro?0:40);if(s<bs){mid(e,v1);v2.copy(v1).sub(cam);const l=v2.length();const h=rayWorld(cam,v2.divideScalar(l),camOff.dist*.9,l+4);if(h.kind==='enemy'&&open_(v1)){bs=s;b=e;}}}
+  if((B.tT-=dt)<=0||B.e&&B.e.dead){B.tT=.3;let b=null,bs=1e9,near=1e9,any=null,an=1e9;for(const e of enemies){if(e.dead||e.hidden)continue;const d=e.pos.distanceTo(P.pos);if(d<near)near=d;if(d<an){an=d;any=e;}if(d>Math.max(L,L2)+8)continue;const s=d+(e===B.e?-6:0)+(e.aggro?0:40);if(s<bs){mid(e,v1);v2.copy(v1).sub(cam);const l=v2.length();const h=rwv(cam,v2.divideScalar(l),camOff.dist*.9,l+4);if(h.kind==='enemy'&&open_(v1)){bs=s;b=e;}}}
    B.e=b;B.any=any;B.near=near;B.an=an;
    // 弾切れ・装填中か、届かないときは、もう片方へ
    if(b){const d=b.pos.distanceTo(P.pos),r0=W.reloadT[W.cur]>0||W.ammo[W.cur]<=0,r1=W.reloadT[1-W.cur]>0||W.ammo[1-W.cur]<=0;const ok0=d<L&&!(w.radius&&d<w.radius+6),ok1=d<L2&&!(o2.radius&&d<o2.radius+6);if(!r1&&ok1&&(r0||!ok0))swap();}
@@ -57,7 +59,7 @@ await X(`(()=>{
      let s=0;for(const q of L_){const d=Math.hypot(P.pos.x+sx*9-q[0],P.pos.z+cz*9-q[1]);s-=60/(d+3);}s=s*(2-ok)+(B.kp===i?.6:0);if(s>bs){bs=s;B.kd=[sx,cz];B.kn=i;}}B.kp=B.kn;}}
   if(B.kd){const s=Math.sin(P.yaw),c=Math.cos(P.yaw);fz=B.kd[0]*s+B.kd[1]*c;fx=-B.kd[0]*c+B.kd[1]*s;}
   // 狙える敵がいないとき：届いて見える所まで、道をたどる
-  if(!B.e&&!B.kd&&B.near>=15){if((B.pT-=dt)<=0||!B.pa){B.pT=T_.def.fly?.7:2;const LL=Math.max(L,L2)*.85;mid(T_,v4);B.pa=NV.path(P.pos.x,P.pos.z,T_.pos.x,T_.pos.z,(x,y,z)=>{v5.set(x,y+1.8,z);const l=v5.distanceTo(v4);if(l>LL||l<8)return 0;const h=rayWorld(v5,v3.copy(v4).sub(v5).divideScalar(l),.2,l+3);return h.kind==='enemy'?1:-1;},160,T_.pos.y-P.pos.y>12&&!T_.def.fly);}
+  if(!B.e&&!B.kd&&B.near>=15){if((B.pT-=dt)<=0||!B.pa){B.pT=T_.def.fly?.7:2;const LL=Math.max(L,L2)*.85;mid(T_,v4);B.pa=NV.path(P.pos.x,P.pos.z,T_.pos.x,T_.pos.z,(x,y,z)=>{v5.set(x,y+1.8,z);const l=v5.distanceTo(v4);if(l>LL||l<8)return 0;const h=rwv(v5,v3.copy(v4).sub(v5).divideScalar(l),.2,l+3);return h.kind==='enemy'?1:-1;},160,T_.pos.y-P.pos.y>12&&!T_.def.fly);}
    const q=B.pa&&B.pa.L;if(q&&q.length>1){let k=0,bd=1e9;for(let i=0;i<q.length;i++){const d=Math.hypot(q[i][0]-P.pos.x,q[i][1]-P.pos.z);if(d<bd){bd=d;k=i;}}const g=q[Math.min(q.length-1,k+2)],gx=g[0]-P.pos.x,gz=g[1]-P.pos.z,gl=Math.hypot(gx,gz)||1,s=Math.sin(P.yaw),c=Math.cos(P.yaw);if(k<q.length-1||gl>1.5){fz=(gx*s+gz*c)/gl;fx=(-gx*c+gz*s)/gl;}else{B.pa=null;fz=0;}}}else B.pa=null;
   if((B.st+=dt)>1.5){const m=Math.hypot(P.pos.x-B.px,P.pos.z-B.pz);B.px=P.pos.x;B.pz=P.pos.z;B.st=0;if(!B.e&&m<2){B.dT=.8+R()*1.4;B.dd=R()*6.28;if(R()<.3)jump();if(++B.stk>5){B.stk=0;B.tp++;const c=NV.near(P.pos.x+(R()-.5)*30,P.pos.z+(R()-.5)*30);if(c>=0){P.pos.set(NV.x0+(c%NV.w+.5)*NV.c,NV.f[c]+.2,NV.z0+(Math.floor(c/NV.w)+.5)*NV.c);P.vel.set(0,0,0);B.pa=null;}}}else if(!B.e)B.stk=0;}
   if((B.dT-=dt)>0){fx=Math.cos(B.dd);fz=Math.sin(B.dd);}
