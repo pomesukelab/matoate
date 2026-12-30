@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','rad','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','nav','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','save','sync','ally','sq','hito','evo','full','range','mech','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','rad','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','nav','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','fire','save','sync','ally','sq','hito','evo','full','range','mech','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -286,6 +286,7 @@ exec(open('patch_dust.py',encoding='utf-8').read()) # 壁・道・土・鉄・�
 exec(open('patch_acid.py',encoding='utf-8').read()) # 敵が飛ばす酸・針・光線・砲弾
 exec(open('patch_rkt.py',encoding='utf-8').read()) # ロケットとミサイルの煙と炎
 exec(open('patch_flame.py',encoding='utf-8').read()) # 火炎放射と、燃えている敵の炎
+exec(open('patch_fire.py',encoding='utf-8').read()) # 火炎系の武器の、大きな炎
 exec(open('patch_kami.py',encoding='utf-8').read()) # 噛みつき・体当たり・踏みつけで、乗っている車両の装甲が減る
 exec(open('patch_lock.py',encoding='utf-8').read()) # 誘導ミサイルのロックオン
 exec(open('patch_atari.py',encoding='utf-8').read()) # 当たり判定を見た目に合わせる
