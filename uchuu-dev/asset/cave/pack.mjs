@@ -39,7 +39,8 @@ for(let m=0;m<MS.length;m++){const V=[],T=[];let base=0;const R0=[0],R1=[0],D0=[
     const w=[.9,.9,.9,.42,.42,.42,.3],g1=(x,e)=>{if(x.length<36)return x;const t=Math.max(12,Math.floor(x.length*.02/3)*3);return S.simplifyWithAttributes(x,P,3,Q,7,w.map(v=>v*Math.min(.6,.1+e)),null,t,e,['LockBorder','ErrorAbsolute'])[0];};
     const go=(x,e,K)=>{if(MS[m]===4||MS[m]===3||!x.length)return x;if(MS[m]>2)return g1(x,e);const B=[[],[],[]];for(let t=0;t<x.length;t+=3){const i=x[t]*3,j=x[t+1]*3,k=x[t+2]*3,d=farW((P[i]+P[j]+P[k])/3,(P[i+1]+P[j+1]+P[k+1])/3,(P[i+2]+P[j+2]+P[k+2])/3);B[d<14?0:d<30?1:2].push(x[t],x[t+1],x[t+2]);}
       const R=B.map((b,i)=>b.length?g1(Uint32Array.from(b),e*K[i]):b),o=new Uint32Array(R[0].length+R[1].length+R[2].length);let q=0;for(const r of R){o.set(r,q);q+=r.length;}return o;};
-    const a=J.map(x=>go(x,E0,K0)),all=new Uint32Array(J[0].length+J[1].length+J[2].length);let k=0;for(const x of J){all.set(x,k);k+=x.length;}let b=go(all,E1,K1);const na=a[0].length+a[1].length+a[2].length;if(b.length>na){b=new Uint32Array(na);k=0;for(const x of a){b.set(x,k);k+=x.length;}}
+    // 光る物・溶岩・水（2・5・6）は、遠くも近くと同じ形にする（形が変わると、近づいたときに、もようが飛んで見える。増えるのは、画面に出ない分も入れて、作戦 14 で 2.5 万枚、13 で 8 千枚、15 で 3 千枚）
+    const a=J.map(x=>go(x,E0,K0)),all=new Uint32Array(J[0].length+J[1].length+J[2].length);let k=0;for(const x of J){all.set(x,k);k+=x.length;}const na=a[0].length+a[1].length+a[2].length,lt=MS[m]===2||MS[m]>4;let b=lt?all:go(all,E1,K1);if(lt||b.length>na){b=new Uint32Array(na);k=0;for(const x of a){b.set(x,k);k+=x.length;}}
     // 三角形の順番を、点の使い回しがきくように直す（点の番号は、書くときに出てきた順）
     for(const x of [...a,b]){if(x.length){const s=x.slice(),nn=n;const rm=EC.reorderMesh(s,true,true)[0];const iv=new Uint32Array(nn);for(let i=0;i<nn;i++)if(rm[i]!==0xffffffff)iv[rm[i]]=i;for(let i=0;i<s.length;i++)s[i]=iv[s[i]];T.push(Uint32Array.from(s,i=>vs[i]));}else T.push(x);}
     n0+=na;n1+=b.length;R0.push(n0);R1.push(n1);D0.push([a[0].length,a[1].length]);}
