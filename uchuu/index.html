@@ -13060,7 +13060,7 @@ renderer.vrPre=cam=>{if(!VL.on||VL.env)return;const x=renderer.xr.enabled;render
   if(VLU.vrSunC.y>.001){
     if(VL.full){VL.full=false;VL.dirty=null;vlPass(VL.st,vwCasters(null),null,false);}
     else if(VL.dirty&&VL.dt<=0){const n=VL.st.n,q=VL.dirty,a=clamp(Math.floor(q[0])-4,0,n),b=clamp(Math.floor(q[1])-4,0,n),c=clamp(Math.ceil(q[2])+4,0,n),d=clamp(Math.ceil(q[3])+4,0,n);VL.dirty=null;if(c>a&&d>b)vlPass(VL.st,vwCasters(VL.dirtyAt),[a,b,c-a,d-b],true);}
-    _vd.set(0,0,-1).applyQuaternion(camera.quaternion);_vd.y=0;_vd.normalize();const R=VL.dynR;_vlC.copy(camera.position).addScaledVector(_vd,R*.55);vlAim(VL.dy,_vlC,R,90,60,VLU.vrDhM);VLU.vrShK.z=VL.dy.n;VLU.vrShK.w=R;vlPass(VL.dy,vwDyn(_vlC,R),null,true);}
+    _vd.set(0,0,-1).applyQuaternion(camera.quaternion);_vd.y=0;_vd.normalize();const R=VL.dynR;_vlC.copy(camera.position).addScaledVector(_vd,R*.55);if(!VL.skip){vlAim(VL.dy,_vlC,R,90,60,VLU.vrDhM);VLU.vrShK.z=VL.dy.n;VLU.vrShK.w=R;vlPass(VL.dy,vwDyn(_vlC,R),null,true);}}VL.skip=false;
   renderer.setRenderTarget(rt);renderer.xr.enabled=x;};
 // 毎コマ：太陽・空・かすみ・近くの光を、影の計算と同じ共通の値にまとめる
 const VLPT=[];
@@ -13920,11 +13920,15 @@ vec3 enWg(vec3 p){float f=aAnim.y,w=aW.y,t=aAnim.x-aW.z*.34-w*.35,a=mix(-.16-w*.
 const _enF=new THREE.Frustum(),_enP=new M4(),_enB=new THREE.Sphere(),_enM=new M4(),EP=new Float32Array(16);
 function enUp(m,n,vis){m.count=n;m.visible=vis&&n>0;if(!n)return;const up=(a,k)=>{a.updateRange.count=n*k;a.needsUpdate=true;},ib=m.geometry.userData.ib;up(m.instanceMatrix,16);up(m.instanceColor,3);if(ib)up(ib,16);else up(m.geometry.attributes.aAnim,4);}
 function enSet(m,i,r,g,b){_m2.toArray(m.instanceMatrix.array,i*16);m.geometry.userData.ib.array.set(EP,i*16);const c=m.instanceColor.array;c[i*3]=r;c[i*3+1]=g;c[i*3+2]=b;}
+// 拡大して見ている向き（Quest の銃の照準器と、車両の砲手のモニター）：d＝向き、t＝映す広さ、k＝何倍近くにいるものとして見るか、n＝増えた点の数
+// ここにいる遠くの敵は、2 段目までの細かい形にする（そうしないと、拡大した絵の中で角ばって見える）。いちばん細かい形は使わず、増える分にも上限（三角形で 1 万ほど。アリなら 9 体、歩行兵器なら 2 体）
+const EZ={on:false,d:new V3(),t:0,k:1,n:0};
+function enZoom(vr){const s=vr&&VSC.on,C=s?VSC.cam:vr&&MON.on&&MON.k!=='mlrs'?MON.cam:null;EZ.n=0;if(!(EZ.on=!!C))return;const t=Math.tan(C.fov*Math.PI/360);C.getWorldDirection(EZ.d);EZ.t=t*Math.hypot(1,C.aspect);EZ.k=t/(s?.24:.133);}
 function enSync(time){const cp=camera.position,vr=VR.on,C=EN.c,H=EN.n,D=vr?END.v:END.p,cap=vr?ENM.v:ENM.p,hc=vr?ENH.v:ENH.p,kd=EN.kd;let sh=0,w0=0,w1=0,no=0;if(meshes[0][0].visible)enHide();
   _vd.set(0,0,-1).applyQuaternion(camera.quaternion);const yaw=Math.atan2(_vd.x,_vd.z),fx=Math.sin(yaw),fz=Math.cos(yaw),steep=Math.abs(_vd.y)>.72,q=vr?VRC.q*VRC.lod/24:1,far=vr?scene.fog.far+20:1e9,sr=vr?VL.dynR+4:(sun.shadow.camera.right||50)*1.1,sf=vr?VL.dynR*.55:sr*.5,sx=cp.x+fx*sf,sz=cp.z+fz*sf,cast=vr||meshes[0][0].castShadow&&sun.castShadow,disc=vr||!meshes[0][0].castShadow; // disc：足もとの丸い影。スマホと PC で本物の影が出るときは描かない（写実版と同じ）
   const zf=vr?1:Math.min(1,Math.tan(camera.fov*Math.PI/360)/.7);{const w=vr?15:clamp(renderer.domElement.height*.0155,5,20)/zf;for(const u of EN.U)u.enS.value.w=w;} // zf：のぞいて画角が狭いときは、そのぶん近くにいるものとして細かさを選ぶ
   if(!vr){camera.updateMatrixWorld();_enF.setFromProjectionMatrix(_enP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));}
-  for(const c of C)c.fill(0);H.fill(0);const dt=clamp(time-(EN.t||0),0,.1),ka=1-Math.exp(-dt*14);EN.t=time;EN.f=(EN.f|0)+1;
+  enZoom(vr);for(const c of C)c.fill(0);H.fill(0);const dt=clamp(time-(EN.t||0),0,.1),ka=1-Math.exp(-dt*14);EN.t=time;EN.f=(EN.f|0)+1;
   for(const e of enemies){if(e.hidden)continue;if(!e.vo)enEase(e,0,1);const mi=e.def.mesh,k=e.type==='queen'?6:mi,O=ENS[k],s=e.s,R=O.R*s,dx=e.pos.x-cp.x,dz=e.pos.z-cp.z,d=Math.sqrt(dx*dx+dz*dz),S=EN.S[k],A=e.A||actNew(e);
     const inS=cast&&H[k]<Math.min(hc,S.instanceMatrix.count)&&!(vr&&e.def.fly)&&(e.pos.x-sx)*(e.pos.x-sx)+(e.pos.z-sz)*(e.pos.z-sz)<(sr+(vr?0:R*.6))**2;let vis=d<far;
     if(vis){if(vr)vis=steep||d<R||dx*fx+dz*fz>d*.34-R*.6;else{const p=e.cq?e.cp:e.pos;_enB.center.set(p.x,p.y+(e.cq?0:1.6*s),p.z);_enB.radius=R;vis=_enF.intersectsSphere(_enB);}}
@@ -13947,7 +13951,9 @@ function enSync(time){const cp=camera.position,vr=VR.on,C=EN.c,H=EN.n,D=vr?END.v
     EP[0]=a0;EP[1]=a1;EP[2]=e.dead?A.td:time+ph*9;EP[3]=Math.round((clamp(o[11],-.9,3)+1)*100)+clamp(o[10],0,.98);EP[4]=A.q.x;EP[5]=A.q.y;EP[6]=A.q.z;EP[7]=A.T.y;EP[8]=o[6];EP[9]=o[7];EP[10]=o[8];EP[11]=A.T.z;EP[12]=e.gone||0;EP[13]=A.T.x;EP[14]=o[9];EP[15]=e.dead&&k!==5?A.sw>.01?A.sw:-A.bk:o[12];if(!e.dead)hmKeep(A,k);if(k===5){EP[2]=A.dm;mchKeep(A);}
     const t=e.tint||e.def.tint,z=(e.dead?A.bn?.7:k===5?.9:.55:1)*(.93+.14*((ph*7.31)%1)),r=t[0]*z,g=t[1]*z,b=t[2]*z;
     if(inS)enSet(S,H[k]++,1,1,1);
-    if(vis){const L=EN.L[k],c=C[k],dd=d*zf/Math.max(1,s*.8)*(e.dead?1.35:1);let l=dd<D[0]*q*kd[0]?0:dd<D[1]*q*kd[1]?1:dd<D[2]*q*kd[2]?2:3;while(l<3&&c[l]>=Math.min(cap[l],L[l].instanceMatrix.count)){EN.ov[l]=1;l++;}const m=L[l],i=c[l];if(i<m.instanceMatrix.count){c[l]++;enSet(m,i,r,g,b);
+    if(vis){const L=EN.L[k],c=C[k],dn=d/Math.max(1,s*.8)*(e.dead?1.35:1);let dd=dn*zf,l=dd<D[0]*q*kd[0]?0:dd<D[1]*q*kd[1]?1:dd<D[2]*q*kd[2]?2:3;
+      if(l>1&&EZ.on&&EZ.n<3e4){const y=e.pos.y+1.6*s-cp.y,a=dx*EZ.d.x+y*EZ.d.y+dz*EZ.d.z,w=a*EZ.t+R;if(a>0&&d*d+y*y-a*a<w*w){dd=dn*EZ.k;const m=dd<D[1]*q*kd[1]?1:dd<D[2]*q*kd[2]?2:3;if(m<l){EZ.n+=L[m].geometry.index.count-L[l].geometry.index.count;l=m;}}}
+      while(l<3&&c[l]>=Math.min(cap[l],L[l].instanceMatrix.count)){EN.ov[l]=1;l++;}const m=L[l],i=c[l];if(i<m.instanceMatrix.count){c[l]++;enSet(m,i,r,g,b);
         if(k===2){const n=dd<D[1]*q&&w0<EN.W[0].instanceMatrix.count,M=EN.W[n?0:1],j=n?w0++:w1++,W=M.geometry.attributes.aAnim.array,f=M.instanceColor.array,y=e.dead?.5:1;_enM.compose(A.T,A.q,_s.set(1,1,1)).premultiply(_m).multiply(TL).toArray(M.instanceMatrix.array,j*16);W[j*4]=time*e.def.legSpeed*1.15+ph*9;W[j*4+1]=!e.dead||e.sl&&e.sl.fl&&e.sl.t<e.sl.T?1:A.td<7&&Math.sin(A.td*2.7+ph*9)>.86?.55:0;f[j*3]=f[j*3+1]=f[j*3+2]=y;}}} // 羽は胸に付いて動く
     if(disc&&(vis||!vr)&&!(vr&&inS)&&sh<(vr?200:600)&&(!vr||d<90)&&!(e.dead&&e.deathT<.8)){const h=e.pos.y-e.floor;if(h<25&&!e.climb){_p.set(e.pos.x+e.vo.a,e.floor+(vr?.06:.04),e.pos.z+e.vo.c);_s.setScalar(e.r*1.15*(1-h/30));_q.identity();_m.compose(_p,_q,_s);shadowMesh.setMatrixAt(sh++,_m);}}}
   // 近い段の数が上限を超えたら、その段の距離を少しずつ縮める（手前の敵が粗くならないように）
@@ -14898,7 +14904,7 @@ const VSC={rt:new THREE.WebGLRenderTarget(512,512,{stencilBuffer:true}),cam:new 
   const [c,x]=cv(256,256);x.strokeStyle='rgba(10,12,10,.95)';x.lineWidth=2.5;x.beginPath();x.moveTo(0,128);x.lineTo(112,128);x.moveTo(144,128);x.lineTo(256,128);x.moveTo(128,144);x.lineTo(128,256);x.moveTo(128,0);x.lineTo(128,112);x.stroke();x.fillStyle='#ff3a2a';x.beginPath();x.arc(128,128,3,0,7);x.fill();const v=x.createRadialGradient(128,128,96,128,128,128);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.92)');x.fillStyle=v;x.fillRect(0,0,256,256);
   const r=new THREE.Mesh(VSC.lens.geometry,bm({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));r.position.z=.047;const t=new THREE.Mesh(new THREE.CylinderGeometry(.043,.04,.12,28,1,true),bm({color:0x15161a,side:THREE.DoubleSide}));t.rotation.x=Math.PI/2;t.position.z=-.012;VSC.g.add(VSC.lens,r,t);VSC.g.position.set(0,.088,.05);VSC.g.visible=false;vrOnly(VSC.g);VR.R.add(VSC.g);}
 function vrScope(){ // メインの描画の前に呼ぶ。描いたら true
-  const w=W.st[W.cur],s=ADS.s,ms=w&&w.model==='sr',sr=w&&(ms||s&&s.r)&&!VEH.cur&&P.downT<=0&&(VR.lobby||G.state==='playing');VSC.g.visible=!!sr;VSC.on=false;if(!sr)return false;
+  const w=W.st[W.cur],s=ADS.s,ms=w&&w.model==='sr',sr=w&&(ms||s&&s.r)&&!VEH.cur&&P.downT<=0&&(VR.lobby||G.state==='playing');VSC.g.visible=!!sr;VSC.on=false;if(!sr)return monDraw();
   VSC.lens.getWorldPosition(_vo);_vd.copy(camera.position).sub(_vo);const d=_vd.length(),a=-_vd.dot(VR.aim)/d;VSC.on=d<.5&&a>.88&&(ms&&!VR.lobby||ADS.k>.35);VSC.lens.material.color.setHex(VSC.on?0xffffff:0x2c3230);if(!VSC.on)return false;
   const f=s&&s.fov||clamp((s&&s.zf||w.zoomFov||13)*.4,3.5,8);if(VSC.cam.fov!==f){VSC.cam.fov=f;VSC.cam.updateProjectionMatrix();}muzzle(VSC.cam.position);VR.R.getWorldQuaternion(VSC.cam.quaternion);
   vrHide(VSC.cam);renderer.xr.enabled=false;renderer.setRenderTarget(VSC.rt);VL.env=true;try{vlDraw(VSC.cam);}finally{VL.env=false;renderer.setRenderTarget(null);renderer.xr.enabled=true;for(const o of VHD)o.visible=true;}return true;}
@@ -14974,7 +14980,7 @@ function vwmOn(){const B=VWU.b;B.length=0;if(!VWU.g)vwmExtra();if(!VS.m)vsInit()
   const show=o=>{if(o&&!o.visible){B.push([o,0,o.count,null,0,null]);o.visible=true;}};
   const inst=m=>{if(!m||!m.isInstancedMesh||(m.visible&&m.count>0))return;B.push([m,m.visible,m.count,null,0,null]);m.setMatrixAt(0,VWU.z);m.instanceMatrix.needsUpdate=true;m.count=1;m.visible=true;};
   const igeo=(m,k)=>{if(!m||(m.visible&&m.geometry.instanceCount>0))return;const g=m.geometry;B.push([m,m.visible,m.count,g,g.instanceCount,null]);for(const a of k){const q=g.attributes[a];q.setXYZW(0,0,0,0,0);q.needsUpdate=true;}g.instanceCount=1;m.visible=true;};
-  VWU.g.position.copy(camera.position);show(VWU.g);show(VRvig);sgWarm(show,tiny);lkWarm(show,tiny);tossWarm(show);VWU.g.updateMatrixWorld(true);
+  VWU.g.position.copy(camera.position);show(VWU.g);show(VRvig);sgWarm(show,tiny);lkWarm(show,tiny);monWarm(tiny);tossWarm(show);VWU.g.updateMatrixWorld(true);
   for(const L of VE.L)for(const m of L)inst(m);for(const m of VE.sh)inst(m);inst(VE.wing);for(const L of EN.L)L.forEach(inst);EN.S.forEach(inst);EN.W.forEach(inst);inst(VS.m);inst(VKR.m);inst(VKR.f);inst(debrisMesh);inst(rebarMesh);inst(shadowMesh);inst(VH.c);igeo(VH.g,['ip','iq','ib']);igeo(XF.m,['A','B','C'].map(k=>'i'+k));
   for(const s of VW.sets)for(const q of s.ims)if(q!==s.im)inst(q);for(const S of VP.by.values())S.ims.forEach(inst);
   inst(REALP.carFloorM());airWarm(inst,B);for(const c of FPR.cache.values())if(c.ok&&c.g&&!c.g.visible){B.push([c.g,false,undefined,null,0,c.g.scale.x]);c.g.visible=true;c.g.scale.setScalar(1e-5);}
@@ -15853,7 +15859,7 @@ function trDraw(dt){if(!TRC.m)trInit();const m=TRC.m,U=m.material.uniforms;TRC.n
 // スマホと PC では画面の細かさで描けるように HTML の小さな絵、Quest では同じ形を細い板で作る（sgGeo）
 // 単位は m と rad。SGD＝狙いを合わせておく距離（スマホは視点から、Quest は手から）
 const SGD={tank:105,apc:92,mg:46,vr:400,vrMg:60},SGC='#ffc21a',SGH='#ff4b3a',SGN='#c9c0ac',SGMC='#dcffe9',SGK0='rgba(4,8,6,.58)';
-const SG={on:false,k:'',key:'',p:new V3(),i:0,t:0,z:0,h:0,r:1,a:0,kk:0,e:false,w:false,d:0,cv:null,W:0,H:0,S:0,ring:null,v:null};
+const SG={on:false,k:'',key:'',p:new V3(),i:0,t:0,z:0,R:0,h:0,r:1,a:0,kk:0,e:false,w:false,d:0,cv:null,W:0,H:0,S:0,ring:null,v:null};
 const _g1=new V3(),_g2=new V3(),_g3=new V3(),_gm=new M4(),_go={y:0,p:0},_gh={t:0,b:null};
 // ---- 向き
 function sgPoint(o,D){if(VR.on)return VR.R.getWorldPosition(o).addScaledVector(VR.aim,D);const c=Math.cos(P.pitch);return o.set(Math.sin(P.yaw)*c,Math.sin(P.pitch),Math.cos(P.yaw)*c).multiplyScalar(D).add(camera.position);}
@@ -15889,7 +15895,7 @@ function sgState(dt){const v=VEH.cur,T=v&&VTanks.get(v),k=!T||v.dead||P.downT>0|
   const A=vkAmmo(v),nw=SG.k!==k,rr=A.r?clamp(A.p,0,1):1;SG.kk=nw?0:A.a<SG.a?Math.min(1,SG.kk+(k==='mg'?.3:1)):SG.r<1&&rr===1?-.55:SG.kk*Math.exp(-dt*11);SG.a=A.a;SG.k=k;SG.r=rr;SG.e=!A.r&&A.a<=0;SG.w=false;
   if(k==='mlrs'){if(!T.fp||v.fd===undefined)return false;SG.p.copy(T.fp);SG.d=v.fd;SG.w=v.te>.16;}
   else{if(!(v.mg?mgMuzzle(_g1,_g2):tkMuzzle(_g1,_g2)))return false;SG.p.copy(_g1).addScaledVector(_g2,sgFar(v,_g1));
-    if(VR.on){const C=camera.position,a=sgEye(_g1,_g2.copy(SG.p));if(nw||(SG.i^=1))SG.t=1/clamp(rayAim(C,_g2,a,a+400).t,2.5,160);SG.z=nw?SG.t:SG.z+(SG.t-SG.z)*(1-Math.exp(-dt*24));SG.d=1/SG.z;SG.p.copy(C).addScaledVector(_g2,SG.d);}} // Quest：左右の目で二重に見えないよう、奥行きだけを、印の所に見えている物に合わせる（目から見た向きは変わらない）
+    if(VR.on){const C=camera.position,a=sgEye(_g1,_g2.copy(SG.p));if(nw||(SG.i^=1)){const t=rayAim(C,_g2,a,a+400).t;SG.t=1/clamp(t,2.5,160);SG.R=t<a+399?t-a:0;}SG.z=nw?SG.t:SG.z+(SG.t-SG.z)*(1-Math.exp(-dt*24));SG.d=1/SG.z;SG.p.copy(C).addScaledVector(_g2,SG.d);}} // Quest：左右の目で二重に見えないよう、奥行きだけを、印の所に見えている物に合わせる（目から見た向きは変わらない）
   return SG.on=true;}
 // ---- いつもの印。一辺を 40 に分けた単位。線の並び [太さ,x,y,x,y,…] を返す（y は下が正）。h＝当たった（赤くなって開く）、q＝Quest（遠くて細かい線が消えるので、かぎ印と点だけにする）
 // 四すみのかぎ印は、戦車砲と機関砲だけ。ロケット砲車には付けない（ロックオンの印 part_lock.js も四すみのかぎ形で、重なると見分けられない）
@@ -15942,7 +15948,7 @@ function sgvMake(){if(SG.v)return SG.v;const V=SG.v={m:{},g:new THREE.Group()},a
   for(const k of ['tank','mg','mlrs'])for(const h of [0,1]){if(h&&k==='mlrs')continue;const P=sgLines(k,h,1),a=add(sgGeo(P,1.6,.75,2.1,['#ffffff','#ffffff']),0x050807,.55,51),b=add(sgGeo(P,1.6,0,2.1,h?[SGH,SGH]:[SGMC,SGC]),0xffffff,1,52);b.material.vertexColors=true;V.m[(h?'h':'')+k]=[a,b];}
   const bar=(c,a,o,h)=>{const m=add(new THREE.PlaneGeometry(1,h),c,a,o);m.geometry.translate(.5,0,0);m.position.set(-.65,-.76,0);return m;};V.b0=bar(0x050807,.6,53,.19);V.b1=bar(0xffc21a,1,54,.11);
   scene.add(V.g);V.g.traverse(o=>{if(o.material)o.material.toneMapped=false;});return V;}
-function sgVr(dt){const on=VEH.cur?sgState(dt):(SG.k='',SG.on=false),V=SG.v;if(!on){sgZone();if(V)V.g.visible=false;return;}sgvMake();sgZone();const g=SG.v.g,o=sgLook(),d=Math.max(.5,SG.p.distanceTo(camera.position)),M=SG.v.m,h=SG.h>0;g.visible=true;
+function sgVr(dt){monTick(dt);const on=VEH.cur?sgState(dt):(SG.k='',SG.on=false),V=SG.v;if(!on){sgZone();if(V)V.g.visible=false;return;}sgvMake();sgZone();const g=SG.v.g,o=sgLook(),d=Math.max(.5,SG.p.distanceTo(camera.position)),M=SG.v.m,h=SG.h>0;g.visible=true;
   const n=SG.k==='mlrs'?h?'hmg':'mlrs':(h?'h':'')+(SG.k==='mg'?'mg':'tank');for(const k in M)M[k][0].visible=M[k][1].visible=k===n;M[n][1].material.color.set(o.e?'#8f8a80':'#ffffff');g.position.copy(SG.p);g.quaternion.copy(camera.quaternion);g.scale.setScalar(d*.027*(1+.18*SG.kk));
   const b=o.r<1;SG.v.b0.visible=SG.v.b1.visible=b;if(b){SG.v.b0.scale.x=1.3;SG.v.b1.scale.x=Math.max(.001,1.3*o.r);}}
 function sgOff(){lkOff();SG.on=false;gnrFrame(null,false);SG.k='';if(SG.ring)SG.ring.visible=false;if(SG.v)SG.v.g.visible=false;if(SG.cv)SG.cv.hidden=true;SG.key='';}
@@ -15997,12 +16003,14 @@ function gnrFace(v){const D=GNR.R*2,k=GNR.R/187,dp=Math.min(3,window.devicePixel
   x=gnrPut(GNR.n,0,-103,GNW*2,44,k,dp);const gr=c=>{const g=x.createLinearGradient(-GNW,0,GNW,0);[[0,0],[.3,1],[.7,1],[1,0]].forEach(([p,a])=>g.addColorStop(p,c(a)));return g;};GNR.g0=gr(a=>`rgba(3,8,6,${.62*a})`);GNR.g1=gr(a=>dk?`rgba(196,255,214,${a})`:`rgba(236,255,243,${a})`);
   const Y=SG.W>SG.H?122:105; // 縦向きは、「降車」のボタンの上
   x=gnrPut(GNR.hu,-108,Y,34,34,k,dp);gnLn(x,1.1,C,()=>{x.rect(-6.5,-9.5,13,19);x.moveTo(-6.5,-4.6);x.lineTo(6.5,-4.6);});gnrPut(GNR.b,0,Y,250,34,k,dp);}
+// 撃てるかの表示 [字, 字の色, 枠の色, 地の色]。Quest のモニター（part_mon.js）と同じ物
+const GNST=[['射撃可','#7dffa0','#63ff8b','rgba(6,22,12,.62)'],['装填中','#ffd58a',SGC,'rgba(24,14,4,.62)'],['旋回中','#ffd58a',SGC,'rgba(24,14,4,.62)'],['弾切れ','#ff9a8c','#ff4b3a','rgba(26,6,4,.62)'],['射程外','#c3cfc6','#9fb3a6','rgba(10,14,12,.62)']];
 // ---- 下の数字と、撃てるか（1 秒に 10 回まで）。方位は、向きが変わるたびに帯をずらす
 function gnrBar(v){const C=GNR.col;gnrTape(((Math.PI-P.yaw)/(2*Math.PI)%1+1)%1*360);GNR.hu.style.transform=`rotate(${(v.turYaw-v.yaw).toFixed(3)}rad)`;GNR.c.style.transform=reduceMotion||Math.abs(SG.kk)<.02?'':`scale(${(1+.035*SG.kk).toFixed(4)})`;
   const t=performance.now();if(t-GNR.t<100&&GNR.bk)return;GNR.t=t;const o=sgLook(),R=Math.round(v.kind==='mlrs'?SG.d:GNR.d),z=o.e?0:Math.round(o.r*28),st=o.e?3:o.r<1?1:GNR.w?2:R>(RGV[v.kind]||999)?4:0,key=[R,z,st].join();if(key===GNR.bk)return;GNR.bk=key;
   const x=GNR.b.getContext('2d'),n=R>0&&R<999?String(R):'---';x.clearRect(-125,-17,250,34);gnTx(x,n,-2,0,27,st===4?'#9fb3a6':C,'right',0,700);const w=x.measureText(n).width;gnTx(x,'m',2,4,14,st===4?'#9fb3a6':C,'left');gnTx(x,'距離',-8-w,2.5,9.5,C,'right',1);
   x.beginPath();x.moveTo(-109,-15);x.lineTo(-107,-15);x.lineTo(-107,-3);x.lineTo(-104.4,-2);x.lineTo(-104.4,4);x.lineTo(-111.6,4);x.lineTo(-111.6,-2);x.lineTo(-109,-3);x.closePath();x.lineWidth=1.2;x.strokeStyle=GNK;x.stroke();x.fillStyle=SGC;x.fill(); // 砲（いつも上向き。車体の絵のほうが回る）
-  const [b,q,l,f]=[['射撃可','#7dffa0','#63ff8b','rgba(6,22,12,.62)'],['装填中','#ffd58a',SGC,'rgba(24,14,4,.62)'],['旋回中','#ffd58a',SGC,'rgba(24,14,4,.62)'],['弾切れ','#ff9a8c','#ff4b3a','rgba(26,6,4,.62)'],['射程外','#c3cfc6','#9fb3a6','rgba(10,14,12,.62)']][st];x.fillStyle=f;x.fillRect(24,-9,56,18);if(st===1){x.fillStyle='rgba(255,181,46,.45)';x.fillRect(24,-9,2*z,18);}x.lineWidth=1.1;x.strokeStyle=l;x.strokeRect(24.5,-8.5,55,17);x.font=GNF(700,11,1);x.textAlign='center';x.textBaseline='middle';x.fillStyle=q;x.fillText(b,52,.6);}
+  const [b,q,l,f]=GNST[st];x.fillStyle=f;x.fillRect(24,-9,56,18);if(st===1){x.fillStyle='rgba(255,181,46,.45)';x.fillRect(24,-9,2*z,18);}x.lineWidth=1.1;x.strokeStyle=l;x.strokeRect(24.5,-8.5,55,17);x.font=GNF(700,11,1);x.textAlign='center';x.textBaseline='middle';x.fillStyle=q;x.fillText(b,52,.6);}
 // 近く（18 m まで）にいる隊員と相方の、頭の上の体力の棒は出さない。大きくして見ているので、すぐ前に立たれると棒が目盛りをふさぐ
 function gnrTags(on){for(const n of RP?[...npcs,RP]:npcs){const g=n.m&&n.m.root;if(!g)continue;const b=on&&camera.position.distanceToSquared(n.pos)<324?VRHID:0;for(const o of g.children)if(o.isSprite)o.layers.set(b);}}
 function gnrFrame(v,on){if(!on){if(GNR.el&&!GNR.el.hidden){GNR.el.hidden=true;document.body.classList.remove('gnr');gnrTags(false);}return;}gnrTags(true);if(!GNR.el)gnrMake();gnrFace(v);
@@ -16201,6 +16209,95 @@ function nvArc(r){const [a,b,c,d]=r.path,e=r.tgt,p=_nv3.copy(r.pos),s=e?1.6*e.s:
 function nvCar(r,dt){if(!r.nv){if(!r.tgt||r.tgt.dead||r.tgt.hidden||(r.nc=(r.nc||0)-dt)>0)return false;r.nc=.12;if(nvArc(r))return false;if(!(r.pu>0?nvLate(r):nvGo(r,r.vel))){if((r.nn=(r.nn||0)+1)>3)r.nc=1e9;return false;}r.nv=1;r.nn=0;r.nc=.07;}
   const e=r.tgt;if(e&&(e.dead||e.hidden))r.tgt=null;if(r.tgt)nvFly(r,dt);r.pos.addScaledVector(r.vel,dt);return true;}
 function nvLate(r){const T=lkAt(r.tgt,_nv0),R=nvClr(r.pos,T,1.6*r.tgt.s)?[T.clone()]:nvPlan(r.pos,T,r.tgt);if(!R)return false;nvSet(r,R);r.life=Math.max(r.life,nvLife(r));return true;} // 弧の途中で、敵が建物のかげへ動いたとき
+// ================= 砲手のモニター（Quest の車両）：砲の向いている先を、拡大して映す =================
+// 主な武器の席にだけ出す。戦車と装甲車は砲の先の眺め、ロケット砲車は落ちる所を上から見た眺め。ボタンは使わない。印と数字は、スマホの照準器（part_gnr.js。本人が選んだ「かぎ印とデジタル画面」）と同じ形。まわりを暗くしない（「黒い縁は不要」）
+// 戦車と装甲車のまん中は、いつも「目から見て、印（part_sight.js の sgVr）の所に見えている物」＝弾の行く所。そのために、砲口からではなく、目と印を結ぶ線の上の、砲口のすぐ先から映す。砲口から映すと、近い敵では 1m ほどずれる。敵へ寄せることはしない
+// 映像は小さな絵に描いて貼る（狙撃銃の照準器と同じやり方）。見ているときは 2 コマに 1 回、目のはしにあるときは 5 コマに 1 回、見えないときは描かない。コマ数が落ちている間は、その半分（monN）
+// p＝その席の目から見た置き場所（x＝左、y＝上、z＝前、m）、s＝大きさ、b＝屋根の高さ（モニターの中心から下へ、m）、w＝映す横の角度（度）、f＝砲口からどれだけ前の眺めか（m。砲口の火と煙を写さない）
+// ロケット砲車は、砲塔に人が乗らないので、屋根の手すりに付けて、手の向いている方へ手すりの上を回す（ring）
+const MON={g:null,st:null,pv:null,ry:0,k:'',key:'',n:0,on:false,t:0,w:.36,h:.24,rt:null,cam:null,u:null,a:{},b:null,z:null,sl:0,sn:0,sw:false,bk:20,q:new V3(),R:0,tw:false},MONP={tank:{p:[-.33,-.36,.76],s:1,b:.51,w:9,f:4,n:'×2.5'},apc:{p:[-.17,-.30,.62],s:.85,b:.17,w:9,f:1.6,n:'×2.5'},mlrs:{p:[-.20,-.27,.52],s:.72,b:.115,w:46,n:'上空',ring:1}};
+// 色の付いた部品を、1 つの形にまとめる
+const MONC={dk:[.030,.034,.030],ol:[.060,.070,.046],mt:[.16,.16,.155]};
+function monGeo(L){const G_=L.map(([q,c])=>{const n=q.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set(c,i*3);q.setAttribute('color',new THREE.BufferAttribute(a,3));q.deleteAttribute('uv');return q.index?q.toNonIndexed():q;}),n=G_.reduce((a,q)=>a+q.attributes.position.count,0),m=new THREE.BufferGeometry();
+  for(const k of ['position','normal','color']){const a=new Float32Array(n*3);let o=0;for(const q of G_){a.set(q.attributes[k].array,o);o+=q.attributes[k].array.length;}m.setAttribute(k,new THREE.BufferAttribute(a,3));}return m;}
+// 屋根に立てる台。原点はモニターの中心、h＝屋根までの深さ
+function monStand(h){const {dk,mt}=MONC,c=(r,q,H,y,z)=>new THREE.CylinderGeometry(r,q,H,12).translate(0,y,z||0);return monGeo([[c(.017,.017,h-.02,-h/2-.01,-.10),dk],[c(.024,.027,.05,-h+.035,-.10),mt],[c(.052,.056,.014,-h+.007,-.10),dk],[new THREE.BoxGeometry(.05,.05,.07).translate(0,-.012,-.075),mt],...[0,1,2,3].map(i=>[new THREE.CylinderGeometry(.006,.006,.006,6).translate(Math.cos(i*1.571+.785)*.041,-h+.016,-.10+Math.sin(i*1.571+.785)*.041),mt])]);}
+function monMake(){const g=MON.g=new THREE.Group(),W=MON.w,H=MON.h,G_=[],C=(q,c)=>G_.push([q,c]),{dk,ol,mt}=MONC;
+  const rr=(w,h,r)=>{const s=new THREE.Shape(),a=w/2,b=h/2;s.moveTo(-a+r,-b);s.lineTo(a-r,-b);s.quadraticCurveTo(a,-b,a,-b+r);s.lineTo(a,b-r);s.quadraticCurveTo(a,b,a-r,b);s.lineTo(-a+r,b);s.quadraticCurveTo(-a,b,-a,b-r);s.lineTo(-a,-b+r);s.quadraticCurveTo(-a,-b,-a+r,-b);return s;};
+  const f=rr(W+.060,H+.074,.016);f.holes.push(rr(W+.018,H+.018,.006)); // 枠。画面の所だけ空ける
+  C(new THREE.ExtrudeGeometry(f,{depth:.018,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2,curveSegments:5}).translate(0,-.007,.004),ol);
+  C(new THREE.ExtrudeGeometry(rr(W+.046,H+.060,.012),{depth:.044,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelSegments:1,curveSegments:4}).translate(0,-.007,-.046),dk); // 箱
+  C(new THREE.BoxGeometry(W+.050,.005,.050).rotateX(.10).translate(0,H/2+.026,.040),dk); // 日よけ
+  for(const s of [-1,1])C(new THREE.BoxGeometry(.005,H*.55,.034).translate(s*(W/2+.026),H*.22,.032),dk);
+  for(let i=0;i<7;i++)C(new THREE.BoxGeometry(.022,.0105,.006).translate((i-3)*.040,-H/2-.022,.028),i===3?[.30,.085,.02]:mt); // 押しボタン
+  for(const s of [-1,1]){C(new THREE.CylinderGeometry(.0095,.0105,.014,14).rotateX(Math.PI/2).translate(s*(W/2+.004),-H/2-.022,.031),mt);
+    C(new THREE.CylinderGeometry(.006,.006,H*.62,8).translate(s*(W/2+.050),-.004,.020),mt);for(const t of [-1,1])C(new THREE.CylinderGeometry(.006,.006,.026,8).rotateZ(Math.PI/2).translate(s*(W/2+.040),-.004+t*H*.31,.020),mt);} // 取っ手
+  C(new THREE.BoxGeometry(.09,.09,.02).translate(0,-.01,-.056),mt); // 台とつなぐ所
+  const mk=()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.15}),mat=mk(),bd=new THREE.Mesh(monGeo(G_),mat);mat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+MONZ('mvPosition'));};MON.st=vrOnly(new THREE.Mesh(monStand(.5),mk()));MON.st.visible=false;MON.pv=new THREE.Group();MON.pv.add(g,MON.st);
+  MON.rt=new THREE.WebGLRenderTarget(576,384);MON.rt.texture.encoding=THREE.sRGBEncoding;MON.cam=new THREE.PerspectiveCamera(6,1.5,.4,3600);
+  const cx=(a,b)=>{const [c,x]=cv(a,b),t=new THREE.CanvasTexture(c);t.anisotropy=4;t.premultiplyAlpha=true;return {x,t};};for(const k in MONP)MON.a[k]=cx(512,342);MON.b=cx(512,128);MON.z=cx(2048,64);MON.z.t.wrapS=THREE.RepeatWrapping;
+  const U=MON.u={t:{value:MON.rt.texture},m:{value:MON.a.tank.t},b:{value:MON.b.t},z:{value:MON.z.t},h:{value:new THREE.Color(1,1,1)},a:{value:0}};
+  g.add(bd,new THREE.Mesh(new THREE.PlaneGeometry(W,H).translate(0,0,.010),new THREE.ShaderMaterial({uniforms:U,toneMapped:false,fog:false,vertexShader:'varying vec2 u;void main(){u=uv;vec4 q=modelViewMatrix*vec4(position,1.);'+MONZ('q')+'}',fragmentShader:MONS})));
+  g.traverse(o=>{o.frustumCulled=false;});MON.st.frustumCulled=false;vrOnly(g);g.visible=false;monInk();
+  if(document.fonts&&document.fonts.load)Promise.all([GNF(600,20),GNF(700,20),GNF(700,20,1)].map(f=>document.fonts.load(f,'0123456789m×.-距離残り射撃可装填中旋回弾切程外上空北東南西').catch(()=>0))).then(monInk);return g;} // 字の形が届いたら、描き直す
+// 頭の表示（レーダーなど。part_a.js の vrOver が、目から 0.7m の奥行きで描く）より手前に見せる。モニターのほうが目に近いのに、顔を向けるとレーダーがかぶさるため。見える場所と大きさは同じで、奥行きの値だけを近くする
+const MONZ=q=>`gl_Position=projectionMatrix*vec4(${q}.xyz*.55,1.);`;
+// 画面の材質。絵を 1 回で重ねる：t＝映像、m＝動かない印（h＝当たったときの色。方位の帯より下だけ）、z＝方位の帯（360 度ぶんを描いておき、ずらすだけ）、b＝上の半分が下の帯、下の半分が方位の数字。p＝画面の点（横 512）。印の絵は、透けた分を先に掛けた色（premultiplyAlpha）
+const MONS=`uniform sampler2D t,m,b,z;uniform vec3 h;uniform float a;varying vec2 u;vec3 on(vec3 c,vec4 q){return c*(1.-q.a)+q.rgb;}
+void main(){vec2 p=vec2(u.x,1.-u.y)*vec2(512.,341.333);float X=abs(p.x-256.),y=p.y-4.,i=step(0.,y)*step(y,64.);vec4 q=texture2D(m,u,-.7);vec3 c=on(texture2D(t,u).rgb,vec4(q.rgb*mix(vec3(1.),h,step(78.,p.y)),q.a));
+c=on(c,texture2D(z,vec2(a+(p.x-256.)/2048.,1.-y/64.),-.7)*i*(1.-smoothstep(96.,140.,X))*mix(smoothstep(38.,46.,X),1.,step(37.,y)));c=on(c,texture2D(b,vec2((p.x-208.)/512.,(64.-y)/128.),-.7)*i*step(X,48.));
+y=p.y-274.;c=on(c,texture2D(b,vec2(u.x,1.-y/128.),-.7)*step(0.,y)*step(y,64.));gl_FragColor=vec4(c,1.);}`;
+// 出撃の読み込みの終わりに、見えない大きさで 1 回描いておく（part_warm.js の vwmOn から）
+function monWarm(tiny){if(!MON.g)monMake();MON.k='';MON.sl=MON.sn=0;MON.sw=false;scene.add(MON.pv);MON.pv.position.copy(camera.position);tiny(MON.g);tiny(MON.st);for(const k in MON.a)renderer.initTexture(MON.a[k].t);}
+// 1 回だけ描く絵：車両ごとの動かない印と、方位の帯。小さな画面（Quest では横 270〜300 点）なので、線と字は、スマホの照準器より太く大きく、数を減らす
+const MONC1='#ecfff3';
+function monInk(){for(const k in MONP){const D=MONP[k],x=MON.a[k].x,C=MONC1,M=(a,b)=>x.moveTo(a,b),N=(a,b)=>x.lineTo(a,b),m=256/(Math.tan(D.w*Math.PI/360)*1000)/1.9;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,512,342);
+    gnTx(x,D.n,500,27,k==='mlrs'?27:30,C,'right',k==='mlrs');x.beginPath();x.moveTo(256,63);x.lineTo(264,75);x.lineTo(248,75);x.closePath();x.lineWidth=4;x.strokeStyle=GNK;x.stroke();x.fillStyle=SGC;x.fill();
+    x.setTransform(1.9,0,0,1.9,256,171);x.lineCap='butt';x.lineJoin='miter';const [w,h,l]=k==='tank'?[78,48,15]:k==='apc'?[70,44,13]:[92,48,16];gnLn(x,2.2,C,()=>{for(const a of [-1,1])for(const b of [-1,1]){M(a*w,b*(h-l));N(a*w,b*h);N(a*(w-l),b*h);}});
+    const X=(g,e,u,d)=>gnLn(x,1.7,C,()=>{for(const s of [-1,1]){M(s*g,0);N(s*e,0);}M(0,g);N(0,d);M(0,-g);N(0,-u);});
+    if(k==='tank'){X(9,36,24,36);gnLn(x,1.6,C,()=>{for(const s of [-1,1])for(let i=30;i<=60;i+=10){M(s*i*m,-2.6);N(s*i*m,2.6);}});} // 横の目盛りは 10 ミルおき（1000m 先で 10m）
+    else if(k==='apc'){gnLn(x,1.8,C,()=>{for(let i=0;i<4;i++){const a=i*Math.PI/2+.42,b=(i+1)*Math.PI/2-.42;M(Math.cos(a)*16,Math.sin(a)*16);x.arc(0,0,16,a,b);}});X(21,38,31,34);gnLn(x,1.8,C,()=>{for(const s of [-1,1])for(const [q,h] of [[30,8],[60,5.5]]){M(s*q*m,-h);N(s*q*m,h);}});} // 両わきの縦の線は、横へ走る敵の先を狙う目安
+    else X(12,40,26,34);
+    if(k!=='mlrs'){x.beginPath();x.arc(0,0,4,0,7);x.fillStyle=GNK;x.fill();x.beginPath();x.arc(0,0,2.7,0,7);x.fillStyle=SGC;x.fill();}MON.a[k].t.needsUpdate=true;}
+  const x=MON.z.x,q=2048/360;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,2048,64);x.lineCap='butt';gnLn(x,2.6,MONC1,()=>{for(let d=0;d<=360;d+=5){x.moveTo(d*q,d%15?45:40);x.lineTo(d*q,55);}});for(let i=0;i<=24;i++){const n=GND[i%24*15];gnTx(x,n||String(i*15).padStart(3,'0'),i*15*q,20,n?27:30,MONC1,'center',!!n,700);}MON.z.t.needsUpdate=true;MON.key='';}
+// 字と数字（1 秒に 9 回まで。変わったときだけ描く）：下の帯は、車体と砲の向き、距離、撃てるか、残りの弾。上は方位の数字
+function monBar(k,v,az){const A=vkAmmo(v),o=sgLook(),R=Math.round(k==='mlrs'?SG.d:SG.R),z=o.e?0:Math.round(o.r*24),st=o.e?3:o.r<1?1:MON.tw?2:R>(RGV[k]||999)?4:0,hu=Math.round(wrapPi((k==='mlrs'?v.wya||0:v.turYaw)-v.yaw)*20)/20,key=[k,A.a,R,z,st,hu,az].join();if(key===MON.key)return;MON.key=key;
+  const x=MON.b.x,C=MONC1,[b,q,l,f]=GNST[st],n=R>0&&R<999?String(R):'---';x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,512,128);
+  x.save();x.translate(34,33);x.scale(1.75,1.75);x.save();x.rotate(hu);gnLn(x,1.5,C,()=>{x.rect(-6.5,-9.5,13,19);x.moveTo(-6.5,-4.6);x.lineTo(6.5,-4.6);});x.restore();x.beginPath();for(const [a,b] of [[-1.1,-13.5],[1.1,-13.5],[1.1,-3],[3.7,-2],[3.7,4],[-3.7,4],[-3.7,-2],[-1.1,-3]])x.lineTo(a,b);x.closePath();x.lineWidth=1.4;x.strokeStyle=GNK;x.stroke();x.fillStyle=SGC;x.fill();x.restore(); // 砲はいつも上向き。車体の絵のほうが回る
+  gnTx(x,n,198,34,54,st===4?'#9fb3a6':C,'right',0,700);const w=x.measureText(n).width;gnTx(x,'m',204,42,30,st===4?'#9fb3a6':C,'left');gnTx(x,'距離',190-w,40,23,C,'right',1);
+  x.fillStyle=f;x.fillRect(246,12,118,42);if(st===1){x.fillStyle='rgba(255,181,46,.45)';x.fillRect(246,12,118*z/24,42);}x.lineWidth=3;x.strokeStyle=l;x.strokeRect(247.5,13.5,115,39);x.font=GNF(700,30,1);x.textAlign='center';x.textBaseline='middle';x.fillStyle=q;x.fillText(b,305,34.5);
+  gnTx(x,String(A.a),500,34,44,A.a?C:'#ff9a8c','right',0,700);const e=x.measureText(String(A.a)).width;gnTx(x,'残り',492-e,40,23,C,'right',1);
+  x.fillStyle='rgba(3,8,6,.72)';x.fillRect(12,66,72,36);x.lineWidth=2.4;x.strokeStyle=C;x.strokeRect(13.2,67.2,69.6,33.6);x.font=GNF(700,34);x.textAlign='center';x.fillStyle=C;x.fillText(String(az%360).padStart(3,'0'),48,85.5);MON.b.t.needsUpdate=true;}
+const _mn=new V3(),_mu=new V3(),_mq=[];
+// 毎コマ：手すりの上のモニターを、手の向いている方へなめらかに回す（砲塔の向き wya は、すぐ前の壁を指すと手の向きとずれるので使わない）
+const monYaw=v=>Math.hypot(VR.aim.x,VR.aim.z)>.2?wrapPi(Math.atan2(VR.aim.x,VR.aim.z)-v.yaw):MON.ry;
+function monTick(dt){const v=VEH.cur;if(v&&MON.k&&MONP[MON.k].ring)MON.ry=wrapPi(MON.ry+clamp(wrapPi(monYaw(v)-MON.ry)*4,-2.6,2.6)*dt);}
+// 描く間だけ、映像に入らない物を隠す：自分の車両（上空からの眺めで、近くを狙っているときは映す）、1 つも無い物、細かい粒、（上空からの眺めでは）遠くの景色、並んでいる物のうち映す向きに 1 つも無い種類
+function monHide(k,T,C){const L=_mq,p=C.position,f=C.getWorldDirection(_mu),t=Math.tan(C.fov*Math.PI/360)*Math.hypot(1,C.aspect),c=Math.hypot(1,t),hd=o=>{if(o&&o.visible){o.visible=false;L.push(o);}};L.length=0;if(k!=='mlrs'||SG.d>45)hd(T.root);
+  for(const o of scene.children)if(o.visible&&(o.isPoints||o.isInstancedMesh&&!o.count||k==='mlrs'&&o.name==='far'))hd(o);
+  for(const o of CULL.grp.children){if(!o.visible||!o.isInstancedMesh)continue;const A=o.instanceMatrix.array,b=o.geometry.boundingSphere;if(!b)continue;const R=b.radius+b.center.length();let s=false;
+    for(let i=0,n=o.count*16;i<n&&!s;i+=16){const x=A[i+12]-p.x,y=A[i+13]-p.y,z=A[i+14]-p.z,a=x*f.x+y*f.y+z*f.z,r=R*Math.hypot(A[i],A[i+1],A[i+2]);if(a<-r)continue;const q=a*t+r*c;s=q>0&&x*x+y*y+z*z-a*a<q*q;}if(!s)hd(o);}}
+// 何コマに 1 回映すか。見えないときは 0。コマ数が落ちている間（目標の 9 割に届かない）は半分にする。もどすのは、落ちるたびに遅くする（半分にすると足りる重さのとき、もどす・落ちるをくり返さないように）
+function monN(a){const T=1000/(VR.s&&VR.s.frameRate||72);MON.sl=clamp(MON.sl+(VR.iv>T*1.1?.02:-.008/(2<<MON.sn)),0,1);const w=MON.sl>.6||MON.sw&&MON.sl>.2;if(w&&!MON.sw)MON.sn=Math.min(5,MON.sn+1);MON.sw=w;return a<=.6?0:(a>.92?2:5)*(MON.sw?2:1);}
+// メインの描画の前に、照準器のレンズの代わりに呼ぶ。映像を描いたら true
+function monDraw(){if(VR.warm>0)return false;const v=VEH.cur,T=v&&VTanks.get(v),k=T&&!v.mg&&!v.dead&&!VR.lobby&&MONP[v.kind]&&(G.state==='playing'?P.downT<=0:MON.k===v.kind)?v.kind:'';if(!k){if(MON.g)MON.g.visible=MON.st.visible=false;MON.k='';MON.on=false;return false;}
+  if(!MON.g)monMake();const g=MON.g,D=MONP[k],S=k==='tank'?null:vkMine(T),par=S?S.par:T.tur,U=MON.u;
+  if(MON.k!==k||MON.pv.parent!==par){MON.k=k;MON.key='';MON.on=MON.tw=false;MON.bk=20;MON.ry=D.ring?monYaw(v):0;par.add(MON.pv);if(S)MON.pv.position.set(S.x,S.y+.76,S.z);else MON.pv.position.set(0,VRC.eye+TK.seat+T.h*.7,0).sub(par.position);
+    g.position.set(D.p[0],D.p[1],D.p[2]);g.rotation.set(Math.atan2(D.p[1],Math.hypot(D.p[0],D.p[2])),Math.atan2(-D.p[0],-D.p[2]),0,'YXZ');g.scale.setScalar(D.s);U.m.value=MON.a[k].t;
+    if(MON.sk!==k){MON.sk=k;MON.st.geometry.dispose();MON.st.geometry=monStand(D.b);}MON.st.position.copy(g.position);MON.st.rotation.y=g.rotation.y;}
+  MON.pv.rotation.y=MON.ry;g.visible=MON.st.visible=true;if(G.state!=='playing'||!SG.on)return false; // 一時停止と、作戦が終わったあとは、最後の絵のまま
+  if(SG.h>0)U.h.value.setRGB(1,.3,.23);else U.h.value.setRGB(1,1,1);const q=MON.q.copy(SG.p).sub(camera.position).normalize(),az=((Math.PI-(k==='mlrs'?v.wya||0:Math.atan2(q.x,q.z)))/(2*Math.PI)%1+1)%1;U.a.value=az;
+  g.getWorldPosition(_mn);const n=monN(_mn.sub(camera.position).normalize().dot(_mu.set(0,0,-1).applyQuaternion(camera.quaternion))),t=performance.now(),bar=()=>{MON.t=t;monTurn(k,v,q);monBar(k,v,Math.round(az*360));};if(!n){MON.on=false;return false;}
+  if(MON.on&&(++MON.n%n||k==='tank'&&v.rl>2.31)){if(t-MON.t>110)bar();return false;} // 字を描き直すのは、映像を描かないコマで。戦車砲を撃った瞬間は、弾の光で画面が真っ白になるので、前の絵のままにする
+  if(!MON.on)bar();MON.on=true;const C=MON.cam;let w=D.w;
+  if(k==='mlrs'){const y=v.wya||0,b=MON.bk;C.position.set(SG.p.x-Math.sin(y)*b,SG.p.y+48-b*.2,SG.p.z-Math.cos(y)*b);C.up.set(Math.sin(y),.2,Math.cos(y));C.lookAt(SG.p);w=40+sgR(SG.d)*1.2;}
+  else{if(!tkMuzzle(_mn,_mu))return false;const a=sgEye(_mn,_mu.copy(SG.p));C.position.copy(camera.position).addScaledVector(q,a+Math.max(0,Math.min(D.f,(SG.d-a)*.4)));C.up.set(0,1,0);C.lookAt(_mn.copy(C.position).add(q));}
+  const h=Math.atan(Math.tan(w*Math.PI/360)*MON.h/MON.w)*360/Math.PI;if(Math.abs(C.fov-h)>.01){C.fov=h;C.updateProjectionMatrix();}C.updateMatrixWorld(true);
+  monHide(k,T,C);renderer.xr.enabled=false;renderer.setRenderTarget(MON.rt);VL.env=true;try{vlDraw(C);}finally{VL.env=false;renderer.setRenderTarget(null);renderer.xr.enabled=true;for(const o of _mq)o.visible=true;}VL.skip=true;return true;} // このコマは、動く物の影を前のコマのままにして、その分の計算を映像に回す
+// 砲がまだ、手の向いている先へ回っている途中か（回りきれない向きを指しているときは、途中とは言わない）。ロケット砲車の上からの眺めは、後ろの建物にかくれるときは、真上に寄せる
+const _mt=new V3(),_mv=new V3();
+function monTurn(k,v,q){if(k==='mlrs'){MON.tw=SG.w;const y=v.wya||0,L=_mt.set(-Math.sin(y)*20,44,-Math.cos(y)*20).length();_mv.copy(SG.p);_mv.y+=.6;MON.bk+=((sgGround(_mv,_mt.divideScalar(L),0,L).t<L-1?1:20)-MON.bk)*.35;return;}
+  const m=_mv.dot(q);_mv.copy(q);MON.tw=sgPoint(_mt,SGD.vr).sub(camera.position).normalize().dot(q)<.9990&&m<.999995;}
 // ================= 機銃、機関砲、戦車砲の煙と、機関砲の弾の破裂 =================
 // ---- 銃口の煙：薄い 1 つ。al＝濃さ。Quest は流れの計算の絵、スマホと PC はいつもの煙の絵
 function gunPuff(x,y,z,vx,vy,vz,s0,s1,life,al,c){c=c||.42;if(VR.on&&XF.ok){xfAdd({k:1,f0:.1,x,y,z,vx,vy,vz,drag:3.2,rise:.5,s0,s1,life,al:al*.8,roll:rand(-3,3),spin:rand(-.5,.5),r:c,g:c*.99,b:c*.97,gy:-1e4,nf:.25});return;}

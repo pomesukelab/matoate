@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','nav','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','fire','save','sync','ally','sq','hito','evo','ashi','full','range','mech','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','nav','mon','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','fire','save','sync','ally','sq','hito','evo','ashi','full','range','mech','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -262,6 +262,7 @@ exec(open('patch_trc.py',encoding='utf-8').read()) # 弾の見え方
 exec(open('patch_view.py',encoding='utf-8').read()) # 画面の形とカメラの寄り
 exec(open('patch_sight.py',encoding='utf-8').read()) # 車両の照準
 exec(open('patch_hit.py',encoding='utf-8').read()) # 機銃と砲の煙
+exec(open('patch_mon.py',encoding='utf-8').read()) # 砲手のモニター
 exec(open('patch_rut.py',encoding='utf-8').read()) # 車両の走った跡
 exec(open('patch_sky.py',encoding='utf-8').read()) # スマホと PC の空の雲
 exec(open('patch_grass.py',encoding='utf-8').read()) # スマホと PC の足もとの草
