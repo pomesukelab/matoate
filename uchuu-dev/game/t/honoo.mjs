@@ -1,0 +1,21 @@
+// 火炎系の武器の炎を、場面ごとに撮る（部品は part_flame.js、part_fire.js）。SEED=7 SAME=1 で、どの版でも同じ街・同じ敵の場所（PAGE=前の版.html と見くらべるとき）
+// K=jet,gnd,wall,np,db,burn（jet＝敵へ噴く　gnd＝地面をなめる　wall＝ビルの壁へ噴く　np＝インフェルノ　db＝ドラゴン　burn＝燃えている敵）
+// TS=.4,1.2（撮る時刻。無ければ場面ごとの表）　FPS=30 SEC=3 で動画用の連続のコマ　FPV=1 で一人称　ML=23 で夜　CAM=side で横から（CAM=前後,右,高さ,見る先の前後,見る先の高さ）　O=名前　AR=1 で、絵のかわりに大きな炎の数・描いた数・描いた広さ（画面何枚分か）を出す　FO=敵　YAW=向き　POS=x,0,z
+import {J,init,step,gun,look,foes,st} from './alib.mjs';import fs from 'fs';
+const {p}=X,E=process.env,O=E.O||'h',SH=E.SH||'/tmp/sh/',Y=+(E.YAW||0),FO=E.FO||'ant';fs.mkdirSync(SH,{recursive:true});await init();
+await p.addStyleTag({content:'.hud,#hud,#touchUI,#vignette,#armor,#weapon{display:none!important}'});
+await J('(()=>{for(const n of npcs){n.fireCd=1e9;n.pos.set(n.pos.x-90,0,n.pos.z-90);}dropFrom=()=>{};window.__hs=0;return 1;})()');
+if(E.POS)await J(`(()=>{P.pos.set(${E.POS});return 1;})()`);if(E.FPV)await J('(()=>{fpvToggle();return 1;})()');if(E.PRE)console.log(await J(E.PRE));
+const SC={jet:{w:'FL0',p:-.02,n:5,d:14,ts:[.15,.4,1,1.8],off:9},gnd:{w:'FL0',p:-.2,n:0,ts:[.4,1,2,3,4.5],off:2.2,sw:.42},wall:{w:'FL0',p:.05,n:0,ts:[.4,1,2,3],off:2.2},np:{w:'NP0',p:-.075,n:5,d:26,ts:[.5,.62,.85,1.4,3,5.5,7.6],off:.1},db:{w:'DB0',p:-.05,n:5,d:12,ts:[.04,.1,.2,.4,.9,1.6],off:.1},burn:{w:'HR0',p:-.03,n:6,d:9,ts:[.6,1.2],off:0,burn:1}};
+const CM={side:'2,-17,3.2,12,3',back:'-13,3,5,14,2',near:'-3.4,1.3,2.3,20,1.4'},cam=E.CAM?(CM[E.CAM]||E.CAM).split(',').map(Number):null;
+if(cam)await J(`(()=>{const c=[${cam}],u=updateCamera;updateCamera=function(...a){u(...a);const f=[Math.sin(window.__cy),Math.cos(window.__cy)],o=P.pos;camera.position.set(o.x+f[0]*c[0]-f[1]*c[1],o.y+c[2],o.z+f[1]*c[0]+f[0]*c[1]);camera.lookAt(o.x+f[0]*c[3],o.y+c[4],o.z+f[1]*c[3]);camera.updateMatrixWorld();};return 1;})()`);
+for(const k of (E.K||'jet').split(',')){const c=SC[k];let yaw=Y;if(E.SAME)await J('(()=>{window.RSEED&&RSEED(77);return 1;})()');
+ if(k==='wall'){const q=await J(`(()=>{let q=null,w=1e9;for(const b of buildings){if(b.state||b.top<9)continue;if(b.maxX-b.minX<12)continue;for(const s of [-1,1]){const z=s<0?b.minZ:b.maxZ,x=clamp(P.pos.x,b.minX+4,b.maxX-4);let ok=1;for(let k=2;k<22;k++){const r=rayWorld(new V3(x,1.5,z+s*k),new V3(0,0,s),.1,1.2);if(r.kind)ok=0;}const d=Math.hypot(P.pos.x-x,P.pos.z-z);if(ok&&d<w){w=d;q=[x,z,s];}}}if(!q)return null;P.pos.set(q[0],0,q[1]+q[2]*14);return q[2]<0?0:Math.PI;})()`);if(q===null){console.log('壁なし');continue;}yaw=q;}
+ await J(`(()=>{window.__cy=${yaw};return 1;})()`);await look(yaw,+(E.PT||c.p));await gun(E.W||c.w);await step(4);await X.S(900);await step(24);if(c.n)await foes(FO,+(E.NF||c.n),+(E.FD||c.d),+(E.SP||5));await step(2);await look(yaw,+(E.PT||c.p));if(E.SAME)await J('(()=>{window.RSEED&&RSEED(78);return 1;})()');
+ await J(`(()=>{for(const e of enemies){e.hp=e.maxhp=1e6;e.stag=9;${c.burn?'e.burnT=99;e.burnDps=1;':''}}P.vel.set(0,0,0);G.zoom=false;input.fire=${c.burn?'false':'true'};return 1;})()`);
+ const TS=E.FPS?[...Array(Math.round(+(E.SEC||3)*+E.FPS)).keys()].map(i=>(i+1)/+E.FPS):E.TS?E.TS.split(',').map(Number):c.ts,off=+(E.OFF||c.off);let t=0,on=true;
+ const go=async q=>{while(t<q-.001){const n=Math.min(2,Math.max(1,Math.round((q-t)*60)));if(on&&t>=off){on=false;await J('(()=>{input.fire=false;return 1;})()');}if(c.sw&&on)await J(`(()=>{P.yaw=${yaw}+Math.sin(${t}*4.2)*${c.sw};return 1;})()`);await step(n);t+=n/60;}};
+ for(let i=0;i<TS.length;i++){await go(TS[i]-2/60);await J(`(()=>{for(const e of enemies){e.stag=9;${c.burn?'e.burnT=99;':''}}window.__draw=true;for(let i=0;i<2;i++)frame(lastT+16.667);return 1;})()`);t+=2/60; // 2 コマ続けて描く（炎は、ひとつ前のコマの奥行きで、壁や体に近い所をぼかすため）
+  if(E.AR)console.log(k,TS[i].toFixed(2),await J('JSON.stringify([FG.list.length,FG.m.geometry.instanceCount,+FG.ar.toFixed(2)])'));else await p.screenshot({path:`${SH}${O}_${k}_${String(i).padStart(2,'0')}.jpg`,type:'jpeg',quality:92,timeout:120000});}
+ console.log(k,await J('JSON.stringify([FL.list.length,FL.m&&FL.m.geometry.instanceCount,typeof FG!=="undefined"&&FG.n,XF.list.length,ARM.zones.length,frame.err?String(frame.err.stack).slice(0,300):null])'));
+ await J('(()=>{input.fire=false;for(const e of enemies)e.dead||(e.dead=true,e.deathT=0);enemies=[];armClear();clearFX();W.reloadT[0]=0;return 1;})()');await step(3);}
