@@ -2,7 +2,8 @@
 // AudioContext を OfflineAudioContext に替え、1 コマごとに録音を止めて、ゲームを 1 コマ進める。描くのがどれだけ遅くても、音と動きはずれない
 // node okuon.mjs 出力.wav（出力.mp4 なら絵もつける）
 //   K=tank,scout,apc,mlrs（車両）か foot（自分の足）　S="秒:横,縦;秒:横,縦…" スティックの倒し方　ML=地図　AT=x,z,yaw＝始める所　WX=rain
-//   ONLY=正規表現（この名前の音だけ鳴らす）　MUTE=正規表現（鳴らさない）　SQ=1 で隊員もいっしょ　FP=1 で一人称　FPS=録る間のゲームのコマ数（60）　VF=動画のコマ数（20）　CAM=横,上,後ろ,見る高さ（車両か自分から見たカメラ）
+//   ONLY=正規表現（この名前の音だけ鳴らす）　MUTE=正規表現（鳴らさない）　SQ=1 で隊員もいっしょ　FP=1 で一人称　FPS=録る間のゲームのコマ数（60）　VF=動画のコマ数（20）　CAM=横,上,後ろ,見る高さ,画角（車両か自分から見たカメラ。6 つ目に 1 で、階段などを登る高さにも付いていく）
+//   PRE='文;;400;;文' で、録る前にゲームの中で動かす文と、間に進めるコマ数（建物をこわす、階段の下に立つなど）。その中で window.OKP=[場所,…] を作ると、自分はそこを順に通って歩く
 //   VO=1 で無線の声も　BG=explore で曲も（battle、crisis など。曲の中で聞こえる大きさかを見る）　LOG=1 で鳴った音の名前と時刻、TEL=ファイル で速さなどの記録（JSON）　PAGE=前の版.html　SEED=7
 import fs from 'fs';import {execFileSync} from 'child_process';
 const E=process.env;
@@ -20,14 +21,15 @@ if(!globalThis.X){ // はじめ：ページの音の出口を差しかえて、�
   const at=E.AT?E.AT.split(',').map(Number):null;
   if(K==='foot')await J(`(()=>{const q=${JSON.stringify(at)}||(GRIDMAP[MAPTYPE]?[RW/2-2,BS+4,0]:[P.pos.x,P.pos.z,0]);if(VEH.cur)vehToggle();VEH.list.forEach((o,i)=>{if(Math.hypot(o.pos.x-q[0],o.pos.z-q[1])<60)o.pos.z=q[1]-90-i*9;});P.pos.set(q[0],floorAt(q[0],q[1]),q[1]);P.vel.set(0,0,0);P.yaw=q[2]||0;P.pitch=-.08;return 1;})()`);
   else{await J(`(()=>{if(VEH.cur)vehToggle();const v=window.LV=VEH.list.find(q=>q.kind==='${K}'),Q=${JSON.stringify(at)}||(GRIDMAP[MAPTYPE]?[RW/2-2,BS+4,0]:[v.pos.x,v.pos.z,0]);VEH.list.forEach((o,i)=>{if(o!==v&&Math.hypot(o.pos.x-Q[0],o.pos.z-Q[1])<60)o.pos.z=Q[1]-90-i*9;});v.pos.set(Q[0],floorAt(Q[0],Q[1]),Q[1]);v.yaw=v.turYaw=Q[2]||0;v.spd=0;v.maxhp=v.hp=1e6;P.yaw=v.yaw;P.pitch=-.12;P.pos.set(v.pos.x+VKD['${K}'].hw+1.2,v.pos.y,v.pos.z);P.vel.set(0,0,0);return 1;})()`);await step(3);await J('(()=>{vehToggle();return 1;})()');await step(3);}
+  for(const q of (E.PRE||'').split(';;').filter(Boolean))if(/^\d+$/.test(q))await step(+q);else await J(`(()=>{${q};return 1;})()`);
   if(+(E.FP||0))await J('(()=>{fpvToggle();return 1;})()');
   if(vid){fs.rmSync(TMP,{recursive:true,force:true});fs.mkdirSync(TMP);await p.addStyleTag({content:(E.HUD?'':'.hud,')+'#touchUI,#vignette{display:none!important}'});let k=0;await p.exposeFunction('__grab',async()=>{await p.screenshot({path:`${TMP}/f_${String(k++).padStart(5,'0')}.jpg`,type:'jpeg',quality:88,timeout:120000});});}
   const S=[];{let t=0;for(const q of (E.S||'2:0,0').split(';')){const [d,xy]=q.split(':'),[x,y,yw]=(xy||'0,0').split(',').map(Number);S.push([t,t+ +d,x||0,y||0,yw||0]);t+= +d;}}
   const T0=Date.now();
   const r=await p.evaluate(a=>__vr.ev_('window.__a='+JSON.stringify(a)+`;(async()=>{const {S,FPS,VF,warm,n,vid,only,mute,K,cam}=__a,A=AC,sus=OfflineAudioContext.prototype.suspend.bind(A),rsm=OfflineAudioContext.prototype.resume.bind(A),LG=[],TL=[];
    const ro=only?new RegExp(only):null,rm=mute?new RegExp(mute):null;window.OKF=(nm,o)=>{if(ro&&!ro.test(nm)||rm&&rm.test(nm))return false;LG.push([+A.currentTime.toFixed(3),nm,+(((o||{}).gain)==null?1:o.gain).toFixed(3),+((o||{}).rate||1).toFixed(3)]);return true;};
-   let sx=0,sy=0;window.STK=[0,0];coStick=()=>STK;if(cam)window.OKC=c=>{const q=K==='foot'?P.pos:LV.pos,y=K==='foot'?window.__y0:LV.yaw,s=Math.sin(y),k=Math.cos(y);c.position.set(q.x-s*cam[2]+k*cam[0],groundY(q.x,q.z)+cam[1],q.z-k*cam[2]-s*cam[0]);c.lookAt(q.x,q.y+cam[3],q.z);if(cam[4]){c.fov=cam[4];c.updateProjectionMatrix();}};window.__y0=P.yaw;
-   const nF=Math.round((n+warm)*FPS);let i=0,ft=0;const go=async()=>{const t=i/FPS-warm;let s=S[0];for(const q of S)if(t>=q[0])s=q;const on=t>=0&&t<n;STK[0]=on?s[2]:0;STK[1]=on?s[3]:0;if(K==='foot'){joy.id=on&&(s[2]||s[3])?1:null;joy.vx=STK[0];joy.vy=STK[1];P.yaw+=on?s[4]/FPS:0;}else if(!cam)P.yaw+=(LV.yaw-P.yaw)*.04;
+   let sx=0,sy=0;window.STK=[0,0];coStick=()=>STK;if(cam)window.OKC=c=>{const q=K==='foot'?P.pos:LV.pos,y=K==='foot'?window.__y0:LV.yaw,s=Math.sin(y),k=Math.cos(y);c.position.set(q.x-s*cam[2]+k*cam[0],(cam[5]?q.y:groundY(q.x,q.z))+cam[1],q.z-k*cam[2]-s*cam[0]);c.lookAt(q.x,q.y+cam[3],q.z);if(cam[4]){c.fov=cam[4];c.updateProjectionMatrix();}};window.__y0=P.yaw;
+   const nF=Math.round((n+warm)*FPS);let i=0,ft=0;const go=async()=>{const t=i/FPS-warm;let s=S[0];for(const q of S)if(t>=q[0])s=q;const on=t>=0&&t<n;STK[0]=on?s[2]:0;STK[1]=on?s[3]:0;if(K==='foot'){joy.id=on&&(s[2]||s[3])?1:null;joy.vx=STK[0];joy.vy=-STK[1];P.yaw+=on?s[4]/FPS:0;const w=window.OKP&&OKP[0];if(w&&on){const x=w.x-P.pos.x,z=w.z-P.pos.z;if(Math.hypot(x,z)<.35)OKP.shift();else P.yaw=Math.atan2(x,z);}}else if(!cam)P.yaw+=(LV.yaw-P.yaw)*.04;
      window.__draw=false;if(BGM.g)bgmTick();frame(lastT+1000/FPS);const v=K==='foot'?P:LV;TL.push(K==='foot'?[+t.toFixed(3),+Math.hypot(P.vel.x,P.vel.z).toFixed(2),+P.pos.x.toFixed(2),+P.pos.y.toFixed(2),+P.pos.z.toFixed(2),P.onGround?1:0]:[+t.toFixed(3),+v.spd.toFixed(2),+v.pos.x.toFixed(2),+v.pos.z.toFixed(2),+v.yaw.toFixed(3),+(v.thr||0).toFixed(2)]);
      if(vid&&t>=0&&t*VF>=ft){ft++;window.__draw=true;const r0=lastT;frame(lastT+.001);window.__draw=false;await window.__grab();}};
    const next=()=>{if(i>=nF)return;const t=(i+1)/FPS;if(t>=n+warm-.004)return;sus(t).then(async()=>{i++;try{await go();}catch(e){console.error('okuon',e);}next();rsm();});};
