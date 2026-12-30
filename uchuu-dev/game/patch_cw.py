@@ -1,7 +1,7 @@
 # 地下ステージ：作戦 13・14・15 は、前もって計算した形と明かりを読んで作る（part_cw.js）。当たり判定と道案内は part_cwg.js
 r("\n/* ---------- Loop ---------- */\n","\n"+open('part_cw.js',encoding='utf-8').read()+open('part_cwg.js',encoding='utf-8').read()+"\n/* ---------- Loop ---------- */\n")
 r("function genCave(){\n","function genCave(){const cd=!CW.old&&CW.d[CWK[stageIdx]];if(cd){rs(600);return cwMake(cd);}\n")
-r("  CAVE=null;TERR.on=false;","  CAVE=null;if(CW)CW.D=CW.S=null;TERR.on=false;")
+r("  CAVE=null;TERR.on=false;","  CAVE=null;if(CW){CW.D=CW.S=null;REALU.ibl.w=0;}TERR.on=false;")
 r("hemi.intensity=.58*(1-.3*k);cvFrame();}","hemi.intensity=.58*(1-.3*k);if(CW.D)cwFrame();cvFrame();}")
 # 読み終わるまで待ってから始める（VR も）。前の版で作った途中のセーブと、前の版の相方とは、前の洞くつで遊ぶ
 r("function startGame(i,fromNet){\n","function startGame(i,fromNet){\n  if(cwGate(i,fromNet))return;\n")
@@ -71,6 +71,8 @@ r("  return {v:1,m:stageIdx,d:diffIdx,run:SV.run,","  return {v:1,m:stageIdx,cw:
 r("  if(CAVE){for(let t=1;t<L;t+=1.6)if(caveOut(a.x+d.x*t,a.y+d.y*t,a.z+d.z*t))return false;}else if(TERR.on","  if(CAVE){if(CW.D){if(cwHit(a,d,0,L)<L)return false;}else for(let t=1;t<L;t+=1.6)if(caveOut(a.x+d.x*t,a.y+d.y*t,a.z+d.z*t))return false;}else if(TERR.on")
 r("if(CAVE){for(let t=0;t<L-3;t+=2)if(caveOut(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t))return false;}","if(CAVE){if(CW.D){if(cwRay(o,d,L-3)<L-3)return false;}else for(let t=0;t<L-3;t+=2)if(caveOut(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t))return false;}")
 r("function nvTun(p0,p1){","function nvTun(p0,p1){if(CW.D)return cwTun(p0,p1);")
+# VR の街のまとめ（part_world.js の take）に、洞くつの形を入れない（入れると、全部の区画と、近く用・遠く用の形が、いつも重ねて描かれる）
+r("o.isInstancedMesh||o.isSkinnedMesh||o.renderOrder)return null","o.isInstancedMesh||o.isSkinnedMesh||o.renderOrder||o.userData.cw)return null")
 # 水面の映りに、ひとつ前のコマの画面を使う
 r("WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'?1:0;","WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'||MAPTYPE==='underground'&&CW.D&&CW.wt?1:0;")
 # 試験用：3 つの地下の形を先に読んで、消さずに持つ（出撃がすぐ始まる）
