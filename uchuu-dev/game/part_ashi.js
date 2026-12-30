@@ -3,7 +3,7 @@
    履帯は左右 1 本ずつ鳴らす（曲がるときは、外側が速く、内側がおそい）。速さごとの 4 つの音のうち、となり合う 2 つを混ぜる。エンジンも、回り方のちがう 3 つを混ぜる
    人の足音は、足もとの種類（asSurf）で変える。敵の足音（step_s など）は、名前ごと置きかえる */
 const AS={h:null,raw:null,o:0,ld:0,rt:0,got:{},v:{},g:{},la:{},ft:0,n:0,t:0};
-const ASG={foot:['fa','fs','fg','fw','fk','fl'],iron:['fm'],cave:['fr','fg','fw','fk','fl'],foe:['step_','robot_step','skitL'],tank:['trk','scrL','grsL','grhL','grwL','eng','turL','tclk','tgo','tstp'],car:['eng','tyrL','grsL','grwL','turL']};
+const ASG={foot:['fa','fs','fg','fw','fk','fl'],iron:['fm'],wild:['fh'],cave:['fr','fg','fw','fk','fl'],foe:['step_','robot_step','skitL'],tank:['trk','scrL','grsL','grhL','grwL','eng','turL','tclk','tgo','tstp'],car:['eng','tyrL','grsL','grwL','turL']};
 async function asLoad(){if(AS.ld||performance.now()<AS.rt)return;AS.ld=1;AS.rt=performance.now()+20000;try{const q=await fetch('fp/x/ashi.bin');if(!q.ok)throw new Error('ashi '+q.status);const b=await q.arrayBuffer(),n=new DataView(b).getUint32(0,true);AS.h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));AS.o=4+n;AS.raw=b;}catch(e){AS.ld=0;console.warn('足の音',e);}}
 // h の中身は [始まり, 長さ, つなぎ目のない音なら秒数, 鳴らすときの倍率]
 function asDec(k){const [o,l,L,g]=AS.h[k];AS.n++;AC.decodeAudioData(AS.raw.slice(AS.o+o,AS.o+o+l),b=>{AS.n--;const c=b.getChannelData(0);let i=0;for(;i<Math.min(c.length,6000);i++)if(Math.abs(c[i])>.012)break;const t=Math.max(0,i-6)/b.sampleRate;
@@ -11,15 +11,18 @@ function asDec(k){const [o,l,L,g]=AS.h[k];AS.n++;AC.decodeAudioData(AS.raw.slice
   const n=k.replace(/\d+$/,''),nm='s_'+k;SFX.buf[nm]=b;SFX.off[nm]=t;AS.g[nm]=g;(AS.v[n]=AS.v[n]||[]).push(nm);if(EV.v[n]!==AS.v[n]&&/step/.test(n))EV.v[n]=AS.v[n];},()=>{AS.n--;});}
 function asNeed(t){if(AS.got[t]||!AS.raw||!AC)return;AS.got[t]=1;for(const p of ASG[t])if(!AS.got['/'+p]){AS.got['/'+p]=1;for(const k in AS.h)if(k.startsWith(p))asDec(k);}}
 // 毎コマ：要る音だけを読みほどく。車両の音は、近くに車両があるときだけ
-function asFrame(dt){if(!AC)return;if(!AS.raw){if(EN.ok)asLoad();return;}if((AS.t-=dt)>0)return;AS.t=.5;asNeed(CAVE?'cave':'foot');asNeed('foe');if(!CAVE&&!AS.got.iron&&bridges.some(b=>b.vst))asNeed('iron');
+function asFrame(dt){if(!AC)return;if(!AS.raw){if(EN.ok)asLoad();return;}if((AS.t-=dt)>0)return;AS.t=.5;asNeed(CAVE?'cave':'foot');asNeed('foe');if(!CAVE&&!AS.got.iron&&bridges.some(b=>b.vst))asNeed('iron');if(NXG.on)asNeed('wild');
   for(const v of VEH.list)if(!v.dead&&(v===VEH.cur||v===coMaV()||Math.hypot(v.pos.x-P.pos.x,v.pos.z-P.pos.z)<70))asNeed(v.kind==='tank'?'tank':'car');}
 // ---- 足もとの種類：fr 地底の岩、fm 鉄の階段、fg がれき、fw 川、fs 土と草、fa かたい道と屋上
 function asSurf(x,y,z){if(CAVE)return 'fr';const g=groundY(x,z);if(y>g+.16)for(const b of bridges)if(b.vst&&b.alive&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)return 'fm';
   const t=atTop(x,z);if(t>g+.04&&y<t+.45)return 'fg';if(y>g+.3)return 'fa';return vtRiv(x,z)?'fw':evSoft(x,z)||vtSoil(x,z)?'fs':'fa';}
+// 足もとのしげみ（part_under.js の升目の一覧）：近くに生えている株の大きさの合計
+function asBush(x,z){if(!UND.ok||UND.B)return 0;const i=Math.floor(x/UND.T),j=Math.floor(z/UND.T),L=UND.Q.get(i*4096+j);let k=0;if(L)for(const A of L)for(let o=0;o<A.length;o+=8)if((A[o]-x)**2+(A[o+2]-z)**2<.55)k+=A[o+4];return k;}
 function asPlay(n,x,y,z,g,f,rate,pan){const v=AS.v[n];if(!v)return false;let i=Math.random()*v.length|0;if(v.length>1&&i===AS.la[n])i=(i+1)%v.length;AS.la[n]=i;const nm=v[i],G=g*(AS.g[nm]||1),r=(rate||1)*rand(.96,1.05);if(pan!=null&&!VR.on)return playS(nm,{gain:G,rate:r,pan});return playAt(nm,_evp.set(x,y,z),{gain:G,ref:f,rate:r});}
 // 1 歩（g＝足の強さ .5〜1、me＝自分）。左右の足で、高さと向きを少し変える。ぬれた道では、水の音を少し足す
 function asFoot(x,y,z,g,me){const n=asSurf(x,y,z);if(!AS.v[n]||!AC)return false;const L=evEar(),d=Math.hypot(x-L.x,y-L.y,z-L.z);if(!me){if(d>26||EV.tf<1)return true;EV.tf--;}
   const s=(AS.ft^=1)?1:-1,r=(1+s*.022)*(.93+.07*g),pan=me?s*.09:null,q=g*(me?.36:.32),f=5;asPlay(n,x,y,z,q,f,r,pan);if(n==='fa'&&WETU.value>0&&y<groundY(x,z)+.3)asPlay('fw',x,y,z,q*.42,f,r*1.12,pan);
+  if(n==='fs'&&d<16){const b=asBush(x,z);if(b>.3)asPlay('fh',x,y+.3,z,q*(.30+.30*Math.min(1,b*.6)),f,r,pan);}
   if(me||d<7)asPlay('fk',x,y+.9,z,(me?.075:.06)*g*g,f,rand(.94,1.08),pan);return true;}
 function asLand(x,y,z,k){if(!AS.v.fl)return false;const n=asSurf(x,y,z);asPlay('fl',x,y,z,.24*k,6,1,0);asPlay(n,x,y,z,.20*k,6,.88,0);return true;}
 // ---- 車両 1 台（乗っている車両か、相方の車両）

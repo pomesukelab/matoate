@@ -171,6 +171,8 @@ def fg(i): return step(i,'grass','grass',.5,lambda:grain(ICE(),.24,.018,.07,350)
 def fm(i): return step(i,'concrete','carpet',.4,lambda:bp(cut(rd(f'impactPlate_light_00{(i*2)%5}'),.4,.5),180,1700,1)*.034,.6) # 鉄の階段：板が鳴る
 def fw(i): return step(i,'grass','carpet',.4,lambda:grain([rd('splash-2'),rd('splash-5')],.38,.03,.12,200)*.34,.55) # 水たまり、川
 def fr(i): return step(i,'concrete','concrete',.3,lambda:grain(ICE(),.2,.006,.04,700)*.08,.45,(.86,1.04)) # 地底の岩
+def fh(i): # しげみ（笹、しだ）をかき分ける「ガサッ」
+    o=np.zeros(N(.46));put(o,grain(LEAF(),.36,.035,.10,420),0,1.);put(o,grain(LEAF(),.22,.02,.06,1200),R.uniform(.06,.13),.7);put(o,grain(ICE(),.16,.02,.04,900),R.uniform(.02,.07),.10);return fade(o,.004,.12)
 def fk(i): # 装具：布と革帯がこすれ、金具が小さく鳴る（走ると、足と少しずれて鳴る）
     o=np.zeros(N(.32));put(o,bp(piece([rd(f'cloth{k}') for k in (1,2,3)],.20),300,None),0,.9);put(o,bp(piece([rd('clothBelt'),rd('clothBelt2')],.15),500,None),R.uniform(.02,.06),.55);put(o,cut(bp(rd(('beltHandle1','beltHandle2')[i&1])[N(R.uniform(.05,.12)):],1200,None),.10,.5,.002),R.uniform(.02,.09),.12)
     for _ in range(R.integers(2,4)): f=R.uniform(1100,2400);put(o,res(.05,[(f,R.uniform(.004,.009),.8),(f*2.3,.004,.3),(f*3.6,.0025,.12)]),R.uniform(.0,.16),R.uniform(.25,.9)*.16)
@@ -184,12 +186,12 @@ def claw(w=1.,g=1.): # 虫の足先 1 本：かたい爪が道に食いこみ、
 def step_s(i): # アリ：3 本の脚が、ほぼ同時に付く
     o=np.zeros(N(.34));[put(o,claw(R.uniform(.85,1.15),R.uniform(.6,1.)),t) for t in (0,R.uniform(.012,.024),R.uniform(.032,.056))];put(o,scuff(.07,700,5200),R.uniform(.05,.09),.35);return air(fade(sat(o,1.1),.0004,.05),.12,.24)
 def step_m(i): # 甲虫：重い足。道がくだける
-    o=np.zeros(N(.7));[put(o,claw(R.uniform(2.4,3.2),R.uniform(.6,.95)),t) for t in (0,R.uniform(.016,.034),R.uniform(.045,.075))];put(o,thump(.5,R.uniform(92,108),40,.085,.7),0,1.6);put(o,cut(pit(rd(f'ground_slam-{1+i%5}'),R.uniform(.7,.9)),.36,.5),.004,.30);put(o,grit(.5,30,600,4200,.0012,.005,.08,1.6,.4),.02,.12);return air(fade(sat(o,1.2),.0004,.1),.18,.4,2600)
+    o=np.zeros(N(.7));[put(o,claw(R.uniform(2.4,3.2),R.uniform(.6,.95)),t) for t in (0,R.uniform(.016,.034),R.uniform(.045,.075))];put(o,thump(.5,R.uniform(92,108),40,.085,.7),0,1.6);put(o,cut(pit(rd(f'ground_slam-{1+i%5}'),R.uniform(.7,.9)),.36,.5),.004,.30);put(o,grit(.5,30,600,4200,.0012,.005,.08,1.6,.4),.02,.12);return air(fade(bp(sat(o,1.2),None,3200,1),.0006,.1),.12,.4,2200)
 def step_l(i): # 女王：地ひびき
-    o=np.zeros(N(1.25));[put(o,claw(R.uniform(6,8),R.uniform(.5,.8)),t) for t in (0,R.uniform(.02,.04),R.uniform(.06,.10))];put(o,thump(1.1,R.uniform(68,80),27,.19,.9,.03),0,2.);put(o,cut(pit(rd(f'ground_slam-{1+i%5}'),R.uniform(.45,.6)),.8,.5),.004,.5);put(o,grit(.95,60,420,3600,.0016,.007,.13,1.5,.5),.03,.12);return air(fade(sat(o,1.3),.0004,.2),.26,.7,1900)
+    o=np.zeros(N(1.25));[put(o,claw(R.uniform(6,8),R.uniform(.5,.8)),t) for t in (0,R.uniform(.02,.04),R.uniform(.06,.10))];put(o,thump(1.1,R.uniform(68,80),27,.19,.9,.03),0,2.);put(o,cut(pit(rd(f'ground_slam-{1+i%5}'),R.uniform(.45,.6)),.8,.5),.004,.5);put(o,grit(.95,60,420,3600,.0016,.007,.13,1.5,.5),.03,.12);return air(fade(bp(sat(o,1.3),None,1900,1),.001,.2),.16,.7,1700)
 def robot_step(i): # 歩行兵器：鋼の足が道をくだき、足首の関節と装甲が鳴る「ズガァンッ、ガシャ」
     d=1.7;o=np.zeros(N(d));put(o,thump(1.4,(70,62,74,58)[i],25,.24,.8,.035),.012,2.1);put(o,cut(pit(rd(f'impactPlate_heavy_00{i}'),(.40,.45,.37,.42)[i]),1.,.45),0,1.5);put(o,cut(pit(rd(f'hammer-{3+i%3}'),(.42,.5,.38,.46)[i]),.5,.45),.004,.75);put(o,cut(pit(bp(rd(f'clang-{1+i%3}'),160,2600),(.55,.62,.5,.58)[i]),1.1,.35),.002,.55)
-    put(o,cut(pit(rd(f'ground_slam-{1+(i+2)%5}'),.5),.8,.5),.012,.7);put(o,grit(1.,60,500,4200,.0014,.006,.12,1.5,.5),.03,.11);put(o,cut(pit(rd(f'metalPot{1+i%3}'),R.uniform(.55,.7)),.5,.5),R.uniform(.10,.16),.40);t=T(.5);put(o,bp(nz(.5),1300,6500)*np.sin(pi*np.minimum(1,t/.1)*.5)*np.exp(-t/.13),.20,.20);return air(fade(sat(o,1.4),.0004,.25),.30,.8,1900)
+    put(o,cut(pit(rd(f'ground_slam-{1+(i+2)%5}'),.5),.8,.5),.012,.7);put(o,grit(1.,60,500,4200,.0014,.006,.12,1.5,.5),.03,.11);put(o,cut(pit(rd(f'metalPot{1+i%3}'),R.uniform(.55,.7)),.5,.5),R.uniform(.10,.16),.40);t=T(.5);put(o,bp(nz(.5),1300,6500)*np.sin(pi*np.minimum(1,t/.1)*.5)*np.exp(-t/.13),.20,.20);return air(fade(bp(sat(o,1.4),None,1900,1),.001,.25),.18,.8,1700)
 def skitL(): # 群れの足音：たくさんの脚が、道をたたいて走る「ザザザ、ドドド」
     n=N(3.);o=np.zeros(n);C=[claw(R.uniform(.7,1.25)) for _ in range(46)]
     for _ in range(330): lay(o,C[R.integers(46)],R.random()*3,R.uniform(.10,1.)**1.6)
@@ -197,7 +199,7 @@ def skitL(): # 群れの足音：たくさんの脚が、道をたたいて走�
     return o+cn(n,lambda f:pk(f,105,.5))*rms(o)*.32
 
 L_=lambda f,n:[(f.__name__+str(i),(lambda i=i:f(i))) for i in range(n)]
-ALL=[(f.__name__,f) for f in (trk0L,trk1L,trk2L,trk3L,scrL,grsL,grhL,grwL,eng0L,eng1L,eng2L,turL,tyrL)]+[*L_(tclk,5),*L_(tgo,2),*L_(tstp,2),*L_(fa,8),*L_(fs,8),*L_(fg,8),*L_(fm,6),*L_(fw,6),*L_(fr,6),*L_(fk,6),*L_(fl,3),*L_(step_s,8),*L_(step_m,5),*L_(step_l,4),*L_(robot_step,4),('skitL',skitL)]
+ALL=[(f.__name__,f) for f in (trk0L,trk1L,trk2L,trk3L,scrL,grsL,grhL,grwL,eng0L,eng1L,eng2L,turL,tyrL)]+[*L_(tclk,5),*L_(tgo,2),*L_(tstp,2),*L_(fa,8),*L_(fs,8),*L_(fg,8),*L_(fm,6),*L_(fw,6),*L_(fr,6),*L_(fh,5),*L_(fk,6),*L_(fl,3),*L_(step_s,8),*L_(step_m,5),*L_(step_l,4),*L_(robot_step,4),('skitL',skitL)]
 # 大きさ：耳の感じ方に近い重み（低い音を割り引く）で測った、いちばん大きい 60ms の強さをそろえる（teki_snd.py と同じ）
 def loud(x): f=np.maximum(np.fft.rfftfreq(len(x),1/SR),1);w=1/(1+(170/f)**2.2)*(1+.6*pk(f,3000,.8));y=np.fft.irfft(np.fft.rfft(x)*w,len(x));n=N(.06);e=np.convolve(y*y,np.ones(n)/n,'same') if len(y)<SR*3 else sosfilt(butter(1,5,fs=SR,output='sos'),y*y);return np.sqrt(e.max())
 # いちばん高い山が切れる音（足音など）は、切らずに小さくしまい、ゲームで鳴らすときに GN 倍する

@@ -48,7 +48,7 @@ function evFoot(x,y,z,g,me){if(asFoot(x,y,z,g,me))return;if(EV.v.foot_h)evS(evSo
 function evMe(dt){const V=VEH.cur,p=P.pos;
   if(!V&&!P.downed){const hs=Math.hypot(P.vel.x,P.vel.z);if((VR.on||FP.on)&&P.onGround&&P.rollT<=0&&P.downT<=0&&hs>1.2){const n=Math.floor(P.walk*.2387-.5);if(n!==EV.pw){if(EV.pw!=null)evFoot(p.x,p.y,p.z,.6+.4*Math.min(1,hs/8),1);EV.pw=n;}}
     if(!P.onGround)EV.air+=dt;else{if(EV.air>.3&&P.downT<=0){if(!asLand(p.x,p.y,p.z,Math.min(2.2,1.1+EV.air)))evFoot(p.x,p.y,p.z,Math.min(2.2,1.1+EV.air),1);evS('gear',p,.2,8,1,1,2);}EV.air=0;}
-    if(P.rollT>0!==EV.ro){EV.ro=P.rollT>0;if(EV.ro)evS('gear',p,.4,8,1,1,2);}}
+    if(P.rollT>0!==EV.ro){EV.ro=P.rollT>0;if(EV.ro){evS('gear',p,.4,8,1,1,2);asPlay('fk',p.x,p.y+.5,p.z,.2,6,.88,0);}}}
   const w=W.st[W.cur],T=w&&!V&&w.reload>0&&w.kind!=='call'?W.reloadT[W.cur]:0,u=T>0?1-T/w.reload:-1,a=EV.ru;if(u>=0&&a>=0&&a<u)for(const [t,n,r] of SQ.RS(w.model))if(a<t&&u>=t)evS(n,VR.on?_evp.copy(camera.position):p,.5,8,r,1,2);EV.ru=u;}
 // 重い足が地面に付いた：いま着いた足の場所（模型の脚と、足並みから計算する）、足のまわりへ押し出される土ぼこり、近いときの地ひびき（VR では画面をゆらさない）
 // EVU は [足 1 本の粒の数、広がる速さ、始めと終わりの大きさ、濃さ]
@@ -79,7 +79,7 @@ function evFrame(dt){if(!AC)return;asFrame(dt);if(!EV.raw){if(EN.ok)evLoad();ret
     // 足音：足が付く時（足並みが半周するたび）に合わせる
     const g=(e.gait||0)*ENS[t==='queen'?6:e.def.mesh].K+(A.gp||0)+(e.phase||0),n=Math.floor((t==='robot'?g-1.571:g)/Math.PI),o=A.vs;
     if(t==='ant'||t==='acid'){if(gnd&&e.moving>.08&&d2<3600){const q=e.moving/(1+d2/144);a+=q;ax+=p.x*q;ay+=p.y*q;az+=p.z*q;}if(d2<196)nc++;}
-    if(n!==o){A.vs=n;if(o!=null&&gnd&&Math.abs(n-o)<3&&e.moving>.1){if(t==='robot')evS('robot_step',evStomp(e,n,d2,.10,L),1.25,42,1,1);else if(t==='queen')evS('step_l',evStomp(e,n,d2,.12,L),1.25,42,1,1);else if(t==='beetle'){if(c!==2)evS('step_m',evStomp(e,n,d2,0,L),.85,20,1,0,1);}else if(d2<36||d2<196&&EV.nc<4)evS('step_s',p,.42,7,evR(e)*(t==='acid'?.92:1.05),0,1);}}
+    if(n!==o){A.vs=n;if(o!=null&&gnd&&Math.abs(n-o)<3&&e.moving>.1){if(t==='robot')evS('robot_step',evStomp(e,n,d2,.10,L),1.45,42,1,1);else if(t==='queen')evS('step_l',evStomp(e,n,d2,.12,L),1.45,42,1,1);else if(t==='beetle'){if(c!==2)evS('step_m',evStomp(e,n,d2,0,L),1,20,1,0,1);}else if(d2<36||d2<196&&EV.nc<4)evS('step_s',p,.50,7,evR(e)*(t==='acid'?.92:1.05),0,1);}}
     if(t==='robot'){const h=Math.floor(g/Math.PI);if(h!==A.vh){if(A.vh!=null&&gnd&&e.moving>.1)evS('robot_servo',p,.42,16,1);A.vh=h;}}}
   EV.nc=nc;
   // 羽の音：近い 3 匹は 1 匹ずつ、残りは群れとしてまとめて 1 つ
