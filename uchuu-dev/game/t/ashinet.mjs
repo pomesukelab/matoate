@@ -1,0 +1,20 @@
+// 二人プレイ：相方の足音と車両の音が、もう片方の画面でも聞こえるか。自分も車両に乗っているときの、相方の車両（音の名前の頭が b）も。最後が「全部 OK」なら通過
+//   HOST=ph DRAW=none node coop.mjs ./ashinet.mjs（スマホ同士）、DRAW=none node coop.mjs ./ashinet.mjs（Quest が部屋を作る）　PAGE2=前の版.html（参加する側だけ前の版。部屋を作った側だけを見る）
+import {go,calm,wait} from './go.mjs';const {A,B,S}=C,E=process.env,OLD=!!E.PAGE2&&E.PAGE2!=='index.html';let ng=0;const J=(p,s)=>p.evaluate(s=>{const r=__vr.ev_(s);return r===undefined?null:r;},s),ok=(n,b,m='')=>{if(!b)ng++;console.log(b?'OK':'NG',n,m);};
+await go(+(E.ML||1));await calm();for(const p of [A,B])await J(p,'(()=>{P.maxhp=P.hp=1e6;P.invuln=1e9;return 1;})()');console.log('形',await wait(async()=>await J(A,'VTanks.size')===4&&await J(B,'VTanks.size')===4,40000));
+await J(A,"(()=>{npcShoot=()=>{};window.HOLD=setInterval(()=>{for(const n of npcs){n.pos.set(0,-60,0);n.alive=false;}G.pending=[{type:'ant',n:1,t:99999}];for(const e of enemies)if(!e.dead){e.dead=true;e.deathT=0;}},30);return 1;})()");
+const N=OLD?[A]:[A,B];for(const p of N)await J(p,"(()=>{window.FT=[];const o=asFoot;asFoot=function(x,y,z,g,me){const r=o(x,y,z,g,me);FT.push([me?1:0,asSurf(x,y,z),RP?+Math.hypot(x-RP.pos.x,z-RP.pos.z).toFixed(1):-1,r?1:0]);return r;};return 1;})()");
+console.log('音',await wait(async()=>{for(const p of N)if(!await J(p,'AS.raw&&AS.got.tank&&AS.got.car&&!AS.n&&!!AS.v.fa'))return false;return true;},40000));
+const LP=p=>J(p,"[...ALO.keys()].filter(k=>/^[ab][egtsc]/.test(k)).sort().join(' ')"),put=(p,x,z)=>J(p,`(()=>{P.pos.set(RW/2+${x},floorAt(RW/2+${x},BS+${z}),BS+${z});P.vel.set(0,0,0);return 1;})()`);
+const drive=async(q,on)=>{if(q==='A')await A.evaluate(on=>dev.controllers.left.updateAxes('thumbstick',0,on?-1:0),on);else await B.evaluate(on=>{__vr.joy.id=on?1:null;__vr.joy.vx=0;__vr.joy.vy=on?1:0;},on);};
+// 足音
+for(const [q,p,o] of [['A',A,B],['B',B,A]]){if(OLD&&o===B)continue;await put(p,-2,4);await put(o,2,8);await S(900);await J(o,'(()=>{FT.length=0;return 1;})()');await drive(q,1);const t=await wait(async()=>await J(o,'FT.filter(q=>!q[0]&&q[3]&&q[2]<1.6).length')>=4,15000);await drive(q,0);const r=await J(o,'JSON.stringify(FT.filter(q=>!q[0]&&q[2]<1.6).slice(0,6))');ok(`${q} の足音が、もう片方で鳴る`,t!=='時間切れ',`${t} ${r}`);}
+// 車両：片方だけ乗る、二人が別々に乗る
+const ride=async(p,k,x,z)=>{await J(p,`(()=>{if(VEH.cur)vehToggle();return 1;})()`);await J(A,`(()=>{const v=VEH.list.find(q=>q.kind==='${k}');v.pos.set(RW/2+${x},floorAt(RW/2+${x},BS+${z}),BS+${z});v.yaw=v.turYaw=0;v.spd=0;v.maxhp=v.hp=1e6;return 1;})()`);await S(900);
+ for(let i=0;i<6&&!await J(p,'!!VEH.cur');i++){await J(p,`(()=>{const v=VEH.list.find(q=>q.kind==='${k}');P.pos.set(v.pos.x+vkD(v).hw+1,v.pos.y,v.pos.z);P.vel.set(0,0,0);return 1;})()`);await S(500);await J(p,'(()=>{if(!VEH.cur)vehToggle();return 1;})()');await S(700);}return J(p,'VEH.cur?VEH.cur.kind:""');};
+await J(A,"(()=>{VEH.list.forEach((o,j)=>o.pos.set(-60+j*12,0,-120));return 1;})()");await S(600);
+for(const [q,p,o] of [['A',A,B],['B',B,A]]){if(OLD&&o===B)continue;const k=await ride(p,'tank',0,14);await put(o,6,18);await S(700);const a=await LP(o);await drive(q,1);await S(2500);const b=await LP(o);await drive(q,0);await S(300);await J(p,'(()=>{if(VEH.cur)vehToggle();return 1;})()');await S(1500);const c=await LP(o);ok(`${q} の戦車が、歩いているもう片方に聞こえる`,k==='tank'&&/ae0/.test(a)&&/at\d/.test(b)&&c==='',`止まって「${a}」走って「${b}」降りて「${c}」`);}
+const k1=await ride(A,'tank',0,14),k2=await ride(B,'apc',6,14);await drive('A',1);await drive('B',1);await S(2500);const a=await LP(A),b=OLD?'':await LP(B);await drive('A',0);await drive('B',0);
+ok('二人が別々の車両（部屋を作った側）',k1==='tank'&&k2==='apc'&&/ae/.test(a)&&/at0/.test(a)&&/be/.test(a)&&/bty/.test(a),`「${a}」`);if(!OLD)ok('二人が別々の車両（参加した側）',/ae/.test(b)&&/aty/.test(b)&&/be/.test(b)&&/bt0/.test(b),`「${b}」`);
+await J(A,'(()=>{vehToggle();return 1;})()');await S(1500);const e=OLD?'':await LP(B),f=await LP(A);ok('相方が降りると、相方の車両の音だけ消える',(OLD||!/b[egt]/.test(e)&&/ae/.test(e))&&!/b[egt]/.test(f),`参加した側「${e}」　部屋を作った側「${f}」`);
+for(const p of N)ok('動作のエラーなし',!(await J(p,'frame.err?1:0')),await J(p,'frame.err?String(frame.err.stack).slice(0,300):""'));console.log(ng?`NG ${ng} 件`:'全部 OK');
