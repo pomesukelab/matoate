@@ -18,5 +18,9 @@ r("grav:.6,home:false,tgt:null,spd:TANK.speed,smoke:false});","grav:.6,home:fals
 # ---- 飛ぶ：照準を合わせた敵の、見えている体に当たる
 r("if(r.pos.distanceTo(sphBuf[k].c)<sphBuf[k].r+.4){boom=true;break;}if(boom)break;}","if(r.pos.distanceTo(sphBuf[k].c)<sphBuf[k].r+.4){boom=true;break;}if(!boom&&e===r.fe&&nrFoe(r,dt/steps))boom=true;if(boom)break;}")
 # 建物の形は、箱からはみ出している所（軒、屋根のはし）にも当たる。前は、弾が箱の中にいるときだけ調べていた。箱と板も、1 回の動きで通りこさないようにする
+# ロックした敵を追っている弾（g）だけは、前のまま。道すじの計算（part_nav.js）が、かどのすれすれを通るように作ってあるため
+r("function atRkt(p,v,h,L){","function atRkt(p,v,h,L,g){")
 r("  for(const b of atPt(p.x,p.z))if(b.state===0&&p.x>b.minX&&p.x<b.maxX&&p.z>b.minZ&&p.z<b.maxZ&&p.y<b.top&&p.y>(b.y0||0)-.2&&(!b.shp||atSeg(b,p,v,h)))return true;\n  if(SLABS.length&&inSlab(p,.2))return true;",
-  "  for(const b of atPt(p.x,p.z))if(b.state===0&&(b.shp?atSeg(b,p,v,h):nrBox(b,p,v,h,(b.y0||0)-.2,0)))return true;\n  if(SLABS.length&&nrSlab(p,v,h))return true;")
+  "  for(const b of atPt(p.x,p.z))if(b.state===0&&(g?p.x>b.minX&&p.x<b.maxX&&p.z>b.minZ&&p.z<b.maxZ&&p.y<b.top&&p.y>(b.y0||0)-.2&&(!b.shp||atSeg(b,p,v,h)):b.shp?atSeg(b,p,v,h):nrBox(b,p,v,h,(b.y0||0)-.2,0)))return true;\n  if(SLABS.length&&(g?inSlab(p,.2):nrSlab(p,v,h)))return true;")
+r("if(atRkt(r.pos,r.vel,dt/steps,props))boom=true;","if(atRkt(r.pos,r.vel,dt/steps,props,r.home&&r.tgt))boom=true;")
+r("if(atRkt(q.pos,q.vel,h,_nvs))return i;","if(atRkt(q.pos,q.vel,h,_nvs,1))return i;")

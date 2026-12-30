@@ -2,7 +2,7 @@
 //   スマホ ML=0,1,5,7,9,10,12 NODRAW=1 LAZY=1 node soloph_run.mjs ./nerai.mjs　　PC は UA=pc、一人称は FP=1、のぞいているときは ZM=1、SEED で街と場所、PAGE=../前の版.html で前の版、V=1 で例を出す
 //   K=street,foe,ground で場面、W=ST,RP,NP で武器（そのいちばん弱い物）、N で街の発数、T=ant,spider で敵。Quest は neraivr.mjs、戦車は neraitk.mjs。「全部 OK」なら通過
 // street：でたらめな所から、でたらめな向きに、ゲームの shoot() で撃つ（敵はいない）。終わった所が、照準の線より 1.5m をこえて上なら「上へ外れた」
-// foe：近く（3m）から遠く（40m）までの、止まっている敵の、見えている体のどこかに照準を合わせて撃つ。その敵に当たらなければ「外れ」
+// foe：近く（3m）から遠く（40m）までの、止まっている敵の、見えている体のどこかに照準を合わせて撃つ。その敵に当たらなければ「外れ」（筒の先は目より低いので、敵は見えていても、手前の岩や地面の盛り上がりにさえぎられるときは、数えない）
 // ground：森、渓谷、地下道で、地面までの長さ（nrGnd）を、5cm ずつ調べた答えと比べる
 const {ev,errs}=X;for(let i=0;i<60&&!(await ev(()=>{const f=__vr.ev_;if(f('typeof EN==="undefined"||EN.ok'))return true;f('frame(lastT+16.667)');return false;}));i++)await X.S(400);const E=process.env,K=(E.K||'street,foe,ground').split(','),pc=(a,b)=>(a/(b||1)*100).toFixed(1)+'%';let NG=0;const ok=(c,s)=>{if(!c)NG++;console.log('   '+(c?'OK':'NG'),s);};
 const PRE=`renderer.setAnimationLoop(null);for(const e of enemies)e.dead=true;enemies=[];G.pending=[];G.shake=0;P.invuln=1e9;for(const n of npcs)n.pos.y+=500;const pr=mulberry32(77),t0=performance.now();
@@ -31,7 +31,7 @@ for(const m of (E.ML||'0,1,5,7,9,10,12').split(',').map(Number)){
   for(const w of WS)w.spread=0;for(const w of WS)if(!w.grav||w.grav<12)F[w.series]={n:0,miss:0,ex:[],k:{}};
   for(const t of TS){for(const e of enemies)e.dead=true;enemies=[];const e=spawnEnemy(t,bx,bz+20);e.stag=0;e.hp=e.maxhp=1e9;
    for(const D of [3,6,10,16,25,40])for(let n=0;n<NF;n++){P.pos.set(bx,groundY(bx,bz),bz);const A=pr()*6.283,ex=bx+Math.sin(A)*(D+e.r),ez=bz+Math.cos(A)*(D+e.r);e.pos.set(ex,groundY(ex,ez)+(e.def.fly?2+pr()*5:0),ez);e.yaw=pr()*6.283;e.moving=pr();if(e.A){e.A.hm=null;e.A.sf=-1;}syncEnemyMeshes(time+=.21);
-     enemySpheres(e,sphBuf);let hit=false,HT=0;for(let g=0;g<30&&!hit;g++){const s=sphBuf[pr()*Math.min(4,enSph(e).length)|0];T.set(s.c.x+(pr()*2-1)*s.r,s.c.y+(pr()*2-1)*s.r,s.c.z+(pr()*2-1)*s.r);aim();syncEnemyMeshes(time);const h=rayAim(camera.position,d,camOff.dist*.9,cd+200);HT=h.t;hit=h.kind==='enemy';}if(!hit)continue;
+     enemySpheres(e,sphBuf);let hit=false,HT=0;for(let g=0;g<30&&!hit;g++){const s=sphBuf[pr()*Math.min(4,enSph(e).length)|0];T.set(s.c.x+(pr()*2-1)*s.r,s.c.y+(pr()*2-1)*s.r,s.c.z+(pr()*2-1)*s.r);aim();syncEnemyMeshes(time);const h=rayAim(camera.position,d,camOff.dist*.9,cd+200);HT=h.t;hit=h.kind==='enemy';}if(!hit)continue;muzzle(q);v.copy(camera.position).addScaledVector(d,HT).sub(q);const L=v.length();if(L>2){HM.rk=1;const B=rayAim(q,v.divideScalar(L),.3,L-1.2);HM.rk=0;if(B.kind&&B.kind!=='enemy')continue;}
      for(const w of WS){const Q=F[w.series];if(!Q||w.range<D+12)continue;const f=fire(w),n2=enemySpheres(e,sphBuf);let g=1e9;for(let i=0;i<n2;i++)g=Math.min(g,f.r.pos.distanceTo(sphBuf[i].c)-sphBuf[i].r);const bad=g>2.2&&Math.abs(f.t-HT)>1.6,k=t+' '+D+'m';Q.n++;const q=Q.k[k]||(Q.k[k]=[0,0]);q[0]++;if(bad){Q.miss++;q[1]++;if(Q.ex.length<6)Q.ex.push(k+'　終わり 照準の線より '+f.up.toFixed(1)+'m 上、'+f.t.toFixed(0)+'m 先、敵の体から '+g.toFixed(1)+'m');}}}}}
  muzzle=mz0;for(const r of rockets)scene.remove(r.mesh);rockets=[];O.ms=Math.round(performance.now()-t0);return JSON.stringify(O);})`)(N,fp,zm,WL,K,TS,NF);},[m,+(E.N||300),+(E.SEED||1),+(E.FP||0),+(E.ZM||0),(E.W||'ST,RP,HM,NP,GL,CB').split(','),K,(E.T||'ant,spider,wasp,beetle,drone,robot,queen').split(','),+(E.NF||24),PRE]));
  console.log(`作戦${m+1} ${r.map} 種${E.SEED||1}${+E.FP?' 一人称':+E.ZM?' のぞく':''}（${r.ms}ms）`);
