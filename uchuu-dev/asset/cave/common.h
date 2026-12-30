@@ -1,4 +1,4 @@
-static void cnt(const char*n){static int o;if(getenv("CNT"))fprintf(stderr,"  %-12s %d\n",n,W.ni/3-o);o=W.ni/3;} // 置いた物の三角形の数（CNT=1 で出す）
+static void cnt(const char*n){static int o,v;if(getenv("CNT"))fprintf(stderr,"  %-12s 三角 %6d 点 %6d\n",n,W.ni/3-o,W.nv-v);o=W.ni/3;v=W.nv;} // 置いた物の三角形の数（CNT=1 で出す）
 // どの作戦でも使う：岩のでこぼこ、置く場所さがし、よく置く物のまとまり
 static float sC(float i){int k=(int)clampf(i,0,40);return mixf(CPS[k],CPS[k+1],i-k);}
 static void stage(const cpt*cp,int n,const sta*t,int m){laneMake(cp,n);for(int i=0;i<n;i++){float b=1e9;for(int k=0;k<NF0;k++){float d=hypotf(FS[k].x-cp[i].x,FS[k].z-cp[i].z);if(d<b&&(i==0||FS[k].s>=CPS[i-1])){b=d;CPS[i]=FS[k].s;}}}CPS[n]=PL;LN->nt=m;for(int i=0;i<m;i++){LN->T[i]=t[i];LN->T[i].s=sC(t[i].s);}}

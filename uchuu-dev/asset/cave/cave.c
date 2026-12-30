@@ -59,6 +59,7 @@ static float (*WLV)(float x,float z); // 水面の高さ（無い所は -999）�
 #include "s13.h"
 #include "b13.h"
 #include "s14.h"
+#include "b14.h"
 #include "s15.h"
 // ================= 形を取り出す（surface nets）
 static float *DG;static int *IG;static int nx,ny,nz;static float VX,x0,gy0,z0;

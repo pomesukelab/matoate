@@ -14,6 +14,7 @@ static const float RK14[4][4]={{0},{2.0f,1.05f,.62f,.95f},{2.1f,.80f,.12f,.42f},
 #define CCZ 488.f
 #define PBX 28.f // きのこの森の池
 #define PBZ 385.f
+static float FA3[2]={-95.5f,112}; // 滝の広間の大きい滝の、出てくる所（x, z）
 static float PBY=-999,WPY=-999,WPX,WPZ; // 池の水面の高さ。滝つぼ（滝の広間）の水面の高さと場所（どちらも init14 で決める）
 #define LKX 38.f
 #define LKZ 291.f
@@ -31,6 +32,7 @@ static float air14(v3 p,const nea*n,float d){float x=p.x,y=p.y,z=p.z,s=n->sm;
   d=smax(d,hall(p,V(WAX,-12.4f,WAZ),28,32,.1f,34,7,2.1f,2.0f),4); // 滝の広間
   d=smax(d,hall(p,V(SHX,-39.5f,SHZ),31,26,.35f,27,7,2.1f,2.2f),4); // きのこの森
   d=smax(d,hall(p,V(CCX,-56.6f,CCZ),25,33,.05f,31,7,2.1f,1.9f),4); // まゆの広間
+  {float X=x-WAX+26,Y=y-(WPY+24.8f),Z=z-FA3[1];if(X>-15&&X<8&&fabsf(Y)<8&&fabsf(Z)<10){float r=hypotf(Z*.62f,(Y+.06f*X)*1.05f)/1.0f,e=2.45f+.5f*gn(X*.35f,4,2)-r;d=smax(d,fminf(e,fminf(X+13,8-X)),.8f);}} // 広間の西の壁の高い所の、大きい滝が出てくる穴
   float A[4]={mixf(1.7f,3.6f,fmaxf(cv,fmaxf(lk,wb))),mixf(.75f,1.35f,fmaxf(cv,wb))*(1-.45f*th),.55f*(1-th)*(1-.6f*lk),mixf(1.05f,.28f,fmaxf(th,sf))};lmix(n,RK14,A);
   d+=rockN(p,A[0],A[1],A[2])*(1-.75f*sf);
   if(fabsf(d)<5)d+=blk(p,mixf(6.2f,8.5f,fmaxf(lk,cv)),.5f,.3f)*A[3];
@@ -50,10 +52,11 @@ static void mat14(v3 p,v3 n,const nea*q,v3*c,float*k,int*f){float s=q->sm,wm=q->
   float nb=fbm(p.x*.055f+20,p.y*.055f,p.z*.055f,3),ms=ss(-.30f,.35f,gn(p.x*.075f,p.y*.06f,p.z*.075f+3)+.25f*gn(p.x*.27f,p.y*.2f,p.z*.27f)),yy=p.y-q->y;k[0]=co*(.95f+.9f*nb)+wb*(.05f+1.3f*nb)+st*ss(.05f,.45f,nb+.35f*ss(-4,30,p.x))*1.25f*ss(34,8,p.y)*(1-la)+lc*(.16f+1.35f*nb);k[1]=.18f+.30f*cv+.25f*st+lk*(.40f+.5f*ss(LKY+1.4f,LKY-.1f,p.y))+.15f*co+.46f*la+.20f*lb;k[2]=lk*.32f+.10f*la;k[3]=(la*(.35f+.50f*ms)*ss(30,8,yy)+lb*(.40f+.55f*ms))*(1-.6f*lk);
   if(*f){float e=fabsf(q->o);k[2]=.55f*ss(4,11,e)+.4f*gn(p.x*.13f+4,1,p.z*.13f);k[3]=.30f*lk;if(st>0)k[1]=fmaxf(k[1],.95f*ss(14,9,fminf(hypotf(p.x-FA1X-4,p.z-FA1Z-1.6f),hypotf(p.x-FA2X+3,p.z-FA2Z-2)+3)));if(wb+lc>0)*c=mix3(*c,V(1.75f,1.70f,1.60f),(wb+lc)*.8f*ss(-.05f,.35f,gn(p.x*.15f+7,2,p.z*.15f)));
     if(la+lb>0){*c=mix3(*c,had(*c,V(.60f,.82f,.44f)),fminf(1,la+lb)*(.35f+.60f*ms)*mixf(ss(2.0f,6.5f,e),1,.45f*lb));k[0]-=.5f*(la+lb);float yw,t,o=fabsf(strO(p.x,p.z,&yw,&t));if(o<12)k[1]=mixf(k[1],1.0f,la*ss(7.5f,3.0f,o)*.8f);k[1]=mixf(k[1],.95f,ss(15,8.5f,hypotf(p.x-PBX,p.z-PBZ))*lb);}}}
-static v3 HGP[60][2];static int NHG; // まゆを下げる糸の、上と下
+static v3 HGP[140][2];static int NHG; // まゆを下げる糸の、上と下
+static void bra14A(rng*R);static void bra14B(rng*R);static void bra14C(rng*R);static void wat14b(rng*R); // b14.h
 static void deco14(void){rng R={1401};float sh=sC(1.6f),s2=sC(2),s3=sC(3),s5=sC(5.3f),s6=sC(6),s7=sC(7),s8=sC(8),s9=sC(9.3f),s10=sC(10),s11=sC(11),s12=sC(12);(void)s7;(void)s10;cnt("岩");
   // ---- 大縦穴の底：がれきの山、前進基地、垂れた綱、卵
-  pile(-20,34,17,80,3.4f,&R);pile(33,16,9,24,1.6f,&R);stones(4,s2,60,&R);ups(6,sh,12,1.1f,.80f,&R);
+  pile(-13.5f,40,14,80,3.2f,&R);pile(33,16,9,24,1.6f,&R);stones(4,s2,60,&R);ups(6,sh,12,1.1f,.80f,&R);
   static const float LP[3][2]={{4,36},{-6,50},{17,42}};for(int i=0;i<3;i++){float x=LP[i][0],z=LP[i][1];lampP(x,z,V(6-x,0,62-z),46);}
   {v3 g=V(.15f,.17f,.095f),wd=V(.22f,.16f,.09f);tent(-13.5f,-10,-PI/2-.12f,3.8f,5.6f,3.0f,g,26);tent(-16.5f,-2.2f,-PI/2+.25f,3.6f,5.0f,2.9f,g,24);desk(-8.4f,-4.6f,-PI/2+.2f,3);towerL(-8.5f,-14.5f,.14f,5.8f,230,V(1,.93f,.80f));towerL(10.5f,-13.5f,-.22f,5.8f,230,V(1,.93f,.80f));genr(14.2f,-13,1.2f);mast(15.5f,-5.5f,12.5f);
     frm f=frY(10.6f,-6.2f,.2f);crate(&f,0,0,0,0,1.3f,g);crate(&f,1.75f,0,.1f,.1f,1.25f,g);crate(&f,.9f,.93f,.05f,.2f,1.1f,wd);crate(&f,.2f,0,1.5f,-.25f,1.0f,wd);crate(&f,2.1f,0,1.45f,.4f,.9f,g);for(int i=0;i<5;i++)drum(13.4f+.72f*(i%3)+.3f*(i/3),1.0f+.75f*(i/3),i&1?V(.05f,.12f,.06f):V(.33f,.06f,.03f));
@@ -85,13 +88,13 @@ static void deco14(void){rng R={1401};float sh=sC(1.6f),s2=sC(2),s3=sC(3),s5=sC(
   // ---- 卵の回廊：柱と柱の間に、両側の卵。奥に、とじた門
   for(float s=s12+4;s<PL-14;s+=7.6f)for(int e=-1;e<2;e+=2){v3 p,m;if(!wallAt(s,e>0?PI:0,1.2f,&p,&m))continue;p=mad(p,V(m.x,0,m.z),1.9f);eggs(p.x,p.z,5,1.8f,1.0f,30,&R);v3 h,q;for(int j=0;j<3;j++){float a=(e>0?PI-1:1)*(.24f+.17f*j);if(wallAt(s+rnr(&R,-1.6f,1.6f),a<0?PI+a:a,2.2f,&h,&q)){float v=.8f+.4f*rnf(&R),r=.62f+.35f*rnf(&R);egg(&W,mad(h,q,r*.5f),q,r,V(1.25f*v,.42f*v,.08f*v),.34f,&R);}}}
   for(int i=0;i<80;i++){float s=rnr(&R,s11,PL-10),a=rnr(&R,.22f,.78f)*PI;v3 p,m,q,b;if(!wallAt(s,a,2.5f,&p,&m)||!wallAt(s+rnr(&R,-7,7),PI-a+rnr(&R,-.4f,.4f),2.5f,&q,&b))continue;v3 md=mix3(p,q,.5f);if(md.y-gy(md.x,md.z)<6.5f)continue;strand(&W,p,q,.05f+.17f*rnf(&R)*rnf(&R),.05f,V(1,.76f,.62f),KB,9,6);}
-  int u=0;for(float s=s11;s<PL-12;s+=22,u++)light(off(s,0,12),u&1?V(.46f,.62f,1):V(1,.62f,.40f),u&1?26:30,5);gate(PL-3.4f,0,1,&R);light(off(PL-8.5f,0,6),V(1,.44f,.13f),190,3);light(off(PL-5,3,1.5f),V(1,.44f,.13f),30,1);cnt("回廊");}
+  int u=0;for(float s=s11;s<PL-12;s+=22,u++)light(off(s,0,12),u&1?V(.46f,.62f,1):V(1,.62f,.40f),u&1?26:30,5);gate(PL-3.4f,0,1,&R);light(off(PL-8.5f,0,6),V(1,.44f,.13f),190,3);light(off(PL-5,3,1.5f),V(1,.44f,.13f),30,1);cnt("回廊");{rng Q={1411};bra14A(&Q);Q.s=1412;bra14B(&Q);Q.s=1413;bra14C(&Q);}}
 static float lv14(float x,float z,float*fx,float*fz){*fx=.12f;*fz=.05f;return lakeQ(x,z)<1.3f&&z<345?LKY:-999;}
 static float lv14b(float x,float z,float*fx,float*fz){float a=hypotf(x-FA1X-4.4f,z-FA1Z-1.6f),b=hypotf(x-FA2X+3.4f,z-FA2Z-2.4f);float dx=a<b?x-FA1X-4.4f:x-FA2X+3.4f,dz=a<b?z-FA1Z-1.6f:z-FA2Z-2.4f,l=hypotf(dx,dz)+1;*fx=dx/l*.6f;*fz=dz/l*.6f;return a<11||b<9?-.42f:-999;}
 static float lv14s(float x,float z,float*fx,float*fz){float y,t,o=strO(x,z,&y,&t);*fx=*fz=0;if(fabsf(o)>13||t<0||t>SM.L-1.5f)return -999;float e=.8f,a,b,t1=t,t2=t;strO(x+e,z,&a,&t1);strO(x,z+e,&b,&t2);float gx=t1-t,gz=t2-t,l=hypotf(gx,gz),sp=ss(16,8,hypotf(x-WPX,z-WPZ));if(l>.01f&&l<4){*fx=gx/l*mixf(1.0f,.25f,sp);*fz=gz/l*mixf(1.0f,.25f,sp);}return y;} // 滝の道の沢
 static float lv14p(float x,float z,float*fx,float*fz){*fx=.04f;*fz=-.03f;return hypotf(x-PBX,z-PBZ)<12?PBY:-999;} // きのこの森の池
 static float wlv14(float x,float z){float a,b;return fmaxf(fmaxf(lv14(x,z,&a,&b),lv14b(x,z,&a,&b)),fmaxf(lv14s(x,z,&a,&b),lv14p(x,z,&a,&b)));}
-static void wat14(void){rng R={1444};water(LKX-66,LKZ-62,LKX+66,LKZ+62,1.8f,lv14);water(-42,-16,36,18,.9f,lv14b);water(SM.x0,SM.z0,SM.x0+SM.w,SM.z0+SM.h,.8f,lv14s);water(PBX-13,PBZ-13,PBX+13,PBZ+13,.9f,lv14p);fall(FA1X,FA1Z,82,-.5f,5.5f,1.224f,4.6f);fall(FA2X,FA2Z,84,-.5f,3.6f,-.96f,4);
+static void wat14(void){rng R={1444};{rng Q={1445};wat14b(&Q);}water(LKX-66,LKZ-62,LKX+66,LKZ+62,1.8f,lv14);water(-42,-16,36,18,.9f,lv14b);water(SM.x0,SM.z0,SM.x0+SM.w,SM.z0+SM.h,.8f,lv14s);water(PBX-13,PBZ-13,PBX+13,PBZ+13,.9f,lv14p);fall(FA1X,FA1Z,82,-.5f,5.5f,1.224f,4.6f);fall(FA2X,FA2Z,84,-.5f,3.6f,-.96f,4);
   // 縦穴：上から下がる綱
   for(int i=0;i<5;i++){float x=-3+1.7f*i,z=-12.5f+(i&1);v3 P[12];float Q[12];for(int j=0;j<12;j++){float t=j/11.f;P[j]=V(x+(i-2)*1.4f*t,gy(x,z)+.05f+88*t,z-15*t*t);Q[j]=.030f;}thrP(P,Q,12,V(.42f,.36f,.26f),&R);}{v3 q=V(3.4f,gy(3.4f,-15)+3.7f,-15);thr(q,V(4.5f,88,-27),.030f,0,V(.42f,.36f,.26f),&R);}
   // 糸の広間：6 つの結び目から四方へ張った糸と大きな幕、壁の穴のじょうごの巣、垂れ幕、まゆ

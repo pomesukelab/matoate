@@ -1,10 +1,11 @@
 // 作戦 13 の分かれ道に置く物と明かり：A 工事のトンネル、B 裂け目を見下ろす棚、C 川ぞいの道
 // ---- 分かれ目の印：2 枚の矢の板。上は奥へ進むもとの道（緑）、下は分かれ道（黄）。道が二つに分かれる、間に立つ
 static void arrB(const frm*f,float y,int d,v3 c){float k[4]={3.4f,0,0,0};bxF(f,0,y,0,.96f,.29f,.022f,V(.030f,.036f,.040f),E0,K0,4);for(int s=-1;s<2;s+=2)bxF(f,0,y+.27f*s,-.020f,.96f,.020f,.012f,mul(c,.55f),E0,K0,4);for(int i=0;i<3;i++){float x=(i-1)*.56f*d;for(int s=-1;s<2;s+=2)quadM(&W,at(f,x-.14f*d-.085f,y+.21f*s,-.032f),at(f,x-.14f*d+.085f,y+.21f*s,-.032f),at(f,x+.14f*d+.085f,y,-.032f),at(f,x+.14f*d-.085f,y,-.032f),c,mul(c,2.6f),k,2,1);}}
+static void signF(float X,float Z,float yaw,int s,rng*R){frm f=frY(X,Z,yaw);for(int i=-1;i<2;i+=2)rail3(at(&f,i*.72f,-.15f,.04f),at(&f,i*.72f,2.95f,.04f),.034f,V(.32f,.32f,.30f));arrB(&f,2.62f,-s,STG);arrB(&f,1.92f,s,STY);light(at(&f,-s*.7f,2.6f,-1.0f),STG,11,.3f);light(at(&f,s*.7f,1.7f,-1.0f),STY,11,.3f);(void)R;} // s=1 なら、分かれ道は右
 static void forkS(int l,float m,rng*R){const lan*q=LN+l;float t=8;for(;t<60;t+=1){smp b=atS(q->u0+t);float d=1e9f;for(float v=q->c0-10;v<q->c0+70;v+=1){smp a=atS(v);if(a.l!=q->j0)continue;d=fminf(d,hypotf(a.x-b.x,a.z-b.z));}if(d>m)break;}
   smp b=atS(q->u0+t),a;float d=1e9f;for(float v=q->c0-10;v<q->c0+70;v+=.5f){smp e=atS(v);if(e.l!=q->j0)continue;float w=hypotf(e.x-b.x,e.z-b.z);if(w<d){d=w;a=e;}}
   float X=(a.x+b.x)/2,Z=(a.z+b.z)/2;v3 T=nrm(V(a.tx+b.tx,0,a.tz+b.tz));int s=(b.x-a.x)*T.z-(b.z-a.z)*T.x>0?1:-1; // s=1：分かれ道は、来る人から見て右
-  frm f=frY(X,Z,atan2f(T.x,T.z));for(int i=-1;i<2;i+=2)rail3(at(&f,i*.72f,-.15f,.04f),at(&f,i*.72f,2.95f,.04f),.034f,V(.32f,.32f,.30f));arrB(&f,2.62f,-s,STG);arrB(&f,1.92f,s,STY);light(at(&f,-s*.7f,2.6f,-1.0f),STG,11,.3f);light(at(&f,s*.7f,1.7f,-1.0f),STY,11,.3f);
+  signF(X,Z,atan2f(T.x,T.z),s,R);
   for(int i=0;i<2;i++){v3 p=off(q->u0+t+6+9*i,(i&1?-1:1)*2.4f,0);stick(p.x,p.z,STY,3.2f,R);}}
 // ---- A 工事のトンネル。作りかけの地下鉄：コンクリートの輪の壁、発進の立て穴、穴を掘る機械
 #define TR 7.05f // 輪の内側の半径と、まん中の高さ
