@@ -1,6 +1,6 @@
 // 地下ステージ（作戦 13・14・15）の二人プレイ：2 台が同じ洞くつにいるか、途中から加われるか、読んでいる間に戻ったら始まらないか、相方のページが前の版のときは前の洞くつになるか
-// HOST=ph DRAW=none node coop.mjs ./chikanet.mjs　　相方が前の版のときは、PAGE=index.html PAGE2=前の版.html を付ける。「全部 OK」なら通過
-import {go,calm,wait,pl} from './go.mjs';const {A,B,S,st}=C;let NG=0;const L=(k,o)=>console.log(k,typeof o==='string'?o:JSON.stringify(o)),ok=(k,v,o='')=>{if(!v)NG++;L((v?'OK ':'NG ')+k,o);},OLD=!!process.env.PAGE2;
+// HOST=ph DRAW=none node coop.mjs ./chikanet.mjs　　相方が前の版のときは、PAGE=index.html PAGE2=前の版.html を付ける（pub69 までの版は、前の洞くつ。pub70 からの版は、同じ洞くつ。その版の形は t/前の版.cv/ に置く）。「全部 OK」なら通過
+import {go,calm,wait,pl} from './go.mjs';const {A,B,S,st}=C;let NG=0;const L=(k,o)=>console.log(k,typeof o==='string'?o:JSON.stringify(o)),ok=(k,v,o='')=>{if(!v)NG++;L((v?'OK ':'NG ')+k,o);},old=p=>p.evaluate(()=>__vr.ev_('typeof cwUse==="undefined"')),OLD=await old(A)||await old(B);
 const q=p=>p.evaluate(()=>__vr.ev_(`(()=>{const n=typeof CW!=='undefined'&&CW.D?Object.keys(CW.d).find(k=>CW.d[k]===CW.D):'前の洞くつ',g=[];if(CAVE)for(let i=0;i<CAVE.smp.length;i+=9){const p=CAVE.smp[i];g.push(Math.round(groundY(p.x+2,p.z-1)*50));}let h=0;for(const v of g)h=(h*31+v)|0;return {n,h,s:G.state,m:stageIdx,on:NET.on,L:CAVE&&Math.round(CAVE.L),rp:!!RP,p:[P.pos.x,P.pos.y,P.pos.z].map(v=>+v.toFixed(1)).join(' ')};})()`));
 const same=async(k,want)=>{const a=await q(A),b=await q(B);ok(k,a.n===b.n&&a.h===b.h&&a.on&&b.on&&a.n===want,`${a.n} / ${b.n}　床 ${a.h===b.h?'同じ':'違う'}　長さ ${a.L} / ${b.L}`);};
 const N=['c13','c14','c15'];

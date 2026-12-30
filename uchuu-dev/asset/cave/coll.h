@@ -192,7 +192,7 @@ static int chunkU(float u){int l=laneU(u),n=CH0[l+1]-CH0[l];return CH0[l]+(int)c
 // ---- 見える区画：人が立てる所（目の高さと、後ろから見るカメラの高さ）から、四方八方へ線を飛ばし、どの区画の岩まで見えるかを区画ごとに調べる。
 // ゲームは、いまの区画から見える区画（VIS）だけを描く
 #define VCM 160
-static unsigned char VIS[VCM][VCM];static int VNC;
+static unsigned char VIS[VCM][VCM],VADJ[VCM][VCM];static int VNC;
 static void visMap(void){VNC=CH0[NLN];if(VNC>VCM){fprintf(stderr,"区画が多すぎます %d\n",VNC);exit(1);}static int M[VCM][VCM];memset(M,0,sizeof M);int n=0,st=6;long rays=0;
   #pragma omp parallel for schedule(dynamic,4) reduction(+:n,rays)
   for(int j=0;j<wh;j+=st)for(int i=0;i<ww;i+=st){if(WG[(size_t)j*ww+i]<=2)continue;float x=wx0+i*.5f,z=wz0+j*.5f,y=gy(x,z);int c=chunkU(nearP(x,z).u);rng R={(uint32_t)(j*7919+i+1)};static const float H[4]={1.5f,3.6f,6.5f,11.f};
@@ -200,8 +200,24 @@ static void visMap(void){VNC=CH0[NLN];if(VNC>VCM){fprintf(stderr,"区画が多�
       #pragma omp atomic
       M[c][m]++;}}}}
   // となりの区画から見える所も足す（調べた線のすき間の分のゆとり）。分かれ目では、つながる道の区画も、となり
-  static unsigned char A[VCM][VCM];memset(A,0,sizeof A);
+  unsigned char(*A)[VCM]=VADJ;memset(VADJ,0,sizeof VADJ);
   #define ADJ(a_,b_) {int p=a_,q=b_;A[p][q]=A[q][p]=1;}
   for(int c=0;c<VNC;c++)A[c][c]=1;for(int l=0;l<NLN;l++){for(int c=CH0[l];c<CH0[l+1]-1;c++)ADJ(c,c+1)if(!l)continue;if(LN[l].j0>=0)ADJ(CH0[l],chunkU(LN[l].c0))if(LN[l].j1>=0)ADJ(CH0[l+1]-1,chunkU(LN[l].c1))}
   double all=0;for(int c=0;c<VNC;c++){memcpy(VIS[c],A[c],VNC);for(int d=0;d<VNC;d++)if(A[c][d])for(int m=0;m<VNC;m++)if(M[d][m])VIS[c][m]=1;for(int m=0;m<VNC;m++)all+=VIS[c][m];}
   fprintf(stderr,"見える区画 平均 %.1f / %d（立つ所 %d、線 %ld 本）\n",all/VNC,VNC,n,rays);}
+// ---- 見える区画の、細かい方：8m 角のますごとに、そこにカメラがあるとき（人の頭の上と、人の後ろ 3.6m まで。ますのまわり 2.5m も）に見える区画。
+// 上の表は、となりの区画（およそ 60m 分）から見える物を全部描くので、広間のはしまで歩けるようにすると、見えない岩まで描く分がふえる。調べた線が少ないますは空にして、上の表を使う
+#define VGS 8.f
+static int vgw,vgh;static float vgx,vgz;static unsigned char*VGB,*VGO;
+static void seeMap(void){vgx=wx0;vgz=wz0;vgw=(int)ceilf(ww*.5f/VGS)+1;vgh=(int)ceilf(wh*.5f/VGS)+1;VGB=calloc((size_t)vgw*vgh,VNC);VGO=calloc(vgw*vgh,1);int*RN=calloc(vgw*vgh,4);long rays=0;const int st=4;
+  #pragma omp parallel for schedule(dynamic,4) reduction(+:rays)
+  for(int j=0;j<wh;j+=st)for(int i=0;i<ww;i+=st){if(WG[(size_t)j*ww+i]<=2)continue;float x=wx0+i*.5f,z=wz0+j*.5f,y=gy(x,z);rng R={(uint32_t)(j*6271+i*3+7)};static const float H[4]={1.6f,3.2f,6.f,10.5f};
+    for(int h=0;h<4;h++){v3 o=V(x,y+H[h],z);if(h&&field(o)<.35f)break;int K=h<2?7:3;for(int k=0;k<K;k++){v3 c=o;if(k){float a=rnf(&R)*6.2831853f,r=rnr(&R,.8f,3.9f);v3 d=V(cosf(a),0,sinf(a));float T=r+.35f,U,W_;if(bvhHit(&BV,o,d,&T,&U,&W_,0)>=0)r=T-.35f;if(r<.4f)continue;c=mad(o,d,r);}
+      int L[4],nl=0;for(int b=(int)floorf((c.z-vgz-2.5f)/VGS);b<=(int)floorf((c.z-vgz+2.5f)/VGS);b++)for(int a=(int)floorf((c.x-vgx-2.5f)/VGS);a<=(int)floorf((c.x-vgx+2.5f)/VGS);a++)if(a>=0&&b>=0&&a<vgw&&b<vgh&&nl<4)L[nl++]=b*vgw+a;
+      int me=chunkU(nearP(c.x,c.z).u);for(int q=0;q<nl;q++)for(int m=0;m<VNC;m++)if(VADJ[me][m])VGB[(size_t)L[q]*VNC+m]=1;
+      const int N=150;rays+=N;for(int q=0;q<nl;q++){
+        #pragma omp atomic
+        RN[L[q]]+=N;}
+      for(int n=0;n<N;n++){float u=rnr(&R,-1,1),a=rnf(&R)*6.2831853f,r=sqrtf(fmaxf(0,1-u*u));v3 d=nrm(V(r*cosf(a),u*.8f,r*sinf(a)));float T=400,U,W_;if(bvhHit(&BV,c,d,&T,&U,&W_,0)<0)continue;v3 p=mad(c,d,T);float e=nearP(p.x,p.z).u;int l=laneU(e);for(int g=-1;g<2;g++){float v=e+g*4;if(v<LN[l].u0||v>LN[l].u0+LN[l].L)continue;int m=chunkU(v);for(int q=0;q<nl;q++)VGB[(size_t)L[q]*VNC+m]=1;}}}}}
+  int n=0;double all=0;for(int q=0;q<vgw*vgh;q++){VGO[q]=RN[q]>=6000;if(!VGO[q])continue;n++;for(int m=0;m<VNC;m++)all+=VGB[(size_t)q*VNC+m];}free(RN);
+  fprintf(stderr,"見える区画（8m のますごと） 平均 %.1f / %d（ます %d、線 %ld 本）\n",all/n,VNC,n,rays);}
