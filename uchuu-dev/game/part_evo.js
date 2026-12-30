@@ -10,7 +10,7 @@ const EVK={ant:{v:'ant',g:1,f:20,r:1,al:'ant_alert'},acid:{v:'ant',g:1,f:20,r:.8
 async function evLoad(){if(EV.ld||performance.now()<EV.rt)return;EV.ld=1;EV.rt=performance.now()+20000;try{const q=await fetch('fp/en/snd.bin');if(!q.ok)throw new Error('snd '+q.status);const b=await q.arrayBuffer(),n=new DataView(b).getUint32(0,true);EV.h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));EV.o=4+n;EV.raw=b;}catch(e){EV.ld=0;console.warn('敵の音',e);}}
 function evDec(k){const [o,l,L]=EV.h[k];AC.decodeAudioData(EV.raw.slice(EV.o+o,EV.o+o+l),b=>{const c=b.getChannelData(0);let i=0;for(;i<Math.min(c.length,6000);i++)if(Math.abs(c[i])>.012)break;const t=Math.max(0,i-6)/b.sampleRate;
   if(L){SFX.buf['a_e'+k]=b;SFX.off['a_e'+k]=t;ARM.lp['e'+k]=L;return;}SFX.buf['e_'+k]=b;SFX.off['e_'+k]=t;const n=k.replace(/\d+$/,'');(EV.v[n]=EV.v[n]||[]).push('e_'+k);if(n!==k)EV.v[k]=['e_'+k];},()=>{});}
-function evNeed(t){if(EV.got[t]||!EV.raw||!AC)return;EV.got[t]=1;for(const p of EVG[t]||[])if(!EV.got['/'+p]){EV.got['/'+p]=1;for(const k in EV.h)if(k.startsWith(p))evDec(k);}}
+function evNeed(t){if(EV.got[t]||!EV.raw||!AC)return;EV.got[t]=1;for(const p of EVG[t]||[])if(!EV.got['/'+p]){EV.got['/'+p]=1;for(const k in EV.h)if(k.startsWith(p)&&!(AS.h&&(AS.h[k]||p==='foot_')))evDec(k);}} // 足音は、新しい物（part_ashi.js）があれば、そちらを使う
 const EVB=['tk','ts','tf','th'],_evp=new V3();
 const evEar=()=>VR.on||G.state==='title'?camera.position:P.pos,evR=e=>clamp(Math.sqrt((e.def.scale||1)/(e.s||1)),.7,1.25);
 // 種類 nm の音を、場所 p で 1 つ鳴らす。遠くて聞こえない音、同じ音の重なり、鳴らしすぎは省く（遠い音は、余っているときだけ鳴らす。pr=1 は必ず鳴らす）。音がまだ無ければ false
@@ -43,11 +43,11 @@ function evHit(e,force,blast,ric){if(blast||force<3||e.hidden||!EV.v.hit_c)retur
 function evBurst(e,p){if(!EV.v.burst)return false;evS('burst',p,.34+.16*Math.min(2.2,e.s),16+e.s*5,clamp(1.5/Math.sqrt(e.s),.55,1.15));return true;}
 // 人の足音：かたい地面と、草や土で使い分ける（me=自分）
 function evSoft(x,z){if(CAVE)return false;if(MAPTYPE==='forest'||MAPTYPE==='gorge')return true;for(const q of parks)if(x>q[0]&&x<q[0]+32&&z>q[1]&&z<q[1]+32)return true;return false;}
-function evFoot(x,y,z,g,me){if(EV.v.foot_h)evS(evSoft(x,z)?'foot_g':'foot_h',_evp.set(x,y,z),g*(me?.16:.24),me?8:4,1,me,2);}
+function evFoot(x,y,z,g,me){if(asFoot(x,y,z,g,me))return;if(EV.v.foot_h)evS(evSoft(x,z)?'foot_g':'foot_h',_evp.set(x,y,z),g*(me?.16:.24),me?8:4,1,me,2);}
 // 自分の音：一人称と VR の足音（三人称は part_sq.js が、足の着く時に鳴らす）、着地、転がる、弾の入れかえ（手の動きと同じ時に）
 function evMe(dt){const V=VEH.cur,p=P.pos;
   if(!V&&!P.downed){const hs=Math.hypot(P.vel.x,P.vel.z);if((VR.on||FP.on)&&P.onGround&&P.rollT<=0&&P.downT<=0&&hs>1.2){const n=Math.floor(P.walk*.2387-.5);if(n!==EV.pw){if(EV.pw!=null)evFoot(p.x,p.y,p.z,.6+.4*Math.min(1,hs/8),1);EV.pw=n;}}
-    if(!P.onGround)EV.air+=dt;else{if(EV.air>.3&&P.downT<=0){evFoot(p.x,p.y,p.z,Math.min(2.2,1.1+EV.air),1);evS('gear',p,.2,8,1,1,2);}EV.air=0;}
+    if(!P.onGround)EV.air+=dt;else{if(EV.air>.3&&P.downT<=0){if(!asLand(p.x,p.y,p.z,Math.min(2.2,1.1+EV.air)))evFoot(p.x,p.y,p.z,Math.min(2.2,1.1+EV.air),1);evS('gear',p,.2,8,1,1,2);}EV.air=0;}
     if(P.rollT>0!==EV.ro){EV.ro=P.rollT>0;if(EV.ro)evS('gear',p,.4,8,1,1,2);}}
   const w=W.st[W.cur],T=w&&!V&&w.reload>0&&w.kind!=='call'?W.reloadT[W.cur]:0,u=T>0?1-T/w.reload:-1,a=EV.ru;if(u>=0&&a>=0&&a<u)for(const [t,n,r] of SQ.RS(w.model))if(a<t&&u>=t)evS(n,VR.on?_evp.copy(camera.position):p,.5,8,r,1,2);EV.ru=u;}
 // 重い足が地面に付いた：いま着いた足の場所（模型の脚と、足並みから計算する）、足のまわりへ押し出される土ぼこり、近いときの地ひびき（VR では画面をゆらさない）
@@ -63,7 +63,7 @@ const EVD=[[.80,.76,.69],[.70,.62,.48],[.76,.79,.82]]; // 固い地面、草や�
 // 戻り値は、いちばん近くに着いた足の場所（足音をそこから鳴らす）
 function evStomp(e,n,d2,k,L){const c=evFeet(e,n);let q=e.pos,m=1e9;for(let i=0;i<c;i++){const f=_evf[i],d=f.distanceToSquared(L);if(d<m){m=d;q=f;}if(d2<6400&&Math.abs(f.y-e.pos.y)<3)evDust(f.x,f.y+.1,f.z,EVU[e.type],WETU.value>0);}
   if(k&&!VR.on&&d2<2025)G.shake=Math.max(G.shake||0,k*(1-Math.sqrt(d2)/45));return q;}
-function evFrame(dt){if(!AC)return;if(!EV.raw){if(EN.ok)evLoad();return;}const S=G.state;if(S!=='playing'&&S!=='win'&&S!=='over')return;
+function evFrame(dt){if(!AC)return;asFrame(dt);if(!EV.raw){if(EN.ok)evLoad();return;}const S=G.state;if(S!=='playing'&&S!=='win'&&S!=='over')return;
   if(EV.st!==WAVES){EV.st=WAVES;EV.sa=EV.sb=EV.sw=null;const s=JSON.stringify(WAVES);evNeed('all');for(const t in EVK)if(s.includes('"'+t+'"'))evNeed(t);}
   EV.tk=Math.min(8,EV.tk+dt*13);EV.ts=Math.min(4,EV.ts+dt*9);EV.tf=Math.min(3,EV.tf+dt*9);EV.th=Math.min(3,EV.th+dt*13);if(S==='playing')evMe(dt);const L=evEar(),F=EV.fl,nE=enemies.length;F.length=0;let a=0,ax=0,ay=0,az=0,b=0,bx=0,by=0,bz=0,w=0,wx=0,wy=0,wz=0,wn=0,nc=0,ch=0;
   for(const e of enemies){const A=e.A,t=e.type,K=EVK[t];if(!A||!K||e.hidden)continue;if(!EV.got[t])evNeed(t);const p=e.pos,dx=p.x-L.x,dy=p.y-L.y,dz=p.z-L.z,d2=dx*dx+dy*dy+dz*dz;
