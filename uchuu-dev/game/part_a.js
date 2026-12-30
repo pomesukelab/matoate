@@ -5,7 +5,7 @@
    P.yaw は頭の向き（進む向き・レーダー）、aimDir() は銃を持つ手の向き。
    VR.R は銃の手、VR.L は支える手（左利きの設定では左右が入れ替わる）。 */
 // 遊ぶ人が作戦室の「設定」で変える値（この端末に保存）
-const VRS={turn:30,vig:2,spd:1,cnt:1,det:1,lefty:false,help:true,fps:true};
+const VRS={turn:30,vig:2,spd:1,cnt:1,det:1,lefty:false,help:true,fps:true,rad:1};
 try{const o=JSON.parse(localStorage.getItem('hf.vr')||'null');if(o)for(const k in VRS)if(typeof o[k]===typeof VRS[k])VRS[k]=o[k];}catch(e){}
 const VRC={eye:1.62,           // 立っているときの目の高さ（m）。座っていてもこの高さから見える
   scale:.9,                   // 描画の細かさ（1 が標準）。下げると軽くなる
@@ -37,15 +37,12 @@ function uWrap(x,s,px,py,w,sz,lh,max,col,wt){x.font=`${wt||500} ${sz}px ${VRF}`;
   for(const ch of String(s)){if(ch==='\n'){out.push(ln);ln='';continue;}if(ln&&x.measureText(ln+ch).width>w&&!'。、」）！？ー'.includes(ch)){out.push(ln);ln='';}ln+=ch;}if(ln)out.push(ln);
   for(const l of out){if(n>=max)break;x.fillText(n===max-1&&out.length>max?l.slice(0,-1)+'…':l,px,py+n*lh);n++;}return py+n*lh;}
 function uStripe(x,y,w,h){x.save();x.beginPath();x.rect(0,y,w,h);x.clip();x.fillStyle=UC.ink;x.fillRect(0,y,w,h);x.fillStyle=UC.hz;for(let i=-h*2;i<w+h;i+=h*2.6){x.beginPath();x.moveTo(i,y+h);x.lineTo(i+h,y);x.lineTo(i+h*2.3,y);x.lineTo(i+h*1.3,y+h);x.fill();}x.restore();}
-// ---- 画面に固定した表示：左上に装甲と作戦の状況、右上にレーダー、銃と反対側の下に弾数。頭に付いてくるので、いつも同じ場所に見える
+// ---- 画面に固定した表示：左上に装甲と作戦の状況、右上にレーダー（part_rad.js）、銃と反対側の下に弾数。頭に付いてくるので、いつも同じ場所に見える
 const VRhd=new THREE.Group(),HUDD=1.5;VRhd.visible=false;VR.cam.add(VRhd); // HUDD＝目からの距離（m）
-function vrFix(m,yaw,pit){const a=yaw*Math.PI/180,b=pit*Math.PI/180;m.position.set(Math.sin(a)*Math.cos(b)*HUDD,Math.sin(b)*HUDD,-Math.cos(a)*Math.cos(b)*HUDD);m.rotation.set(b,-a,0,'YXZ');} // 画面の中の角度（度）で置き、目のほうへ向ける
+function vrFix(m,yaw,pit,d=HUDD){const a=yaw*Math.PI/180,b=pit*Math.PI/180;m.position.set(Math.sin(a)*Math.cos(b)*d,Math.sin(b)*d,-Math.cos(a)*Math.cos(b)*d);m.rotation.set(b,-a,0,'YXZ');} // 画面の中の角度（度）で置き、目のほうへ向ける
 // 街や敵よりは必ず手前に見せ、目から 0.7m より近い銃や手には隠れるようにする（奥の表示が手前の銃に重なると、二重に見えて疲れる）
 function vrOver(m,ord){m.renderOrder=ord;m.frustumCulled=false;m.material.depthTest=true;m.material.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=(projectionMatrix[3][2]/.7-projectionMatrix[2][2])*gl_Position.w;');};return m;}
 const VRst=vrPanel(384,270,.445,.3129,VRhd),VRam=vrPanel(320,116,.33,.1196,VRhd);vrOver(VRst.m,56);vrOver(VRam.m,56);vrFix(VRst.m,-20,10.8);
-const VRrad=(()=>{const g=new THREE.Group(),t=new THREE.CanvasTexture(radar);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;const bm=o=>new THREE.MeshBasicMaterial(Object.assign({transparent:true,fog:false,depthWrite:false},o));
-  const d=vrOver(vrOnly(new THREE.Mesh(new THREE.CircleGeometry(.166,44),bm({map:t}))),56),me=vrOver(vrOnly(new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([0,.0155,0,-.0105,-.0105,0,.0105,-.0105,0],3)),bm({color:0xefe6d2}))),57);
-  g.add(d,me);VRhd.add(g);vrFix(g,19.5,12.5);return {g,d,t};})();
 // 支える手（手袋）。板がなくなると手の場所が分からなくなるので、形だけ見せる
 const VRhand=(()=>{const A=[],N=[],box=(w,h,d,x,y,z,rx,ry)=>{const g=new THREE.BoxGeometry(w,h,d).toNonIndexed();g.applyMatrix4(new M4().compose(new V3(x,y,z),new Q().setFromEuler(new THREE.Euler(rx||0,ry||0,0)),new V3(1,1,1)));A.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);};
   box(.032,.08,.08,-.02,0,.012);box(.05,.064,.075,-.01,-.002,.088);for(let i=0;i<4;i++){box(.05,.0175,.024,.002,.03-i*.0205,-.038);box(.02,.0175,.036,.028,.03-i*.0205,-.018);}box(.022,.022,.056,.006,.049,-.004,.22,-.4);
@@ -65,7 +62,7 @@ vrHands();
 function vrHud(dt){
   VRhd.visible=G.state==='playing'&&!VR.lobby&&!VR.loading&&!UI.view;if(!VRhd.visible)return;
   const V=VEH.cur;VRrad.d.rotation.z=-P.yaw; // レーダーは北を上にして描いておき、板のほうを毎コマ回す（なめらかで軽い）
-  if((VR.hudT-=dt)<=0){VR.hudT=.15;const yw=P.yaw;P.yaw=0;drawRadar();P.yaw=yw;VRrad.t.needsUpdate=true;
+  if((VR.hudT-=dt)<=0){VR.hudT=.15;const yw=P.yaw;P.yaw=0;drawRadar(VRrad.x);P.yaw=yw;VRrad.t.needsUpdate=true;
     if((VR.perfT=(VR.perfT||0)-1)<=0){VR.perfT=4;VR.perf=VRS.fps?[Math.round(VR.fps),Math.round(VR.s.frameRate||72),VR.js.toFixed(1),VR.canPx?Math.round(VR.px*100)+'%':'固定']:null;}
     const cur=V?V.hp:P.hp,mx=V?V.maxhp:P.maxhp,hp=Math.max(0,Math.ceil(cur)),k=clamp(cur/mx,0,1),low=k<.3,wv=H.waveNum.textContent||'',lf=H.leftN.textContent||0,sq=$('squadN').textContent,f=VR.perf,mt=NET.on&&RP?[RP.down?1:0,Math.max(0,Math.round(RP.hp/RP.maxhp*20)),Math.round(Math.hypot(RP.pos.x-P.pos.x,RP.pos.z-P.pos.z)/5)*5,NET.mateNick]:null,key=[V?1:0,hp,mx,wv,lf,sq,f,mt].join('|');
     if(key!==VRst.key){VRst.key=key;const x=VRst.x;x.clearRect(0,0,384,270);x.fillStyle='rgba(20,17,14,.58)';x.fillRect(0,0,384,(f?216:148)+(mt?54:0));x.fillStyle=UC.hz;x.fillRect(0,0,384,5);
@@ -81,7 +78,12 @@ function vrHud(dt){
     else{uT(x,String(am),14,102,62,am?UC.tx:UC.ng,'left',900);const aw=x.measureText(String(am)).width;uT(x,(mg==='km/h'?'':'/ ')+mg,26+aw,100,32,UC.dim);}
     VRam.t.needsUpdate=true;}
 }
-// 正面の短い案内：作戦名、入手品、乗車など
+// 正面の短い案内：作戦名、入手品、乗車など。板は文字の幅に合わせ、長い文は 2 行にする。作戦中は、左の体力の板と右のレーダーの間に入る幅（VRMW）まで
+const VRMW=830,VRmq=new Q().setFromEuler(new THREE.Euler(.2,.049,0,'YXZ')); // 作戦中の場所：上へ 11.5 度、左へ 2.8 度
+function vrMsgDraw(a,b){const x=VRmsg.x,n=a.length>10?64:92,m=(s,n,k)=>{x.font=`${k} ${n}px ${VRF}`;return x.measureText(s).width;};let L=b?[b]:[];
+  if(b&&m(b,50,700)>VRMW-40){let k=0,q=1e9;for(let i=2;i<b.length-1;i++){const d=Math.abs(i-b.length/2)+('、。　 '.includes(b[i-1])?0:6);if(d<q){q=d;k=i;}}L=[b.slice(0,k).trim(),b.slice(k).trim()];}
+  const W=clamp(Math.max(a?m(a,n,900):0,...L.map(s=>m(s,50,700)))+64,420,VRMW),X0=512-W/2,y0=a?0:150,h=(a?260:110)+(L.length>1?58:0);x.fillStyle='rgba(20,17,14,.8)';x.fillRect(X0,y0,W,h);x.save();x.translate(X0,0);uStripe(x,y0,W,12);x.restore();
+  if(a)uT(x,a,512,136,n,UC.tx,'center',900,W-50);L.forEach((s,i)=>uT(x,s,512,(a?218:y0+78)+i*58,50,a?UC.tx:UC.ok,'center',700,W-50));}
 function vrMessage(dt){
   let a='',b='';
   if(VR.loading){a='出撃準備中';b='街を作っています。少しお待ちください';}
@@ -97,11 +99,9 @@ function vrMessage(dt){
   else if(G.state==='playing'&&!VEH.cur&&VST.near)b='非常階段から屋上へ上がれる';
   const key=a+'|'+b;VRmsg.m.visible=key!=='|';
   if(key!==VRmsg.key){VRmsg.key=key;const x=VRmsg.x;x.clearRect(0,0,1024,420);
-    if(key!=='|'){const h=a?260:110,y0=a?0:150;x.fillStyle='rgba(20,17,14,.8)';x.fillRect(0,y0,1024,h);uStripe(x,y0,1024,12);
-      if(a)uT(x,a,512,136,a.length>10?64:92,UC.tx,'center',900,960);if(b)uT(x,b,512,a?218:y0+78,50,a?UC.tx:UC.ok,'center',700,970);}
-    VRmsg.t.needsUpdate=true;}
+    if(key!=='|')vrMsgDraw(a,b);VRmsg.t.needsUpdate=true;}
   if(VRhd.visible&&VRmsg.m.visible&&!VR.loading&&VR.noPad<=1.5){ // 作戦中は、レーダーと同じように画面の上の真ん中に固定する
-    VRmsg.m.scale.setScalar(.278);VRmsg.m.quaternion.copy(VR.hq).multiply(_vq.setFromAxisAngle(_vu.set(1,0,0),.2));VRmsg.m.position.set(0,0,-HUDD).applyQuaternion(VRmsg.m.quaternion);VRmsg.m.position.x+=VR.hx;VRmsg.m.position.y+=VR.hy;VRmsg.m.position.z+=VR.hz;VR.msgYaw=null;return;}
+    VRmsg.m.scale.setScalar(.278);VRmsg.m.quaternion.copy(VR.hq).multiply(VRmq);VRmsg.m.position.set(0,0,-HUDD).applyQuaternion(VRmsg.m.quaternion);VRmsg.m.position.x+=VR.hx;VRmsg.m.position.y+=VR.hy;VRmsg.m.position.z+=VR.hz;VR.msgYaw=null;return;}
   VRmsg.m.scale.setScalar(1); // それ以外（準備中など）は、正面の大きな板。頭の向きにゆっくり付いてくる
   const hy=vrHeadYaw();if(VR.msgYaw==null||!VRmsg.m.visible)VR.msgYaw=hy;let d=wrapPi(hy-VR.msgYaw);if(Math.abs(d)>.35||VR.msgMv){VR.msgMv=Math.abs(d)>.05;VR.msgYaw+=d*Math.min(1,dt*4);}
   VRmsg.m.position.set(VR.hx+Math.sin(VR.msgYaw)*2.4,VR.hy+(a&&!VR.loading?.5:.42),VR.hz+Math.cos(VR.msgYaw)*2.4);VRmsg.m.rotation.set(0,VR.msgYaw+Math.PI,0);

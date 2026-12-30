@@ -18,7 +18,7 @@ const VRvig=vrOnly(new THREE.Mesh(new THREE.SphereGeometry(.4,32,20),new THREE.S
   fragmentShader:'uniform float k,r;varying vec3 v;void main(){float a=acos(clamp(-normalize(v).z,-1.,1.));float e=smoothstep(.95-k*.42,1.2-k*.42,a)*min(1.,k*1.4);float f=smoothstep(.25,.95,a)*r;gl_FragColor=vec4(vec3(.6,.03,.01)*f,max(e,f*.8));}'})));
 VRvig.renderOrder=55;VRvig.frustumCulled=false;VRvig.visible=false;VR.cam.add(VRvig);
 // ---- 被弾した向き（赤い弧）と、見えていない敵の向き（三角）、遠い敵までの距離
-const VRarc=vrFlat(new THREE.RingGeometry(.4,.45,24,1,Math.PI/2-.42,.84),0xff4b3a,.9,57),VRthr=vrFlat(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-.04,.41,0,.04,.41,0,0,.47,0],3)),0xffc21a,.95,57);
+const VRarc=vrFlat(new THREE.RingGeometry(.4,.45,24,1,Math.PI/2-.42,.84),0xff4b3a,.9,59),VRthr=vrFlat(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-.04,.41,0,.04,.41,0,0,.47,0],3)),0xffc21a,.95,59); // 59＝レーダー（56〜58）より手前
 VRarc.position.z=VRthr.position.z=-1;VR.cam.add(VRarc,VRthr);
 function vrHurt(){let b=null,bd=1e9;for(const e of enemies){if(e.dead)continue;const q=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z);if(q<bd){bd=q;b=e;}}if(b)VR.hurt={x:b.pos.x,z:b.pos.z,t:1.2};vrBuzz('gun',.7,90);vrBuzz('sup',.7,90);}
 function vrThreat(dt){
@@ -62,7 +62,7 @@ function vrPress(id,on){const was=VR.btn[id];VR.btn[id]=on;return on&&!was;}
 function vrRead(xf,dt,raw){
   if(raw>0&&raw<.25){VR.iv+=(raw*1000-VR.iv)*Math.min(1,raw*1.5);VR.fps=1000/VR.iv;}
   const ref=renderer.xr.getReferenceSpace(),vp=ref&&xf.getViewerPose(ref);if(!vp)return;
-  const o=vp.transform.position,q=vp.transform.orientation;VR.hq.set(q.x,q.y,q.z,q.w);const hy=vrHeadYaw();
+  const o=vp.transform.position,q=vp.transform.orientation;VR.hq.set(q.x,q.y,q.z,q.w);if(!(VR.fn&31))vrEyes(vp);const hy=vrHeadYaw();
   if(!VR.cal){VR.cal=true;VR.hOff=clamp(VRC.eye-o.y,-.4,1.2);VR.yaw=P.yaw-hy;VR.lx=VR.ox=VR.hx=o.x;VR.lz=VR.oz=VR.hz=o.z;VR.hy=o.y;VR.y=P.pos.y;if(UI.view)uiPlace();}
   const dx=o.x-VR.lx,dz=o.z-VR.lz;VR.lx=VR.hx=o.x;VR.lz=VR.hz=o.z;VR.hy=o.y;
   vrMode(G.state==='playing'&&!VEH.cur&&!VR.loading?'walk':'seat');

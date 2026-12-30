@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','nav','mon','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','fire','save','sync','ally','sq','hito','evo','ashi','full','range','mech','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','rad','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','nav','mon','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','fire','save','sync','ally','sq','hito','evo','ashi','full','range','mech','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -36,9 +36,6 @@ r("P.hp-=d;G.dmgFlash=Math.min(1,G.dmgFlash+d/55);","P.hp-=d;if(VR.on)vrHurt();G
 r("function hurtVehicle(d){const v=VEH.cur;if(!v)return false;","function hurtVehicle(d){const v=VEH.cur;if(!v)return false;if(VR.on)vrHurt();")
 r("  P.vel.set(dir.x*force,up,dir.z*force);P.onGround=false;P.downT=1.1;","  if(VR.on){force*=.4;up*=.5;}P.vel.set(dir.x*force,up,dir.z*force);P.onGround=false;P.downT=1.1;")
 r("  drawRadar();\n}","  if(!VR.on)drawRadar();\n}")
-# レーダー：VR では点を大きめにし、自分の三角は別の板で描く
-r("const plot=(x,z,col,s,hollow)=>{const rx=","const plot=(x,z,col,s,hollow)=>{if(VR.on)s*=1.45;const rx=")
-r("  rctx.fillStyle='#ffffff';rctx.beginPath();rctx.moveTo(c,c-9);","  if(VR.on)return;\n  rctx.fillStyle='#ffffff';rctx.beginPath();rctx.moveTo(c,c-9);")
 # クレジット：手袋のモデル、足音と車両の音の元の録音（CC0 なので書かなくてもよいが、お礼に。一覧は asset/snd/cc0/README.md）
 r('<p class="note">音声合成：Open JTalk','<p class="note">VRの手袋の3Dモデル：SteamVR Unity Plugin（© Valve Corporation、BSD 3-Clause）を改変。遠くの形の簡略化：meshoptimizer（MIT）。足音と車両の音の元の録音：Kenney ほか（CC0）。音声合成：Open JTalk')
 # 当たり判定：配列を作らない。線から離れた敵は、部位ごとの判定をしない
@@ -299,5 +296,6 @@ exec(open('patch_range.py',encoding='utf-8').read()) # 武器ごとの射程
 exec(open('patch_noaim.py',encoding='utf-8').read()) # 自動エイムを全部なくす（弾が当たる広さ、稲妻の銃、車両の印）
 exec(open('patch_nav.py',encoding='utf-8').read()) # 誘導ミサイルが、壁をよけて飛ぶ
 exec(open('patch_mech.py',encoding='utf-8').read()) # 歩行兵器の手ごたえと大爆発
+exec(open('patch_rad.py',encoding='utf-8').read()) # VR のレーダー
 exec(open('patch_post.py',encoding='utf-8').read()) # 画面の仕上げを軽くする（いつもいちばん後。山の主の直しと同じ計算式を書き直すため）
 open('t/index.html','w',encoding='utf-8').write(s)
