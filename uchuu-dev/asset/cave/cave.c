@@ -16,11 +16,11 @@ static float floH(float x,float z){float u=(x-hx0)*2,v=(z-hz0)*2;int i=clampf(u,
 // 道の高さを、横へなめらかにのばした物
 // 道が 2 本以上近いときは、道ごとの高さを先に出してから、近いほうを強くして混ぜる（まん中あたりの数 m で移りかわる）
 static float laneY(int l,float x,float z){const lan*q=LN+l;float b=1e18f;for(int i=q->a;i<=q->b;i+=6){float dx=FS[i].x-x,dz=FS[i].z-z,d=dx*dx+dz*dz;if(d<b)b=d;}float s=0,w=0;for(int i=q->a;i<=q->b;i+=6){float dx=FS[i].x-x,dz=FS[i].z-z,d=(dx*dx+dz*dz-b)/110;if(d<9){float e=expf(-d);s+=FS[i].y*e;w+=e;}}return s/w;}
-// がけ：高さが大きくちがう 2 本の道が近い所は、混ぜずに、決めた線で切り立たせる。hi 上の道、lo 下の道、w はがけの線（下の道のまん中からの長さ）
+// がけ：高さが大きくちがう 2 本の道が近い所は、混ぜずに、決めた線で切り立たせる。hi 上の道、lo 下の道、w はがけの線（正なら下の道のまん中から、負なら上の道のまん中からの長さ）
 static struct{int hi,lo;float w;}CLF[4];static int NCF;
 static float clfN(float x,float z){return .9f*gn(x*.16f,3,z*.16f)+.35f*gn(x*.47f,5,z*.47f);}
 static float pathY(float x,float z){nl1 R[LNM];int n=nearL(x,z,R);if(n==1)return laneY(R[0].l,x,z);float Y[LNM],K[LNM],s=0,w=0;for(int i=0;i<n;i++){float d=(R[i].d2-R[0].d2)/YMIX;K[i]=d>12?0:expf(-d);Y[i]=K[i]>0?laneY(R[i].l,x,z):0;}
-  for(int c=0;c<NCF;c++){int a=-1,b=-1;for(int i=0;i<n;i++){if(R[i].l==CLF[c].hi)a=i;if(R[i].l==CLF[c].lo)b=i;}if(a<0||b<0||K[a]+K[b]<=0)continue;if(K[a]<=0)Y[a]=laneY(R[a].l,x,z);if(K[b]<=0)Y[b]=laneY(R[b].l,x,z);float t=ss(1.4f,3.6f,Y[a]-Y[b]);if(t<=0)continue;float k=ss(CLF[c].w-.45f,CLF[c].w+.75f,sqrtf(R[b].d2)+clfN(x,z)),q=K[a]+K[b];K[a]=mixf(K[a],q*k,t);K[b]=mixf(K[b],q*(1-k),t);}
+  for(int c=0;c<NCF;c++){int a=-1,b=-1;for(int i=0;i<n;i++){if(R[i].l==CLF[c].hi)a=i;if(R[i].l==CLF[c].lo)b=i;}if(a<0||b<0||K[a]+K[b]<=0)continue;if(K[a]<=0)Y[a]=laneY(R[a].l,x,z);if(K[b]<=0)Y[b]=laneY(R[b].l,x,z);float t=ss(1.4f,3.6f,Y[a]-Y[b]);if(t<=0)continue;float k=CLF[c].w>0?ss(CLF[c].w-.45f,CLF[c].w+.75f,sqrtf(R[b].d2)+clfN(x,z)):1-ss(-CLF[c].w-.45f,-CLF[c].w+.75f,sqrtf(R[a].d2)+clfN(x,z)),q=K[a]+K[b];K[a]=mixf(K[a],q*k,t);K[b]=mixf(K[b],q*(1-k),t);}
   for(int i=0;i<n;i++){s+=K[i]*Y[i];w+=K[i];}return s/w;}
 static float tube1(v3 p,int l,float u,float o,float al,float y){const lan*L=LN+l;sta t=stAt(L->T,L->nt,l?(u-L->u0)/L->L:u);float yy=p.y-y,cy=t.c*t.h,ry=yy>cy?t.h-cy:cy+3,a=(al?hypotf(o,al):fabsf(o))/t.w,b=fabsf(yy-cy)/ry,m=t.m,q=powf(powf(a,m)+powf(b,m),1/m);if(q<1e-3f)return fminf(t.w,ry);float ga=powf(a/q,m-1)/t.w,gb=powf(b/q,m-1)/ry;return (1-q)/fmaxf(hypotf(ga,gb),1e-3f);}
 static float tubeD(v3 p,const nea*n){float d=tube1(p,n->l,n->u,n->o,n->al,n->y);for(int i=0;i<n->nq;i++)d=smax(d,tube1(p,n->q[i].l,n->q[i].u,n->q[i].o,n->q[i].al,n->q[i].y),2.5f);return d;}
@@ -54,6 +54,7 @@ static void fall(float x,float z,float y1,float y0,float w,float yaw,float sp){f
 #include "nest.h"
 #include "bra.h"
 static int (*NOE)(float x,float z); // 敵を入れない所
+static float (*LOWY)(float x,float z,float y); // 道の高さの代わりに、これより WALKD 低い床へは入れない、とする高さ（広間へ張り出した棚の下など）
 static float (*WLV)(float x,float z); // 水面の高さ（無い所は -999）。胸より深い水（1.05m）へは入れない
 #include "s13.h"
 #include "s14.h"

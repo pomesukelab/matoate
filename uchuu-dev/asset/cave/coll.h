@@ -19,7 +19,6 @@ static unsigned char*reach(const unsigned char*B,int w,int h,float cell){unsigne
   free(Q);return C;}
 // 幅が r の 2 倍（ます目の数）より細い所を取りのぞく：はしから r より内側だけを残し、道から続く分を、また r だけ広げる（細いすきまに入って、出られなくならないように）
 static unsigned char*opn(unsigned char*C,int w,int h,float r,float cell){float*I=edt(C,0,w,h);unsigned char*K=malloc((size_t)w*h);for(size_t i=0;i<(size_t)w*h;i++)K[i]=C[i]&&I[i]>=r;unsigned char*R=reach(K,w,h,cell);float*O=edt(R,1,w,h);for(size_t i=0;i<(size_t)w*h;i++)C[i]=C[i]&&O[i]<=r;free(I);free(K);free(R);free(O);return C;}
-static float (*LOWY)(float x,float z,float y); // 道の高さの代わりに、これより WALKD 低い床へは入れない、とする高さ（広間へ張り出した棚の下など）
 static float flr(float x,float z){float y;return deckY(x,z,&y)?y:floH(x,z);} // 仮の橋の上は、橋の床
 static void walkMap(const bvh*B0){int r=WR,w=(hx-1)/2*r+1,h=(hz-1)/2*r+1;unsigned char*B=calloc((size_t)w*h,1);
   #pragma omp parallel for schedule(dynamic,8)
@@ -28,7 +27,7 @@ static void walkMap(const bvh*B0){int r=WR,w=(hx-1)/2*r+1,h=(hz-1)/2*r+1;unsigne
     if(ok&&(fieldN(V(x,f+1.6f,z),&n)<1.1f||fieldN(V(x,f+2.6f,z),&n)<1.1f)){float t=1.5f,u,v;if(bvhHit(B0,V(x,f+1.3f,z),V(0,1,0),&t,&u,&v,1)>=0)ok=0;for(int k=0;k<16&&ok;k++){float a=(k&7)*.7853982f;t=.25f;if(bvhHit(B0,V(x,f+(k<8?1.6f:2.6f),z),V(cosf(a),0,sinf(a)),&t,&u,&v,1)>=0)ok=0;}}
     B[(size_t)j*w+i]=ok;}
   WC=opn(reach(B,w,h,1.f/r),w,h,.65f*r,1.f/r);ww=(w-1)/2+1;wh=(h-1)/2+1;wx0=hx0;wz0=hz0;WG=wOut(WC,w,h);int t=0;for(size_t i=0;i<(size_t)w*h;i++)t+=WC[i];fprintf(stderr,"歩ける所 %.0f m2",t/(float)(r*r));free(B);
-  for(int l=0;l<NLN;l++){int a=0,b=0,w0=0;for(int i=LN[l].a;i<=LN[l].b;i++){int u=(FS[i].x-hx0)*r+.5f,v=(FS[i].z-hz0)*r+.5f;a++;if(WC[(size_t)v*w+u]){b++;w0=0;}else if(++w0==6)fprintf(stderr,"\n  道 %d の %.0fm（%.0f, %.0f）が通れない",l,FS[i].u-LN[l].u0,FS[i].x,FS[i].z);}fprintf(stderr,l?"、%d番 %.0f%%":"　道の通れる割合 %d番 %.0f%%",l,100.f*b/a);}fprintf(stderr,"\n");}
+  for(int l=0;l<NLN;l++){int a=0,b=0,w0=0;for(int i=LN[l].a;i<=LN[l].b;i++){int u=(FS[i].x-hx0)*r+.5f,v=(FS[i].z-hz0)*r+.5f;a++;if(WC[(size_t)v*w+u]){b++;w0=0;}else if(++w0==6){float x=FS[i].x,z=FS[i].z,f=flr(x,z);nea n=nearP(x,z);fprintf(stderr,"\n  道 %d の %.0fm（%.0f, %.0f）が通れない：床 %.1f 道 %.1f 水 %.1f 坂 %.2f %.2f 広さ",l,FS[i].u-LN[l].u0,x,z,f,FS[i].y,WLV?WLV(x,z):-999.f,flr(x+.35f,z)-flr(x-.35f,z),flr(x,z+.35f)-flr(x,z-.35f));for(int k=1;k<8;k++)fprintf(stderr," %.1f",fieldN(V(x,f+k*.5f,z),&n));}}fprintf(stderr,l?"、%d番 %.0f%%":"　道の通れる割合 %d番 %.0f%%",l,100.f*b/a);}fprintf(stderr,"\n");}
 // 見えている床の高さ：壁ぎわは、床が壁へなめらかに上がるので、できた形へ上から線を落として測る（足が埋まらないように）
 static float*HV;static void seenFloor(const bvh*B,int n0){HV=malloc(4*(size_t)hx*hz);memcpy(HV,HG,4*(size_t)hx*hz);
   #pragma omp parallel for schedule(dynamic,8)

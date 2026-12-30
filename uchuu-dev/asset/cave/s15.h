@@ -6,6 +6,18 @@ static const cpt P15[]={{0,-14,0},{0,18,-4},{8,52,-13},{27,90,-25},{22,128,-36},
 #define YT (-70.f)
 #define YQ (-88.f)
 static const sta S15[]={{0,11.5f,17,.24f,1.75f},{1.2f,11.5f,17,.24f,1.75f},{1.8f,8,12,.3f,2},{2.3f,10.6f,25,.40f,2.1f},{3.9f,10.8f,29,.42f,2.1f},{4.5f,8,13,.32f,2},{5,9,13,.3f,2},{7,9,13,.3f,2},{7.5f,8,10,.3f,2.1f},{8.4f,8,10,.3f,2.1f},{9.5f,8.5f,10.5f,.3f,2},{10.3f,8,10,.3f,2.1f},{11.6f,8.5f,10.5f,.3f,2},{12.4f,8,10,.3f,2.1f},{13.3f,9.5f,13,.3f,2},{15,10,14,.3f,2}};
+// 分かれ道：A 冷えた溶岩の洞くつ（溶岩の裂け目 → 奈落の西の壁の棚 → 橋の先）、B 女王の間を見下ろす道（孵化場 → みつつぼの間 → 女王の間の東の壁の棚）、C のみこまれた駅（運びこまれた街 → 駅 → 女王の間への道）
+enum{A15=1,B15,C15};
+static const cpt P15a[]={{1,30,-7},{-22,42,-11},{-46,72,-19.5f},{-61,112,-30},{-65,148,-39},{-59,178,-44},{-52,205,-45.6f},{-45,231,-46.8f},{-29,255,-48.4f},{-6,276,-50.6f}},P15b[]={{-36,358,-58.6f},{-23,392,-62.5f},{-2,424,-66.5f},{8,460,-70.5f},{2,492,-74.5f},{4,512,-76.5f},{26,522,-78.5f},{48,542,-83},{58,568,-87},{58,584,-88}},P15c[]={{-146,424,-71.2f},{-172,438,-74.4f},{-188,462,-77},{-190,490,-77.2f},{-186,518,-77.6f},{-168,544,-81},{-138,556,-84.2f},{-108,548,-86},{-84,528,-86.2f},{-74,520,-85.8f}};
+static const sta S15a[]={{0,9,13,.3f,2},{.10f,8.4f,11.5f,.3f,2.1f},{.24f,8.8f,12,.3f,2.1f},{.36f,10,15,.3f,2},{.50f,8.8f,11.5f,.3f,2.1f},{.58f,9.5f,12,.3f,2.1f},{.84f,9.5f,12.5f,.3f,2.1f},{.92f,8.6f,11,.3f,2.1f},{1,9,13,.3f,2}},S15b[]={{0,8.5f,13,.3f,2},{.14f,8.4f,11.5f,.3f,2.1f},{.36f,10,14,.3f,2},{.48f,8.6f,11,.3f,2.1f},{.58f,8.8f,12,.3f,2.1f},{1,9,14,.3f,2}},S15c[]={{0,8.5f,13,.3f,2},{.14f,8.4f,11,.3f,2.1f},{.24f,8.8f,10,.3f,2.2f},{.52f,8.8f,10,.3f,2.2f},{.64f,8.6f,11,.3f,2.1f},{.86f,8.6f,11.5f,.3f,2.1f},{1,9,13,.3f,2}};
+static const float RK15[4][4]={{0},{1.7f,.95f,.10f,0},{1.7f,.85f,.20f,0},{1.6f,.90f,.40f,0}}; // 分かれ道の岩の荒さ
+#define CLX (-62.f) // 冷えた溶岩の広間
+#define CLZ 120.f
+#define HPX 3.f // みつつぼの間
+#define HPZ 446.f
+#define STX (-189.5f) // 駅
+#define STZ 490.f
+#define STY (-77.3f)
 #define PITX 34.f
 #define PITZ 604.f
 static float brg(float x,float z){return plan(x,z,10,205,60,59,0);}
@@ -13,7 +25,7 @@ static float lavW(float s){return 4.7f+.9f*gn(s*.10f,4,2);} // 裂け目の道�
 // 奈落の橋のまわりに、溶岩の湖から立つ六角柱の岩の塔：橋のまん中からの場所、太さ、上の高さ
 static const float TWR[7][4]={{-29,-24,5.2f,5},{31,-14,6.0f,-7},{-24,24,4.6f,15},{27,27,5.4f,-3},{-44,2,6.4f,22},{46,12,5.6f,11},{-14,46,4.2f,-12}};
 static float twr15(float x,float y,float z){float X=x-10,Z=z-205,yy=y-YB,e=99;for(int i=0;i<7;i++){float t=hypotf(X-TWR[i][0],Z-TWR[i][1])-TWR[i][2]-.030f*fmaxf(0,TWR[i][3]-yy)-1.0f*fbm(x*.10f,y*.03f,z*.10f,2);if(t<9){float f1,f2;uint32_t id;wor(x*.36f,.5f,z*.36f,&f1,&f2,&id);float c=(id>>7&255)/255.f;t+=c*2.2f-.9f;e=fminf(e,fmaxf(t,yy-TWR[i][3]+c*7));}}return e;}
-static float air15(v3 p,const nea*n,float d){float x=p.x,y=p.y,z=p.z,s=n->s;float gt=1-ss(sC(1.2f),sC(1.7f),s),ck=ss(sC(1.9f),sC(2.3f),s)*(1-ss(sC(4),sC(4.4f),s));
+static float air15(v3 p,const nea*n,float d){float x=p.x,y=p.y,z=p.z,s=n->sm;float gt=1-ss(sC(1.2f),sC(1.7f),s),ck=ss(sC(1.9f),sC(2.3f),s)*(1-ss(sC(4),sC(4.4f),s));
   {float X=x-10,Z=z-205,r=hypotf(X,Z);if(r<110){float a=atan2f(Z,X),yy=y-YB,R=59+3*ss(-15,-60,yy)+4.0f*fbm(cosf(a)*1.9f+2,y*.013f,sinf(a)*1.9f,3)+2.0f*(fabsf(gn(cosf(a)*4.5f,y*.018f,sinf(a)*4.5f))*2.6f-.6f);float e=smin(R-r,37+6*gn(x*.05f,2,z*.05f)-yy,12);e=fminf(e,yy+70);
     e=fminf(e,twr15(x,y,z));
     {float f1,f2;uint32_t id;wor(x*.21f,.5f,z*.21f,&f1,&f2,&id);e+=((id>>7&255)/255.f*4.2f-2.1f)*ss(30,8,yy)*ss(9,3,R-r);}
@@ -22,24 +34,34 @@ static float air15(v3 p,const nea*n,float d){float x=p.x,y=p.y,z=p.z,s=n->s;floa
   d=smax(d,hall(p,V(-126,YT,408),41,36,.5f,25,8,2.2f,2.4f),4);
   d=smax(d,hall(p,V(-14,YQ,574),75,70,.35f,62,10,2.1f,2.1f),4);
   {float r=hypotf(x-PITX,z-PITZ)+1.6f*fbm(x*.09f,y*.03f,z*.09f,2);d=smax(d,fminf(13-r,YQ+8-y),1);} // さらに下への穴
+  d=smax(d,hall(p,V(CLX,-32.5f,CLZ),24,30,.12f,27,8,2.1f,2.1f),4);
+  d=smax(d,hall(p,V(HPX,-69,HPZ),22,24,0,25,7,2.1f,2.0f),3.5f);
+  float st=0;if(fabsf(x-STX)<40&&fabsf(z-STZ)<60){float c=cosf(-.02f),e=sinf(-.02f),X=x-STX,Z=z-STZ,u=fabsf(X*c-Z*e),v=fabsf(X*e+Z*c),a=14.2f-u,b=38-v,g=STY+6.2f+4.6f*sqrtf(fmaxf(0,1-u*u/(14.6f*14.6f)))-y,m=fminf(fminf(a,b),g);st=ss(-2.5f,1,m);d=smax(d,fminf(m,y-STY+4),1.2f);} // 駅：コンクリートの丸い天井
   float big=fmaxf(ss(1.3f,.9f,plan(x,z,-14,574,75,70,.35f)),ss(1.3f,.9f,brg(x,z)));
-  d+=rockN(p,mixf(1.3f,2.8f,big),mixf(.75f,1.25f,big)*(1-.5f*gt),mixf(.55f,.20f,ck)*(1-gt));
+  float A[4]={mixf(1.3f,2.8f,big),mixf(.75f,1.25f,big)*(1-.5f*gt),mixf(.55f,.20f,ck)*(1-gt),0};lmix(n,RK15,A);gt*=n->wm;ck*=n->wm;
+  ck=fmaxf(ck,n->lw[A15]*ss(1.45f,1.05f,plan(x,z,CLX,CLZ,24,30,.12f))); // 冷えた溶岩の広間も、柱状の岩
+  d+=rockN(p,A[0],A[1],A[2])*(1-st*.96f);
   if(ck>0){float f1,f2;uint32_t id;wor(x*.30f,.5f,z*.30f,&f1,&f2,&id);d+=ck*((id>>7&255)/255.f*3.0f-1.3f)*ss(-1,2,y-n->y);} // 柱状の岩：六角の区切りごとに、出たり引っこんだり
   if(gt>0){float q=(s-2)/7.6f,f=fabsf(frc(q)-.5f)*7.6f;d-=gt*1.25f*expf(-f*f*.85f)*ss(-1,2.5f,y-n->y);}
   return d;}
-static float car15(v3 p,const nea*n,float d){if(brg(p.x,p.z)<1.02f&&n->s>sC(4.8f)&&n->s<sC(7.2f)){float u=(n->s-sC(6))/(.5f*(sC(7)-sC(5))),o=fabsf(n->o),t=2.6f+13*powf(fabsf(u),2.6f)+.9f*fbm(p.x*.12f,p.y*.12f,p.z*.12f,2)-.03f*o*o*.6f;float X=hypotf(p.x-10,p.z-205);float e=fminf(n->y-t-p.y,57-X);e=fminf(fminf(e,p.y-YB+68),twr15(p.x,p.y,p.z));d=smax(d,e,1.5f);}return d;} // 橋の下
+static float car15(v3 p,const nea*n,float d){if(!n->l&&brg(p.x,p.z)<1.02f&&n->s>sC(4.8f)&&n->s<sC(7.2f)){float u=(n->s-sC(6))/(.5f*(sC(7)-sC(5))),o=fabsf(n->o),t=2.6f+13*powf(fabsf(u),2.6f)+.9f*fbm(p.x*.12f,p.y*.12f,p.z*.12f,2)-.03f*o*o*.6f;float X=hypotf(p.x-10,p.z-205);float e=fminf(n->y-t-p.y,57-X);e=fminf(fminf(e,p.y-YB+68),twr15(p.x,p.y,p.z));d=smax(d,e,1.5f);}return d;} // 橋の下
 static float flo15(float x,float z,const nea*n,float y){float h=y+bumpF(x,z)*.7f,o=fabsf(n->o);
-  {float q=brg(x,z);if(q<1.2f&&n->s>sC(4.7f)&&n->s<sC(7.3f)){float w=5.3f+1.1f*fbm(x*.10f,6,z*.10f,2);h=y+.35f*bumpF(x,z)+.5f*ss(w-1.4f,w-.5f,o);h=mixf(h,YB-68+3*bumpF(x,z),ss(w,w+1.5f,o)*ss(1.05f,.96f,q));}}
-  {float ck=ss(sC(2.05f),sC(2.3f),n->s)*(1-ss(sC(4),sC(4.25f),n->s));if(ck>0){float w=lavW(n->s);h-=ck*(3.6f*ss(w,w+.8f,o)-.25f*ss(w-1.1f,w-.3f,o));}}
+  {float q=brg(x,z);if(q<1.2f&&(n->l?n->l==A15:n->s>sC(4.7f)&&n->s<sC(7.3f))){float w=(n->l?6.6f:5.3f)+1.1f*fbm(x*.10f,6,z*.10f,2),e=n->l?ss(1.12f,1.0f,q):1;h=mixf(h,y+.35f*bumpF(x,z)+.5f*ss(w-1.4f,w-.5f,o),e);h=mixf(h,YB-68+3*bumpF(x,z),ss(w,w+1.5f,o)*ss(1.05f,.96f,q));}} // 橋と、西の壁の棚：はしから先は、溶岩の湖まで落ちる
+  {float q=plan(x,z,-14,574,75,70,.35f),b=laneD(n,B15);if(q<1.02f&&b<1e8f){float w=5.6f+.9f*gn(x*.13f,6,z*.13f)+.4f*gn(x*.4f,6,z*.4f),k=ss(w,w+1.3f,b);h=mixf(h+.35f*ss(w-1.6f,w-.6f,b)*(1-k),YQ+bumpF(x,z)*.7f,k*ss(1.02f,.95f,q));}} // 女王の間へ張り出した棚
+  if(fabsf(x-STX)<40&&fabsf(z-STZ)<60){float c=cosf(-.02f),e=sinf(-.02f),X=x-STX,Z=z-STZ,u=fabsf(X*c-Z*e),v=fabsf(X*e+Z*c);h=mixf(h,STY+.10f*bumpF(x,z),ss(17,14.5f,u)*ss(43,36.5f,v));} // 駅の床
+  if(n->lw[A15]>0){float q=plan(x,z,CLX,CLZ,24,30,.12f),f1,f2;uint32_t id;if(q<1.4f){wor(x*.40f,.5f,z*.40f,&f1,&f2,&id);h+=n->lw[A15]*ss(1.35f,1.05f,q)*ss(4.6f,8.5f,o)*(((id>>9&255)/255.f)*.42f+2.4f*ss(.62f,1.05f,q));}} // 六角の岩の段：広間のふちへ上がる
+  {float ck=n->l?0:ss(sC(2.05f),sC(2.3f),n->s)*(1-ss(sC(4),sC(4.25f),n->s));if(ck>0){float w=lavW(n->s);h-=ck*(3.6f*ss(w,w+.8f,o)-.25f*ss(w-1.1f,w-.3f,o));}}
   {float r=hypotf(x+52,z-612);h+=15*ss(27,3,r)*(1+.25f*fbm(x*.1f,1,z*.1f,2));} // 卵の山
   {float r=hypotf(x-PITX,z-PITZ)+1.6f*fbm(x*.09f,h*.03f,z*.09f,2);h+=1.0f*ss(18,14.5f,r);h=mixf(h,YQ-86,ss(13.4f,11.6f,r));}
   {float q=ss(1.05f,.7f,plan(x,z,-126,408,41,36,.5f));h+=q*1.1f*fbm(x*.09f,2,z*.09f,2);}
   return h;}
-static void mat15(v3 p,v3 n,const nea*q,v3*c,float*k,int*f){float s=q->s,gt=1-ss(sC(1.3f),sC(2.1f),s),ck=ss(sC(1.7f),sC(2.2f),s)*(1-ss(sC(4.2f),sC(4.8f),s)),br=ss(1.25f,.95f,brg(p.x,p.z)),ha=ss(sC(7.8f),sC(8.6f),s)*(1-ss(sC(9.8f),sC(10.4f),s)),tw=ss(1.3f,.9f,plan(p.x,p.z,-126,408,41,36,.5f)),qu=ss(sC(12.4f),sC(13.4f),s),v=.88f+.26f*(.5f+.5f*gn(p.x*.11f,p.y*.13f,p.z*.11f));
-  v3 a=V(.92f,.72f,.74f);a=mix3(a,V(.62f,.58f,.60f),ck);a=mix3(a,V(.66f,.58f,.56f),br);a=mix3(a,V(.80f,.70f,.80f),ha);a=mix3(a,V(.92f,.92f,.96f),tw);a=mix3(a,V(.76f,.60f,.62f),qu);*c=mul(a,v);
-  float nb=fbm(p.x*.055f+20,p.y*.055f,p.z*.055f,3);k[0]=gt*(.95f+.9f*nb)+ha*(.75f+1.2f*nb)+tw*(.15f+1.3f*nb)+qu*(.34f+1.7f*nb);k[1]=.16f+.16f*gt+.2f*ha+.22f*qu;k[2]=0;k[3]=ck*ss(3.2f,-1.0f,p.y-q->y)*.9f+br*ss(-32,-60,p.y-YB);if(*f){float h=k[3];k[2]=.5f*ss(4,11,fabsf(q->o))+.4f*gn(p.x*.13f+4,1,p.z*.13f);k[3]=h>.02f?.5f+.5f*fminf(h,1)*ss(2.8f,4.6f,fabsf(q->o)):0;}}
+static float stn15(v3 p,float*u,float*v){float c=cosf(-.02f),e=sinf(-.02f),X=p.x-STX,Z=p.z-STZ;*u=X*c-Z*e;*v=X*e+Z*c;return fabsf(*u)<16.5f&&fabsf(*v)<39.5f?ss(39.5f,37.4f,fabsf(*v)):0;} // 駅の中か。u 左右、v 奥
+static void mat15(v3 p,v3 n,const nea*q,v3*c,float*k,int*f){float s=q->sm,wm=q->wm,gt=wm*(1-ss(sC(1.3f),sC(2.1f),s)),ck=wm*ss(sC(1.7f),sC(2.2f),s)*(1-ss(sC(4.2f),sC(4.8f),s)),br=ss(1.25f,.95f,brg(p.x,p.z)),ha=wm*ss(sC(7.8f),sC(8.6f),s)*(1-ss(sC(9.8f),sC(10.4f),s)),tw=ss(1.3f,.9f,plan(p.x,p.z,-126,408,41,36,.5f)),qu=fmaxf(wm*ss(sC(12.4f),sC(13.4f),s),ss(1.12f,.92f,plan(p.x,p.z,-14,574,75,70,.35f))),la=q->lw[A15],lb=q->lw[B15],lc=q->lw[C15],v=.88f+.26f*(.5f+.5f*gn(p.x*.11f,p.y*.13f,p.z*.11f));
+  v3 a=V(.92f,.72f,.74f);static const v3 LC[4]={{0},{.60f,.57f,.60f},{.98f,.74f,.60f},{.84f,.84f,.86f}};a=lcol(q,LC,a);a=mix3(a,V(.62f,.58f,.60f),ck);a=mix3(a,V(.66f,.58f,.56f),br);a=mix3(a,V(.80f,.70f,.80f),ha);a=mix3(a,V(.92f,.92f,.96f),tw);a=mix3(a,V(.76f,.60f,.62f),qu);*c=mul(a,v);
+  float nb=fbm(p.x*.055f+20,p.y*.055f,p.z*.055f,3),hp=ss(1.35f,1.0f,plan(p.x,p.z,HPX,HPZ,22,24,0)),cl=ss(1.5f,1.0f,plan(p.x,p.z,CLX,CLZ,24,30,.12f)),lq=1-qu;k[0]=gt*(.95f+.9f*nb)+ha*(.75f+1.2f*nb)+tw*(.15f+1.3f*nb)+qu*(.34f+1.7f*nb)+lb*lq*(.30f+1.2f*nb+.55f*hp)+lc*lq*(-.10f+1.0f*nb);k[1]=.16f+.16f*gt+.2f*ha+.22f*qu+.12f*lb+.24f*lc;k[2]=0;k[3]=ck*ss(3.2f,-1.0f,p.y-q->y)*.9f+br*ss(-32,-60,p.y-YB)+la*cl*(ss(3.0f,-.8f,p.y-q->y)*.42f+.34f*ss(.18f,.45f,gn(p.x*.10f,p.y*.07f,p.z*.10f+5)));if(*f){float h=k[3];k[2]=.5f*ss(4,11,fabsf(q->o))+.4f*gn(p.x*.13f+4,1,p.z*.13f);k[3]=h>.02f?.5f+.5f*fminf(h,1)*ss(2.8f,4.6f,fabsf(q->o)):0;}
+  {float u,w,g=stn15(p,&u,&w);if(g>0){float h=p.y-STY,dr=ss(.05f,.5f,gn(u*.5f,h*.05f,w*.5f)+.25f*gn(u*1.7f,h*.1f,w*1.7f));v3 t=*f?V(.62f,.60f,.57f):h<3.4f?V(1.35f,1.36f,1.30f):V(.98f,.97f,.92f);t=mul(t,(1-.34f*dr*ss(8,1,h))*(.90f+.12f*gn(u*.2f,h*.2f,w*.2f)));*c=mix3(*c,t,g);for(int i=0;i<4;i++)k[i]=mixf(k[i],i==0?-1.2f+1.1f*ss(.15f,.5f,nb):i==1?.20f+.35f*dr:i==2?(*f?.05f:.55f):0,g);}}} // 駅は、よごれたコンクリート
 // ---- 溶岩：裂け目の両わきの川と、橋の下の湖
-static float lv15(float x,float z,float*fx,float*fz){nea n=nearP(x,z);if(n.s<sC(2.05f)||n.s>sC(4.3f)||hypotf(x-n.x,z-n.z)>15)return -999;smp q=atS(n.s);*fx=q.tx*.5f;*fz=q.tz*.5f;return pathY(x,z)-.42f;}
+static float lv15(float x,float z,float*fx,float*fz){nea n=nearP(x,z);if(n.l||n.s<sC(2.05f)||n.s>sC(4.3f)||hypotf(x-n.x,z-n.z)>15)return -999;smp q=atS(n.s);*fx=q.tx*.5f;*fz=q.tz*.5f;return pathY(x,z)-.42f;}
 static float lv15b(float x,float z,float*fx,float*fz){float X=x-10,Z=z-205;*fx=-Z*.006f+.12f*gn(x*.03f,1,z*.03f);*fz=X*.006f+.12f*gn(x*.03f,7,z*.03f);return hypotf(X,Z)<64?YB-64:-999;}
 // 壁を流れ落ちる溶岩。a 向き、y1 出口の高さ、w 幅
 static void lavaF(float a,float y1,float w,rng*R){enum{N=26,M=6};float D[N+1][M+1],E[N+1][M+1];(void)R;NOHIT=64;int v0=W.nv;float f=rnf(R)*9;
@@ -93,4 +115,5 @@ static void deco15(void){rng R={1501};float s1=sC(1.5f),s2=sC(1.9f),s4=sC(4.3f),
   hangs(s13+30,PL-8,50,2.2f,&R);stones(s13,PL,80,&R);light(V(-14,YQ+48,570),V(.58f,.42f,.74f),2300,16);light(V(-54,YQ+22,600),V(1,.44f,.18f),1500,9);light(V(24,YQ+30,540),V(.52f,.34f,.95f),1300,12);light(V(PITX,YQ-22,PITZ),V(.24f,.80f,.86f),6500,8);light(V(PITX,YQ+15,PITZ),V(.22f,.80f,.88f),2000,6);sun(V(PITX,YQ-70,PITZ),V(0,1,0),V(.26f,.86f,1),10.5f,1.5f,125,.62f);
   for(float s=s7+8,i=0;s<s8;s+=20,i++)light(off(s,0,5.5f),(int)i&1?V(.52f,.50f,1):V(1,.50f,.24f),13,2);for(float s=s12,i=0;s<s13;s+=16,i++)light(off(s,0,5.5f),(int)i&1?V(.70f,.36f,1):V(1,.50f,.26f),30,2);for(float s=s9+16;s<s10+4;s+=18)light(off(s,0,5.5f),V(.56f,.60f,.95f),13,2);(void)s11;cnt("女王の間");}
 static void wat15(void){rng R={1555};for(int i=0;i<150;i++){int q=i<40;float s=q?rnr(&R,2,sC(1.7f)):rnr(&R,sC(12),PL-6),a=rnr(&R,.22f,.78f)*PI;v3 p,m;if(!wallAt(s,a,2.5f,&p,&m)||m.y>-.2f)continue;float g=p.y-gy(p.x,p.z),l=fminf(.8f+(q?3.2f:7.5f)*powf(rnf(&R),2),g-3.4f);if(l<.4f)continue;thr(add(p,V(0,.15f,0)),V(p.x+rnr(&R,-.1f,.1f),p.y-l,p.z),.022f,0,q?V(.62f,.30f,.75f):V(1.0f,.46f,.20f),&R);}}
-static void init15(void){stage(P15,sizeof P15/sizeof*P15,S15,sizeof S15/sizeof*S15);AIR=air15;FLO=flo15;MAT=mat15;DEC=deco15;CAR=car15;WAT=wat15;BB[0]=92;BB[1]=86;BB[2]=-100;BB[3]=66;}
+static float lowy15(float x,float z,float y){return plan(x,z,-14,574,75,70,.35f)<1.03f?fminf(y,YQ):y;}
+static void init15(void){LOWY=lowy15;stage(P15,sizeof P15/sizeof*P15,S15,sizeof S15/sizeof*S15);branch(P15a,sizeof P15a/sizeof*P15a,S15a,sizeof S15a/sizeof*S15a);branch(P15b,sizeof P15b/sizeof*P15b,S15b,sizeof S15b/sizeof*S15b);branch(P15c,sizeof P15c/sizeof*P15c,S15c,sizeof S15c/sizeof*S15c);laneGrid();AIR=air15;FLO=flo15;MAT=mat15;DEC=deco15;CAR=car15;WAT=wat15;BB[0]=92;BB[1]=86;BB[2]=-100;BB[3]=66;}
