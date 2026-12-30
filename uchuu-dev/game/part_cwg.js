@@ -49,7 +49,7 @@ function cwWatMake(D){const m=D.mats.find(q=>q.m===6&&q.nv);if(!m)return null;co
   const s=.5,nx=Math.ceil((x1-x0)/s)+2,nz=Math.ceil((z1-z0)/s)+2,F=new Float32Array(nx*nz).fill(-1e9);atRast(P,m.i,0,m.l0[D.nc],F,nx,nz,s,x0,z0);return {F,nx,nz,x0,z0};}
 function cwWat(x,z){const w=CW.S&&CW.S.w;if(!w)return -1e9;const i=Math.floor((x-w.x0)*2),j=Math.floor((z-w.z0)*2);return i<0||j<0||i>=w.nx||j>=w.nz?-1e9:w.F[j*w.nx+i];}
 // ---- 置いた物（岩、柱、水晶、卵、灯り）。人は高さの地図（atMan）、弾とカメラは三角形（atRock3）に当たる
-function cwProps(D){const [T,nx,nz,x0,z0,s,n]=D.dm,W=T*s;for(let i=0;i<n;i++){const a=D.dI[i]%nx,b=D.dI[i]/nx|0,q=new AtP(D.dH[i],T,T,s,x0+a*W,z0+b*W,.0125);q.r=.32;q.gr=true;atAdd(q);}
+function cwProps(D){const [T,nx,nz,x0,z0,s,n]=D.dm,W=T*s;CW.S.dt=new Int16Array(nx*nz).fill(-1);for(let i=0;i<n;i++){CW.S.dt[D.dI[i]]=i;const a=D.dI[i]%nx,b=D.dI[i]/nx|0,q=new AtP(D.dH[i],T,T,s,x0+a*W,z0+b*W,.0125);q.r=.32;q.up=AT_UB;q.gr=true;atAdd(q);}
   const M=new Map(),S=16,{sc,c0}=D,add=(m,s,e)=>{const p=m.p,I=m.i;for(let t=s;t<e;t+=3){const a=I[t]*4,b=I[t+1]*4,c=I[t+2]*4,k=Math.floor(((p[a]+p[b]+p[c])/3*sc+c0[0])/S)*8192+Math.floor(((p[a+2]+p[b+2]+p[c+2])/3*sc+c0[2])/S);let L=M.get(k);if(!L)M.set(k,L=[]);for(const v of [a,b,c])L.push(p[v]*sc+c0[0],p[v+1]*sc+c0[1],p[v+2]*sc+c0[2]);}};
   for(const m of D.mats){if(!m.nv||m.m===6)continue;for(const [,s,e] of m.dk)add(m,s,e);if(m.eg)add(m,m.eg.s[1],m.eg.s[2]);}
   for(const L of M.values())atRock3(new Float32Array(L),L.length/9);}
@@ -59,6 +59,47 @@ function cwBox(N,si,sj,xi,xj,qj,bi,bj){const B=BX.B,h=sj.halfExtents,S=bj.vk===1
     if(g<=0){bxPt(N,si,sj,bi,bj,xj,0,1,0,x,y,z,Math.max(g,-.14));c++;}
     else if(g>.6){const q=cwD(X,Y,Z);if(q<0&&q>-4){const f=.7,u=cwD(X+f,Y,Z)-cwD(X-f,Y,Z),v=cwD(X,Y+f,Z)-cwD(X,Y-f,Z),w=cwD(X,Y,Z+f)-cwD(X,Y,Z-f),l=Math.sqrt(u*u+v*v+w*w);if(l>.1){bxPt(N,si,sj,bi,bj,xj,u/l,v/l,w/l,x,y,z,Math.max(q,-.14));c++;}}}}
   if(c)bxFric(N,c);}
+// ================= 人の歩き方 =================
+// 坂と段：床の表の傾きが CWSM より急な所へは、歩いて上がれない（壁のように止まる）。上からは下りられて、その上に立つと、すべり下りる。段へは、跳んで上がる。前は、段のふちと急な坂の上に、見えない壁があった
+// 戻り値は、つかえたか。o：歩く人（pos、onGround）
+const CWSM=1.45,_cwS={x:0,z:0};function cwGr(x,z){const e=.22;_cwS.x=(CAVE.y(x+e,z)-CAVE.y(x-e,z))/(2*e);_cwS.z=(CAVE.y(x,z+e)-CAVE.y(x,z-e))/(2*e);return Math.hypot(_cwS.x,_cwS.z);}
+function cwSteep(p,on,dt){let h=false;for(let n=0;n<3;n++){const f=CAVE.y(p.x,p.z)-p.y;if(f<.01)break;const g=cwGr(p.x,p.z);if(g<=CWSM)break;const k=Math.min(f/g,.4)/g;p.x-=_cwS.x*k;p.z-=_cwS.z*k;h=true;}
+  if(on&&!h){const g=cwGr(p.x,p.z);if(g>CWSM+.12){const k=5*dt/g;p.x-=_cwS.x*k;p.z-=_cwS.z*k;}}return h;}
+// 上り坂での速さ（(x,z) から向き (ux,uz) へ）。急になるほど遅くなる
+function cwUphill(x,z,ux,uz){cwGr(x,z);const s=_cwS.x*ux+_cwS.z*uz;return s<.7?1:Math.max(.42,1-(s-.7)*.9);}
+// 回りこみ：岩、柱、箱、壁の出っぱりに当たって進めなくなったら、歩く向きだけを曲げて、横を通る。見ている向きと狙いは変えない。
+// 1 コマの .06 秒ぶん以上つかえたら、まわりを .22m のますに区切って、そこから先へ .9m 進める所まで、いちばん短い道をさがす（cwFind）。回りこむ道の長さは lim まで（見て進むときは短く、見えない後ろや横へ進むときは長く）。無ければ、そのまま止まる
+// o：歩く人（pos、vel、onGround）、A：覚えておく所（t：つかえている秒、T：回りこむ残りの秒、gx,gz：回りこむ先、ux,uz：もとの向き）
+const cwaNew=()=>({t:0,T:0,a:0,ux:0,uz:0,gx:0,gz:0}),CWA=cwaNew(),_cwA=new V3(),_cwB=new V3(),_cwC=new V3();
+// p を、向き (ux,uz) へ L m 歩かせてみて、進めた長さを返す。dn より深く落ちるなら -1
+function cwTry(p,ux,uz,L,dn){const n=Math.ceil(L/.17),h=L/n,x0=p.x,z0=p.z;_cwC.set(ux*8,0,uz*8);for(let i=0;i<n;i++){const x=p.x,z=p.z;p.x+=ux*h;p.z+=uz*h;cwSteep(p,false,0);const f=Math.max(collide(p,.55,.3).floor,atMan(p,groundY(p.x,p.z),_cwC));if(f<p.y-dn)return -1;p.y=f;clampB(p,.5);if(i&&(p.x-x)*ux+(p.z-z)*uz<h*.15)break;}return (p.x-x0)*ux+(p.z-z0)*uz;}
+// 置いた物の高さ（床から）
+function cwObj(x,z){const [T,nx,nz,x0,z0,s]=CW.D.dm;x=Math.floor((x-x0)/s);z=Math.floor((z-z0)/s);if(x<0||z<0||x>=nx*T||z>=nz*T)return 0;const k=CW.S.dt[(z/T|0)*nx+(x/T|0)];return k<0?0:CW.D.dH[k][(z%T)*T+x%T]*.0125;}
+// 高さ y から来た人が、(x,z) に立てるか。立てれば、その床の高さ、立てなければ -1e9
+const CWR=[.32,0,-.32,0,0,.32,0,-.32,.226,.226,-.226,.226,.226,-.226,-.226,-.226];
+function cwStand(x,z,y){if(cwW(x,z)<.5)return -1e9;const g=CAVE.y(x,z),o=cwObj(x,z),m=Math.min(y+AT_UB-g,y<g+2.45?2.99:99);if(o>Math.min(m,y+.6-g))return -1e9;const f=g+o;for(let k=0;k<16;k+=2)if(cwObj(x+CWR[k],z+CWR[k+1])>m)return -1e9;if(f<y-.6)return -1e9;if(g>y+.02&&cwGr(x,z)>CWSM)return -1e9;return f;}
+const CFN=25,CFS=.22,_cf={y:new Float32Array(CFN*CFN),c:new Float32Array(CFN*CFN),f:new Int16Array(CFN*CFN),d:new Uint8Array(CFN*CFN),B:Array.from({length:64},()=>[])};
+function cwFind(P0,ux,uz,lim,A){const N=CFN,S=CFS,H=N>>1,{y,c,f,d,B}=_cf;c.fill(1e9);d.fill(0);y.fill(NaN);for(const b of B)b.length=0;const at=(i,j)=>{const o=j*N+i;return o;},o0=H*N+H;y[o0]=P0.y;c[o0]=0;f[o0]=-1;B[0].push(o0);
+  for(let b=0;b<64;b++)for(let e=0;e<B[b].length;e++){const o=B[b][e];if(d[o])continue;d[o]=1;const i=o%N,j=o/N|0,X=(i-H)*S,Z=(j-H)*S,q=X*ux+Z*uz;
+    // ここから先へ進めるか：もとの場所より .9m 先まで
+    if(o!==o0){let Y=y[o],k=0,L=Math.max(.7,.95-q);for(;k<L;k+=S){const v=cwStand(P0.x+X+ux*(k+S),P0.z+Z+uz*(k+S),Y);if(v<-1e8)break;Y=v;}
+      if(k>=L){ // 道をたどり、まっすぐ行けるいちばん先のますを、行き先にする
+        let g=o,p=o;const W=[];while(p!==o0){W.push(p);p=f[p];}W.reverse();g=W[0];for(let w=1;w<W.length;w++){const x1=(W[w]%N-H)*S,z1=((W[w]/N|0)-H)*S,l=Math.hypot(x1,z1),n=Math.ceil(l/.16);let v=P0.y,ok=true;for(let t=1;t<=n&&ok;t++){v=cwStand(P0.x+x1*t/n,P0.z+z1*t/n,v);ok=v>-1e8;}if(!ok)break;g=W[w];}
+        A.gx=P0.x+(g%N-H)*S;A.gz=P0.z+((g/N|0)-H)*S;return c[o];}}
+    if(c[o]>lim)continue;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){if(!u&&!v)continue;const a=i+u,k=j+v;if(a<0||k<0||a>=N||k>=N)continue;const n=k*N+a,C=c[o]+(u&&v?1.414:1)*S;if(d[n]||C>=c[n]-1e-4||C>lim)continue;const h=cwStand(P0.x+(a-H)*S,P0.z+(k-H)*S,y[o]);if(h<-1e8)continue;y[n]=h;c[n]=C;f[n]=o;B[Math.min(63,C/.06|0)].push(n);}}
+  return 0;}
+// 進みたい向き w に足す角度。lim：回りこむ道の長さ
+function cwTurn(o,A,w,dt,lim){const l=Math.hypot(w.x,w.z);if(l<.15||!o.onGround){A.T=0;return 0;}const ux=w.x/l,uz=w.z/l,P0=o.pos,p=_cwA;
+  if(A.T>0){A.T-=dt;const x=A.gx-P0.x,z=A.gz-P0.z,d=Math.hypot(x,z);if(A.T>0&&d>.1&&ux*A.ux+uz*A.uz>.86&&cwTry(p.copy(P0),ux,uz,.9,9)<.72)return Math.atan2(x,z)-Math.atan2(ux,uz);A.T=0;A.t=d>.1?0:.06;if(d>.1)return 0;}
+  if(A.t<.06||l<.5)return 0;A.t=-.16;if(cwTry(p.copy(P0),ux,uz,.9,9)>.72)return 0;const c=cwFind(P0,ux,uz,lim||1.5,A);if(!c)return 0;
+  const x=A.gx-P0.x,z=A.gz-P0.z;A.T=Math.hypot(x,z)/(l*8.8)*1.6+.12;A.ux=ux;A.uz=uz;return Math.atan2(x,z)-Math.atan2(ux,uz);}
+// 1 コマ歩いたあと：進もうとした長さの 3 割 5 分も進めていないか（x,z：歩く前の場所）
+function cwWalk(o,A,x,z,dt){const v=o.vel,q=v.x*v.x+v.z*v.z;if(q<2||!o.onGround)A.t=Math.min(A.t,0);else if(((o.pos.x-x)*v.x+(o.pos.z-z)*v.z)<.35*q*dt)A.t+=dt;else A.t=0;}
+const cwRot=(w,a,q)=>{const c=Math.cos(a),s=Math.sin(a);return q.set(w.x*c+w.z*s,0,w.z*c-w.x*s);};
+// 頭の上の岩：カメラが見る点を、岩の 25cm 下まで下げる（まわり .3m と、少し先も調べる）
+function cwHead(h){const p=P.pos,v=P.vel;let m=9;for(let k=0;k<6;k++){const a=k*1.5708,r=k<4?.3:0,x=p.x+Math.sin(a)*r+(k===5?v.x*.1:0),z=p.z+Math.cos(a)*r+(k===5?v.z*.1:0);if(k===5&&cwW(x,z)<.3)break;m=Math.min(m,cwHit(_cwO.set(x,p.y+1.2,z),_cwU,0,1.8));}return Math.min(h,clamp(.95+m,1.9,2.6));}
+// 跳んで、頭が岩に当たったら、そこから落ち始める
+function cwBump(p,v,dt){if(v.y>0&&1.2+cwHit(_cwO.set(p.x,p.y+1.2,p.z),_cwU,0,1.6)<1.95+v.y*dt)v.y=0;}
 // ================= 道案内 =================
 // 敵の歩ける所を 2m ごとの点にして、つなぐ。目あて（自分、相方）からの道のりを .4 秒ごとに測り、目あてまでまっすぐ行けない敵と隊員は、道のりが短くなる方へ進む
 // まっすぐ歩いて行けるか：ふちから m より内側だけを通って、終わりの手前 cut まで。はじめからふちにいるときは、ふちから離れて行く向きなら通れる

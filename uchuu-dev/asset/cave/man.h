@@ -81,7 +81,10 @@ static void signal(float x,float z,float yaw,float ti,float ro,int on){frm f=frA
 static void vend(float x,float z,float yaw,float ti,float ro,int k,float I){static const v3 C[3]={{.62f,.02f,.02f},{.02f,.10f,.45f},{.70f,.70f,.68f}};frm f=frA(V(x,gy(x,z)-.08f,z),yaw,ti,ro);bxF(&f,0,.92f,0,.50f,.92f,.36f,C[k%3],E0,K0,4);if(I>0){lampF(&f,0,1.28f,.365f,.40f,.42f,.008f,V(.86f,.95f,1.0f),1.9f);lampF(&f,0,.66f,.365f,.40f,.13f,.008f,mul(C[k%3],1.4f),1.2f);light(at(&f,0,1.2f,.95f),V(.80f,.92f,1),I,.4f);}else{bxF(&f,0,1.28f,.365f,.40f,.42f,.008f,V(.08f,.09f,.10f),E0,K0,4);}
   for(int r=0;r<3;r++)for(int i=0;i<7;i++){static const v3 B[5]={{.7f,.05f,.04f},{.05f,.25f,.6f},{.75f,.55f,.05f},{.08f,.42f,.12f},{.75f,.75f,.75f}};bxF(&f,(i-3)*.108f,1.03f+.25f*r,.385f,.036f,.085f,.02f,mul(B[(i*3+r*5+k)%5],I>0?1.0f:.4f),E0,K0,4);}bxF(&f,0,.30f,.365f,.34f,.09f,.01f,V(.02f,.02f,.02f),E0,K0,4);}
 // ---- ビル：窓とベランダのある、かたむいて岩に刺さった建物。lit は灯った窓の割合
-static void bldg(v3 o,float yaw,float ti,float ro,int nx_,int ny_,int nz_,v3 c,int bal,float lit,rng*R){const float BW=3.0f,FH=2.9f;frm f=frA(o,yaw,ti,ro);float a=nx_*BW/2,b=nz_*BW/2,h=ny_*FH;bxF(&f,0,h/2,0,a-.02f,h/2,b-.02f,mul(c,.55f),E0,K0,4);
+// 中が空の大きな箱（ビル）。人が中へ入らないように、当たり判定（coll.h）で使う
+static struct{frm f;float a,h,b;}HBX[16];static int NHB;
+static int inBox(v3 p){for(int i=0;i<NHB;i++){v3 d=sub(p,HBX[i].f.o);float y=dot(d,HBX[i].f.y);if(y>0&&y<HBX[i].h&&fabsf(dot(d,HBX[i].f.x))<HBX[i].a&&fabsf(dot(d,HBX[i].f.z))<HBX[i].b)return 1;}return 0;}
+static void bldg(v3 o,float yaw,float ti,float ro,int nx_,int ny_,int nz_,v3 c,int bal,float lit,rng*R){const float BW=3.0f,FH=2.9f;frm f=frA(o,yaw,ti,ro);float a=nx_*BW/2,b=nz_*BW/2,h=ny_*FH;if(NHB<16){HBX[NHB].f=f;HBX[NHB].a=a;HBX[NHB].h=h;HBX[NHB++].b=b;}bxF(&f,0,h/2,0,a-.02f,h/2,b-.02f,mul(c,.55f),E0,K0,4);
   for(int s=0;s<4;s++){int n=s&1?nz_:nx_;float d=s&1?a:b,w=n*BW;frm g=f;g.z=s==0?f.z:s==1?f.x:s==2?mul(f.z,-1):mul(f.x,-1);g.x=crs(g.y,g.z);
     #define GP(x_,y_,z_) at(&g,x_,y_,z_)
     for(int j=0;j<ny_;j++){float y0=j*FH,ys=y0+(bal&&!(s&1)?.12f:.95f),yt=y0+2.25f;bxF(&g,0,y0+FH-.05f-(FH-2.25f)/2+.05f,d,w/2,(FH-2.25f)/2+.05f,.10f,mul(c,.92f+.12f*rnf(R)),E0,K0,4);if(ys-y0>.3f)bxF(&g,0,(y0+ys)/2,d,w/2,(ys-y0)/2,.10f,mul(c,.92f+.12f*rnf(R)),E0,K0,4);

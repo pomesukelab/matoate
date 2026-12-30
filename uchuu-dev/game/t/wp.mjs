@@ -1,5 +1,5 @@
 // 描画を止めて、計算だけの時間を関数ごとに比べる。SEED=7 で、どの版も同じ街になる（付けないと街が毎回変わり、同じ版でも 1〜2 割ずれる）
-import {createRequire} from 'module';import fs from 'fs';
+import {createRequire} from 'module';import fs from 'fs';import {fpf} from './cvf.mjs';
 const {chromium}=createRequire('/opt/npm-tools/node_modules/')('playwright');const R='/home/claude/uvr2/t/',rd=f=>fs.readFileSync(R+f);
 const three0=fs.readFileSync('/home/claude/uvr2/tv/three-vr.min.js'),cannon=rd('node_modules/cannon/build/cannon.min.js');
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
@@ -8,7 +8,7 @@ const t3=R+pg.replace('.html','.three.js'),three=fs.existsSync(t3)?fs.readFileSy
 const c=await b.newContext({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',viewport:{width:844,height:390},deviceScaleFactor:3,isMobile:true,hasTouch:true});
 await c.route('**/*',r=>{const u=r.request().url();const F=(o,t)=>r.fulfill({contentType:t,body:o,headers:{'access-control-allow-origin':'*'}});
  if(u==='https://game.test/')return F(rd(pg).toString().replace('NET.on=false;NET.seed=null;','NET.on=false;NET.seed=window.__seed||null;').replace('window.__vr={','window.__vr={startGame,NET_:NET,VEH,camera,scene_:scene,renderer_:renderer,fpvToggle_:fpvToggle,vehToggle_:()=>vehToggle(),joy_:joy,'),'text/html; charset=utf-8');
- if(u.includes('/fp/')){try{return F(fs.readFileSync(R+'fp/'+u.split('/fp/')[1].split('?')[0]),u.endsWith('.jpg')?'image/jpeg':u.endsWith('.webp')?'image/webp':'application/octet-stream');}catch(e){return r.fulfill({status:404,body:''});}}
+ if(u.includes('/fp/')){try{return F(fs.readFileSync(fpf(R,pg,u.split('/fp/')[1].split('?')[0])),u.endsWith('.jpg')?'image/jpeg':u.endsWith('.webp')?'image/webp':'application/octet-stream');}catch(e){return r.fulfill({status:404,body:''});}}
  if(u.includes('meshopt'))return F(rd('meshopt.js'),'text/javascript');if(u.includes('three'))return F(three,'text/javascript');if(u.includes('cannon'))return F(cannon,'text/javascript');
  if(u.includes('soldier_glb'))return F(rd('soldier_glb.wasm'),'application/wasm');return r.abort();});
 await c.addInitScript(`(()=>{for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','generateMipmap','texImage2D','texSubImage2D','texStorage2D','bufferData','bufferSubData'])WebGL2RenderingContext.prototype[k]=function(){};

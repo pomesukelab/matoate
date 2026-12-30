@@ -7280,7 +7280,7 @@ function atMan(pos,gy,vel){AT.hit=0;AT.hh=0;AT.ff=-1e9;const sp=AT.sp=vel?Math.m
   if(wd>1&&pos.y>f)f=pos.y; // 体の入らないすきま（塀と生け垣の間など）には、落ちずに、はさまった高さで止まる
   if(AT.hit)collide(pos,.28,.3); // 押し出された先が、建物の中にならないように
   return AT.ff=f;}
-function atPush(q,pos){const R=q.r;if(q.y>pos.y+1.6)return false;if(pos.x<q.x0-R||pos.x>q.x1+R||pos.z<q.z0-R||pos.z>q.z1+R)return false;const lim=(pos.y+AT_UP+(q.up-AT_UP)*AT.sp-q.y)/(q.u*q.k);if(lim>=q.mx)return false;
+function atPush(q,pos){const R=q.r;if(q.y>pos.y+1.6)return false;if(pos.x<q.x0-R||pos.x>q.x1+R||pos.z<q.z0-R||pos.z>q.z1+R)return false;let lim=(pos.y+AT_UP+(q.up-AT_UP)*AT.sp-q.y)/(q.u*q.k);if(q.gr&&lim>239&&pos.y<q.y+2.45)lim=239;if(lim>=q.mx)return false; // 地底の表では、3m（240）より高い物は、どれも 3.05m と書いてある：横の岩の上からでも、上がらない（2.45m より上から落ちてきたときは、上に乗る。中へ落ちると、出られないため）
   const X=pos.x-q.x,Z=pos.z-q.z,s=q.s,t=q.t,lx=X*q.c-Z*q.n-q.ox,lz=X*q.n+Z*q.c-q.oz,nx=q.nx,nz=q.nz;if(lx<-R||lz<-R||lx>nx*s+R||lz>nz*t+R)return false;
   const H=q.h,i0=Math.max(0,Math.floor((lx-R)/s)),i1=Math.min(nx-1,Math.floor((lx+R)/s)),j0=Math.max(0,Math.floor((lz-R)/t)),j1=Math.min(nz-1,Math.floor((lz+R)/t));let bp=1e-4,bx=0,bz=0,ins=false,hh=0;
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const v=H[j*nx+i];if(v<=lim)continue;const ax=i*s,az=j*t,dx=lx<ax?lx-ax:lx>ax+s?lx-ax-s:0,dz=lz<az?lz-az:lz>az+t?lz-az-t:0,d2=dx*dx+dz*dz;if(d2>=R*R)continue;if(d2<1e-9){ins=true;hh=v;continue;}const d=Math.sqrt(d2);if(R-d>bp){bp=R-d;bx=dx/d;bz=dz/d;if(!ins)hh=v;}}
@@ -7290,7 +7290,7 @@ function atPush(q,pos){const R=q.r;if(q.y>pos.y+1.6)return false;if(pos.x<q.x0-R
   if(bp<=1e-4)return false;const px=bx*q.c+bz*q.n,pz=bz*q.c-bx*q.n;pos.x+=px*bp;pos.z+=pz*bp;AT.nx=px;AT.nz=pz;AT.hh=Math.max(AT.hh,q.y+hh*q.u*q.k-pos.y);return true;}
 // 足もと：体のまん中に近いますほど、そのままの高さで数える。離れるほど地面の高さへ寄せるので、段に近づくと、なめらかに上がる。地面から高い物（塀の上など）は、足の真下にあるときだけ
 function atFoot(q,pos,gy){if(q.y>gy+1.5)gy=q.y;const R=.40;if(pos.x<q.x0-R||pos.x>q.x1+R||pos.z<q.z0-R||pos.z>q.z1+R)return -1e9;const X=pos.x-q.x,Z=pos.z-q.z,s=q.s,t=q.t,lx=X*q.c-Z*q.n-q.ox,lz=X*q.n+Z*q.c-q.oz,nx=q.nx,nz=q.nz;if(lx<-R||lz<-R||lx>nx*s+R||lz>nz*t+R)return -1e9;
-  const uk=q.u*q.k,lim=(pos.y+AT_UP+(q.up-AT_UP)*AT.sp-q.y)/uk,H=q.h,rub=q.w!==null,i0=Math.max(0,Math.floor((lx-R)/s)),i1=Math.min(nx-1,Math.floor((lx+R)/s)),j0=Math.max(0,Math.floor((lz-R)/t)),j1=Math.min(nz-1,Math.floor((lz+R)/t));let f=-1e9;
+  const uk=q.u*q.k,l0=(pos.y+AT_UP+(q.up-AT_UP)*AT.sp-q.y)/uk,lim=q.gr&&l0>239&&pos.y<q.y+2.45?239:l0,H=q.h,rub=q.w!==null,i0=Math.max(0,Math.floor((lx-R)/s)),i1=Math.min(nx-1,Math.floor((lx+R)/s)),j0=Math.max(0,Math.floor((lz-R)/t)),j1=Math.min(nz-1,Math.floor((lz+R)/t));let f=-1e9;
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const v=H[j*nx+i];if(!v||v>lim)continue;const y=q.y+v*uk-gy;if(y<=0||gy+y<=f)continue;const ax=i*s,az=j*t,dx=lx<ax?ax-lx:lx>ax+s?lx-ax-s:0,dz=lz<az?az-lz:lz>az+t?lz-az-t:0,d=Math.sqrt(dx*dx+dz*dz);if(d>=R)continue;let w=1;if(d>.12){if(!rub&&y>.56)continue;w=1-(d-.12)/(R-.12);w*=2-w;}const h=gy+y*w;if(h>f)f=h;}
   return f;}
 // 下りの段や坂：足が地面に付いていて、すぐ下に床があるなら、落ちるのを待たずに床へ付ける（前は、下るたびに少し浮いて、足が地面から離れていた）
@@ -7512,10 +7512,10 @@ function atCaveT(o,d,a,L){if(CW.D){const t=cwRay(_cwO.copy(o).addScaledVector(d,
 // p＝カメラが見る人の頭の上、d＝そこからカメラへの向き、f＝見ている向き、t＝壁にぶつからない長さ、L＝壁がないときの長さ。壁にはすぐに押され（めりこまない）、照準をあけるときは .15 秒ほどで寄り、もどるときは .4 秒ほどかける（前は、壁のはしを通りすぎるたびに、カメラが 1 コマで行ったり来たりしていた）
 function atCamT(p,d,f,t,L,dt){if(VR.on||VEH.cur||G.state==='title'){camOff.v=t/L;return t;}
   const ok=q=>{const s=_mzP.copy(p).addScaledVector(d,q),n=.9*camOff.w*q/L+.25;if(n<.5)return true;atHitB(s,f,0,n);if(AH.b)return false;if(CW.D)return cwHit(s,f,0,n)>=n&&cwD(s.x,s.y,s.z)>0;if(CAVE)for(let k=.2;k<n;k+=.5)if(caveOut(s.x+f.x*k,s.y+f.y*k,s.z+f.z*k))return false;return true;};
-  let u=t;if(!ok(t)){let a=t-.7,b=t;while(a>.4&&!ok(a)){b=a;a-=.7;}if(a<.4)a=.4;for(let i=0;i<4;i++){const m=(a+b)/2;if(ok(m))a=m;else b=m;}u=a;}
+  let u=t;if(!ok(t)){let a=t-.7,b=t;while(a>.4&&!ok(a)){b=a;a-=.7;}if(a<.4)a=Math.min(.4,t);for(let i=0;i<4;i++){const m=(a+b)/2;if(ok(m))a=m;else b=m;}u=a;}
   const h=t/L,r=u/L;let v=Math.min(h,camOff.v===undefined?h:camOff.v);v+=(r-v)*Math.min(1,dt*(r<v?10:4));if(Math.abs(r-v)<.002)v=r;camOff.v=v;return L*v;}
 // カメラが見る点の高さ。ふだんは足から 2.6m（頭の少し上）。家ののきや玄関のひさしの下では、天井の 30cm 下（低くても、頭のすぐ上の 1.95m）まで下げる。前は、のきの板の中にカメラが入って、画面が板でうまっていた
-const AT_SKY=new V3(0,1,0);function atHead(dt){let h=2.6;if(!(VR.on||VEH.cur||G.state==='title')){const t=atHitB(_mzP.set(P.pos.x,P.pos.y+1.5,P.pos.z),AT_SKY,0,1.4);if(AH.b)h=clamp(1.2+t,1.95,2.6);}const c=camOff.h||h;return camOff.h=c+(h-c)*Math.min(1,dt*(h<c?12:5));}
+const AT_SKY=new V3(0,1,0);function atHead(dt){let h=2.6;if(!(VR.on||VEH.cur||G.state==='title')){const t=atHitB(_mzP.set(P.pos.x,P.pos.y+1.5,P.pos.z),AT_SKY,0,1.4);if(AH.b)h=clamp(1.2+t,1.95,2.6);if(CW&&CW.D)h=cwHead(h);}const c=camOff.h||h;return camOff.h=c+(h-c)*Math.min(1,dt*(h<c?12:5));}
 // カメラが壁に押されて自分に近づいたら、狙いの計算を始める所（camOff.dist）も近づける。前は、いつも 8.2m うしろにいるつもりで計算していたので、壁を背にすると、目の前の敵と壁を、弾が素通りしていた。
 // 離れたい距離は camOff.w に覚える。ほかの所が camOff.dist を書きかえたら（一人称、車両、VR から戻ったとき）、そこから始める。p＝カメラが見る人の頭の上、f＝向き、u＝カメラを上げる分
 const atCamW=()=>{if(camOff.dist!==camOff.a)camOff.w=camOff.dist;return camOff;};
@@ -8632,12 +8632,12 @@ function updatePlayer(dt){
     P.downT-=dt;
     if(P.onGround){const k=Math.max(0,1-dt*6);P.vel.x*=k;P.vel.z*=k;}
     if(P.downT<=0)P.invuln=Math.max(P.invuln,.4);
-  }else if(P.rollT>0){P.rollT-=dt;const rk=P.rollT/.62,rv=8+10*rk;P.vel.x=P.rollDir.x*rv;P.vel.z=P.rollDir.z*rv;}
-  else{const k=Math.min(1,dt*(P.onGround?12:3));P.vel.x+=(wish.x*spd-P.vel.x)*k;P.vel.z+=(wish.z*spd-P.vel.z)*k;}
-  P.vel.y-=28*dt;P.pos.addScaledVector(P.vel,dt);
+  }else if(P.rollT>0){P.rollT-=dt;const rk=P.rollT/.62,rv=8+10*rk,D=CW.D?cwRot(P.rollDir,cwTurn(P,CWA,P.rollDir,dt,1.9),_cwB):P.rollDir;P.vel.x=D.x*rv;P.vel.z=D.z*rv;}
+  else{const k=Math.min(1,dt*(P.onGround?12:3));if(CW.D){const l=Math.hypot(wish.x,wish.z),a=cwTurn(P,CWA,wish,dt,wish.x*Math.sin(P.yaw)+wish.z*Math.cos(P.yaw)>l*.5?1.9:2.6);if(a)wish.copy(cwRot(wish,a,_cwB));if(l>.05&&P.onGround)wish.multiplyScalar(cwUphill(P.pos.x,P.pos.z,wish.x/l,wish.z/l));}P.vel.x+=(wish.x*spd-P.vel.x)*k;P.vel.z+=(wish.z*spd-P.vel.z)*k;}
+  P.vel.y-=28*dt;const cwx=P.pos.x,cwz=P.pos.z;if(CW.D)cwBump(P.pos,P.vel,dt);P.pos.addScaledVector(P.vel,dt);if(CW.D)cwSteep(P.pos,P.onGround,dt);
   if(VST.list.length)vstWalls(P.pos,.55);const c=collide(P.pos,VST.on?.36:.55,.3);collideBk(P.pos,.55);vkWalls(P.pos,VR.on?.28:.42);c.floor=Math.max(c.floor,pushFromProps(P.pos,.55,1.5));c.floor=Math.max(c.floor,atMan(P.pos,groundY(P.pos.x,P.pos.z),P.vel));
-  if(P.pos.y<=c.floor&&!(P.vel.y>3&&c.floor===AT.ff)||atStick(P,c.floor)){atRise(P.pos,c.floor,P.vel,dt);P.vel.y=0;P.onGround=true;}else if(P.pos.y>c.floor+.05)P.onGround=false;
-  clampB(P.pos,.5);P.floorY=c.floor;}
+  if(P.pos.y<=c.floor&&!(P.vel.y>3&&c.floor===AT.ff)||atStick(P,c.floor)&&!(CW.D&&cwGr(P.pos.x,P.pos.z)>CWSM)){atRise(P.pos,c.floor,P.vel,dt);P.vel.y=0;P.onGround=true;}else if(P.pos.y>c.floor+.05)P.onGround=false;
+  clampB(P.pos,.5);if(CW.D)cwWalk(P,CWA,cwx,cwz,dt);P.floorY=c.floor;}
   for(let i=pickups.length-1;i>=0;i--){
     const pk=pickups[i];
     pk.chk=(pk.chk||0)-dt;if(pk.chk<=0){pk.chk=.4;const f=atFloor(pk.m.position.x,pk.m.position.z);if(f>pk.fl+.05&&pk.rest)pk.m.position.y=f+pk.h;if(f<pk.fl-.2){pk.fl=f;pk.rest=false;}else pk.fl=f;}
@@ -8823,11 +8823,11 @@ function updateNPCs(dt){
     n.fireCd-=dt;
     if(n.downT>0){n.downT-=dt;if(!n.onGround&&n.downT<.85)n.downT=.72+n.sgr*.3;if(n.onGround){const k=Math.max(0,1-dt*6);n.vel.x*=k;n.vel.z*=k;}}
     else{const k=Math.min(1,dt*(n.onGround?8:2));n.vel.x+=(wx-n.vel.x)*k;n.vel.z+=(wz-n.vel.z)*k;}
-    n.vel.y-=28*dt;n.pos.addScaledVector(n.vel,dt);
+    n.vel.y-=28*dt;let st=false;if(CW.D)cwBump(n.pos,n.vel,dt);n.pos.addScaledVector(n.vel,dt);if(CW.D)st=cwSteep(n.pos,n.onGround,dt);
     const c=collide(n.pos,.55,.3);collideBk(n.pos,.55);c.floor=Math.max(c.floor,pushFromProps(n.pos,.55,1.5));c.floor=Math.max(c.floor,atMan(n.pos,groundY(n.pos.x,n.pos.z),n.vel));
-    if((c.hit||AT.hit&&AT.hh<1.9)&&n.onGround&&dd>4&&n.downT<=0)n.vel.y=9.5;
+    if((c.hit||st||AT.hit&&AT.hh<1.9)&&n.onGround&&dd>4&&n.downT<=0)n.vel.y=9.5;
     n.floor=c.floor;
-    if(n.pos.y<=c.floor||atStick(n,c.floor)){atRise(n.pos,c.floor,n.vel,dt);if(n.vel.y<0)n.vel.y=0;n.onGround=true;}else if(n.pos.y>c.floor+.05)n.onGround=false;
+    if(n.pos.y<=c.floor||atStick(n,c.floor)&&!(CW.D&&cwGr(n.pos.x,n.pos.z)>CWSM)){atRise(n.pos,c.floor,n.vel,dt);if(n.vel.y<0)n.vel.y=0;n.onGround=true;}else if(n.pos.y>c.floor+.05)n.onGround=false;
     clampB(n.pos,.5);
     let ty;const lk=n.tgt||alWat(n);SQ.tick(n,dt,lk);
     if(n.tgt){const e=n.tgt;ty=Math.atan2(e.pos.x-n.pos.x,e.pos.z-n.pos.z);if(n.downT<=0&&n.fireCd<=0&&G.state==='playing'&&SQ.can(n))npcShoot(n,e);}
@@ -9262,7 +9262,7 @@ function updateCamera(dt){
   const desired=tmpB.copy(pivot).addScaledVector(f,-camOff.w).addScaledVector(tmpR,side);desired.y+=lift;
   const dir=tmpC.copy(desired).sub(pivot);const L=dir.length();dir.divideScalar(L);
   let t=L,hm=L;for(const b of bNear((pivot.x+desired.x)/2,(pivot.z+desired.z)/2,L/2+1)){if(b.state!==0)continue;const h=b.shp&&!VEH.cur&&(b.ay>1e8||pivot.y<b.top&&pivot.x>b.minX-.6&&pivot.x<b.maxX+.6&&pivot.z>b.minZ-.6&&pivot.z<b.maxZ+.6)?atRayB(b.sl||b,pivot,dir,0,hm):rayBox(pivot,dir,VEH.cur?sgBox(b):b);if(h>=0&&h<hm)hm=h;}if(hm<L)t=Math.max(.4,hm-.35);
-  if(CAVE){const h=atCaveT(pivot,dir,0,t+2);if(h<t+1.2)t=Math.max(.4,h-1.2);if(CW.D){const q=atHitB(pivot,dir,0,t+.4);if(AH.b&&q<t+.35)t=Math.max(.4,q-.35);}}
+  if(CAVE){const h=atCaveT(pivot,dir,0,t+2);if(h<t+1.2)t=Math.max(.4,h-1.2);if(CW.D){const q=atHitB(pivot,dir,0,cwHit(pivot,dir,0,t+.4));if(q<t+.35)t=q>.8?q-.35:q*.55;}}
   t=atCamT(pivot,dir,f,t,L,dt);
   camera.position.copy(pivot).addScaledVector(dir,t);if(VEH.cur&&t<8)camera.position.y+=(1-t/8)*2.9;
   if(G.state!=='title'&&!CW.D)clampB(camera.position,BOUNDS.path?.5:BOUNDS.circle?-5:-1.1); // keep the camera inside the perimeter wall
@@ -12253,14 +12253,16 @@ function cwMake(D){CW.W=null;if(!CW.keep)for(const k in CW.d)if(CW.d[k]!==D)dele
 // VR で描いている間は、街の一覧が CULL.live に入れかわっている。その間に足した形は、次のコマで、もとの一覧にも入れる（街を片づけるときに、いっしょに消えるように）
 function cwLate(){for(const m of CW.lt)if(m.parent===worldGroup&&!worldGroup.children.includes(m)){worldGroup.children.push(m);VW.seen.add(m);}CW.lt.length=0;}
 function cwFrame(){const C=CAVE,D=CW.D;if(CW.lt.length)cwLate();cwTick();cwlFrame();CWPX.value=renderer.domElement.height*.5*(VR.on?1.1:camera.projectionMatrix.elements[5]);if(CW.W)CWM[8].uniforms.f.value=scene.fog.far;cwEnv(C.near(P.pos.x,P.pos.z));const r=C.near(camera.position.x,camera.position.z);cwDustT(r);const q=D.lan[r.l],n=q[9]-q[8];CW.r=q[8]+clamp(Math.floor((r.u-q[2])/q[3]*n),0,n-1);}
-// 描く直前に、画面に入る区画だけにしぼる（照準器の中など、別のカメラで描くときも、そのカメラで決める）。いまの区画から見える区画（D.vis）のうち、もやの中と、画面の外を除く。
+// カメラのいる所から見える区画の一覧。8m 角のますごとの表（D.see）を使う。表に無い所と、前の形のデータでは、区画ごとの、広めの表（D.vis）
+function cwMieru(D,x,z,c){const q=D.see;if(q){const i=Math.floor((x-q.x)/q.s),j=Math.floor((z-q.z)/q.s);if(i>=0&&j>=0&&i<q.w&&j<q.h){const k=q.g[j*q.w+i];if(k)return q.v[k-1];}}return D.vis[c];}
+// 描く直前に、画面に入る区画だけにしぼる（照準器の中など、別のカメラで描くときも、そのカメラで決める）。カメラの所から見える区画（cwMieru）のうち、もやの中と、画面の外を除く。
 // 近く（細かい形）は 32m まで（のぞいて大きく見ているときは、その分だけ遠くまで）。続いている区画は 1 回で描き、近い順に並べる。卵は 5m ごとに、近く・中ほど・遠くの 3 通り
 // 始めの数コマ（VR は、出撃の読み込みの終わりの VR.warm の間）は、奥で初めて見える物の計算式も作っておくため、全部の材質を少しだけ描く。材質を足したら t/chikavr.mjs
 const _cwm=new THREE.Matrix4(),_cwf=new THREE.Frustum(),_cwb=new THREE.Box3(),_cwL=[];
 function cwCull(cam){const D=CW.D,c0=CW.r;if(c0===null||!CAVE||CAVE.cw!==D)return;const n=D.nc,me=cam.matrixWorld.elements,x=me[12],y=me[13],z=me[14],zk=clamp(cam.projectionMatrix.elements[5]*(VR.on?1.7:1)/1.73,1,3),nr=32*zk,fr=scene.fog.far*1.2+10,e0=12.5*zk,e1=47*zk,S=CW.sn,T=CW.st,F=CW.sf,E=CW.se,cl=CW.cl,cm=CW.cm,ce=CW.ce,eg=D.egg.n>0,w=VR.warm>0||CW.n0>0&&CW.n0-->0,w0=CW.nw;CW.nw=w;
-  _cwm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);_cwf.setFromProjectionMatrix(_cwm);S.fill(0);const V=D.vis[c0];
+  _cwm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);_cwf.setFromProjectionMatrix(_cwm);S.fill(0);const V=cwMieru(D,x,z,c0);
   for(let i=0;i<V.length;i+=2)for(let c=V[i];c<=V[i+1];c++){const b=D.bb[c],u=Math.max(b[0]-x,0,x-b[3]),v=Math.max(b[1]-y,0,y-b[4]),t=Math.max(b[2]-z,0,z-b[5]),d=Math.sqrt(u*u+v*v+t*t);if(d>fr)continue;_cwb.min.set(b[0],b[1],b[2]);_cwb.max.set(b[3],b[4],b[5]);if(_cwf.intersectsBox(_cwb))S[c]=d<=nr?1:2;}
-  let ch=w||w0||CW.c!==c0;for(let c=0;c<n;c++){if(S[c]!==T[c]){T[c]=S[c];ch=true;}if(eg)for(let i=c*4;i<c*4+4;i++){let q=-1;if(S[c]){const d=Math.hypot(ce[i*3]-x,ce[i*3+1]-y,ce[i*3+2]-z);q=d<e0?0:d<e1?1:2;}if(E[i]!==q){E[i]=q;ch=true;}}}if(!ch)return;CW.c=c0;
+  let ch=w||w0||CW.c!==V;for(let c=0;c<n;c++){if(S[c]!==T[c]){T[c]=S[c];ch=true;}if(eg)for(let i=c*4;i<c*4+4;i++){let q=-1;if(S[c]){const d=Math.hypot(ce[i*3]-x,ce[i*3+1]-y,ce[i*3+2]-z);q=d<e0?0:d<e1?1:2;}if(E[i]!==q){E[i]=q;ch=true;}}}if(!ch)return;CW.c=V;
   // 続いている区画のまとまり R：[始まり, 終わり, 1 近く 2 遠く, 逆の順に描くか, 近さ]
   const R=_cwL;R.length=0;const ds=c=>Math.hypot(cm[c*3]-x,cm[c*3+1]-y,cm[c*3+2]-z);for(let a=0;a<n;a++){if(!T[a])continue;let b=a;while(b+1<n&&T[b+1]===T[a]&&cl[b+1]===cl[a])b++;const p=ds(a),q=ds(b);R.push([a,b,T[a],q<p,Math.min(p,q)]);a=b;}R.sort((a,b)=>a[2]-b[2]||a[4]-b[4]);
   for(const J of CW.J){const q=J.q;let k=0;const put=(L,u,v)=>{const m=L[k]||J.add(L);k++;m.visible=true;m.geometry.setDrawRange(u,v-u);};
@@ -12318,7 +12320,7 @@ function cwWatMake(D){const m=D.mats.find(q=>q.m===6&&q.nv);if(!m)return null;co
   const s=.5,nx=Math.ceil((x1-x0)/s)+2,nz=Math.ceil((z1-z0)/s)+2,F=new Float32Array(nx*nz).fill(-1e9);atRast(P,m.i,0,m.l0[D.nc],F,nx,nz,s,x0,z0);return {F,nx,nz,x0,z0};}
 function cwWat(x,z){const w=CW.S&&CW.S.w;if(!w)return -1e9;const i=Math.floor((x-w.x0)*2),j=Math.floor((z-w.z0)*2);return i<0||j<0||i>=w.nx||j>=w.nz?-1e9:w.F[j*w.nx+i];}
 // ---- 置いた物（岩、柱、水晶、卵、灯り）。人は高さの地図（atMan）、弾とカメラは三角形（atRock3）に当たる
-function cwProps(D){const [T,nx,nz,x0,z0,s,n]=D.dm,W=T*s;for(let i=0;i<n;i++){const a=D.dI[i]%nx,b=D.dI[i]/nx|0,q=new AtP(D.dH[i],T,T,s,x0+a*W,z0+b*W,.0125);q.r=.32;q.gr=true;atAdd(q);}
+function cwProps(D){const [T,nx,nz,x0,z0,s,n]=D.dm,W=T*s;CW.S.dt=new Int16Array(nx*nz).fill(-1);for(let i=0;i<n;i++){CW.S.dt[D.dI[i]]=i;const a=D.dI[i]%nx,b=D.dI[i]/nx|0,q=new AtP(D.dH[i],T,T,s,x0+a*W,z0+b*W,.0125);q.r=.32;q.up=AT_UB;q.gr=true;atAdd(q);}
   const M=new Map(),S=16,{sc,c0}=D,add=(m,s,e)=>{const p=m.p,I=m.i;for(let t=s;t<e;t+=3){const a=I[t]*4,b=I[t+1]*4,c=I[t+2]*4,k=Math.floor(((p[a]+p[b]+p[c])/3*sc+c0[0])/S)*8192+Math.floor(((p[a+2]+p[b+2]+p[c+2])/3*sc+c0[2])/S);let L=M.get(k);if(!L)M.set(k,L=[]);for(const v of [a,b,c])L.push(p[v]*sc+c0[0],p[v+1]*sc+c0[1],p[v+2]*sc+c0[2]);}};
   for(const m of D.mats){if(!m.nv||m.m===6)continue;for(const [,s,e] of m.dk)add(m,s,e);if(m.eg)add(m,m.eg.s[1],m.eg.s[2]);}
   for(const L of M.values())atRock3(new Float32Array(L),L.length/9);}
@@ -12328,6 +12330,47 @@ function cwBox(N,si,sj,xi,xj,qj,bi,bj){const B=BX.B,h=sj.halfExtents,S=bj.vk===1
     if(g<=0){bxPt(N,si,sj,bi,bj,xj,0,1,0,x,y,z,Math.max(g,-.14));c++;}
     else if(g>.6){const q=cwD(X,Y,Z);if(q<0&&q>-4){const f=.7,u=cwD(X+f,Y,Z)-cwD(X-f,Y,Z),v=cwD(X,Y+f,Z)-cwD(X,Y-f,Z),w=cwD(X,Y,Z+f)-cwD(X,Y,Z-f),l=Math.sqrt(u*u+v*v+w*w);if(l>.1){bxPt(N,si,sj,bi,bj,xj,u/l,v/l,w/l,x,y,z,Math.max(q,-.14));c++;}}}}
   if(c)bxFric(N,c);}
+// ================= 人の歩き方 =================
+// 坂と段：床の表の傾きが CWSM より急な所へは、歩いて上がれない（壁のように止まる）。上からは下りられて、その上に立つと、すべり下りる。段へは、跳んで上がる。前は、段のふちと急な坂の上に、見えない壁があった
+// 戻り値は、つかえたか。o：歩く人（pos、onGround）
+const CWSM=1.45,_cwS={x:0,z:0};function cwGr(x,z){const e=.22;_cwS.x=(CAVE.y(x+e,z)-CAVE.y(x-e,z))/(2*e);_cwS.z=(CAVE.y(x,z+e)-CAVE.y(x,z-e))/(2*e);return Math.hypot(_cwS.x,_cwS.z);}
+function cwSteep(p,on,dt){let h=false;for(let n=0;n<3;n++){const f=CAVE.y(p.x,p.z)-p.y;if(f<.01)break;const g=cwGr(p.x,p.z);if(g<=CWSM)break;const k=Math.min(f/g,.4)/g;p.x-=_cwS.x*k;p.z-=_cwS.z*k;h=true;}
+  if(on&&!h){const g=cwGr(p.x,p.z);if(g>CWSM+.12){const k=5*dt/g;p.x-=_cwS.x*k;p.z-=_cwS.z*k;}}return h;}
+// 上り坂での速さ（(x,z) から向き (ux,uz) へ）。急になるほど遅くなる
+function cwUphill(x,z,ux,uz){cwGr(x,z);const s=_cwS.x*ux+_cwS.z*uz;return s<.7?1:Math.max(.42,1-(s-.7)*.9);}
+// 回りこみ：岩、柱、箱、壁の出っぱりに当たって進めなくなったら、歩く向きだけを曲げて、横を通る。見ている向きと狙いは変えない。
+// 1 コマの .06 秒ぶん以上つかえたら、まわりを .22m のますに区切って、そこから先へ .9m 進める所まで、いちばん短い道をさがす（cwFind）。回りこむ道の長さは lim まで（見て進むときは短く、見えない後ろや横へ進むときは長く）。無ければ、そのまま止まる
+// o：歩く人（pos、vel、onGround）、A：覚えておく所（t：つかえている秒、T：回りこむ残りの秒、gx,gz：回りこむ先、ux,uz：もとの向き）
+const cwaNew=()=>({t:0,T:0,a:0,ux:0,uz:0,gx:0,gz:0}),CWA=cwaNew(),_cwA=new V3(),_cwB=new V3(),_cwC=new V3();
+// p を、向き (ux,uz) へ L m 歩かせてみて、進めた長さを返す。dn より深く落ちるなら -1
+function cwTry(p,ux,uz,L,dn){const n=Math.ceil(L/.17),h=L/n,x0=p.x,z0=p.z;_cwC.set(ux*8,0,uz*8);for(let i=0;i<n;i++){const x=p.x,z=p.z;p.x+=ux*h;p.z+=uz*h;cwSteep(p,false,0);const f=Math.max(collide(p,.55,.3).floor,atMan(p,groundY(p.x,p.z),_cwC));if(f<p.y-dn)return -1;p.y=f;clampB(p,.5);if(i&&(p.x-x)*ux+(p.z-z)*uz<h*.15)break;}return (p.x-x0)*ux+(p.z-z0)*uz;}
+// 置いた物の高さ（床から）
+function cwObj(x,z){const [T,nx,nz,x0,z0,s]=CW.D.dm;x=Math.floor((x-x0)/s);z=Math.floor((z-z0)/s);if(x<0||z<0||x>=nx*T||z>=nz*T)return 0;const k=CW.S.dt[(z/T|0)*nx+(x/T|0)];return k<0?0:CW.D.dH[k][(z%T)*T+x%T]*.0125;}
+// 高さ y から来た人が、(x,z) に立てるか。立てれば、その床の高さ、立てなければ -1e9
+const CWR=[.32,0,-.32,0,0,.32,0,-.32,.226,.226,-.226,.226,.226,-.226,-.226,-.226];
+function cwStand(x,z,y){if(cwW(x,z)<.5)return -1e9;const g=CAVE.y(x,z),o=cwObj(x,z),m=Math.min(y+AT_UB-g,y<g+2.45?2.99:99);if(o>Math.min(m,y+.6-g))return -1e9;const f=g+o;for(let k=0;k<16;k+=2)if(cwObj(x+CWR[k],z+CWR[k+1])>m)return -1e9;if(f<y-.6)return -1e9;if(g>y+.02&&cwGr(x,z)>CWSM)return -1e9;return f;}
+const CFN=25,CFS=.22,_cf={y:new Float32Array(CFN*CFN),c:new Float32Array(CFN*CFN),f:new Int16Array(CFN*CFN),d:new Uint8Array(CFN*CFN),B:Array.from({length:64},()=>[])};
+function cwFind(P0,ux,uz,lim,A){const N=CFN,S=CFS,H=N>>1,{y,c,f,d,B}=_cf;c.fill(1e9);d.fill(0);y.fill(NaN);for(const b of B)b.length=0;const at=(i,j)=>{const o=j*N+i;return o;},o0=H*N+H;y[o0]=P0.y;c[o0]=0;f[o0]=-1;B[0].push(o0);
+  for(let b=0;b<64;b++)for(let e=0;e<B[b].length;e++){const o=B[b][e];if(d[o])continue;d[o]=1;const i=o%N,j=o/N|0,X=(i-H)*S,Z=(j-H)*S,q=X*ux+Z*uz;
+    // ここから先へ進めるか：もとの場所より .9m 先まで
+    if(o!==o0){let Y=y[o],k=0,L=Math.max(.7,.95-q);for(;k<L;k+=S){const v=cwStand(P0.x+X+ux*(k+S),P0.z+Z+uz*(k+S),Y);if(v<-1e8)break;Y=v;}
+      if(k>=L){ // 道をたどり、まっすぐ行けるいちばん先のますを、行き先にする
+        let g=o,p=o;const W=[];while(p!==o0){W.push(p);p=f[p];}W.reverse();g=W[0];for(let w=1;w<W.length;w++){const x1=(W[w]%N-H)*S,z1=((W[w]/N|0)-H)*S,l=Math.hypot(x1,z1),n=Math.ceil(l/.16);let v=P0.y,ok=true;for(let t=1;t<=n&&ok;t++){v=cwStand(P0.x+x1*t/n,P0.z+z1*t/n,v);ok=v>-1e8;}if(!ok)break;g=W[w];}
+        A.gx=P0.x+(g%N-H)*S;A.gz=P0.z+((g/N|0)-H)*S;return c[o];}}
+    if(c[o]>lim)continue;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){if(!u&&!v)continue;const a=i+u,k=j+v;if(a<0||k<0||a>=N||k>=N)continue;const n=k*N+a,C=c[o]+(u&&v?1.414:1)*S;if(d[n]||C>=c[n]-1e-4||C>lim)continue;const h=cwStand(P0.x+(a-H)*S,P0.z+(k-H)*S,y[o]);if(h<-1e8)continue;y[n]=h;c[n]=C;f[n]=o;B[Math.min(63,C/.06|0)].push(n);}}
+  return 0;}
+// 進みたい向き w に足す角度。lim：回りこむ道の長さ
+function cwTurn(o,A,w,dt,lim){const l=Math.hypot(w.x,w.z);if(l<.15||!o.onGround){A.T=0;return 0;}const ux=w.x/l,uz=w.z/l,P0=o.pos,p=_cwA;
+  if(A.T>0){A.T-=dt;const x=A.gx-P0.x,z=A.gz-P0.z,d=Math.hypot(x,z);if(A.T>0&&d>.1&&ux*A.ux+uz*A.uz>.86&&cwTry(p.copy(P0),ux,uz,.9,9)<.72)return Math.atan2(x,z)-Math.atan2(ux,uz);A.T=0;A.t=d>.1?0:.06;if(d>.1)return 0;}
+  if(A.t<.06||l<.5)return 0;A.t=-.16;if(cwTry(p.copy(P0),ux,uz,.9,9)>.72)return 0;const c=cwFind(P0,ux,uz,lim||1.5,A);if(!c)return 0;
+  const x=A.gx-P0.x,z=A.gz-P0.z;A.T=Math.hypot(x,z)/(l*8.8)*1.6+.12;A.ux=ux;A.uz=uz;return Math.atan2(x,z)-Math.atan2(ux,uz);}
+// 1 コマ歩いたあと：進もうとした長さの 3 割 5 分も進めていないか（x,z：歩く前の場所）
+function cwWalk(o,A,x,z,dt){const v=o.vel,q=v.x*v.x+v.z*v.z;if(q<2||!o.onGround)A.t=Math.min(A.t,0);else if(((o.pos.x-x)*v.x+(o.pos.z-z)*v.z)<.35*q*dt)A.t+=dt;else A.t=0;}
+const cwRot=(w,a,q)=>{const c=Math.cos(a),s=Math.sin(a);return q.set(w.x*c+w.z*s,0,w.z*c-w.x*s);};
+// 頭の上の岩：カメラが見る点を、岩の 25cm 下まで下げる（まわり .3m と、少し先も調べる）
+function cwHead(h){const p=P.pos,v=P.vel;let m=9;for(let k=0;k<6;k++){const a=k*1.5708,r=k<4?.3:0,x=p.x+Math.sin(a)*r+(k===5?v.x*.1:0),z=p.z+Math.cos(a)*r+(k===5?v.z*.1:0);if(k===5&&cwW(x,z)<.3)break;m=Math.min(m,cwHit(_cwO.set(x,p.y+1.2,z),_cwU,0,1.8));}return Math.min(h,clamp(.95+m,1.9,2.6));}
+// 跳んで、頭が岩に当たったら、そこから落ち始める
+function cwBump(p,v,dt){if(v.y>0&&1.2+cwHit(_cwO.set(p.x,p.y+1.2,p.z),_cwU,0,1.6)<1.95+v.y*dt)v.y=0;}
 // ================= 道案内 =================
 // 敵の歩ける所を 2m ごとの点にして、つなぐ。目あて（自分、相方）からの道のりを .4 秒ごとに測り、目あてまでまっすぐ行けない敵と隊員は、道のりが短くなる方へ進む
 // まっすぐ歩いて行けるか：ふちから m より内側だけを通って、終わりの手前 cut まで。はじめからふちにいるときは、ふちから離れて行く向きなら通れる
