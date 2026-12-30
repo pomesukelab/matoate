@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','rad','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','nerai','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','nav','mon','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','fire','save','sync','ally','sq','hito','evo','ashi','gare','full','range','mech','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','rad','radar','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','nerai','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','nav','mon','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','fire','save','sync','ally','sq','hito','evo','ashi','gare','full','range','mech','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)

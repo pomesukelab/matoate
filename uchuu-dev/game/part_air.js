@@ -141,8 +141,7 @@ function armLoad(o){if(!o||o.v!==1)return;armSnd();const w=id=>WBYID[id]?wstat(i
 // 支援の「次に呼べるまで」は、ほかの武器や車両を使っている間も進む
 function bgReload(dt){if(G.state!=='playing')return;for(let k=0;k<2;k++){const w=W.st[k];if(!w||!w.bg)continue;const held=k===W.cur&&!VEH.cur;if(!held){if(W.reloadT[k]>0){W.reloadT[k]-=dt;if(W.reloadT[k]<=0){W.reloadT[k]=0;W.ammo[k]=w.mag;}}else if(W.ammo[k]<=0)W.reloadT[k]=w.reload;}
   const rd=W.ammo[k]>0;if(rd&&!AIR.rdy[k]&&G.time>1){aPlay('bip',{gain:.55});if(!held)toastSafe(`${w.sup?SUP[w.sup].n+'の要請':w.name}：準備よし`);}AIR.rdy[k]=rd;}}
-// ---- レーダーの印
-function airRadar(plot){for(const S of AIR.on){const s=.5+.5*Math.sin(G.time*8);if(S.t<S.T0+2)plot(S.x,S.z,s>.4?'#ff9a3a':'#ffe2a0',9,true);for(const p of S.pl)if(p.p)plot(p.p.x,p.p.z,'#7fe0ff',7);}for(const g of AIR.gun)if(g.p)plot(g.p.x,g.p.z,'#7fe0ff',8);for(const T of ARM.turs)plot(T.x,T.z,'#7dff9a',6);for(const m of ARM.mines)plot(m.x,m.z,'#ff7a6a',4);}
+// ---- 二人プレイの合図（レーダーの印は part_radar.js の rdAir）
 function supNet(a){const k=a[0];if(k==='sc'){const w=WBYID[a[1]]&&wstat(a[1]);if(w&&w.sup)airCall(w,+a[2]||0,+a[3]||0,+a[4]||0,+a[5]||0,false,a[6]|0||1);}
   else if(k==='em'){const S=AIR.on.find(q=>q.seed===a[1]&&!q.own);if(S){S.ax=+a[2]||0;S.az=+a[3]||0;}}
   else if(k==='eb')elGround(+a[1]||0,+a[2]||0,clamp(+a[3]||0,0,8),clamp(+a[4]||0,0,6000));}

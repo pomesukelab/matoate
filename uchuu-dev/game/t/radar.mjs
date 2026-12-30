@@ -1,7 +1,8 @@
-// VR のレーダー：場所（ほかの表示と重ならないか）、向き（敵のいる向きに点が出るか）、点の大きさ、案内の板の幅、設定の「レーダーの大きさ」、描く計算の重さ
-// NODRAW=1 SEED=7 W=480 H=320 node test2.mjs ./radar.mjs   （約 40 秒。「全部 OK」なら通過）
-// 絵を撮る：SHOT=1 SEED=7 W=480 H=320 node test2.mjs ./radar.mjs （読み込みは小さい画面で済ませ、撮るときだけ PW×PH＝2400×1200（Quest 3 に近い細かさ）にする。K=stand,msg,toast,size,ads,lefty,tanka,tankb,apca,mlrsa で選ぶ、ML=作戦、O=名前の頭、FPS=0 で重さの数字を消す、HEAD=右,上（度）で車両の席で顔を向ける、PAGE=前の版.html。絵は /tmp/sh/、左半分が左目）
-import {J,vready,vinit,vstep,vdraw,vshot,clearFoes} from './vlib.mjs';const {ev,S,errs,p}=X,E=process.env;let ng=0;const ok=(n,b,v)=>{if(!b)ng++;console.log(b?'OK':'NG',n,v===undefined?'':v);};
+// VR のレーダー：場所（ほかの表示と重ならないか）、向き（敵のいる向きに点が出るか）、点の大きさ、案内の板の幅、設定の「レーダーの大きさ」、描く計算の重さ。
+//   印の大きさ・場所・向き（物資が敵の点より小さいか、車両の形など）は radlib.mjs（スマホと PC は radarph.mjs）
+// NODRAW=1 SEED=7 W=480 H=320 node test2.mjs ./radar.mjs   （約 50 秒。「全部 OK」なら通過）
+// 絵を撮る：SHOT=1 SEED=7 W=480 H=320 node test2.mjs ./radar.mjs （読み込みは小さい画面で済ませ、撮るときだけ PW×PH＝2400×1200（Quest 3 に近い細かさ）にする。K=stand,msg,toast,size,ads,lefty,tanka,tankb,apca,mlrsa で選ぶ、敵と落ちている物資は NF・NI で数、ML=作戦、O=名前の頭、FPS=0 で重さの数字を消す、HEAD=右,上（度）で車両の席で顔を向ける、PAGE=前の版.html。絵は /tmp/sh/、左半分が左目）
+import {J,vready,vinit,vstep,vdraw,vshot,clearFoes} from './vlib.mjs';import {radMarks} from './radlib.mjs';const {ev,S,errs,p}=X,E=process.env;let ng=0;const ok=(n,b,v)=>{if(!b)ng++;console.log(b?'OK':'NG',n,v===undefined?'':v);};
 await J(`(()=>{VRS.help=false;VRS.fps=${E.FPS!=='0'};const o=svBegin;svBegin=function(){o();SV.seed=${+(E.SEED||7)};if(window.RSEED)RSEED(${+(E.SEED||7)});};return 1;})()`);await ev(m=>{__vr.VRstart(m);},+(E.ML||1));await vready();
 await J(`(()=>{P.maxhp=P.hp=1200;P.invuln=1e9;updateWaves=()=>{};G.pending=[];G.bannerT=0;H.banner.style.opacity=0;G.toastT=0;return 1;})()`);await clearFoes();await vinit();await vstep(12);
 if(E.SHOT)await shots();else await checks();
@@ -36,12 +37,14 @@ async function checks(){
  ok('④ 設定「レーダーの大きさ」',q.R.every(r=>r[0]===r[2])&&q.R[0][1]>q.R[2][1]&&q.R[2][1]>q.R[1][1]&&!q.ov,JSON.stringify(q));
  // ⑤ 描く計算の重さ（敵 130 体）
  const t=await J(`(()=>{for(let i=0;i<130;i++){const a=i*2.4,d=8+i;const e=spawnEnemy(i%9?'ant':'beetle',P.pos.x+Math.sin(a)*d,P.pos.z+Math.cos(a)*d);}const y=P.yaw;P.yaw=0;let b=1e9;for(let k=0;k<8;k++){const t=performance.now();for(let i=0;i<40;i++)drawRadar(VRrad.x);b=Math.min(b,(performance.now()-t)/40);}P.yaw=y;return [enemies.length,+b.toFixed(3)];})()`);ok('⑤ 1 回描く計算',t[1]<1,`敵 ${t[0]} 体で ${t[1]}ms（1 秒に 6〜7 回）`);
+ await radMarks(J,ok);await vstep(6);
  const er=await J('frame.err?String(frame.err.stack).slice(0,300):null');ok('こわれた所がない',!er,er||'');
 }
 
 async function shots(){const O=E.O||'rad',K=(E.K||'stand,msg').split(','),PW=+(E.PW||2400),PH=+(E.PH||1200),old=await J("typeof VRR==='undefined'");
  await J(`(()=>{const o=new V3(P.pos.x,P.pos.y+3,P.pos.z),d=new V3();let b=0,bd=0;for(let i=0;i<72;i++){const a=i/72*6.2832;d.set(Math.sin(a),0,Math.cos(a));const t=rayWorld(o,d,.3,260).t;if(t>bd){bd=t;b=a;}}window.YAW=b;VR.yaw+=wrapPi(YAW-P.yaw);return b;})()`);await vstep(4);
- await J(`(()=>{let q=7;const R=()=>{q=(q*16807)%2147483647;return q/2147483647;},T=['ant','ant','spider','ant','ant','wasp','ant','ant'];for(let i=0;i<${+(E.NF||34)};i++){const f=i<14,a=YAW+(f?(R()-.5)*.9:R()*6.283),d=f?26+R()*50:16+R()*130,e=spawnEnemy(i===5?'beetle':T[i%8],P.pos.x+Math.sin(a)*d,P.pos.z+Math.cos(a)*d);if(e){e.aggro=true;e.yaw=a+Math.PI;e.hp=e.maxhp=1e6;e.def=Object.assign(Object.create(Object.getPrototypeOf(e.def)),e.def,{spd:0});}}return 1;})()`);await vstep(12);
+ await J(`(()=>{let q=7;const R=()=>{q=(q*16807)%2147483647;return q/2147483647;},T=['ant','ant','spider','ant','ant','wasp','ant','ant'];for(let i=0;i<${+(E.NF||34)};i++){const f=i<14,a=YAW+(f?(R()-.5)*.9:R()*6.283),d=f?26+R()*50:16+R()*130,e=spawnEnemy(i===5?'beetle':T[i%8],P.pos.x+Math.sin(a)*d,P.pos.z+Math.cos(a)*d);if(e){e.aggro=true;e.yaw=a+Math.PI;e.hp=e.maxhp=1e6;e.def=Object.assign(Object.create(Object.getPrototypeOf(e.def)),e.def,{spd:0});}}
+  for(let i=0;i<${+(E.NI||26)};i++){const c=[[-.3,40],[.45,62],[2.3,36]][i%3],a=YAW+c[0]+(R()-.5)*.5,d=c[1]+(R()-.5)*26,r=R(),k=r<.09?'weapon':r<.45?'armor':'heal';dropPickup(P.pos.x+Math.sin(a)*d,P.pos.z+Math.cos(a)*d,k,k!=='weapon'&&R()<.3);}return 1;})()`);await vstep(12); // 敵と、落ちている物資（NF・NI で数）
  // HEAD=右,上（度）で、顔をその向きへ向けて撮る（車両の席のモニターを見たときなど）
  const [hy,hp]=(E.HEAD||'0,0').split(',').map(v=>+v*Math.PI/360),head=()=>p.evaluate(([a,b])=>{const [u,v,s,k]=[Math.sin(-a),Math.cos(-a),Math.sin(b),Math.cos(b)];dev.quaternion.set(v*s,u*k,-u*s,v*k);},[hy,hp]);
  const cs=(w,h)=>J(`(()=>{const c=renderer.domElement;c.width=${w};c.height=${h};return 1;})()`),snap=async n=>{await cs(PW,PH);await vdraw(1);await vshot(O+'_'+n);await cs(480,320);console.log('撮った',O+'_'+n);};
