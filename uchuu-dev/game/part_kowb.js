@@ -2,14 +2,14 @@
 // 街を作るとき（genLandmarks）、目印 1 つごとに、足した物の一覧を覚えておき（koLand）、街ができ終わってから、壊れる単位に分ける（koLdReg）。
 // 壊れ方（plan）は、目印のまん中を 0 とした座標で書き、koAt で街の座標へ移す
 function koLand(k,cx,cz,n0,m0){KO().ld.push({k,cx,cz,bs:buildings.slice(n0),ob:worldGroup.children.slice(m0),p:shPut.l});shPut.l=null;}
-function koLdReg(){for(const L of KO().ld){if(L.k==='shrine')koShrine(L);}}
+function koLdReg(){for(const L of KO().ld){if(L.k==='shrine')koShrine(L);else if(L.k==='water')koWater(L);}}
 // 壊れる単位 1 つ。o：{t 名前, x, z, r 半径, y1 高さ, hp, bb 箱, src 見えている形, plan…}
 function koUnit(o){const K=Object.assign({st:0,bx:[],src:[],bb:[],len:20,hp0:o.hp},o);for(const b of K.bx)b.ko=K;KO().L.push(K);return K;}
 // ---- 神社：1 つの形（shGeo）の中の、頂点の範囲で分ける（番号は shGeo の mk）
 function koShrine(L){const {cx,cz,bs,p}=L;if(!p)return;const g=p.g,mk=g.userData.mk,h={g,m:p.m,mat:hsMat(),s:p.s,i:0,out:[],mesh:null},rg={},gr={state:0,shp:[]};mk.forEach(([n,a],i)=>rg[n]=[a,i+1<mk.length?mk[i+1][1]:g.attributes.position.count]);for(const b of bs){b.shp=[];b.sl=gr;}
   // 人が乗る高さの地図と、弾の当たる形も、部分ごとに作る
   const sh=n=>{const G=koPart(g,...rg[n]),q=atShape('神社:'+n,G,.18),S=new AtS(atSoup('神社:'+n,[[G]]),cx,0,cz,Math.PI),e={mesh:bs[0].mesh,col:bs[0].col,minX:S.minX,maxX:S.maxX,minZ:S.minZ,maxZ:S.maxZ,y0:S.y0,top:S.top,state:0,hp:Infinity,shp:[S],gr};AT.S.push(e);gr.shp.push(S);return [q?atSet(q,h.m.elements,0):null,e];};sh('rim');
-  const B=(x0,x1,y0,y1,z0,z1)=>[cx-x1,cx-x0,y0,y1,cz-z1,cz-z0],add=(n,x,z,o)=>{const [ap,e]=sh(n),[v0,v1]=rg[n],f=o.plan;return koUnit(Object.assign({t:n,x:cx-x,z:cz-z,ap:ap?[ap]:[],sh:[e],kd:'house',src:[{g,m:h.m,mat:h.mat,cast:true,rc:true,na:1,v0,n:v1-v0}],hide:()=>koCarve(h,v0,v1)},o,{plan:(K,q,R,r)=>koAt(f(-q[0]/100,-q[1]/100,R,r),cx,cz,-1)}));};
+  const B=(x0,x1,y0,y1,z0,z1)=>[cx-x1,cx-x0,y0,y1,cz-z1,cz-z0],add=(n,x,z,o)=>{const [ap,e]=sh(n),[v0,v1]=rg[n],f=o.plan;return koUnit(Object.assign({ty:n,x:cx-x,z:cz-z,ap:ap?[ap]:[],sh:[e],kd:'house',src:[{g,m:h.m,mat:h.mat,cast:true,rc:true,na:1,v0,n:v1-v0}],hide:()=>koCarve(h,v0,v1)},o,{plan:(K,q,R,r)=>koAt(f(-q[0]/100,-q[1]/100,R,r),cx,cz,2)}));};
   add('hall',0,-5,{r:17,y1:9,hp:170,bx:[bs[3]],bb:[B(-7.2,7.2,4.4,9,-10.6,.6),B(-5.6,5.6,1,4.6,-8.9,-1.1),B(-3.3,3.3,0,4.8,.6,2.5)],plan:koHall});
   add('torii',0,13,{r:14,y1:7.5,hp:120,bx:[bs[0],bs[1]],bb:[B(-3.5,-2.5,0,6.6,12.6,13.4),B(2.5,3.5,0,6.6,12.6,13.4),B(-5.6,5.6,5.2,7.8,12.6,13.4)],plan:koTorii});
   for(const s of [1,-1]){add('lan'+s,s*4.2,7,{r:6,y1:3.5,hp:45,sm:1,bb:[B(s*4.2-.7,s*4.2+.7,0,3.5,6.3,7.7)],plan:(x,z,R,r)=>koLan(s*4.2,x,z,R,r)});add('koma'+s,s*3.6,4.1,{r:5,y1:2.5,hp:55,sm:1,bb:[B(s*3.6-.5,s*3.6+.5,0,2.4,3.4,4.8)],plan:(x,z,R,r)=>koKoma(s*3.6,x,z,R,r)});}
@@ -67,3 +67,31 @@ function koCho(dx,dz,R,r){const X=10,Z=4.2,C=[],J=[],H=[],l=Math.sqrt(dx*dx+dz*d
 function koEma(dx,dz,R,r){const X=-9.6,Z=3.6,f=dz>=0?1:-1,xk=X+r(-.5,.5),C=[],H=[],add=(b,g,o)=>{C.push(Object.assign({b,g},o));return C.length-1;},b0=add([X-1.5,X+1.5,0,.12,Z-.2,Z+.2],0,{fix:true,d:0,ct:.8}),pc=(x0,x1)=>{const g=r(.03,.12),c=add([x0,x1,.13,2.3,Z-.12,Z+.12],[g,g,g,g,g,g,g,g],{tp:[dx*.4,f*r(1.6,2.3)],w:r(-.15,.15)});for(const i of f>0?[4,5]:[0,1])H.push([c,i,r(.5,.7)]);return c;},a=pc(X-1.36,xk),b=pc(xk,X+1.36);
   const P=(n,p,t,k,s)=>koPl(n,p,t,k,s,r(0,1e6)),nd=(N,x,y)=>{N.A=x;N.B=y;return N;},T=nd(P([0,1,0],[0,.13,0]),nd(P([1,r(-.15,.15),0],[xk,1.2,0],[0,1,0],.10,.2),b,a),b0),cr=[];for(let i=0;i<6;i++)cr.push([b0,X+r(-1.6,1.6),.04,Z+f*r(.3,2.2),r(.15,.4),'w']);
   return {C,T,J:[[a,3,b,2,.5],[a,7,b,6,.5]],H,sol:[],crumb:cr,map:[X-3,X+3,Z-3.4,Z+3.4],puff:[],deb:[],lt:.7,tm:2};}
+// 倒れる向き：爆発に押された向きに近い、90 度ずつの向き（koAt の q）
+function koDirQ(p){return Math.abs(p[0])>=Math.abs(p[1])?p[0]>=0?0:2:p[1]>=0?3:1;}
+// 水：しぶき、しみ、白い霧
+function koWet(x,z,s){const c={f:[.36,.43,.48],c:[.30,.36,.40]},d={f:[.045,.05,.055],c:[.05,.05,.05]};for(let i=0,o=rand(0,6.28);i<8;i++){const a=o+i*.785,q=i&1?1:.55;sbAdd(x+Math.cos(a)*s*.35*q,.4,z+Math.sin(a)*s*.35*q,Math.cos(a)*.9,i&1?.7:1.3,Math.sin(a)*.9,s*rand(.65,1.0),c,1,rand(1.0,1.5),4,rand(0,.22));}stFloor(x,z,0,0,s*2.6,2,d,.05,.8,90);
+  if(xfOn())for(let i=0,n=xfN(5);i<n;i++){const a=rand(0,6.28),v=rand(5,10),l=rand(.50,.60);xfAdd({k:1,f0:.02,delay:rand(0,.1),x:x+Math.cos(a)*s*.4,y:rand(1,2.4),z:z+Math.sin(a)*s*.4,vx:Math.cos(a)*v,vy:rand(1.5,4.5),vz:Math.sin(a)*v,drag:1.2,s0:s*.7,s1:s*1.5,life:rand(1.3,2),al:.55,roll:rand(-3,3),spin:rand(-.2,.2),r:l*.94,g:l*.98,b:l,gy:0});}}
+// ---- 給水塔：脚が折れて、塔ごと倒れ、水そうが割れて水がこぼれる
+function koWater(L){const {cx,cz,bs,p}=L,b=bs[0];if(!p||!b)return;koUnit({ty:'water',x:cx,z:cz,r:34,y1:20,hp:300,kd:'shed',bx:[b],ap:p.ap||[],sh:b.sl?[b.sl]:[],src:[{im:p.s,i:0,cut:1,na:1}],bb:[[cx-4.8,cx+4.8,0,16,cz-4.8,cz+4.8],[cx-6,cx+6,15.5,25,cz-6,cz+6]],hm:12,plan:(K,q,R,r)=>koAt(koWtPlan(R,r),cx,cz,koDirQ(q))});}
+// 同じ場所にある角どうしを、つなぐ。t：外れる秒（負なら、地面に当たってからの秒）、v：外れた瞬間に a へ足す速さ
+function koJoin(C,J,a,b,t,v){const f=c=>[0,1,2,3,4,5,6,7].map(i=>c.p?c.p[i]:[c.b[i&1],c.b[2+(i>>1&1)],c.b[4+(i>>2)]]),A=f(C[a]),B=f(C[b]);let n=0;A.forEach((p,i)=>B.forEach((q,j)=>{if(Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])+Math.abs(p[2]-q[2])<.02){J.push([a,i,b,j,t,n?null:v]);n++;}}));return n;}
+function koWtPlan(R,r){const C=[],J=[],H=[],Y0=2.72,Y1=r(8.6,9.6),Y2=15.5,Y3=23.2,om=r(.13,.17),add=(b,g,o)=>{C.push(Object.assign({b,g,v:[om*((b[2]+b[3])/2-Y0),0,0],tp:[om*(b[3]-b[2])*.5,0]},o));return C.length-1;},G=(lo,hi)=>[0,1,2,3,4,5,6,7].map(i=>i&1?hi:lo),nd=(N,a,b)=>{N.A=a;N.B=b;return N;},P=(n,p,t,a,s)=>koPl(n,p,t,a,s,r(0,1e6)),jo=(a,b,t,v)=>koJoin(C,J,a,b,t,v);
+  const st=add([-5,5,0,Y0,-5,5],0,{fix:true,d:0,ct:1.2,v:null,tp:null}),box=(a,y0,y1,z)=>[a?0:-6,a?6:0,y0,y1,z?0:-6,z?6:0],lo=[],hi=[],bk=[],qt=[[],[]],e=4.6;
+  for(const z of [0,1]){lo.push(add(box(1,Y0,Y1,z),G(-1.1,-1.1)));hi.push(add(box(1,Y1,Y2,z),G(-1.1,-1.15)));bk.push(add(box(0,Y0,Y2,z),G(-1.2,-4.3+r(0,1.1)),{d:0}));for(const i of [0,4])H.push([bk[z],i,r(2.0,2.3)]);}
+  const pipe=add([-.65,.65,Y0,Y2,-.65,.65],r(.02,.1),{v:[1.6,0,r(-.6,.6)],d:0});for(const i of [1,5])H.push([pipe,i,1.1]);
+  // 倒れる側の脚が折れて沈み、反対側の脚を軸に傾き始める
+  // 水そうは、4 枚とふた。外側の角は、丸みに合わせて内へ寄せる
+  for(const f of [0,1])for(const z of [0,1]){const s=f?1:-1,u=z?1:-1,q=[0,1,2,3,4,5,6,7].map(i=>{const X=(i&1)===f,Z=(i>>2&1)===z,y=i&2?Y3:Y2;return X&&Z?[s*e,y,u*e]:[X?s*6:0,y,Z?u*6:0];});qt[f][z]=add(box(f,Y2,Y3,z),G(0,0),{p:q,sq:f?{k:[.50,1.05,1.16],o:[6,19.3,0],a:.32}:{k:[.42,1.04,1.1],o:[0,19.3,u*6],a:.4},hit:f&&z?(x,Z)=>koWet(x,Z,9):undefined});}
+  const cr=add([-6,6,Y3,25.05,-6,6],G(.02,.02),{p:[0,1,2,3,4,5,6,7].map(i=>[i&1?6:-6,i&2?25.05:Y3,(i&4?1:-1)*(i&2?3:0)]),sq:{k:[.86,.7,1.02],o:[6,Y3,0],a:.3}});
+  for(const z of [0,1]){jo(lo[z],hi[z],-r(.02,.3));jo(bk[z],hi[z],-r(.05,.3));jo(bk[z],lo[z],-r(.05,.3));jo(hi[z],qt[1][z],-r(.0,.12));jo(bk[z],qt[0][z],-.05);jo(qt[0][z],qt[1][z],-.04,[r(2,3.5),r(1,2.4),(z?1:-1)*r(5.5,7)]);jo(cr,qt[1][z],-.02,z?[r(2,3.5),.5,r(-1,1)]:null);jo(cr,qt[0][z],-.02);}
+  jo(qt[1][0],qt[1][1],-.12);jo(qt[0][0],qt[0][1],-.04);jo(lo[0],lo[1],-.2);jo(hi[0],hi[1],-.2);jo(bk[0],bk[1],-.2);
+  // 割れ目：根元（柵とポンプ小屋は残る）、脚、まん中の管、水そう、ふた
+  const X=(x,a,q)=>P([1,0,0],[x,0,0],[0,1,0],a||0,q||1),Z=(z,a,q)=>P([0,0,1],[0,0,z],[0,1,0],a||0,q||1),fr=z=>nd(P([r(-.1,.1),1,r(-.1,.1)],[4.4,Y1,z?4.4:-4.4],[1,0,0],.16,.3),hi[z],lo[z]),sd=z=>nd(X(0),fr(z),bk[z]);
+  const legs=nd(Z(.75),sd(1),nd(Z(-.75),nd(X(.75),nd(Z(0),fr(1),fr(0)),nd(X(-.75),pipe,nd(Z(0),bk[1],bk[0]))),sd(0))),tank=nd(P([0,1,0],[0,Y3,0],[1,0,0],.22,1.1),cr,nd(Z(0,.34,1.3),nd(X(0,.34,1.3),qt[1][1],qt[0][1]),nd(X(0,.34,1.3),qt[1][0],qt[0][0]))),T=nd(P([0,1,0],[0,Y0,0],[1,0,0],.24,.32),nd(P([0,1,0],[0,Y2,0]),tank,legs),st);
+  // 水そうの内側（さびた鉄）と、折れた脚の口
+  const PF=[[3.35,15.80],[5.04,16.37],[5.93,17.23],[5.93,20.2],[5.93,Y3]],LF=[[5.93,Y3],[5.64,23.55],[4.15,24.28],[1.6,24.87],[.05,24.98]],extra=kk=>{const M=5,wall=(c,a0,a1,F,m)=>{const k=kk(c);for(let i=0;i<m;i++){const a=a0+(a1-a0)*i/m,b=a0+(a1-a0)*(i+1)/m,A=[Math.cos(a),Math.sin(a)],B=[Math.cos(b),Math.sin(b)];for(let j=0;j<F.length-1;j++){const [r0,y0]=F[j],[r1,y1]=F[j+1],v=r(.82,1.1);k.face([[A[0]*r0,y0,A[1]*r0],[B[0]*r0,y0,B[1]*r0],[B[0]*r1,y1,B[1]*r1],[A[0]*r1,y1,A[1]*r1]],0,[.52*v,.50*v,.47*v],0);}}};
+      wall(qt[1][1],0,1.5708,PF,M);wall(qt[0][1],1.5708,3.1416,PF,M);wall(qt[0][0],3.1416,4.7124,PF,M);wall(qt[1][0],4.7124,6.2832,PF,M);wall(cr,0,6.2832,LF,M*3);};
+  const sol=[];for(const a of [-1,1])for(const b of [-1,1])sol.push([[a*4.25-.26,a*4.25+.26,.8,15.4,b*4.25-.26,b*4.25+.26],1,.02]);sol.push([[-.4,.4,.5,15.5,-.4,.4],1,.02]);
+  const db=[];for(let i=0;i<10;i++)db.push([r(14,24),r(2,6),r(-5,5),r(.6,1.6),r(.03,.06),r(.5,1.1),r(-2,6),r(3,7),r(-7,7),_rk.setRGB(...(R()<.4?[.3,.52,.72]:[.8,.84,.86])).clone(),6]);
+  return {C,T,J,H,sol,extra,crumb:[],map:[-6,33,-14.5,14.5],puff:[[4.4,2.7,4.4],[4.4,2.7,-4.4]],deb:[],lt:3.4,tm:6.4};}

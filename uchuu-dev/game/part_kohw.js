@@ -8,7 +8,7 @@ function koHwMark(k,o){KO().hw=Object.assign(o,{ob:worldGroup.children.slice(k.c
 function koDeck(m,xa){const g=m.geometry,p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;for(let i=0;i<p.count;i++)if(Math.abs(n.getY(i))>.5)u.setXY(i,(p.getX(i)+m.position.x-xa)/16.2,(p.getZ(i)+m.position.z)/16);return m;}
 function koHwReg(){const h=KO().hw;if(!h)return;const {xa,xb,z0,z1,H,PZ,ZS,GA,R0,cx}=h,Z=[z0];for(const z of PZ)Z.push(z-14,z+14);Z.push(z1);const n=Z.length-1,lo=2,hi=n-3;h.Z=Z;h.n=n; // 区間 k は Z[k]〜Z[k+1]。奇数が橋脚の区間、lo〜hi が壊れる
   const grp=k=>k<lo?0:k>hi?n-1:k,seg=z=>{let k=0;while(k<n-1&&z>Z[k+1])k++;return grp(k);},K=[];h.K=K;
-  for(let k=lo;k<=hi;k++){const pier=k&1,a=Z[k],b=Z[k+1],o={t:pier?'hwp':'hws',x:cx,z:(a+b)/2,z0:a,z1:b,len:b-a,y1:H+1,r:22,hp:pier?380:260,hp0:pier?380:260,bx:[],src:[],bb:[[xa,xb,H-2.3,H+1.05,a,b]],st:0,k,h,plan:pier?koPier:koSpan,flag:()=>(koHwUp(k-1)?1:0)|(koHwUp(k+1)?2:0),gone:koHwGone};
+  for(let k=lo;k<=hi;k++){const pier=k&1,a=Z[k],b=Z[k+1],o={ty:pier?'hwp':'hws',x:cx,z:(a+b)/2,z0:a,z1:b,len:b-a,y1:H+1,r:22,hp:pier?380:260,hp0:pier?380:260,bx:[],src:[],bb:[[xa,xb,H-2.3,H+1.05,a,b]],st:0,k,h,plan:pier?koPier:koSpan,flag:()=>(koHwUp(k-1)?1:0)|(koHwUp(k+1)?2:0),gone:koHwGone};
     if(pier){const z=PZ[(k-1)/2];o.pz=z;o.zs=ZS.find(q=>q>a&&q<b);o.bb.push([cx-1.6,cx+1.6,0,H-4.3,z-1.3,z+1.3],[cx-7.3,cx+7.3,H-4.4,H-2.4,z-1.3,z+1.3]);if(o.zs!==undefined)o.bb.push([R0+.2,R0+3.2,0,5.5,o.zs,o.zs+8],[R0+.2,R0+3.2,4,H+1,o.zs+7,o.zs+18.7]);o.next=koHwNext;}
     K[k]=o;KO().L.push(o);}
   // 見えている形を、区間ごとに切り分ける。スマホと PC では、このあと twMerge が 1 つにまとめ直す（描く回数は増えない）
