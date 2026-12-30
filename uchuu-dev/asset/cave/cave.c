@@ -54,6 +54,7 @@ static void fall(float x,float z,float y1,float y0,float w,float yaw,float sp){f
 #include "nest.h"
 #include "bra.h"
 static int (*NOE)(float x,float z); // 敵を入れない所
+static int (*NOW)(float x,float z); // 人も入れない所（トンネルのコンクリートの板の裏など）
 static float (*LOWY)(float x,float z,float y); // 道の高さの代わりに、これより WALKD 低い床へは入れない、とする高さ（広間へ張り出した棚の下など）
 static float (*WLV)(float x,float z); // 水面の高さ（無い所は -999）。胸より深い水（1.05m）へは入れない
 #include "s13.h"
@@ -119,6 +120,12 @@ static void bake(int bounce,int rays){int n=W.nv;RAD=calloc(n,sizeof(v3));LD=cal
   for(int t=0;t<2;t++){v3*S=calloc(n,sizeof(v3)),*T=calloc(n,sizeof(v3));float*U=calloc(n,4),*Z=calloc(n,4);for(int i=0;i<W.ni;i+=3)for(int e=0;e<3;e++){int a=W.i[i+e],b=W.i[i+(e+1)%3];float k=powf(fmaxf(0,dot(W.v[a].n,W.v[b].n)),8);S[a]=mad(S[a],LI[b],k);S[b]=mad(S[b],LI[a],k);T[a]=mad(T[a],D2[b],k);T[b]=mad(T[b],D2[a],k);Z[a]+=W2[b]*k;Z[b]+=W2[a]*k;U[a]+=k;U[b]+=k;}
     for(int i=0;i<n;i++){float k=1/(1+U[i]*.6f);LI[i]=mul(mad(LI[i],S[i],.6f),k);D2[i]=mul(mad(D2[i],T[i],.6f),k);W2[i]=(W2[i]+Z[i]*.6f)*k;}free(S);free(T);free(U);free(Z);}
   for(int i=0;i<n;i++){DD[i]=add(DD[i],D2[i]);DW[i]+=W2[i];}free(NX);free(D2);free(W2);}
+// 明かりは時間がかかるので、LITC にファイルの名前があれば、とっておいて使い回す（形と灯りが 1 つでも変わったら、計算し直す）
+static void litC(int bounce,int rays){const char*f=getenv("LITC");if(!f||SEE){bake(bounce,rays);return;}uint64_t h=14695981039346656037ull;
+  #define HS(p,n) {const unsigned char*q_=(const unsigned char*)(p);for(size_t i_=0;i_<(size_t)(n);i_++)h=(h^q_[i_])*1099511628211ull;}
+  HS(W.v,W.nv*sizeof(vtx))HS(W.i,(size_t)W.ni*4)HS(LT,NL*sizeof(lit))HS(SUN,NSUN*sizeof(sunT))HS(&bounce,4)HS(&rays,4)HS(&SHQ,4)
+  uint64_t g=0;size_t n=W.nv;FILE*F=fopen(f,"rb");if(F&&fread(&g,8,1,F)==1&&g==h){LD=malloc(n*12);LI=malloc(n*12);DD=malloc(n*12);DW=malloc(n*4);if(fread(LD,12,n,F)==n&&fread(LI,12,n,F)==n&&fread(DD,12,n,F)==n&&fread(DW,4,n,F)==n){fclose(F);fprintf(stderr,"明かりは、前の物を使う\n");return;}}if(F)fclose(F);
+  bake(bounce,rays);F=fopen(f,"wb");if(F){fwrite(&h,8,1,F);fwrite(LD,12,n,F);fwrite(LI,12,n,F);fwrite(DD,12,n,F);fwrite(DW,4,n,F);fclose(F);}}
 // ================= 下見：書いた場所から見た絵
 static v3 aces(v3 c){float*q=&c.x;for(int i=0;i<3;i++){float x=q[i];x=(x*(2.51f*x+.03f))/(x*(2.43f*x+.59f)+.14f);q[i]=powf(clampf(x,0,1),1/2.2f);}return c;}
 static v3 FOGC={.02f,.022f,.026f};static float FOGN=16,FOGF=175,EXP=1;
@@ -173,5 +180,5 @@ int main(int c,char**a){int st=atoi(a[1]);VX=atof(a[2]);double t0=omp_get_wtime(
   if(getenv("EXP"))EXP=atof(getenv("EXP"));int w=getenv("PW")?atoi(getenv("PW")):640,h=getenv("PH")?atoi(getenv("PH")):360;
   // 下見：名前:s,左右,高さ,見る先の s,左右,高さ[,画角]（CI=1 なら、s は道の点の番号。1000 × 分かれ道の番号 + 長さ、で分かれ道の中）　　FULL=1 なら、写っていない所も細かく計算する（書き出すとき）
   if(!getenv("FULL"))SEE=calloc(W.nv,1);
-  for(int k=0;k<2;k++){if(k){bake(BN,R);T_("明かり");}for(int i=4;i<c;i++){char n[64];float v[7]={0,0,2.2f,0,0,3,75};if(sscanf(a[i],"%63[^:]:%f,%f,%f,%f,%f,%f,%f",n,v,v+1,v+2,v+3,v+4,v+5,v+6)<4)continue;for(int e=0;e<4;e+=3){if(v[e]>=1000){int l=v[e]/1000;v[e]=LN[l].u0+fmodf(v[e],1000);}else if(getenv("CI"))v[e]=sC(v[e]);}v3 e=off(v[0],v[1],0),t=off(v[3],v[4],0);e.y=gy(e.x,e.z)+v[2];t.y=gy(t.x,t.z)+v[5];if(!k){if(SEE)see(e,t,v[6],w,h);continue;}char f[200];snprintf(f,200,"%s_%s.ppm",a[3],n);view(f,e,t,v[6],w,h);}}
-  T_("下見");if(getenv("FULL")){walkMap(&B0);seenFloor(&B0,n0);decoMap(n0,W.ni/3);distMap();T_("当たり");chunks();visMap();T_("見える所");dump(a[3]);T_("書き出し");}return 0;}
+  for(int k=0;k<2;k++){if(k&&!getenv("NOL")){litC(BN,R);T_("明かり");}for(int i=4;i<c;i++){char n[64];float v[7]={0,0,2.2f,0,0,3,75};if(sscanf(a[i],"%63[^:]:%f,%f,%f,%f,%f,%f,%f",n,v,v+1,v+2,v+3,v+4,v+5,v+6)<4)continue;for(int e=0;e<4;e+=3){if(v[e]>=1000){int l=v[e]/1000;v[e]=LN[l].u0+fmodf(v[e],1000);}else if(getenv("CI"))v[e]=sC(v[e]);}v3 e=off(v[0],v[1],0),t=off(v[3],v[4],0);e.y=gy(e.x,e.z)+v[2];t.y=gy(t.x,t.z)+v[5];if(!k){if(SEE)see(e,t,v[6],w,h);continue;}char f[200];snprintf(f,200,"%s_%s.ppm",a[3],n);view(f,e,t,v[6],w,h);}}
+  T_("下見");if(getenv("FULL")){walkMap(&B0);if(getenv("WHY"))return 0;decoMap(n0,W.ni/3);distMap();T_("当たり");chunks();visMap();T_("見える所");dump(a[3]);T_("書き出し");}return 0;}
