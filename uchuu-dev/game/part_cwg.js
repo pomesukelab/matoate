@@ -98,7 +98,13 @@ function cwSee(p,e){const N=CW.S.N,L=[];for(let i=0;i<N.n;i++){const d=(N.X[i]-p
 // 誘導ミサイルの道（part_nav.js の nvTun の代わり）：敵の道案内と同じ点をたどるので、柱の多い広間でも、まわりこめる。曲がり角の点の並びを返す（終わりは p1）。道が無ければ null。高さは床から 1.7〜2.8m（きのこのかさや、倒れた柱の下を通る）
 const _cwT=new V3();function cwTun(p0,p1){const S=CW.S,N=S.N;let a=cwNode(p0.x,p0.z,S.F[0]),b=cwNode(p1.x,p1.z,S.F[0]);if(a<0)a=cwSee(p0,0);if(b<0)b=cwSee(p1,1);if(a<0||b<0)return null;const F=S.Q||(S.Q=cwFld());cwFlood(F,b,a);if(F.d[a]>=65535)return null;
   const L=[a];for(let k=F.p[a];k>=0;k=F.p[k])L.push(k);L.unshift(a);L.push(b);const n=L.length-1,V=[p0],X=i=>i?i<n?N.X[L[i]]:p1.x:p0.x,Z=i=>i?i<n?N.Z[L[i]]:p1.z:p0.z,at=i=>{if(V[i])return V[i];if(i===n)return V[i]=p1.clone();const x=X(i),z=Z(i),f=CAVE.y(x,z),u=Math.min(cwUp(x,f+1.2,z),atHitB(_cwT.set(x,f+1.2,z),_cwU,0,4));return V[i]=new V3(x,f+1.2+clamp(u*.5,.5,1.6),z);},R=[];
-  for(let i=0;i<n;){let j=i+1;while(j<n&&cwSeg(CW.D.E,X(i),Z(i),X(j+1),Z(j+1),clamp(Math.min(N.R[L[i]],N.R[L[j+1]])-.1,.4,1.4)))j++;while(j>i+1&&!nvClr(at(i),at(j),j===n?1.5:0,.8))j=i+(j-i>>1);R.push(at(j));i=j;}return R;}
+  for(let i=0;i<n;){let j=i+1;while(j<n&&cwSeg(CW.D.E,X(i),Z(i),X(j+1),Z(j+1),clamp(Math.min(N.R[L[i]],N.R[L[j+1]])-.1,.4,1.4)))j++;while(j>i+1&&!cwFre(at(i),at(j),j===n?1.5:0))j=i+(j-i>>1);if(j<n&&(!cwRoom(at(j))||j===i+1&&!cwFre(at(i),at(j),0)))V[j]=cwDuck(at(i),at(j))||V[j];R.push(at(j));i=j;}return R;}
+// 角の点のまわり 1.2m に、柱などが無いか（曲がるときは、角の外へ少しふくらむ）
+const cwRoom=p=>{for(let k=0;k<8;k++)if(atHitB(p,_cwT.set(Math.sin(k*.7854),0,Math.cos(k*.7854)),0,1.2)<1.2)return false;return true;};
+// となりの点へ、まっすぐ飛べないとき（木枠の筋かい、つり下がった物、かたむいた柱）と、点のすぐそばに柱があるとき：点の高さと横を少しずつ変えて、通れる所をさがす。無ければ null
+const CWDK=[[0,1.5],[0,2.2],[.9,1.7],[-.9,1.7],[0,3.4],[.9,2.7],[-.9,2.7],[1.7,1.9],[-1.7,1.9]];// まっすぐ飛べるか：まん中と、左右 .4m・.8m の 5 本で見る（細い柱のすぐそばを通らない）
+const cwFre=(a,b,s)=>nvClr(a,b,s,.8)&&nvClr(a,b,s,.4);
+function cwDuck(a,b){const l=Math.hypot(b.x-a.x,b.z-a.z)||1,nx=(b.z-a.z)/l,nz=(a.x-b.x)/l,o=new V3();for(const w of [.8,.4,0])for(const [u,h] of CWDK){o.set(b.x+nx*u,0,b.z+nz*u);o.y=CAVE.y(o.x,o.z)+h;if(cwD(o.x,o.y,o.z)>.7&&(!w||cwRoom(o))&&nvClr(a,o,0,w)&&(w!==.8||nvClr(a,o,0,.4)))return o;}return null;}
 // ---- 群れの待つ場所：道の点の番号
 const CWS={c13:[3.7,5.8,8.2,10.9,13.2,16.9],c14:[2.7,7.6,10,12.8],c15:[4.1,6.3,9,11.2,14.2]};
 function cwAt(i){const C=CAVE.cs,k=Math.floor(i),s=C[k]+(C[Math.min(C.length-1,k+1)]-C[k])*(i-k),S=CAVE.smp,n=CAVE.n0-1;return S[clamp(Math.round(s/CAVE.L*n),0,n)];}

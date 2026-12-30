@@ -100,7 +100,7 @@ static void bra13B(rng*R){float U0=UL(B13,0),L=LN[B13].L;int S=-1;
   // 山の神のほこら
   {v3 p,n;float u=U0+119;if(wallAt(u,PI,1.2f,&p,&n)){v3 q=mad(p,V(n.x,0,n.z),1.15f);hokora(q.x,q.z,atan2f(n.x,n.z),R);}}
   // 川の広間へ下りる道：こわれた支えと、折れた木
-  mineR(U0+182,U0+212,5.4f,3.4f,4.8f,.45f,R);for(int i=0;i<7;i++){float u=U0+rnr(R,180,216),o=(i&1?1:-1)*rnr(R,3.6f,6.4f);v3 a=off(u,o,0),b=off(u+rnr(R,1.6f,3.2f),o+rnr(R,-1.6f,1.6f),0);a.y=gy(a.x,a.z)+.12f;b.y=gy(b.x,b.z)+(i%3==0?1.3f:.14f);logR(a,b,.16f,WDC(R),R);}for(int i=0;i<3;i++){v3 p=off(U0+186+12*i,(i&1?-4.6f:4.6f),0);lantP(U0+186+12*i,i&1?-4.8f:4.8f,24,R);}
+  mineR(U0+182,U0+209,6.4f,4.7f,4.9f,.45f,R);for(int i=0;i<7;i++){float u=U0+rnr(R,180,216),o=(i&1?1:-1)*rnr(R,3.6f,6.4f);v3 a=off(u,o,0),b=off(u+rnr(R,1.6f,3.2f),o+rnr(R,-1.6f,1.6f),0);a.y=gy(a.x,a.z)+.12f;b.y=gy(b.x,b.z)+(i%3==0?1.3f:.14f);logR(a,b,.16f,WDC(R),R);}for(int i=0;i<3;i++){v3 p=off(U0+186+12*i,(i&1?-4.6f:4.6f),0);lantP(U0+186+12*i,i&1?-4.8f:4.8f,24,R);}
   stones(U0+14,U0+L-10,70,R);hangs(U0+92,U0+180,20,.8f,R);forkS(B13,8.5f,R);cnt("ほこらほか");}
 // ---- C 川ぞいの道：滝の広間。調査班のゴムボートと灯り、きのこ、上から下がる石
 static void boatR(float x,float z,float yaw,rng*R){frm f=frY(x,z,yaw);v3 c=V(.60f,.17f,.035f),d=V(.07f,.07f,.075f);enum{N=20};v3 P[N];float Q[N];for(int i=0;i<N;i++){float t=i/(N-1.f)*2-1,s=t<0?-1:1,q=fabsf(t),bow=ss(.62f,0,q);P[i]=at(&f,s*.78f*powf(fminf(1,q/.42f),.62f),.30f+.26f*bow*bow,1.75f-q*3.5f);Q[i]=.24f*(1-.25f*ss(.90f,1,q));}tube(&W,P,Q,N,9,0,0,c,E0,K0,4,3);{v3 a=at(&f,-.75f,.30f,-1.45f),b=at(&f,.75f,.30f,-1.45f);cyl(&W,a,b,.20f,9,c,E0,K0,4,3);a=at(&f,-.70f,.40f,.10f);b=at(&f,.70f,.40f,.10f);cyl(&W,a,b,.15f,8,d,E0,K0,4,3);}
