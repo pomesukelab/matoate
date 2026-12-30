@@ -15,7 +15,7 @@ const VRrad=(()=>{const g=new THREE.Group(),bm=o=>new THREE.MeshBasicMaterial(Ob
 function vrRadPos(){const i=VRR.r[VRS.rad]?VRS.rad:1,r=VRR.r[i],a=VRR.a*Math.PI/180;vrFix(VRrad.g,Math.cos(a)*(VRR.g[i]+r),Math.sin(a)*(VRR.g[i]+r),VRR.d);VRrad.g.scale.setScalar(Math.tan(r*Math.PI/180)*VRR.d);}vrRadPos();
 // 頭に付く表示を、両目のまん中に置く。three は VR.cam を左目に合わせるので、目と目の間の半分だけ右へずらす（ずらさないと、全部が左へ 1.2 度寄る）
 function vrEyes(vp){const w=vp.views;if(w.length<2)return;const a=w[0].transform.position,b=w[1].transform.position;VRhd.position.x=VRarc.position.x=VRthr.position.x=Math.min(.04,Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)/2)*(w[0].eye==='right'?-1:1);}
-// 点を打つ計算（drawRadar が使う）。敵は大きく、味方と物は小さく。暗いふちを付けて、重なっても 1 つずつ見える。敵と人は丸、物は四角、相方は輪。レーダーより遠い敵は、ふちの三角
+// 点を打つ計算（drawRadar が使う）。敵は大きく、味方と物は小さく。暗いふちを付けて、重なっても 1 つずつ見える。敵、隊員、相方（黄色）は丸、まだ合流していない隊員は輪、物は四角。レーダーより遠い敵は、ふちの三角
 // s はスマホと同じ数字（256 の絵での大きさ）、k＝1 敵、2 人。塗るだけで描く（小さな絵を貼るより、敵 130 体で 2 倍速い）
 function vrBlips(x,c,R,sc){return (X,Z,col,s,hollow,k)=>{let u=(P.pos.x-X)*sc,v=(P.pos.z-Z)*sc;const L=Math.hypot(u,v),foe=k===1,far=L>R-6,q=far?(R-(foe?7:6))/L:1,h=s*(foe?.75:.49)*(far?.8:1);u=u*q+c;v=v*q+c;
   if(hollow){x.beginPath();if(k===2)x.arc(u,v,h,0,7);else x.rect(u-h,v-h,h*2,h*2);x.strokeStyle='#040a10';x.lineWidth=5;x.stroke();x.strokeStyle=col;x.lineWidth=2.5;x.stroke();return;}

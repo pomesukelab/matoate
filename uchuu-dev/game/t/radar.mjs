@@ -1,8 +1,8 @@
 // VR のレーダー：場所（ほかの表示と重ならないか）、向き（敵のいる向きに点が出るか）、点の大きさ、案内の板の幅、設定の「レーダーの大きさ」、描く計算の重さ
 // NODRAW=1 SEED=7 W=480 H=320 node test2.mjs ./radar.mjs   （約 40 秒。「全部 OK」なら通過）
-// 絵を撮る：SHOT=1 SEED=7 W=480 H=320 node test2.mjs ./radar.mjs （読み込みは小さい画面で済ませ、撮るときだけ PW×PH＝2400×1200（Quest 3 に近い細かさ）にする。K=stand,msg,toast,size,ads,lefty,tanka,tankb,apca,mlrsa で選ぶ、ML=作戦、O=名前の頭、PAGE=前の版.html。絵は /tmp/sh/、左半分が左目）
+// 絵を撮る：SHOT=1 SEED=7 W=480 H=320 node test2.mjs ./radar.mjs （読み込みは小さい画面で済ませ、撮るときだけ PW×PH＝2400×1200（Quest 3 に近い細かさ）にする。K=stand,msg,toast,size,ads,lefty,tanka,tankb,apca,mlrsa で選ぶ、ML=作戦、O=名前の頭、FPS=0 で重さの数字を消す、PAGE=前の版.html。絵は /tmp/sh/、左半分が左目）
 import {J,vready,vinit,vstep,vdraw,vshot,clearFoes} from './vlib.mjs';const {ev,S,errs,p}=X,E=process.env;let ng=0;const ok=(n,b,v)=>{if(!b)ng++;console.log(b?'OK':'NG',n,v===undefined?'':v);};
-await J(`(()=>{VRS.help=false;VRS.fps=true;const o=svBegin;svBegin=function(){o();SV.seed=${+(E.SEED||7)};if(window.RSEED)RSEED(${+(E.SEED||7)});};return 1;})()`);await ev(m=>{__vr.VRstart(m);},+(E.ML||1));await vready();
+await J(`(()=>{VRS.help=false;VRS.fps=${E.FPS!=='0'};const o=svBegin;svBegin=function(){o();SV.seed=${+(E.SEED||7)};if(window.RSEED)RSEED(${+(E.SEED||7)});};return 1;})()`);await ev(m=>{__vr.VRstart(m);},+(E.ML||1));await vready();
 await J(`(()=>{P.maxhp=P.hp=1200;P.invuln=1e9;updateWaves=()=>{};G.pending=[];G.bannerT=0;H.banner.style.opacity=0;G.toastT=0;return 1;})()`);await clearFoes();await vinit();await vstep(12);
 if(E.SHOT)await shots();else await checks();
 console.log([...new Set(errs)].filter(e=>!e.includes('ERR_FAILED')).slice(0,3).join('\n'));if(!E.SHOT)console.log(ng?'NG '+ng:'全部 OK');
