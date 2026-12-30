@@ -10749,8 +10749,8 @@ function ldTower(cx,cz){const L=ldNew(),{g,bx,fq,gls,sg}=L,M=REALB.mats.MW,WH=[1
     // 屋上のふちの手すり
     const n=MOB?8:12;for(let k=0;k<n;k++){const a=.3+k*29.4/n;bx(2,f,a-.03,a+.03,4,5.06,-.36,-.30,null,51);}bx(2,f,.3,29.7,5.04,5.11,-.37,-.29,null,7);for(const y of [4.36,4.70])bx(2,f,.3,29.7,y,y+.035,-.35,-.31,null,3);});
   g.quad(4,[-15,4,15],[15,4,15],[15,4,-15],[-15,4,-15],0,1,0,[-2.5,2.5,2.5,2.5,2.5,-2.5,-2.5,-2.5],[.92,.92,.92]);
-  // エレベーターの塔：ガラスの箱と、すみの柱、ふもとの乗り場
-  REALB.kit.sides(5,5).forEach(f=>{g.aux=[.31,.62,2,0];fq(1,f,0,5,4,30,0,null,[0,0,4,0,4,9,0,9]);g.aux=[0,0,0,0];bx(7,f,-.12,.18,4,30,-.18,.12,WH,49);for(let y=10.5;y<30;y+=6.5)bx(7,f,0,5,y-.12,y+.12,0,.10,OR,13);bx(7,f,-1,6,4,6.9,.1,1.4,WH,49);bx(7,f,-1.4,6.4,6.9,7.15,-.1,1.7,WH,61);gls(f,1,4,4.05,6.6,1.41,4);});
+  // エレベーターの塔：ガラスの箱と、すみの柱、ふもとの乗り場（Quest の窓の計算 VGM は、1 階分＝v が 0〜1 の板しか描けないので、階ごとに分ける。分けないと、2 階から上が真っ白になる）
+  REALB.kit.sides(5,5).forEach(f=>{g.aux=[.31,.62,2,0];if(VR.on)for(let k=0;k<9;k++){g.aux[0]=(.31+k*.137)%1;g.aux[1]=(.62+k*.083)%1;fq(1,f,0,5,4+26/9*k,4+26/9*(k+1),0,null,[0,0,4,0,4,1,0,1]);}else fq(1,f,0,5,4,30,0,null,[0,0,4,0,4,9,0,9]);g.aux=[0,0,0,0];bx(7,f,-.12,.18,4,30,-.18,.12,WH,49);for(let y=10.5;y<30;y+=6.5)bx(7,f,0,5,y-.12,y+.12,0,.10,OR,13);bx(7,f,-1,6,4,6.9,.1,1.4,WH,49);bx(7,f,-1.4,6.4,6.9,7.15,-.1,1.7,WH,61);gls(f,1,4,4.05,6.6,1.41,4);});
   L.done(cx,cz,M.panel,M.trimG||M.granite);}
 // ---- ホテルの下の階（半径 15m の円、高さ 5m）
 function ldHotel(cx,cz){const L=ldNew(),{g,bx,fq,gls,sg}=L,M=REALB.mats.MW,N=24,w=2*15*Math.sin(Math.PI/N),r=15*Math.cos(Math.PI/N),ST=[1.62,1.56,1.44],DK=[.60,.56,.52],GD=[1.55,1.10,.62];g.col=ST;
@@ -11067,12 +11067,14 @@ function koSrc(K){const S=[];for(const s of K.src){if(s.off)continue;if(s.g)S.pu
     else{s.o.updateMatrix();S.push({g:s.o.geometry,m:s.o.matrix,mat:s.o.material,cast:s.o.castShadow,rc:s.o.receiveShadow,v0:s.v0,n:s.n,nm:s.nm,tk:s.tk});}}return S;}
 // ---- VR の街は、壁や鉄のほとんどを 1 つの材質（VWM）にまとめて描いている。落ちる形も同じ材質に直す（壊れた瞬間に見た目が変わらず、計算式が増えず、描く回数も減る）。奥に部屋が見える窓は、暗いガラスにする
 function koDv(nz,C){return !nz?1:C===Uint8Array?255:C===Uint16Array?65535:C===Int8Array?127:32767;}
-function koVK(m){return m===REALB.mats.glassMat?(koVK.g||(koVK.g={k:'W',L:0,ro:46,me:0,w:15,col:[.030,.038,.045],rep:null,two:true})):m===hsMat()?null:vwKind(m,{});} // 神社の絵は、まとめると細かさが半分になるので、元の材質のまま
+// 壊れたあとのガラス [色 3 つ（linear）, 粗さ, 金属らしさ]。壊れる前と近い明るさにする：塔のガラス（aux の 3 番目が 2）は、色を塗るより空の映りを強くして、階ごとに少し変える（色で明るくすると、夜に照明で白く浮く）。手すり（.92 の印）は曇りガラスのまま。ほかの窓と店は、明かりが消えた暗いガラス
+function koGl(x,y,z,w){if(w>.9&&w<.93)return koGl.r||(koGl.r=[.36,.42,.41,31,0]);if(z<1.5)return koVK.g.col;const m=.7+.6*((x*7.31+y*3.17)%1);return [.15*m,.175*m,.21*m,22,204];}
+function koVK(m){return m===REALB.mats.glassMat?(koVK.g||(koVK.g={k:'W',L:0,ro:34,me:191,w:15,col:[.050,.060,.070,34,191],rep:null,two:true})):m===hsMat()?null:vwKind(m,{});} // 神社の絵は、まとめると細かさが半分になるので、元の材質のまま
 // まとめた材質で使う絵を、出撃の用意の間に入れておく（vrCullOn から。壊れてから足した絵は、送られるまで真っ黒に写る）
 function koLay(){const S=new Set();for(const K of KO().L)for(const s of K.src){const m=s.mat||(s.im?s.im.mat||s.im.material:s.o.material);if(!S.has(m)){S.add(m);koVK(m);}}}
 function*koVG(G,nc){const R=[],by=new Map();let nt=0;for(const o of G){const K=koVK(o.mat);if(!K||K.k!=='W'){R.push(o);continue;}const key=(o.cast?1:0)+'|'+(o.nm||'');let q=by.get(key);if(!q){by.set(key,q={mat:VWM,cast:o.cast,rc:true,nm:o.nm,ex:[['uv',2,false,Float32Array],['vc',4,true,Uint8Array],['vm',4,true,Uint8Array]],V:Array.from({length:nc},()=>[]),I:Array.from({length:nc},()=>[])});R.push(q);}
-    let u=-1,ud=1,c=-1,cd=1,e=7;for(const [k,z,nz,C] of o.ex){if(k==='uv'){u=e;ud=koDv(nz,C);}else if(k==='color'&&o.mat.vertexColors&&o.mat!==REALB.mats.glassMat){c=e;cd=koDv(nz,C);}e+=z;}const r=K.rep,kc=K.col,b=(a,i)=>Math.min(255,Math.sqrt((c<0?1:vwLin(a[c+i]/cd))*kc[i]*.5)*255+.5);
-    for(let h=0;h<nc;h++){const J=o.I[h],T=q.V[h],n0=T.length,Q=q.I[h];for(const a of o.V[h]){if(!(++nt&2047))yield;const s=u<0?0:a[u]/ud,t=u<0?0:a[u+1]/ud;T.push([-1,a[1],a[2],a[3],a[4],a[5],a[6],r?s*r[0]+r[2]:s,r?t*r[1]+r[3]:t,b(a,0),b(a,1),b(a,2),255,K.L,K.ro,K.me,K.w]);}for(let i=0;i<J.length;i+=3){const x=J[i]+n0,y=J[i+1]+n0,z=J[i+2]+n0;Q.push(x,y,z);if(K.two)Q.push(x,z,y);}}}return R;}
+    let u=-1,ud=1,c=-1,cd=1,x=-1,e=7;for(const [k,z,nz,C] of o.ex){if(k==='uv'){u=e;ud=koDv(nz,C);}else if(k==='aux'&&K===koVK.g)x=e;else if(k==='color'&&o.mat.vertexColors&&o.mat!==REALB.mats.glassMat){c=e;cd=koDv(nz,C);}e+=z;}const r=K.rep;let kc=K.col;const b=(a,i)=>Math.min(255,Math.sqrt((c<0?1:vwLin(a[c+i]/cd))*kc[i]*.5)*255+.5);
+    for(let h=0;h<nc;h++){const J=o.I[h],T=q.V[h],n0=T.length,Q=q.I[h];for(const a of o.V[h]){if(!(++nt&2047))yield;if(x>=0)kc=koGl(a[x],a[x+1],a[x+2],a[x+3]);const s=u<0?0:a[u]/ud,t=u<0?0:a[u+1]/ud;T.push([-1,a[1],a[2],a[3],a[4],a[5],a[6],r?s*r[0]+r[2]:s,r?t*r[1]+r[3]:t,b(a,0),b(a,1),b(a,2),255,K.L,x<0?K.ro:kc[3],x<0?K.me:kc[4],K.w]);}for(let i=0;i<J.length;i+=3){const x=J[i]+n0,y=J[i+1]+n0,z=J[i+2]+n0;Q.push(x,y,z);if(K.two)Q.push(x,z,y);}}}return R;}
 // 壊れたときに初めて出る、材質と形の組み合わせを、出撃の用意の間に 1 回描いておく（ruWarm と vwmBreak から。描いておかないと、壊れた瞬間に計算式を作って止まる）
 function koWarm(add){const S=new Set();for(const K of KO().L)for(const s of K.src){const g=s.g||(s.im?s.im.hi||s.im.geometry:s.o.geometry),m=s.mat||(s.im?s.im.mat||s.im.material:s.o.material);if(VR.on&&!s.g){const k=koVK(m);if(k&&k.k==='W')continue;}let k=m.uuid;const q=new THREE.BufferGeometry();for(const n in g.attributes){if(s.na&&n==='aux')continue;const a=g.attributes[n];k+=n+a.itemSize;q.setAttribute(n,new THREE.BufferAttribute(new a.array.constructor(3*a.itemSize),a.itemSize,a.normalized));}if(S.has(k))continue;S.add(k);add(q,m);}}
 // ---- 傷。爆発は、K の箱（bb）までのいちばん近い所で 1 回だけ数える
