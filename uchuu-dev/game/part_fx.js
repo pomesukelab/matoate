@@ -3,26 +3,49 @@
 const XF={t:0,ok:false,max:120,list:[],m:null,A:null,B:null,C:null,acc:0,wind:new V3(.7,0,.35),ord:[]},XP={t:0,ok:false,m:null,w:0,g:3.2},xfOn=()=>VR.on?XF.ok:XP.ok;
 function xfLoad(){if(XF.t)return;XF.t=1;const L=async(u,fl)=>{const b=await (await fetch(u)).blob(),i=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:'flipY'}),t=new THREE.Texture(i);t.flipY=false;t.premultiplyAlpha=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;};
   Promise.all([L('fp/x/fx_a.webp'),L('fp/x/fx_b.jpg')]).then(([a,b])=>xfInit(a,b)).catch(()=>{XF.t=0;});}
-function xfGeo(){if(XF.g)return XF.g;const g=XF.g=new THREE.InstancedBufferGeometry(),n=XF.max;g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0],3));g.setIndex([0,1,2,0,2,3]);
+function xfGeo(){if(XF.g)return XF.g;const g=XF.g=new THREE.InstancedBufferGeometry(),n=XF.max;g.setAttribute('position',new THREE.Float32BufferAttribute([1,1,0,1,1,1,-1,1,1,-1,1,0,-1,-1,0,-1,-1,1,1,-1,1,1,-1,0],3));g.setIndex([0,1,2,0,2,3,0,3,4,0,4,7,7,4,5,7,5,6]);
   for(const k of ['A','B','C']){const q=XF[k]=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);q.setUsage(THREE.DynamicDrawUsage);g.setAttribute('i'+k,q);}g.instanceCount=0;g.userData.keep=true;return g;}
 const XF_VS=`attribute vec4 iA,iB,iC;uniform vec3 xH,fxSun;varying vec2 vU;varying vec4 vB;varying vec3 vT,vLl;varying float vG;
+#ifdef VRLIT
 #include <fog_pars_vertex>
+#else
+uniform vec3 realSunDir,fxA,fxS;uniform vec4 realFogA,realFogB,realFogC;uniform float fogNear,fogFar;varying vec4 vF,vC;varying float vD;
+#endif
 void main(){vec3 F=xH-iA.xyz;F/=max(length(F),.001);vec3 X=normalize(vec3(F.z+.00001,0.,-F.x)),Y=cross(F,X);float c=cos(iB.x),s=sin(iB.x);vec3 X2=X*c+Y*s,Y2=Y*c-X*s;float S=abs(iA.w),fl=sign(iA.w);
- vec3 P=iA.xyz+(X2*position.x+Y2*(position.y+(iB.y<36.?.185:.1)))*S;vU=vec2(position.x*fl+.5,position.y+.5);vB=iB;vT=iC.rgb;vLl=vec3(dot(fxSun,X2)*fl,dot(fxSun,Y2),dot(fxSun,F));vG=(P.y-iC.a)/(S*.10+.05);
+ // 絵のないふちは、はじめから描かない（四角の半分以上は、すけていて何も無い）。板は八角形で、コマごとに、その絵がちょうど入る大きさにする。E＝幅、上、下、ななめ（絵のまん中から）。絵を作り直したら asset/fx/fuchi.py で確かめる
+ bool K=iB.y<36.;float n=K?iB.y:iB.y-36.;vec4 E=K?vec4(.428,.533,.486-.003*max(n-10.,0.),.672)-vec4(.228,.515,.13,.232)*exp(-n*vec4(.22,.072,.5,.33)):vec4(.441,.39,.466,.668)-vec4(.1,.145,.035,.1)*exp(-n*vec4(.9,.5,1.5,.75));
+ float h=position.y>0.?E.y:E.z;vec2 u=(position.z>.5?vec2(min(E.x,E.w-h),h):vec2(E.x,min(h,E.w-E.x)))*position.xy;
+ vec3 P=iA.xyz+(X2*u.x+Y2*(u.y+(K?.185:.1)))*S;vU=vec2(u.x*fl+.5,u.y+.5);vB=iB;vT=iC.rgb;vLl=vec3(dot(fxSun,X2)*fl,dot(fxSun,Y2),dot(fxSun,F));vG=(P.y-iC.a)/(S*.10+.05);
  vec4 mvPosition=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*mvPosition;
+ // 火の玉と煙には厚み H があるとみなして、奥行きだけを手前に置く（横のビルの壁で、板がまっすぐ切れて見えていた）。VR は、離れた火の玉だけ
+ float d=-mvPosition.z,H=K?min(S*.17,4.5):min(S*.12,2.);
+#ifdef VRLIT
+ H*=K?clamp((d-8.)/16.,0.,1.):0.;
+#endif
+ H=min(H,d*.6);if(d>.1)gl_Position.z=(projectionMatrix[3][2]/(d-H)-projectionMatrix[2][2])*d;
+#ifdef VRLIT
 #include <fog_vertex>
+#else
+ vD=1./max(H,.01);
+ // スマホと PC：1 枚の中で変わらない物（絵のます 2 つ、光の向き）と、かすみ（式は fog_fragment と同じ）は、画素ごとではなく、板の角で計算する
+ {float f=floor(iB.y),m=min(f+1.,K?35.:47.);vC=vec4(mod(f,8.),floor(f*.125+.001),mod(m,8.),floor(m*.125+.001));vB.y=iB.y-f;vB.x=d;vLl=normalize(vLl);
+  if(iB.w>0.){vec3 p=vLl*vLl;vT*=fxS*(p.x*.64+p.y*(vLl.y>0.?.65:.23)+p.z*(vLl.z>0.?.95:.27))+fxA*.52;vLl=iC.rgb*fxA*.34;} // 火の板は、光の向きの絵を読まない。向きごとの明るさの平均をここで計算し、手前からの光（xb の青）だけで濃淡を付ける
+  vec3 V=P-cameraPosition;d=length(V);float b=max(realFogA.y,1e-4),y=clamp(V.y*b,-30.,30.),k=abs(y)>1e-3?(1.-exp(-y))/y:1.,O=realFogA.x*exp(-clamp((cameraPosition.y-realFogA.z)*b,-30.,30.))*k*max(d-realFogA.w,0.);
+  vF=vec4(realFogB.rgb+realFogC.rgb*pow(max(dot(V/max(d,1e-3),realSunDir),0.),7.),1.-(1.-smoothstep(fogNear,fogFar,d)*realFogB.w)*exp(-O));}
+#endif
 }`;
 // スマホと PC 用。絵は 2 枚（すけ具合も色の成分に入れてある）：xa＝右・上・左からの光、xb＝火・すけ具合・手前からの光。向こう側からの光は、うすい所ほど明るいとみなす
 function xpLoad(){if(XP.t||QUEST)return;XP.t=1;const L=async u=>{const q=await fetch(u);if(!q.ok)throw 0;const t=new THREE.Texture(await createImageBitmap(await q.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}));t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;};
-  Promise.all([L('fp/x/fxp_a.webp'),L('fp/x/fxp_b.webp')]).then(([a,b])=>{const m=new THREE.ShaderMaterial({uniforms:Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog,REALFOGU]),{xa:{value:a},xb:{value:b},xG:{value:3},xH:{value:new V3()},fxSun:{value:REALU.sunDir},fxA:{value:REALU.fxA},fxS:{value:REALU.fxS}}),transparent:true,depthWrite:false,fog:true,vertexShader:XF_VS,
-    fragmentShader:`uniform sampler2D xa,xb;uniform vec3 fxA,fxS;uniform float xG;varying vec2 vU;varying vec4 vB;varying vec3 vT,vLl;varying float vG;
-#include <fog_pars_fragment>
-void main(){float f=floor(vB.y),b=vB.y-f,h=min(f+1.,vB.y<36.?35.:47.);vec2 u=clamp(vec2(vU.x,1.-vU.y),.008,.992),K=vec2(.125,.1666667),p0=(vec2(mod(f,8.),floor(f*.125+.001))+u)*K,p1=(vec2(mod(h,8.),floor(h*.125+.001))+u)*K;
- vec3 q=mix(texture2D(xb,p0).rgb,texture2D(xb,p1).rgb,b);float al=clamp(q.g*1.04-.02,0.,1.)*vB.z*clamp(vG,0.,1.);if(al<.006)discard;vec3 a=mix(texture2D(xa,p0).rgb,texture2D(xa,p1).rgb,b);
- vec3 l=normalize(vLl),p=l*l;float s=p.x*(l.x>0.?a.r:a.b)+p.y*(l.y>0.?a.g:.2)+p.z*(l.z>0.?q.b:.5*(a.r+a.b)*(1.-.6*q.g));vec3 c=vT*(fxS*s*.95+fxA*(.34+.46*a.g+.2*q.b));
- if(vB.w>0.){float e=q.r*q.r*vB.w,k=clamp(e*3.3,0.,1.),j=clamp((e-.3)*1.6,0.,1.);c*=1.-.72*clamp(e*5.,0.,1.);c+=mix(mix(vec3(1.,.15,.01),vec3(1.,.36,.035),k),vec3(1.,.72,.32),j)*pow(e,1.12)*xG;}
- gl_FragColor=vec4(c,al);
-#include <fog_fragment>
+  Promise.all([L('fp/x/fxp_a.webp'),L('fp/x/fxp_b.webp')]).then(([a,b])=>{const m=new THREE.ShaderMaterial({uniforms:Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog,REALFOGU]),{xa:{value:a},xb:{value:b},xG:{value:3},xD:{value:null},xS:{value:new THREE.Vector2()},xH:{value:new V3()},fxSun:{value:REALU.sunDir},fxA:{value:REALU.fxA},fxS:{value:REALU.fxS}}),transparent:true,depthWrite:false,fog:true,vertexShader:XF_VS,
+    fragmentShader:`uniform sampler2D xa,xb;uniform highp sampler2D xD;uniform vec3 fxA,fxS;uniform vec2 xS;uniform float xG;varying vec2 vU;varying vec4 vB;varying vec3 vT,vLl;varying float vG,vD;varying vec4 vF,vC;
+void main(){float b=vB.y;vec2 u=vec2(vU.x,1.-vU.y),K=vec2(.125,.1666667),p0=(vC.xy+u)*K,p1=(vC.zw+u)*K;
+ vec3 q=mix(texture2D(xb,p0).rgb,texture2D(xb,p1).rgb,b);float al=clamp(q.g*1.04-.02,0.,1.)*vB.z*clamp(vG,0.,1.);if(al<.006)discard;
+ // 壁・地面・物に近い所をぼかす。xD は、ひとつ前のコマの奥行き（すき間の影の絵の緑。目からの距離 m、空は 0）。板よりずっと手前の値は、動いた物の残りなので使わない
+ float z=(texelFetch(xD,ivec2(gl_FragCoord.xy*xS),0).g-vB.x)*vD+1.;if(z>-.35){al*=clamp(z,0.,1.);if(al<.006)discard;}
+ vec3 c;
+ if(vB.w>0.){float e=q.r*q.r*vB.w,k=clamp(e*3.3,0.,1.),j=clamp((e-.3)*1.6,0.,1.);c=(vT*q.b+vLl)*(1.-.72*clamp(e*5.,0.,1.));c+=mix(mix(vec3(1.,.15,.01),vec3(1.,.36,.035),k),vec3(1.,.72,.32),j)*e*sqrt(sqrt(sqrt(e)))*xG;}
+ else{vec3 a=mix(texture2D(xa,p0).rgb,texture2D(xa,p1).rgb,b),l=vLl,p=l*l;float s=p.x*(l.x>0.?a.r:a.b)+p.y*(l.y>0.?a.g:.2)+p.z*(l.z>0.?q.b:.5*(a.r+a.b)*(1.-.6*q.g));c=vT*(fxS*s*.95+fxA*(.34+.46*a.g+.2*q.b));}
+ gl_FragColor=vec4(mix(c,vF.rgb,vF.a),al);
 }`}),o=XP.m=new THREE.Mesh(xfGeo(),m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;o.name='boom';scene.add(o);XP.ok=true;XP.w=3;xfDots();}).catch(()=>{XP.t=2;});}
 function xfInit(a,b){
   const g=xfGeo();
@@ -42,6 +65,7 @@ void main(){float f=floor(vB.y),b=vB.y-f,h=min(f+1.,vB.y<36.?35.:47.);vec2 u=cla
   const o=XF.m=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;o.visible=false;scene.add(o);XF.ok=true;xfDots();}
 function xfAdd(o){const L=XF.list;if(L.length>=XF.max-2){let w=0,v=-1;for(let i=0;i<L.length;i++){const q=L[i],k=(q.k?1:0)+Math.max(0,q.age)/q.life;if(k>v){v=k;w=i;}}L.splice(w,1);}
   o.age=-(o.delay||0);o.drag=o.drag||0;o.rise=o.rise||0;o.spin=o.spin||0;o.heat=o.heat||0;o.fl=RND$()<.5?1:-1;if(o.gy===undefined)o.gy=groundY(o.x,o.z);L.push(o);return o;}
+function xpDepth(d,S){const m=XP.m;if(!m)return;const U=m.material.uniforms,k=!!d&&m.visible;U.xD.value=k?d.texture:null;U.xS.value.set(k?d.width/S.width:0,k?d.height/S.height:0);} // 奥行きの絵を渡す（場面を描く直前に渡し、描いたら外す）
 const xfN=n=>Math.max(1,Math.round(n*clamp(VW.dq||1,.5,1.15)));
 // スマホと PC（V=false）は、画面が小さくて的がかくれやすいので、煙と砂ぼこりを小さく、うすく、早く消す（描く画素も減る）
 function xfBoom(p,R){const V=VR.on,gy=groundY(p.x,p.z),low=p.y-gy<R*.6,k=R/8,big=R>6.5,w=V?1:.74,l=V?1:.62;
