@@ -14,19 +14,21 @@ static signed char*WG,*WE;static int ww,wh;static float wx0,wz0;static unsigned 
 #define WR 4
 static signed char*wOut(const unsigned char*C,int w,int h){float*I=edt(C,0,w,h),*O=edt(C,1,w,h);signed char*G=malloc((size_t)ww*wh);for(int j=0;j<wh;j++)for(int i=0;i<ww;i++){size_t o=(size_t)j*2*w+i*2;float d=C[o]?(I[o]-.5f)/WR:-(O[o]-.5f)/WR;G[(size_t)j*ww+i]=(signed char)clampf(roundf(d*10),-127,127);}free(I);free(O);return G;}
 // 道から続いている所だけを残す（B が 1 の所を歩く）
-static unsigned char*reach(const unsigned char*B,int w,int h,float cell){unsigned char*C=calloc((size_t)w*h,1);int*Q=malloc(4*(size_t)w*h),qa=0,qb=0;for(int k=0;k<NF;k+=4){int i=(FS[k].x-hx0)/cell,j=(FS[k].z-hz0)/cell;size_t o=(size_t)j*w+i;if(B[o]&&!C[o]){C[o]=1;Q[qb++]=o;}}
+static unsigned char*reach(const unsigned char*B,int w,int h,float cell){unsigned char*C=calloc((size_t)w*h,1);int*Q=malloc(4*(size_t)w*h),qa=0,qb=0;for(int k=0;k<NF0;k+=4){int i=(FS[k].x-hx0)/cell,j=(FS[k].z-hz0)/cell;size_t o=(size_t)j*w+i;if(B[o]&&!C[o]){C[o]=1;Q[qb++]=o;}}
   while(qa<qb){int o=Q[qa++],i=o%w,j=o/w;static const int d[4][2]={{1,0},{-1,0},{0,1},{0,-1}};for(int k=0;k<4;k++){int a=i+d[k][0],b=j+d[k][1];if(a<0||b<0||a>=w||b>=h)continue;int q=b*w+a;if(B[q]&&!C[q]){C[q]=1;Q[qb++]=q;}}}
   free(Q);return C;}
 // 幅が r の 2 倍（ます目の数）より細い所を取りのぞく：はしから r より内側だけを残し、道から続く分を、また r だけ広げる（細いすきまに入って、出られなくならないように）
 static unsigned char*opn(unsigned char*C,int w,int h,float r,float cell){float*I=edt(C,0,w,h);unsigned char*K=malloc((size_t)w*h);for(size_t i=0;i<(size_t)w*h;i++)K[i]=C[i]&&I[i]>=r;unsigned char*R=reach(K,w,h,cell);float*O=edt(R,1,w,h);for(size_t i=0;i<(size_t)w*h;i++)C[i]=C[i]&&O[i]<=r;free(I);free(K);free(R);free(O);return C;}
+static float (*LOWY)(float x,float z,float y); // 道の高さの代わりに、これより WALKD 低い床へは入れない、とする高さ（広間へ張り出した棚の下など）
 static float flr(float x,float z){float y;return deckY(x,z,&y)?y:floH(x,z);} // 仮の橋の上は、橋の床
 static void walkMap(const bvh*B0){int r=WR,w=(hx-1)/2*r+1,h=(hz-1)/2*r+1;unsigned char*B=calloc((size_t)w*h,1);
   #pragma omp parallel for schedule(dynamic,8)
-  for(int j=0;j<h;j++)for(int i=0;i<w;i++){float x=hx0+(float)i/r,z=hz0+(float)j/r;nea n=nearP(x,z);if(hypotf(x-n.x,z-n.z)>BB[0]+20)continue;float f=flr(x,z);if(f<pathY(x,z)-WALKD)continue;if(WLV&&WLV(x,z)-f>1.05f)continue;float gx=flr(x+.35f,z)-flr(x-.35f,z),gz=flr(x,z+.35f)-flr(x,z-.35f);if(hypotf(gx,gz)>.95f)continue;static const float H[5]={.5f,.9f,1.4f,2.0f,2.7f};int ok=1;for(int k=0;k<5&&ok;k++)if(fieldN(V(x,f+H[k],z),&n)<.06f)ok=0;
+  for(int j=0;j<h;j++)for(int i=0;i<w;i++){float x=hx0+(float)i/r,z=hz0+(float)j/r;nea n=nearP(x,z);if(hypotf(x-n.x,z-n.z)>BB[0]+20)continue;float f=flr(x,z);{float y=pathY(x,z);if(LOWY)y=LOWY(x,z,y);if(f<y-WALKD)continue;}if(WLV&&WLV(x,z)-f>1.05f)continue;float gx=flr(x+.35f,z)-flr(x-.35f,z),gz=flr(x,z+.35f)-flr(x,z-.35f);if(hypotf(gx,gz)>.95f)continue;static const float H[5]={.5f,.9f,1.4f,2.0f,2.7f};int ok=1;for(int k=0;k<5&&ok;k++)if(fieldN(V(x,f+H[k],z),&n)<.06f)ok=0;
     // できた形（1.4m きざみなので、式の形とは .3m ほどずれる）でも確かめる：頭の高さで岩まで .25m、真上は 2.8m。カメラの元の点が岩に入らないように
     if(ok&&(fieldN(V(x,f+1.6f,z),&n)<1.1f||fieldN(V(x,f+2.6f,z),&n)<1.1f)){float t=1.5f,u,v;if(bvhHit(B0,V(x,f+1.3f,z),V(0,1,0),&t,&u,&v,1)>=0)ok=0;for(int k=0;k<16&&ok;k++){float a=(k&7)*.7853982f;t=.25f;if(bvhHit(B0,V(x,f+(k<8?1.6f:2.6f),z),V(cosf(a),0,sinf(a)),&t,&u,&v,1)>=0)ok=0;}}
     B[(size_t)j*w+i]=ok;}
-  WC=opn(reach(B,w,h,1.f/r),w,h,.65f*r,1.f/r);ww=(w-1)/2+1;wh=(h-1)/2+1;wx0=hx0;wz0=hz0;WG=wOut(WC,w,h);int t=0;for(size_t i=0;i<(size_t)w*h;i++)t+=WC[i];fprintf(stderr,"歩ける所 %.0f m2\n",t/(float)(r*r));free(B);}
+  WC=opn(reach(B,w,h,1.f/r),w,h,.65f*r,1.f/r);ww=(w-1)/2+1;wh=(h-1)/2+1;wx0=hx0;wz0=hz0;WG=wOut(WC,w,h);int t=0;for(size_t i=0;i<(size_t)w*h;i++)t+=WC[i];fprintf(stderr,"歩ける所 %.0f m2",t/(float)(r*r));free(B);
+  for(int l=0;l<NLN;l++){int a=0,b=0,w0=0;for(int i=LN[l].a;i<=LN[l].b;i++){int u=(FS[i].x-hx0)*r+.5f,v=(FS[i].z-hz0)*r+.5f;a++;if(WC[(size_t)v*w+u]){b++;w0=0;}else if(++w0==6)fprintf(stderr,"\n  道 %d の %.0fm（%.0f, %.0f）が通れない",l,FS[i].u-LN[l].u0,FS[i].x,FS[i].z);}fprintf(stderr,l?"、%d番 %.0f%%":"　道の通れる割合 %d番 %.0f%%",l,100.f*b/a);}fprintf(stderr,"\n");}
 // 見えている床の高さ：壁ぎわは、床が壁へなめらかに上がるので、できた形へ上から線を落として測る（足が埋まらないように）
 static float*HV;static void seenFloor(const bvh*B,int n0){HV=malloc(4*(size_t)hx*hz);memcpy(HV,HG,4*(size_t)hx*hz);
   #pragma omp parallel for schedule(dynamic,8)
@@ -103,15 +105,22 @@ static void distMap(void){gx0=x0;gy0b=gy0;gz0=z0;gbx=(int)((nx-1)*VX/(8*GV))+1;g
   for(int b=0;b<nb;b++){int bi=b%gbx,bj=b/gbx%gby,bk=b/gbx/gby;int s=0;{int u=0;for(int e=0;e<27;e++){float d=field(V(gx0+(bi*8+e%3*4)*GV,gy0b+(bj*8+e/3%3*4)*GV,gz0+(bk*8+e/9*4)*GV));u|=fabsf(d)<8?4:d>0?1:2;if(u!=1&&u!=2)break;}if(u==1||u==2){S[b]=u;continue;}} // 岩の面から遠い箱は、27 か所だけで決める
     for(int k=0;k<9;k++)for(int i=0;i<9;i++){float x=gx0+(bi*8+i)*GV,z=gz0+(bk*8+k)*GV;nea n=nearP(x,z);for(int j=0;j<9;j++){v3 p=V(x,gy0b+(bj*8+j)*GV,z);float d=fieldN(p,&n);if(fabsf(d)<9){float e=.3f,g=len(V(field(V(x+e,p.y,z))-field(V(x-e,p.y,z)),fieldN(V(x,p.y+e,z),&n)-fieldN(V(x,p.y-e,z),&n),field(V(x,p.y,z+e))-field(V(x,p.y,z-e))))/(2*e);d/=clampf(g,.6f,3);}int q=(int)clampf(roundf(d*20),-127,127);T[(size_t)729*b+i+9*(j+9*k)]=q;if(q>-127)s|=1;if(q<127)s|=2;}}S[b]=s;}
   for(int b=0;b<nb;b++){if(S[b]==2)BI[b]=-1;else if(S[b]==1)BI[b]=-2;else{BI[b]=cnt;memcpy(BT+(size_t)729*cnt++,T+(size_t)729*b,729);}}gbn=cnt;free(T);free(S);fprintf(stderr,"距離の箱 %d / %d\n",cnt,nb);}
+// ---- 区画：道ごとに、およそ 20m ずつ（道 l の区画は CH0[l]〜CH0[l+1]-1）
+static int CH0[LNM+1];static void chunks(void){float cl=getenv("CL")?atof(getenv("CL")):20;for(int l=0;l<NLN;l++){int n=lroundf(LN[l].L/cl);CH0[l+1]=CH0[l]+(n<1?1:n);}}
+static int chunkU(float u){int l=laneU(u),n=CH0[l+1]-CH0[l];return CH0[l]+(int)clampf((u-LN[l].u0)/LN[l].L*n,0,n-1);}
 // ---- 見える区画：人が立てる所（目の高さと、後ろから見るカメラの高さ）から、四方八方へ線を飛ばし、どの区画の岩まで見えるかを区画ごとに調べる。
-// ゲームは、いまの区画から見える所（VLO〜VHI）だけを描く。区画の分け方は pack.mjs と同じ（およそ 20m ごと）
-static int VLO[64],VHI[64],VNC;
-static void visMap(void){VNC=(int)lroundf(PL/(getenv("CL")?atof(getenv("CL")):20));if(VNC<1)VNC=1;if(VNC>64)VNC=64;static int M[64][64];memset(M,0,sizeof M);int n=0,st=6;long rays=0;
+// ゲームは、いまの区画から見える区画（VIS）だけを描く
+#define VCM 160
+static unsigned char VIS[VCM][VCM];static int VNC;
+static void visMap(void){VNC=CH0[NLN];if(VNC>VCM){fprintf(stderr,"区画が多すぎます %d\n",VNC);exit(1);}static int M[VCM][VCM];memset(M,0,sizeof M);int n=0,st=6;long rays=0;
   #pragma omp parallel for schedule(dynamic,4) reduction(+:n,rays)
-  for(int j=0;j<wh;j+=st)for(int i=0;i<ww;i+=st){if(WG[(size_t)j*ww+i]<=2)continue;float x=wx0+i*.5f,z=wz0+j*.5f,y=gy(x,z);nea q=nearP(x,z);int c=(int)(q.s/PL*VNC);if(c>=VNC)c=VNC-1;rng R={(uint32_t)(j*7919+i+1)};static const float H[4]={1.5f,3.6f,6.5f,11.f};
-    for(int h=0;h<4;h++){v3 o=V(x,y+H[h],z);if(h&&field(o)<.35f)break;int N=h<2?520:260;n++;for(int k=0;k<N;k++){float u=rnr(&R,-1,1),a=rnf(&R)*6.2831853f,r=sqrtf(fmaxf(0,1-u*u));v3 d=V(r*cosf(a),u*.8f,r*sinf(a));d=nrm(d);float T=400,U,W_;int t=bvhHit(&BV,o,d,&T,&U,&W_,0);rays++;if(t<0)continue;v3 p=mad(o,d,T);float e=nearP(p.x,p.z).s;for(int g=-1;g<2;g++){int m=(int)((e+g*4)/PL*VNC);if(m>=0&&m<VNC){
+  for(int j=0;j<wh;j+=st)for(int i=0;i<ww;i+=st){if(WG[(size_t)j*ww+i]<=2)continue;float x=wx0+i*.5f,z=wz0+j*.5f,y=gy(x,z);int c=chunkU(nearP(x,z).u);rng R={(uint32_t)(j*7919+i+1)};static const float H[4]={1.5f,3.6f,6.5f,11.f};
+    for(int h=0;h<4;h++){v3 o=V(x,y+H[h],z);if(h&&field(o)<.35f)break;int N=h<2?520:260;n++;for(int k=0;k<N;k++){float u=rnr(&R,-1,1),a=rnf(&R)*6.2831853f,r=sqrtf(fmaxf(0,1-u*u));v3 d=V(r*cosf(a),u*.8f,r*sinf(a));d=nrm(d);float T=400,U,W_;int t=bvhHit(&BV,o,d,&T,&U,&W_,0);rays++;if(t<0)continue;v3 p=mad(o,d,T);float e=nearP(p.x,p.z).u;int l=laneU(e);for(int g=-1;g<2;g++){float v=e+g*4;if(v<LN[l].u0||v>LN[l].u0+LN[l].L)continue;int m=chunkU(v);
       #pragma omp atomic
-      M[c][m]++;}}}}}
-  double all=0;for(int c=0;c<VNC;c++){int a=c,b=c;for(int m=0;m<VNC;m++)if(M[c][m]){if(m<a)a=m;if(m>b)b=m;}VLO[c]=a;VHI[c]=b;}
-  {int a[64],b[64];memcpy(a,VLO,sizeof a);memcpy(b,VHI,sizeof b);for(int c=0;c<VNC;c++){for(int d=-1;d<2;d+=2)if(c+d>=0&&c+d<VNC){if(a[c+d]<VLO[c])VLO[c]=a[c+d];if(b[c+d]>VHI[c])VHI[c]=b[c+d];}all+=VHI[c]-VLO[c]+1;}} // となりの区画から見える所も足す（調べた線のすき間の分のゆとり）
-  fprintf(stderr,"見える区画 平均 %.1f / %d（立つ所 %d、線 %ld 本）",all/VNC,VNC,n,rays);for(int c=0;c<VNC;c++)fprintf(stderr," %d-%d",VLO[c],VHI[c]);fprintf(stderr,"\n");if(getenv("VISM"))for(int c=0;c<VNC;c++){long t=0;for(int m=0;m<VNC;m++)t+=M[c][m];for(int m=0;m<VNC;m++)fprintf(stderr,"%7.0f",1e6*M[c][m]/fmax(1,t));fprintf(stderr,"\n");}}
+      M[c][m]++;}}}}
+  // となりの区画から見える所も足す（調べた線のすき間の分のゆとり）。分かれ目では、つながる道の区画も、となり
+  static unsigned char A[VCM][VCM];memset(A,0,sizeof A);
+  #define ADJ(a_,b_) {int p=a_,q=b_;A[p][q]=A[q][p]=1;}
+  for(int c=0;c<VNC;c++)A[c][c]=1;for(int l=0;l<NLN;l++){for(int c=CH0[l];c<CH0[l+1]-1;c++)ADJ(c,c+1)if(!l)continue;if(LN[l].j0>=0)ADJ(CH0[l],chunkU(LN[l].c0))if(LN[l].j1>=0)ADJ(CH0[l+1]-1,chunkU(LN[l].c1))}
+  double all=0;for(int c=0;c<VNC;c++){memcpy(VIS[c],A[c],VNC);for(int d=0;d<VNC;d++)if(A[c][d])for(int m=0;m<VNC;m++)if(M[d][m])VIS[c][m]=1;for(int m=0;m<VNC;m++)all+=VIS[c][m];}
+  fprintf(stderr,"見える区画 平均 %.1f / %d（立つ所 %d、線 %ld 本）\n",all/VNC,VNC,n,rays);}

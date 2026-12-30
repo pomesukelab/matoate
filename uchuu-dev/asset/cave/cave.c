@@ -10,17 +10,26 @@ static void light(v3 p,v3 c,float I,float r){LT[NL++]=(lit){p,c,I,r,0,0};}
 static void lightF(v3 p,v3 c,float I,float r){LT[NL++]=(lit){p,c,I,r,0,1};} // 岩だけを照らす小さな灯り（動く物には当てない）
 // 上からさす光のすじ：p を通って d の向きへ、太さ r。ゲームでは、空中の光の筒も描く（v はその濃さ）
 typedef struct{v3 p,d,c;float r,I,L,v;}sunT;static sunT SUN[12];static int NSUN;static void sun(v3 p,v3 d,v3 c,float r,float I,float L,float v){SUN[NSUN++]=(sunT){p,nrm(d),c,r,I,L,v};}
-static float CPS[64];static sta ST[64];static int NST;
+static float CPS[64];
 static float *HG;static int hx,hz;static float hx0,hz0; // 床の高さ（.5m ごと）
 static float floH(float x,float z){float u=(x-hx0)*2,v=(z-hz0)*2;int i=clampf(u,0,hx-2),j=clampf(v,0,hz-2);u=clampf(u-i,0,1);v=clampf(v-j,0,1);const float*p=HG+j*hx+i;return mixf(mixf(p[0],p[1],u),mixf(p[hx],p[hx+1],u),v);}
 // 道の高さを、横へなめらかにのばした物
-static float pathY(float x,float z){float b=1e18f;for(int i=0;i<NF;i+=6){float dx=FS[i].x-x,dz=FS[i].z-z,d=dx*dx+dz*dz;if(d<b)b=d;}float s=0,w=0;for(int i=0;i<NF;i+=6){float dx=FS[i].x-x,dz=FS[i].z-z,d=(dx*dx+dz*dz-b)/110;if(d<9){float e=expf(-d);s+=FS[i].y*e;w+=e;}}return s/w;}
-static float tubeD(v3 p,const nea*n){sta t=stAt(ST,NST,n->s);float yy=p.y-n->y,cy=t.c*t.h,ry=yy>cy?t.h-cy:cy+3,o=n->al?hypotf(n->o,n->al):fabsf(n->o),a=o/t.w,b=fabsf(yy-cy)/ry,m=t.m,q=powf(powf(a,m)+powf(b,m),1/m);if(q<1e-3f)return fminf(t.w,ry);float ga=powf(a/q,m-1)/t.w,gb=powf(b/q,m-1)/ry;return (1-q)/fmaxf(hypotf(ga,gb),1e-3f);}
+// 道が 2 本以上近いときは、道ごとの高さを先に出してから、近いほうを強くして混ぜる（まん中あたりの数 m で移りかわる）
+static float laneY(int l,float x,float z){const lan*q=LN+l;float b=1e18f;for(int i=q->a;i<=q->b;i+=6){float dx=FS[i].x-x,dz=FS[i].z-z,d=dx*dx+dz*dz;if(d<b)b=d;}float s=0,w=0;for(int i=q->a;i<=q->b;i+=6){float dx=FS[i].x-x,dz=FS[i].z-z,d=(dx*dx+dz*dz-b)/110;if(d<9){float e=expf(-d);s+=FS[i].y*e;w+=e;}}return s/w;}
+// がけ：高さが大きくちがう 2 本の道が近い所は、混ぜずに、決めた線で切り立たせる。hi 上の道、lo 下の道、w はがけの線（下の道のまん中からの長さ）
+static struct{int hi,lo;float w;}CLF[4];static int NCF;
+static float clfN(float x,float z){return .9f*gn(x*.16f,3,z*.16f)+.35f*gn(x*.47f,5,z*.47f);}
+static float pathY(float x,float z){nl1 R[LNM];int n=nearL(x,z,R);if(n==1)return laneY(R[0].l,x,z);float Y[LNM],K[LNM],s=0,w=0;for(int i=0;i<n;i++){float d=(R[i].d2-R[0].d2)/YMIX;K[i]=d>12?0:expf(-d);Y[i]=K[i]>0?laneY(R[i].l,x,z):0;}
+  for(int c=0;c<NCF;c++){int a=-1,b=-1;for(int i=0;i<n;i++){if(R[i].l==CLF[c].hi)a=i;if(R[i].l==CLF[c].lo)b=i;}if(a<0||b<0||K[a]+K[b]<=0)continue;if(K[a]<=0)Y[a]=laneY(R[a].l,x,z);if(K[b]<=0)Y[b]=laneY(R[b].l,x,z);float t=ss(1.4f,3.6f,Y[a]-Y[b]);if(t<=0)continue;float k=ss(CLF[c].w-.45f,CLF[c].w+.75f,sqrtf(R[b].d2)+clfN(x,z)),q=K[a]+K[b];K[a]=mixf(K[a],q*k,t);K[b]=mixf(K[b],q*(1-k),t);}
+  for(int i=0;i<n;i++){s+=K[i]*Y[i];w+=K[i];}return s/w;}
+static float tube1(v3 p,int l,float u,float o,float al,float y){const lan*L=LN+l;sta t=stAt(L->T,L->nt,l?(u-L->u0)/L->L:u);float yy=p.y-y,cy=t.c*t.h,ry=yy>cy?t.h-cy:cy+3,a=(al?hypotf(o,al):fabsf(o))/t.w,b=fabsf(yy-cy)/ry,m=t.m,q=powf(powf(a,m)+powf(b,m),1/m);if(q<1e-3f)return fminf(t.w,ry);float ga=powf(a/q,m-1)/t.w,gb=powf(b/q,m-1)/ry;return (1-q)/fmaxf(hypotf(ga,gb),1e-3f);}
+static float tubeD(v3 p,const nea*n){float d=tube1(p,n->l,n->u,n->o,n->al,n->y);for(int i=0;i<n->nq;i++)d=smax(d,tube1(p,n->q[i].l,n->q[i].u,n->q[i].o,n->q[i].al,n->q[i].y),2.5f);return d;}
 // 広間：平面の形は a×b のだ円（角ばり m1）、高さ h（天井の形 m2）、床からの深さ dn
 static float hall(v3 p,v3 c,float a,float b,float yaw,float h,float dn,float m1,float m2){float x=p.x-c.x,z=p.z-c.z,y=p.y-c.y,cs=cosf(yaw),sn=sinf(yaw),u=fabsf(x*cs-z*sn)/a,v=fabsf(x*sn+z*cs)/b,r=y>0?h:dn,w=fabsf(y)/r,k=powf(powf(u,m1)+powf(v,m1),1/m1),q=powf(powf(k,m2)+powf(w,m2),1/m2);if(q<1e-3f)return fminf(a,h);float g=hypotf(powf(k/q,m2-1)/fminf(a,b),powf(w/q,m2-1)/r);return (1-q)/fmaxf(g,1e-3f);}
 static float (*AIR)(v3 p,const nea*n,float d);static float (*FLO)(float x,float z,const nea*n,float y);static void (*MAT)(v3 p,v3 n,const nea*q,v3*c,float*k,int*f);static void (*DEC)(void);
 static float (*CAR)(v3 p,const nea*n,float d); // 床を作ったあとで、下をくりぬく（橋の下など）
-static float BB[4]={70,70,-14,60}; // 道から、横・奥・下・上への広さ
+static float BB[4]={70,70,-14,60}; // もとの道から、横・奥・下・上への広さ
+#define BBR 40 // 分かれ道から、横・奥への広さ
 static float fieldN(v3 p,const nea*n){float d=AIR(p,n,tubeD(p,n));d=smin(d,p.y-floH(p.x,p.z),1.4f);return CAR?CAR(p,n,d):d;}
 static float field(v3 p){nea n=nearP(p.x,p.z);return fieldN(p,&n);}
 static v3 gradF(v3 p,float h){v3 g=V(field(V(p.x+h,p.y,p.z))-field(V(p.x-h,p.y,p.z)),field(V(p.x,p.y+h,p.z))-field(V(p.x,p.y-h,p.z)),field(V(p.x,p.y,p.z+h))-field(V(p.x,p.y,p.z-h)));return nrm(g);}
@@ -43,6 +52,7 @@ static void fall(float x,float z,float y1,float y0,float w,float yaw,float sp){f
 #include "man.h"
 #include "veg.h"
 #include "nest.h"
+#include "bra.h"
 static int (*NOE)(float x,float z); // 敵を入れない所
 static float (*WLV)(float x,float z); // 水面の高さ（無い所は -999）。胸より深い水（1.05m）へは入れない
 #include "s13.h"
@@ -51,7 +61,7 @@ static float (*WLV)(float x,float z); // 水面の高さ（無い所は -999）�
 // ================= 形を取り出す（surface nets）
 static float *DG;static int *IG;static int nx,ny,nz;static float VX,x0,gy0,z0;
 #define ID(i,j,k) ((size_t)(i)+(size_t)nx*((j)+(size_t)ny*(k)))
-static void mesh(void){float xa=1e9,xb=-1e9,ya=1e9,yb=-1e9,za=1e9,zb=-1e9;for(int i=0;i<NF;i++){xa=fminf(xa,FS[i].x);xb=fmaxf(xb,FS[i].x);ya=fminf(ya,FS[i].y);yb=fmaxf(yb,FS[i].y);za=fminf(za,FS[i].z);zb=fmaxf(zb,FS[i].z);}
+static void mesh(void){float xa=1e9,xb=-1e9,ya=1e9,yb=-1e9,za=1e9,zb=-1e9;for(int i=0;i<NF;i++){float a=FS[i].l?BBR-BB[0]:0,b=FS[i].l?BBR-BB[1]:0;xa=fminf(xa,FS[i].x-a);xb=fmaxf(xb,FS[i].x+a);ya=fminf(ya,FS[i].y);yb=fmaxf(yb,FS[i].y);za=fminf(za,FS[i].z-b);zb=fmaxf(zb,FS[i].z+b);}
   x0=xa-BB[0];z0=za-BB[1];gy0=ya+BB[2];hx0=x0-2;hz0=z0-2;hx=(int)((xb-xa+BB[0]*2+4)*2)+2;hz=(int)((zb-za+BB[1]*2+4)*2)+2;HG=malloc(sizeof(float)*hx*hz);
   #pragma omp parallel for schedule(dynamic,8)
   for(int j=0;j<hz;j++)for(int i=0;i<hx;i++){float x=hx0+i*.5f,z=hz0+j*.5f;nea n=nearP(x,z);HG[j*hx+i]=hypotf(x-n.x,z-n.z)<BB[0]+30?FLO(x,z,&n,pathY(x,z)):n.y;}
@@ -126,29 +136,32 @@ static void eggOut(FILE*F){ico*G=icoG(2);for(int i=0;i<NEG;i++){const egi*e=EG+i
     float t[24]={e->p.x,e->p.y,e->p.z,e->q.x,e->q.y,e->q.z,e->q.w,e->r,e->c.x,e->c.y,e->c.z,e->em,e->k,e->v0,e->i0/3,u.x,u.y,u.z,d.x,d.y,d.z,D.x,D.y,D.z};fwrite(t,4,24,F);}
   int g[2]={EGV,G->nv};fwrite(g,4,2,F);for(int k=0;k<EGV;k++)for(int i=0;i<G->nv;i++){v3 p=eggV(G->v[i],k);fwrite(&p,4,3,F);}for(int L=1;L<3;L++){ico*g=icoG(L);fwrite(&g->ni,4,1,F);fwrite(g->i,4,g->ni,F);}}
 // 道の点（2m ごと）の、左右の歩けるはしまでの長さと、天井までの高さ
-static void wayOut(FILE*F){for(int i=0;i<NF;i+=4){smp q=FS[i];float o[3];for(int s=0;s<2;s++){float t=0;for(;t<60;t+=.5f){float x=q.x+(s?1:-1)*q.tz*t,z=q.z-(s?1:-1)*q.tx*t;int a=(x-wx0)*2,b=(z-wz0)*2;if(a<0||b<0||a>=ww||b>=wh||WG[(size_t)b*ww+a]<=0)break;}o[s]=t;}float t=80;int h=bvhHit(&BV,V(q.x,floH(q.x,q.z)+2.5f,q.z),V(0,1,0),&t,0,0,0);o[2]=t+2.5f;(void)h;fwrite(o,4,3,F);}}
+static void wayOut(FILE*F){for(int l=0;l<NLN;l++)for(int i=LN[l].a;i<=LN[l].b;i+=4){smp q=FS[i];float o[3];for(int s=0;s<2;s++){float t=0;for(;t<60;t+=.5f){float x=q.x+(s?1:-1)*q.tz*t,z=q.z-(s?1:-1)*q.tx*t;int a=(x-wx0)*2,b=(z-wz0)*2;if(a<0||b<0||a>=ww||b>=wh||WG[(size_t)b*ww+a]<=0)break;}o[s]=t;}float t=80;int h=bvhHit(&BV,V(q.x,floH(q.x,q.z)+2.5f,q.z),V(0,1,0),&t,0,0,0);o[2]=t+2.5f;(void)h;fwrite(o,4,3,F);}}
 static void fallLit(void){for(int f=0;f<NFALL;f++){float*t=FALL[f];v3 L=E0;for(int k=0;k<5;k++){v3 o=V(t[0]+sinf(t[5])*(1.2f+t[6]*k/4),mixf(t[2]-1,t[3]+1.5f,k/4.f),t[1]+cosf(t[5])*(1.2f+t[6]*k/4));for(int j=0;j<NL;j++){v3 d=sub(LT[j].p,o);float d2=dot(d,d),l=sqrtf(d2),e=LT[j].I/(d2+LT[j].r*LT[j].r*.6f+.2f),T=l-LT[j].r;if(e<.01f)continue;if(T>.1f&&bvhHit(&BV,o,mul(d,1/l),&T,0,0,1)>=0)continue;L=mad(L,LT[j].c,e*.2f);}}t[7]=fminf(L.x,2);t[8]=fminf(L.y,2);t[9]=fminf(L.z,2);}}
 static void dump(const char*f){fallLit();{int k=0;for(int i=0;i<NL;i++)if(!LT[i].fl)LT[k++]=LT[i];NL=k;}FILE*F=fopen(f,"wb");int n=W.nv,m=W.ni/3,h[8]={0x43415632,n,m,NF,NL,N0,NEG,NSUN};fwrite(h,4,8,F);float*b=malloc(sizeof(float)*19*n);
   for(int i=0;i<n;i++){const vtx*q=W.v+i;float*o=b+i*19;v3 L=add(LD[i],LI[i]),D=mul(DD[i],1/fmaxf(DW[i],1e-5f));nea e=nearP(q->p.x,q->p.z);float t[19]={q->p.x,q->p.y,q->p.z,q->n.x,q->n.y,q->n.z,q->c.x,q->c.y,q->c.z,q->k[0],q->k[1],q->k[2],q->k[3],L.x,L.y,L.z,D.x,D.y,D.z};memcpy(o,t,sizeof t);}
-  fwrite(b,4,19*(size_t)n,F);float*s=malloc(4*n);for(int i=0;i<n;i++)s[i]=nearP(W.v[i].p.x,W.v[i].p.z).s;fwrite(s,4,n,F);fwrite(W.i,4,m*3,F);fwrite(W.m,1,m,F);while(ftell(F)&3)fputc(0,F);
-  fwrite(FS,sizeof(smp),NF,F);for(int i=0;i<NL;i++){float t[8]={LT[i].p.x,LT[i].p.y,LT[i].p.z,LT[i].c.x,LT[i].c.y,LT[i].c.z,LT[i].I,LT[i].r};fwrite(t,4,8,F);}
+  fwrite(b,4,19*(size_t)n,F);float*s=malloc(4*n);
+  #pragma omp parallel for
+  for(int i=0;i<n;i++)s[i]=nearP(W.v[i].p.x,W.v[i].p.z).u;
+  fwrite(s,4,n,F);fwrite(W.i,4,m*3,F);fwrite(W.m,1,m,F);while(ftell(F)&3)fputc(0,F);
+  for(int i=0;i<NF;i++){const smp*q=FS+i;float t[8]={q->x,q->y,q->z,q->s,q->tx,q->tz,q->u,q->l};fwrite(t,4,8,F);}fwrite(&NLN,4,1,F);for(int l=0;l<NLN;l++){const lan*q=LN+l;float t[10]={q->a,q->b,q->u0,q->L,q->s0,q->s1,q->j0,q->j1,CH0[l],CH0[l+1]};fwrite(t,4,10,F);}for(int i=0;i<NL;i++){float t[8]={LT[i].p.x,LT[i].p.y,LT[i].p.z,LT[i].c.x,LT[i].c.y,LT[i].c.z,LT[i].I,LT[i].r};fwrite(t,4,8,F);}
   fwrite(CPS,4,64,F);
   // 床の高さ（.5m ごと）
   fwrite(&NFALL,4,1,F);fwrite(FALL,4,10*NFALL,F);fwrite(SUN,sizeof(sunT),NSUN,F);
   int g[2]={hx,hz};float g0[2]={hx0,hz0};fwrite(g,4,2,F);fwrite(g0,4,2,F);fwrite(HV,4,(size_t)hx*hz,F);
   int g2[2]={ww,wh};float g3[2]={wx0,wz0};fwrite(g2,4,2,F);fwrite(g3,4,2,F);fwrite(WG,1,(size_t)ww*wh,F);while(ftell(F)&3)fputc(0,F);fwrite(WE,1,(size_t)ww*wh,F);while(ftell(F)&3)fputc(0,F);{int g6[2]={dw,dh};fwrite(g6,4,2,F);fwrite(DM,1,(size_t)dw*dh,F);while(ftell(F)&3)fputc(0,F);}
-  int g4[4]={gbx,gby,gbz,gbn};float g5[4]={gx0,gy0b,gz0,GV};fwrite(g4,4,4,F);fwrite(g5,4,4,F);fwrite(BI,2,gbx*gby*gbz,F);while(ftell(F)&3)fputc(0,F);fwrite(BT,1,(size_t)729*gbn,F);while(ftell(F)&3)fputc(0,F);eggOut(F);wayOut(F);fwrite(&NWM,4,1,F);fwrite(WM,4,4*NWM,F);fwrite(&VNC,4,1,F);fwrite(VLO,4,VNC,F);fwrite(VHI,4,VNC,F);fclose(F);free(b);free(s);}
+  int g4[4]={gbx,gby,gbz,gbn};float g5[4]={gx0,gy0b,gz0,GV};fwrite(g4,4,4,F);fwrite(g5,4,4,F);fwrite(BI,2,gbx*gby*gbz,F);while(ftell(F)&3)fputc(0,F);fwrite(BT,1,(size_t)729*gbn,F);while(ftell(F)&3)fputc(0,F);eggOut(F);wayOut(F);fwrite(&NWM,4,1,F);fwrite(WM,4,4*NWM,F);fwrite(&VNC,4,1,F);for(int c=0;c<VNC;c++)fwrite(VIS[c],1,VNC,F);while(ftell(F)&3)fputc(0,F);fclose(F);free(b);free(s);}
 static void sideMap(const char*f){int w=(int)PL,h=300,y0=-180;unsigned char*B=calloc(w*h,1);
   #pragma omp parallel for schedule(dynamic,4)
-  for(int i=0;i<w;i++)for(int o=-90;o<=90;o+=3){v3 q=off(i+.5f,o,0);nea n=nearP(q.x,q.z);if(fabsf(n.s-i)>9)continue;for(int j=0;j<h;j++){float d=fieldN(V(q.x,y0+j,q.z),&n);if(d>0&&B[j*w+i]<250)B[j*w+i]+=4;}}
+  for(int i=0;i<w;i++)for(int o=-90;o<=90;o+=3){v3 q=off(i+.5f,o,0);nea n=nearP(q.x,q.z);if(fabsf(n.u-i)>9)continue;for(int j=0;j<h;j++){float d=fieldN(V(q.x,y0+j,q.z),&n);if(d>0&&B[j*w+i]<250)B[j*w+i]+=4;}}
   FILE*F=fopen(f,"wb");fprintf(F,"P5\n%d %d\n255\n",w,h);fwrite(B,1,w*h,F);fclose(F);for(int i=0;i<w;i+=10)printf("%.1f ",atS(i).y);printf("\n");for(int i=0;i<40&&(i==0||CPS[i]>0);i++)printf("%.0f ",CPS[i]);printf("\n");}
 int main(int c,char**a){int st=atoi(a[1]);VX=atof(a[2]);double t0=omp_get_wtime();
   #define T_(s) fprintf(stderr,"%-10s %.2fs  点 %d 三角 %d\n",s,omp_get_wtime()-t0,W.nv,W.ni/3)
-  if(st==13)init13();else if(st==14)init14();else init15();fprintf(stderr,"道 %.0fm\n",PL);
+  if(st==13)init13();else if(st==14)init14();else init15();fprintf(stderr,"道 %.0fm",PL);for(int l=1;l<NLN;l++)fprintf(stderr," + %.0f（%.0f→%.0f、%d→%d）",LN[l].L,LN[l].s0,LN[l].s1,LN[l].j0,LN[l].j1);fprintf(stderr,"\n");
   mesh();if(getenv("MAP")){sideMap(getenv("MAP"));return 0;}T_("形");paint();T_("色");bvhMake(&BV,&W);T_("索引");int n0=N0=W.ni/3;static bvh B0;if(getenv("FULL"))bvhMake(&B0,&W);DEC();{int bad=0;for(int i=0;i<W.nv;i++){for(int j=0;j<6;j++){uint32_t u;memcpy(&u,(float*)&W.v[i].p+j,4);if((u>>23&255)==255){if(bad++<5)fprintf(stderr,"こわれた点 %d の %d\n",i,j);((float*)&W.v[i].p)[j]=j==4;}}}if(bad)fprintf(stderr,"こわれた値 %d\n",bad);}fprintf(stderr,"置いた物 三角 %d  明かり %d\n",W.ni/3-n0,NL);bvhMake(&BV,&W);if(WAT)WAT();T_("飾り");
   int R=getenv("RAYS")?atoi(getenv("RAYS")):48,BN=getenv("BN")?atoi(getenv("BN")):3;if(getenv("SHQ"))SHQ=atoi(getenv("SHQ"));
   if(getenv("EXP"))EXP=atof(getenv("EXP"));int w=getenv("PW")?atoi(getenv("PW")):640,h=getenv("PH")?atoi(getenv("PH")):360;
-  // 下見：名前:s,左右,高さ,見る先の s,左右,高さ[,画角]（CI=1 なら、s は道の点の番号）　　FULL=1 なら、写っていない所も細かく計算する（書き出すとき）
+  // 下見：名前:s,左右,高さ,見る先の s,左右,高さ[,画角]（CI=1 なら、s は道の点の番号。1000 × 分かれ道の番号 + 長さ、で分かれ道の中）　　FULL=1 なら、写っていない所も細かく計算する（書き出すとき）
   if(!getenv("FULL"))SEE=calloc(W.nv,1);
-  for(int k=0;k<2;k++){if(k){bake(BN,R);T_("明かり");}for(int i=4;i<c;i++){char n[64];float v[7]={0,0,2.2f,0,0,3,75};if(sscanf(a[i],"%63[^:]:%f,%f,%f,%f,%f,%f,%f",n,v,v+1,v+2,v+3,v+4,v+5,v+6)<4)continue;if(getenv("CI")){v[0]=sC(v[0]);v[3]=sC(v[3]);}v3 e=off(v[0],v[1],0),t=off(v[3],v[4],0);e.y=gy(e.x,e.z)+v[2];t.y=gy(t.x,t.z)+v[5];if(!k){if(SEE)see(e,t,v[6],w,h);continue;}char f[200];snprintf(f,200,"%s_%s.ppm",a[3],n);view(f,e,t,v[6],w,h);}}
-  T_("下見");if(getenv("FULL")){walkMap(&B0);seenFloor(&B0,n0);decoMap(n0,W.ni/3);distMap();T_("当たり");visMap();T_("見える所");dump(a[3]);T_("書き出し");}return 0;}
+  for(int k=0;k<2;k++){if(k){bake(BN,R);T_("明かり");}for(int i=4;i<c;i++){char n[64];float v[7]={0,0,2.2f,0,0,3,75};if(sscanf(a[i],"%63[^:]:%f,%f,%f,%f,%f,%f,%f",n,v,v+1,v+2,v+3,v+4,v+5,v+6)<4)continue;for(int e=0;e<4;e+=3){if(v[e]>=1000){int l=v[e]/1000;v[e]=LN[l].u0+fmodf(v[e],1000);}else if(getenv("CI"))v[e]=sC(v[e]);}v3 e=off(v[0],v[1],0),t=off(v[3],v[4],0);e.y=gy(e.x,e.z)+v[2];t.y=gy(t.x,t.z)+v[5];if(!k){if(SEE)see(e,t,v[6],w,h);continue;}char f[200];snprintf(f,200,"%s_%s.ppm",a[3],n);view(f,e,t,v[6],w,h);}}
+  T_("下見");if(getenv("FULL")){walkMap(&B0);seenFloor(&B0,n0);decoMap(n0,W.ni/3);distMap();T_("当たり");chunks();visMap();T_("見える所");dump(a[3]);T_("書き出し");}return 0;}

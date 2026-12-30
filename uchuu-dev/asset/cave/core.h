@@ -39,24 +39,51 @@ static float gn(float x,float y,float z){int X=(int)floorf(x),Y=(int)floorf(y),Z
 static float fbm(float x,float y,float z,int o){float s=0,a=.5f,t=0;for(int i=0;i<o;i++){s+=gn(x,y,z)*a;t+=a;a*=.5f;x=x*2.03f+13.1f;y=y*2.03f+7.7f;z=z*2.03f+3.3f;}return s/t;}
 // いちばん近い点までの距離（F1）と、その次（F2）。id は近い点の番号
 static void wor(float x,float y,float z,float*f1,float*f2,uint32_t*id){int X=(int)floorf(x),Y=(int)floorf(y),Z=(int)floorf(z);float a=9,b=9;uint32_t q=0;for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){uint32_t h=hsh(X+i,Y+j,Z+k);float dx=X+i+(h&1023)/1023.f-x,dy=Y+j+((h>>10)&1023)/1023.f-y,dz=Z+k+((h>>20)&1023)/1023.f-z,d=dx*dx+dy*dy+dz*dz;if(d<a){b=a;a=d;q=h;}else if(d<b)b=d;}*f1=sqrtf(a);*f2=sqrtf(b);if(id)*id=q;}
-// ---- 道すじ：点を通るなめらかな線を .5m ごとに
+// ---- 道すじ：点を通るなめらかな線を .5m ごとに。道は何本でもよい（0 番がもとの道、1 番からが分かれ道）
 typedef struct{float x,z,y;}cpt;
-typedef struct{float x,y,z,s,tx,tz;}smp;
-static smp FS[16000];static int NF;static float PL;
-static void pathMake(const cpt*C,int n){static v3 T[200000];int m=0;for(int i=0;i<n-1;i++){v3 p1=V(C[i].x,C[i].y,C[i].z),p2=V(C[i+1].x,C[i+1].y,C[i+1].z),p0=i?V(C[i-1].x,C[i-1].y,C[i-1].z):sub(mul(p1,2),p2),p3=i<n-2?V(C[i+2].x,C[i+2].y,C[i+2].z):sub(mul(p2,2),p1);
+typedef struct{float s,w,h,c,m;}sta; // 道の断面：場所（もとの道は s、分かれ道は 0〜1）、幅の半分、天井の高さ、いちばん広い所の高さの割合、角ばり
+static sta stAt(const sta*T,int n,float s){if(s<=T[0].s)return T[0];if(s>=T[n-1].s)return T[n-1];int i=0;while(T[i+1].s<s)i++;float t=(s-T[i].s)/(T[i+1].s-T[i].s);t=t*t*(3-2*t);sta r={s,mixf(T[i].w,T[i+1].w,t),mixf(T[i].h,T[i+1].h,t),mixf(T[i].c,T[i+1].c,t),mixf(T[i].m,T[i+1].m,t)};return r;}
+// u：全部の道を通した場所の番号（もとの道では、始まりからの長さ。分かれ道は、その先の番号）。s：進みぐあい（分かれ道では、分かれ目の s から、合流する所の s までを割りふる）。l：道の番号
+typedef struct{float x,y,z,s,tx,tz,u;int l;}smp;
+typedef struct{int a,b;float u0,L,s0,s1,c0,c1,f0,f1;int j0,j1,nt;sta T[64];}lan; // a〜b は FS の番号。j0・j1 は、始まりと終わりがつながる道、c0・c1 はその場所の番号（u）。f0・f1 は、はしが広間の中にあって道からはなれているときの、見た目を混ぜる長さのゆとり
+#define LNM 12
+#define UG 100.f // 道と道の番号のすき間
+static smp FS[20000];static int NF,NF0;static float PL;static lan LN[LNM];static int NLN;
+static int laneMake(const cpt*C,int n){static v3 T[200000];int m=0;for(int i=0;i<n-1;i++){v3 p1=V(C[i].x,C[i].y,C[i].z),p2=V(C[i+1].x,C[i+1].y,C[i+1].z),p0=i?V(C[i-1].x,C[i-1].y,C[i-1].z):sub(mul(p1,2),p2),p3=i<n-2?V(C[i+2].x,C[i+2].y,C[i+2].z):sub(mul(p2,2),p1);
     float t0=0,t1=t0+sqrtf(len(sub(p1,p0))),t2=t1+sqrtf(len(sub(p2,p1))),t3=t2+sqrtf(len(sub(p3,p2)));
     for(int k=0;k<400;k++){float t=t1+(t2-t1)*k/400;v3 A1=mix3(p0,p1,(t-t0)/(t1-t0)),A2=mix3(p1,p2,(t-t1)/(t2-t1)),A3=mix3(p2,p3,(t-t2)/(t3-t2)),B1=mix3(A1,A2,(t-t0)/(t2-t0)),B2=mix3(A2,A3,(t-t1)/(t3-t1));T[m++]=mix3(B1,B2,(t-t1)/(t2-t1));}}
-  T[m++]=V(C[n-1].x,C[n-1].y,C[n-1].z);float L=0;static float D[200000];D[0]=0;for(int i=1;i<m;i++)D[i]=L+=hypotf(T[i].x-T[i-1].x,T[i].z-T[i-1].z);PL=L;NF=(int)(L/.5f)+1;int j=0;
-  for(int i=0;i<NF;i++){float s=L*i/(NF-1);while(j<m-2&&D[j+1]<s)j++;float t=clampf((s-D[j])/fmaxf(D[j+1]-D[j],1e-6f),0,1);v3 p=mix3(T[j],T[j+1],t);FS[i]=(smp){p.x,p.y,p.z,s,0,0};}
-  for(int i=0;i<NF;i++){int a=i>3?i-4:0,b=i<NF-4?i+4:NF-1;float x=FS[b].x-FS[a].x,z=FS[b].z-FS[a].z,l=hypotf(x,z);FS[i].tx=x/l;FS[i].tz=z/l;}}
-typedef struct{float s,o,al,y,x,z,tx,tz;int i;}nea; // o は左右（左が正）、al は、はしより先へ出た長さ
-static nea nearP(float x,float z){float b=1e18f;int k=0;for(int i=0;i<NF;i+=8){float dx=FS[i].x-x,dz=FS[i].z-z,d=dx*dx+dz*dz;if(d<b){b=d;k=i;}}int a=k>8?k-8:0,e=k<NF-9?k+8:NF-1;for(int i=a;i<=e;i++){float dx=FS[i].x-x,dz=FS[i].z-z,d=dx*dx+dz*dz;if(d<b){b=d;k=i;}}
-  nea r;const smp*p=FS+k;float dx=x-p->x,dz=z-p->z,t=dx*p->tx+dz*p->tz,o=dz*p->tx-dx*p->tz;r.i=k;r.al=0;if(k==0&&t<0)r.al=t;else if(k==NF-1&&t>0)r.al=t;r.s=p->s+(r.al?0:clampf(t,-.3f,.3f));r.o=o;if(!r.al)r.o=(o<0?-1:1)*sqrtf(b);r.y=p->y;r.x=p->x;r.z=p->z;r.tx=p->tx;r.tz=p->tz;return r;}
-static smp atS(float s){int i=(int)clampf(s/PL*(NF-1),0,NF-1);return FS[i];}
+  T[m++]=V(C[n-1].x,C[n-1].y,C[n-1].z);float L=0;static float D[200000];D[0]=0;for(int i=1;i<m;i++)D[i]=L+=hypotf(T[i].x-T[i-1].x,T[i].z-T[i-1].z);
+  int l=NLN++,N=(int)(L/.5f)+1,a=NF,j=0;lan*q=LN+l;smp*F=FS+a;q->a=a;q->b=a+N-1;q->L=L;q->u0=l?LN[l-1].u0+LN[l-1].L+UG:0;q->s0=0;q->s1=L;q->j0=q->j1=0;q->f0=q->f1=0;NF+=N;if(!l){PL=L;NF0=N;}
+  for(int i=0;i<N;i++){float s=L*i/(N-1);while(j<m-2&&D[j+1]<s)j++;float t=clampf((s-D[j])/fmaxf(D[j+1]-D[j],1e-6f),0,1);v3 p=mix3(T[j],T[j+1],t);F[i]=(smp){p.x,p.y,p.z,s,0,0,q->u0+s,l};}
+  for(int i=0;i<N;i++){int a=i>3?i-4:0,b=i<N-4?i+4:N-1;float x=F[b].x-F[a].x,z=F[b].z-F[a].z,l=hypotf(x,z);F[i].tx=x/l;F[i].tz=z/l;}return l;}
+// 4m のます目ごとに、いちばん近いかもしれない道の区切り（8 点ずつ）を、道ごとに並べておく。いちばん近い道より LFAR 以上遠い道は入れない
+#define GCS 4.f
+#define LFAR 26.f
+#define YMIX 60.f // 道が 2 本以上近い所で、高さと見た目を混ぜる強さ（大きいほど、ゆっくり移りかわる）
+static int *GO,*GB;static int gcw,gch;static float gcx,gcz;
+static void laneGrid(void){float xa=1e9,xb=-1e9,za=1e9,zb=-1e9;for(int i=0;i<NF;i++){xa=fminf(xa,FS[i].x);xb=fmaxf(xb,FS[i].x);za=fminf(za,FS[i].z);zb=fmaxf(zb,FS[i].z);}gcx=xa-130;gcz=za-130;gcw=(int)((xb-xa+260)/GCS)+1;gch=(int)((zb-za+260)/GCS)+1;
+  int nb=0;for(int l=0;l<NLN;l++)nb+=(LN[l].b-LN[l].a)/8+1;float*C=malloc(12*nb);int*B0=malloc(4*(NLN+1));nb=0;for(int l=0;l<NLN;l++){B0[l]=nb;for(int a=LN[l].a;a<=LN[l].b;a+=8){int e=a+8>LN[l].b?LN[l].b:a+8;float x=(FS[a].x+FS[e].x)/2,z=(FS[a].z+FS[e].z)/2,r=0;for(int i=a;i<=e;i++)r=fmaxf(r,hypotf(FS[i].x-x,FS[i].z-z));C[nb*3]=x;C[nb*3+1]=z;C[nb*3+2]=r;nb++;}}B0[NLN]=nb;
+  GO=malloc(4*(gcw*gch+1));int cap=1<<20,n=0;GB=malloc(4*cap);float*D=malloc(4*nb);const float cr=GCS*.70711f;for(int c=0;c<gcw*gch;c++){GO[c]=n;float x=gcx+(c%gcw+.5f)*GCS,z=gcz+(c/gcw+.5f)*GCS,up[LNM],lo[LNM],mu=1e9f;
+    for(int l=0;l<NLN;l++){up[l]=lo[l]=1e9f;for(int k=B0[l];k<B0[l+1];k++){float d=D[k]=hypotf(C[k*3]-x,C[k*3+1]-z),r=cr+C[k*3+2];up[l]=fminf(up[l],d+r);lo[l]=fminf(lo[l],d-r);}mu=fminf(mu,up[l]);}
+    for(int l=0;l<NLN;l++){if(lo[l]>mu+LFAR)continue;for(int k=B0[l];k<B0[l+1];k++)if(D[k]-cr-C[k*3+2]<=up[l]){if(n==cap)GB=realloc(GB,4*(cap*=2));GB[n++]=l<<16|(k-B0[l]);}}}
+  GO[gcw*gch]=n;free(C);free(B0);free(D);}
+// いちばん近い道の点。o は左右（左が正）、al は、はしより先へ出た長さ。q は、近くを通る、ほかの道
+// lw[l]：この場所の見た目に、道 l の物をどれだけ使うか（足すと 1）。近い道を混ぜ、分かれ道のはしの近くは、つながる道の物を使う。wm = lw[0]（もとの道の分）、sm は、そのとき、もとの道のどこ（s）の見た目を使うか
+typedef struct{int l,k;float d2;}nl1;
+typedef struct{float s,u,o,al,y,x,z,tx,tz;int i,l;float sm,wm,lw[LNM];int nq;struct{int l;float u,o,al,y;}q[3];}nea;
+static int nearL(float x,float z,nl1*R){int i=clampf((x-gcx)/GCS,0,gcw-1),j=clampf((z-gcz)/GCS,0,gch-1),c=j*gcw+i,n=0;for(int e=GO[c];e<GO[c+1];){int l=GB[e]>>16,k=0;float b=1e18f;for(;e<GO[c+1]&&GB[e]>>16==l;e++){int a=LN[l].a+(GB[e]&65535)*8,z1=a+7<LN[l].b?a+7:LN[l].b;for(int i=a;i<=z1;i++){float dx=FS[i].x-x,dz=FS[i].z-z,d=dx*dx+dz*dz;if(d<b){b=d;k=i;}}}
+    int p=n++;for(;p>0&&R[p-1].d2>b+1e-3f;p--)R[p]=R[p-1];R[p]=(nl1){l,k,b};}return n;}
+static void nearO(float x,float z,const nl1*r,float*u,float*o,float*al){const smp*p=FS+r->k;const lan*q=LN+r->l;float dx=x-p->x,dz=z-p->z,t=dx*p->tx+dz*p->tz;*o=dz*p->tx-dx*p->tz;*al=r->k==q->a&&t<0||r->k==q->b&&t>0?t:0;*u=p->u+(*al?0:clampf(t,-.3f,.3f));if(!*al)*o=(*o<0?-1:1)*sqrtf(r->d2);}
+static float laneS(int l,float u){const lan*q=LN+l;return l?q->s0+(q->s1-q->s0)*clampf((u-q->u0)/q->L,0,1):u;}
+static nea nearP(float x,float z){nl1 R[LNM];int n=nearL(x,z,R);nea r;const smp*p=FS+R[0].k;r.i=R[0].k;r.l=R[0].l;nearO(x,z,R,&r.u,&r.o,&r.al);r.s=laneS(r.l,r.u);r.y=p->y;r.x=p->x;r.z=p->z;r.tx=p->tx;r.tz=p->tz;
+  r.nq=n-1>3?3:n-1;for(int i=0;i<r.nq;i++){r.q[i].l=R[i+1].l;r.q[i].y=FS[R[i+1].k].y;nearO(x,z,R+i+1,&r.q[i].u,&r.q[i].o,&r.q[i].al);}
+  memset(r.lw,0,sizeof r.lw);if(n==1&&!r.l){r.lw[0]=r.wm=1;r.sm=r.s;return r;}float t=0,sm=0;for(int i=0;i<=r.nq;i++){float w=i?expf(-(R[i].d2-R[0].d2)/YMIX):1,u=i?r.q[i-1].u:r.u;if(w<1e-4f)break;t+=w;if(!R[i].l){r.lw[0]+=w;sm+=w*u;continue;}
+    const lan*q=LN+R[i].l;float a=u-q->u0,e0=1-ss(8+q->f0,22+q->f0,a),e1=1-ss(8+q->f1,22+q->f1,q->L-a),k=e0+e1;if(k>1){e0/=k;e1/=k;}r.lw[R[i].l]+=w*(1-e0-e1);r.lw[q->j0]+=w*e0;r.lw[q->j1]+=w*e1;if(!q->j0)sm+=w*e0*q->s0;if(!q->j1)sm+=w*e1*q->s1;}
+  for(int l=0;l<NLN;l++)r.lw[l]/=t;r.wm=r.lw[0];r.sm=r.wm>1e-4f?sm/t/r.wm:r.s;return r;}
+static int laneU(float u){int l=0;while(l<NLN-1&&u>LN[l+1].u0-UG/2)l++;return l;}
+static smp atS(float u){const lan*q=LN+laneU(u);return FS[q->a+(int)clampf((u-q->u0)/q->L*(q->b-q->a),0,q->b-q->a)];}
+static float bu(int l,float t){return LN[l].u0+LN[l].L*t;} // 分かれ道 l の、割合 t（0〜1）の所の番号
 static v3 off(float s,float o,float y){smp p=atS(s);return V(p.x-p.tz*o,p.y+y,p.z+p.tx*o);}
-// ---- 点（s, 値…）の間を、なめらかにつなぐ表
-typedef struct{float s,w,h,c,m;}sta;
-static sta stAt(const sta*T,int n,float s){if(s<=T[0].s)return T[0];if(s>=T[n-1].s)return T[n-1];int i=0;while(T[i+1].s<s)i++;float t=(s-T[i].s)/(T[i+1].s-T[i].s);t=t*t*(3-2*t);sta r={s,mixf(T[i].w,T[i+1].w,t),mixf(T[i].h,T[i+1].h,t),mixf(T[i].c,T[i+1].c,t),mixf(T[i].m,T[i+1].m,t)};return r;}
 // ---- 形をためる入れ物。C 色、K（巣・ぬれ・石灰・熱）、E 光る強さ、k 材質（0 岩 1 床 2 光る物 3 糸の膜 4 鉄）
 typedef struct{v3 p,n,c,e;float k[4];float a;}vtx;
 typedef struct{vtx*v;int nv,cv;int*i;unsigned char*m;int ni,ci;}msh; // m は三角形ごとの材質

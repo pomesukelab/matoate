@@ -1,8 +1,26 @@
 static void cnt(const char*n){static int o;if(getenv("CNT"))fprintf(stderr,"  %-12s %d\n",n,W.ni/3-o);o=W.ni/3;} // 置いた物の三角形の数（CNT=1 で出す）
 // どの作戦でも使う：岩のでこぼこ、置く場所さがし、よく置く物のまとまり
 static float sC(float i){int k=(int)clampf(i,0,40);return mixf(CPS[k],CPS[k+1],i-k);}
-static void stage(const cpt*cp,int n,const sta*t,int m){pathMake(cp,n);for(int i=0;i<n;i++){float b=1e9;for(int k=0;k<NF;k++){float d=hypotf(FS[k].x-cp[i].x,FS[k].z-cp[i].z);if(d<b&&(i==0||FS[k].s>=CPS[i-1])){b=d;CPS[i]=FS[k].s;}}}CPS[n]=PL;NST=m;for(int i=0;i<m;i++){ST[i]=t[i];ST[i].s=sC(t[i].s);}}
+static void stage(const cpt*cp,int n,const sta*t,int m){laneMake(cp,n);for(int i=0;i<n;i++){float b=1e9;for(int k=0;k<NF0;k++){float d=hypotf(FS[k].x-cp[i].x,FS[k].z-cp[i].z);if(d<b&&(i==0||FS[k].s>=CPS[i-1])){b=d;CPS[i]=FS[k].s;}}}CPS[n]=PL;LN->nt=m;for(int i=0;i<m;i++){LN->T[i]=t[i];LN->T[i].s=sC(t[i].s);}}
+// 分かれ道を 1 本足す。はしが、前に作った道の上（8m まで）にあれば、そこへつなぐ：高さを、つながる道に合わせる。t の場所は 0〜1
+static int branch(const cpt*cp,int n,const sta*t,int m){int J[2],K[2];for(int e=0;e<2;e++){const cpt*c=cp+(e?n-1:0);float b=1e9;for(int k=0;k<NF;k++){float d=hypotf(FS[k].x-c->x,FS[k].z-c->z)+(FS[k].l?.01f:0);if(d<b){b=d;K[e]=k;}}J[e]=b<8?FS[K[e]].l:-1;if(J[e]<0){b=1e9;for(int k=0;k<NF0;k++){float d=hypotf(FS[k].x-c->x,FS[k].z-c->z);if(d<b){b=d;K[e]=k;}}}}
+  int l=laneMake(cp,n);lan*q=LN+l;q->j0=J[0]<0?0:J[0];q->j1=J[1]<0?0:J[1];q->f0=J[0]<0?.5f*hypotf(FS[K[0]].x-cp->x,FS[K[0]].z-cp->z):0;q->f1=J[1]<0?.5f*hypotf(FS[K[1]].x-cp[n-1].x,FS[K[1]].z-cp[n-1].z):0;q->s0=FS[K[0]].s;q->s1=FS[K[1]].s;q->c0=FS[K[0]].u;q->c1=FS[K[1]].u;q->nt=m;memcpy(q->T,t,m*sizeof(sta));float d0=J[0]<0?0:FS[K[0]].y-FS[q->a].y,d1=J[1]<0?0:FS[K[1]].y-FS[q->b].y;
+  for(int i=q->a;i<=q->b;i++){smp*f=FS+i;float a=f->u-q->u0;f->y+=d0*(1-ss(0,30,a))+d1*(1-ss(0,30,q->L-a));f->s=laneS(l,f->u);}return l;}
 static inline float frc(float v){return v-floorf(v);}
+// 値の組 A（もとの道の物）に、分かれ道の値 T[道の番号] を、場所に合わせて混ぜる
+static void lmix(const nea*n,const float (*T)[4],float*A){if(n->wm>.9999f)return;for(int k=0;k<4;k++)A[k]*=n->wm;for(int l=1;l<NLN;l++)if(n->lw[l]>0)for(int k=0;k<4;k++)A[k]+=n->lw[l]*T[l][k];}
+// 色（C[道の番号]）も同じに混ぜる
+static v3 lcol(const nea*n,const v3*C,v3 a){if(n->wm>.9999f)return a;a=mul(a,n->wm);for(int l=1;l<NLN;l++)if(n->lw[l]>0)a=mad(a,C[l],n->lw[l]);return a;}
+// ---- 小川：点（x, z, 水面の高さ）を通る流れ。まわり 18m だけを、1m ごとの表にしておく：左右の長さ、水面の高さ、始まりからの長さ
+typedef struct{int w,h,n;float x0,z0,L;float*G;v3 P[900];}strT;static strT SM;
+static void strMake(const cpt*C,int n){strT*S=&SM;v3 T[4000];int m=0;for(int i=0;i<n-1;i++){v3 a=V(C[i].x,C[i].y,C[i].z),b=V(C[i+1].x,C[i+1].y,C[i+1].z),z=i?V(C[i-1].x,C[i-1].y,C[i-1].z):sub(mul(a,2),b),c=i<n-2?V(C[i+2].x,C[i+2].y,C[i+2].z):sub(mul(b,2),a);for(int k=0;k<60;k++){float t=k/60.f;v3 q=mul(add(add(mul(a,2),mul(sub(b,z),t)),add(mul(add(sub(mul(z,2),mul(a,5)),sub(mul(b,4),c)),t*t),mul(add(sub(mul(a,3),z),sub(c,mul(b,3))),t*t*t))),.5f);q.y=mixf(a.y,b.y,t);T[m++]=q;}}T[m++]=V(C[n-1].x,C[n-1].y,C[n-1].z);
+  float d=0,e=0;S->n=20;S->P[S->n++]=T[0];for(int i=1;i<m;i++){e+=hypotf(T[i].x-T[i-1].x,T[i].z-T[i-1].z);if(e>=d+1){d+=1;S->P[S->n++]=T[i];}}S->L=S->n-21;for(int k=0;k<20;k++){v3 a=S->P[20],b=S->P[24],c=S->P[S->n-1],g=S->P[S->n-5];v3 u=sub(a,b),v=sub(c,g);u.y=v.y=0;S->P[k]=mad(a,nrm(u),20-k);S->P[S->n]=mad(k?S->P[S->n-1]:c,k?nrm(sub(S->P[S->n-1],S->P[S->n-2])):nrm(v),1);S->P[S->n].y=c.y;S->n++;} /* 両はしに、まっすぐな線を 20m ずつ足しておく（はしの先で、左右の印が乱れないように） */float xa=1e9,xb=-1e9,za=1e9,zb=-1e9;for(int i=0;i<S->n;i++){xa=fminf(xa,S->P[i].x);xb=fmaxf(xb,S->P[i].x);za=fminf(za,S->P[i].z);zb=fmaxf(zb,S->P[i].z);}S->x0=xa-18;S->z0=za-18;S->w=(int)(xb-xa+36)+2;S->h=(int)(zb-za+36)+2;S->G=malloc(12*S->w*S->h);
+  #pragma omp parallel for
+  for(int o=0;o<S->w*S->h;o++){float x=S->x0+o%S->w,z=S->z0+o/S->w,b=1e9;int k=0;for(int i=0;i<S->n;i++){float q=hypotf(S->P[i].x-x,S->P[i].z-z);if(q<b){b=q;k=i;}}int i=k?k-1:0,j=k<S->n-1?k+1:k;v3 t=sub(S->P[j],S->P[i]);float c=t.x*(z-S->P[k].z)-t.z*(x-S->P[k].x),l=(t.x*(x-S->P[k].x)+t.z*(z-S->P[k].z))/fmaxf(.01f,hypotf(t.x,t.z));S->G[o*3]=c<0?-b:b;S->G[o*3+1]=S->P[k].y;S->G[o*3+2]=k-20+clampf(l,-.5f,.5f);}}
+// まん中からの長さ（左が正）。y 水面の高さ、t 始まりからの長さ（0〜SM.L の外は、流れの先）。表の外は 99
+static float strO(float x,float z,float*y,float*t){const strT*S=&SM;float u=x-S->x0,v=z-S->z0;*y=*t=0;if(!S->G||u<0||v<0||u>=S->w-1||v>=S->h-1)return 99;int i=u,j=v;u-=i;v-=j;const float*a=S->G+(j*S->w+i)*3,*b=a+S->w*3;
+  #define SB(k) mixf(mixf(a[k],a[3+(k)],u),mixf(b[k],b[3+(k)],u),v)
+  if(fabsf(a[2]-b[5])>8||fabsf(a[5]-b[2])>8){*y=a[1];*t=a[2];return a[0];}*y=SB(1);*t=SB(2);return SB(0);}
 // big 大きなうねり、mid 鋭い出っぱりとえぐれ、str 地層の段（どれも m）。正なら空気が広がる
 static float rockN(v3 p,float big,float mid,float str){float n=big*1.7f*fbm(p.x*.030f,p.y*.036f,p.z*.030f+5,3),r=gn(p.x*.082f+3,p.y*.105f,p.z*.082f+7),r2=gn(p.x*.19f+3,p.y*.23f+9,p.z*.19f+7);n+=mid*(fabsf(r)*2.6f-.62f)+mid*.42f*(fabsf(r2)*2.6f-.6f);
   if(str>0){float y=p.y+2.6f*gn(p.x*.045f,p.y*.05f,p.z*.045f+30),a=frc(y*.23f),b=frc(y*.61f+.3f);n+=str*(ss(0,.18f,a)*(1-ss(.70f,1,a))-.6f)+str*.40f*(ss(0,.2f,b)*(1-ss(.65f,1,b))-.6f);}return n;}
