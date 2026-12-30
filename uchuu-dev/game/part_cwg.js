@@ -38,6 +38,10 @@ function cwHit(o,d,a,b){const D=CW.D,{S,lo,n,C,R}=CW.S.G,s=1/D.sc,ox=(o.x-D.c0[0
 // 飛んでいる物が、いまの 1 歩（速さ v で h 秒）で面を通りぬけたか。壁の向こうまで行ってしまった物も当たりにする
 const _cwP=new V3(),_cwQ=new V3();
 function cwPass(p,v,h){const l=Math.sqrt(v.x*v.x+v.y*v.y+v.z*v.z),L=l*h+.04;if(l<1e-4)return false;_cwQ.set(v.x/l,v.y/l,v.z/l);_cwP.set(p.x-v.x*h,p.y-v.y*h,p.z-v.z*h);if(cwHit(_cwP,_cwQ,0,L)<L)return true;if(cwD(p.x,p.y,p.z)<-1.6&&p.y>CAVE.y(p.x,p.z)-1){CWH.g=0;CWH.n=[-_cwQ.x,-_cwQ.y,-_cwQ.z];return true;}return false;}
+// 投げる前の点線の 1 歩（part_toss.js の tossSim）：p を h 秒進める。床か岩に当たったら、その所で止めて true
+function cwTos(p,v,h,g){const x=p.x,y=p.y,z=p.z,F=(x,z)=>Math.max(groundY(x,z),atRough(x,z))+.1;v.y-=g*h;p.addScaledVector(v,h);p.y+=g*h*h/2;let q=p.y<=F(p.x,p.z);
+  if(q){let a=0,b=1;const X=p.x-x,Y=p.y-y,Z=p.z-z;for(let i=0;i<4;i++){const m=(a+b)/2;if(y+Y*m<=F(x+X*m,z+Z*m))b=m;else a=m;}p.set(x+X*b,y+Y*b,z+Z*b);}
+  const l=Math.hypot(p.x-x,p.y-y,p.z-z);if(l>.01&&cwD(p.x,p.y,p.z)<2){_cwP.set(x,y,z);_cwQ.set((p.x-x)/l,(p.y-y)/l,(p.z-z)/l);const t=cwHit(_cwP,_cwQ,0,l);if(t<l&&CWH.n[1]<.6){p.copy(_cwP).addScaledVector(_cwQ,t);q=true;}}return q||outB(p,40);}
 // 手榴弾のはね返り
 function cwBnc(v){const n=CWH.n,q=v.x*n[0]+v.y*n[1]+v.z*n[2];if(q<0){v.x-=1.42*q*n[0];v.y-=1.42*q*n[1];v.z-=1.42*q*n[2];}}
 // ---- 水面の高さ（無い所は -1e9）。水の形を、真上から .5m ごとに写す

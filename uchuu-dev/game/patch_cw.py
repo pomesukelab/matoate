@@ -44,7 +44,9 @@ r("if(AH.b)return false;if(CAVE)for(let k=.2;k<n;k+=.5)","if(AH.b)return false;i
 r("if(CAVE&&caveOut(r.pos.x,r.pos.y,r.pos.z)){if(r.impact)boom=true;else{r.vel.multiplyScalar(-.4);}}","if(CW.D){if(cwPass(r.pos,r.vel,dt/steps)&&(r.impact||CWH.n[1]<.6)){if(r.impact)boom=true;else{r.pos.addScaledVector(r.vel,-dt/steps);if(r.vm)tossClink(r);cwBnc(r.vel);}}}else if(CAVE&&caveOut(r.pos.x,r.pos.y,r.pos.z)){if(r.impact)boom=true;else{r.vel.multiplyScalar(-.4);}}")
 r("w.pos.y<groundY(w.pos.x,w.pos.z)||(CAVE&&caveOut(w.pos.x,w.pos.y,w.pos.z));","w.pos.y<groundY(w.pos.x,w.pos.z)||(CAVE&&(CW.D?cwPass(w.pos,w.vel,dt):caveOut(w.pos.x,w.pos.y,w.pos.z)));")
 r("g.pos.y<=groundY(g.pos.x,g.pos.z)+.1||(CAVE&&caveOut(g.pos.x,g.pos.y,g.pos.z));","g.pos.y<=groundY(g.pos.x,g.pos.z)+.1||(CAVE&&(CW.D?cwPass(g.pos,g.vel,dt):caveOut(g.pos.x,g.pos.y,g.pos.z)));")
-r("T.push(p.x,p.y,p.z);if(CAVE&&caveOut(p.x,p.y,p.z)||","T.push(p.x,p.y,p.z);if(CAVE&&(CW.D?cwPass(p,v,h):caveOut(p.x,p.y,p.z))||")
+r("for(;t<2.6;t+=h){v.y-=g*h;p.addScaledVector(v,h);const f=atFloor(p.x,p.z);","for(;t<2.6;t+=h){if(CW.D){const q=cwTos(p,v,h,g);T.push(p.x,p.y,p.z);if(q)break;continue;}v.y-=g*h;p.addScaledVector(v,h);const f=atFloor(p.x,p.z);")
+# がけの途中に当たった手榴弾が、がけの上へ飛び移らないように（地面より 1.2m より深ければ、壁として扱う）
+r("      if(r.throw){const gy=tossGY(r)+(r.h||.16);\n        if(r.pos.y<=gy){","      if(r.throw){const gy=tossGY(r)+(r.h||.16);\n        if(r.pos.y<=gy&&!(CW.D&&r.pos.y<gy-1.2)){")
 r("  if(!n&&CAVE&&caveOut(ex,o.y+d.y*t,ez)){","  if(CW.D){const h=cwHit(o,d,0,t);if(h<t&&(!n||CWH.n[1]<.6)){t=h;n=_amN.set(CWH.n[0],CWH.n[1],CWH.n[2]);}}else if(!n&&CAVE&&caveOut(ex,o.y+d.y*t,ez)){")
 # レーダー
 r("  if(BOUNDS.path&&CAVE){for(const W_ of [CAVE.wallL,CAVE.wallR])","  if(CW.D)cwRadar(rctx,toR,P.pos.x,P.pos.z,range+14);\n  else if(BOUNDS.path&&CAVE){for(const W_ of [CAVE.wallL,CAVE.wallR])")
