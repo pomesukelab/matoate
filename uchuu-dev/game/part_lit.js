@@ -46,7 +46,8 @@ function vlHalo(){const P=VL.lampP||[];let H=VL.halo;if(!H){const g=new THREE.In
       fragmentShader:`uniform vec3 hc;varying vec2 q;varying float f;void main(){float r=max(0.,1.-length(q));gl_FragColor=vec4(hc*(r*r*r*.55+pow(r,14.)*1.6)*f,1.);}`}));H.frustumCulled=false;H.renderOrder=6;H.visible=false;scene.add(H);}
   const c=camera.position,A=H.geometry.attributes.iP;VL.hx=c.x;VL.hz=c.z;let m=0;for(const R of [70,140])for(let i=0;i<P.length&&m<200;i+=3){const d=Math.hypot(P[i]-c.x,P[i+2]-c.z);if(d<R&&(R===70||d>=70)){A.array[m*3]=P[i];A.array[m*3+1]=P[i+1];A.array[m*3+2]=P[i+2];m++;}}A.needsUpdate=true;H.geometry.instanceCount=m;}
 // 街全体の影。始めに 1 回、あとは壊れた所だけ描き直す
-function vlStatic(){const S=VL.st,B=BOUNDS,R=Math.min(330,(B.circle?B.r*1.1:Math.max(B.x1-B.x0,B.z1-B.z0)*.5*1.2)+24),c=new V3(B.circle?0:(B.x0+B.x1)/2,0,B.circle?0:(B.z0+B.z1)/2);vlAim(S,c,R,340,220,VLU.vrShM);VLU.vrShK.x=S.n;VLU.vrShK.y=Math.max(.06,R*2/S.n*1.1);VL.stR=R;VL.dirty=null;VL.full=true;}
+// 動かない影。向きは、ここで太陽に合わせる（合わせないと、直前にいた作戦室の明かりの向きのままになり、動く物の影と向きがちがう）
+function vlStatic(){const S=VL.st,B=BOUNDS,R=Math.min(330,(B.circle?B.r*1.1:Math.max(B.x1-B.x0,B.z1-B.z0)*.5*1.2)+24),c=new V3(B.circle?0:(B.x0+B.x1)/2,0,B.circle?0:(B.z0+B.z1)/2),d=VLU.vrSun.copy(SUN_OFF).normalize();vlAim(S,c,R,340,Math.max(220,R*Math.hypot(d.x,d.z)+8),VLU.vrShM);VLU.vrShK.x=S.n;VLU.vrShK.y=Math.max(.06,R*2/S.n*1.1);VL.stR=R;VL.dirty=null;VL.full=true;}
 function vlHurt(x0,x1,z0,z1,h){const q=VL.dirty||(VL.dirty=[1e9,1e9,-1e9,-1e9]),v=new V3(),n=VL.st.n;for(const x of [x0,x1])for(const z of [z0,z1])for(const y of [0,h]){v.set(x,y,z).applyMatrix4(VLU.vrShM);q[0]=Math.min(q[0],v.x*n);q[1]=Math.min(q[1],v.y*n);q[2]=Math.max(q[2],v.x*n);q[3]=Math.max(q[3],v.y*n);}VL.dt=.25;}
 const _vlC=new V3();
 renderer.vrPre=cam=>{if(!VL.on||VL.env)return;const x=renderer.xr.enabled;renderer.xr.enabled=false;const rt=renderer.getRenderTarget(),st=renderer.state;

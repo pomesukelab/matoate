@@ -1,8 +1,8 @@
 // 閉じこめられる所がないか：地図のあちこちに立って、12 の向きへ走る（つっかえたらジャンプする）。どの向きにも 5m 進めない所を書き出す（自分と同じ計算を、描かずに回す）
-// ML=0,1,5,7 N=3000 NODRAW=1 LAZY=1 node soloph_run.mjs ./atout.mjs   （BROKE=.5 で建物の半分を、1 で全部こわしてから。SEED で街と場所を変える。UA=pc で PC）
+// ML=0,1,5,7 N=3000 NODRAW=1 LAZY=1 node soloph_run.mjs ./atout.mjs   （BROKE=.5 で建物と高架や神社などの半分を、1 で全部こわしてから。SEED で街と場所を変える。UA=pc で PC）
 const {ev,errs}=X;const E=process.env;
 for(const m of (E.ML||'0').split(',').map(Number)){const r=JSON.parse(await ev(([m,N,B,sd])=>{let a=sd;Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};__vr.startGame(m);return __vr.ev_(`((N,B)=>{
- const pr=mulberry32(77),t0=performance.now();if(B)for(const b of buildings)if(b.state===0&&b.hp!==Infinity&&pr()<B)coGone(b);
+ const pr=mulberry32(77),t0=performance.now();if(B){for(const b of buildings)if(b.state===0&&b.hp!==Infinity&&pr()<B)coGone(b);if(typeof KO==='function'){const q=mulberry32(5);for(const K of KO().L)if(!K.st&&q()<B)koBreak(K,[Math.round(q()*200-100),Math.round(q()*200-100),0,0],1);}}
  const dt=1/50,O={x:0,z:0},step=(wx,wz)=>{const k=Math.min(1,dt*(P.onGround?12:3));P.vel.x+=(wx*8.8-P.vel.x)*k;P.vel.z+=(wz*8.8-P.vel.z)*k;P.vel.y-=28*dt;P.pos.addScaledVector(P.vel,dt);VST.on=VST.list.length?vstOn():null;if(VST.list.length)vstWalls(P.pos,.55);
   const c=collide(P.pos,VST.on?.36:.55,.3);collideBk(P.pos,.55);c.floor=Math.max(c.floor,pushFromProps(P.pos,.55,1.5));if(typeof atMan!=='undefined'){c.floor=Math.max(c.floor,atMan(P.pos,groundY(P.pos.x,P.pos.z),P.vel));if(P.pos.y<=c.floor&&!(P.vel.y>3&&c.floor===AT.ff)||atStick(P,c.floor)){atRise(P.pos,c.floor,P.vel,dt);P.vel.y=0;P.onGround=true;}else if(P.pos.y>c.floor+.05)P.onGround=false;}
   else if(P.pos.y<=c.floor){P.pos.y=c.floor;P.vel.y=0;P.onGround=true;}else if(P.pos.y>c.floor+.05)P.onGround=false;clampB(P.pos,.5);};

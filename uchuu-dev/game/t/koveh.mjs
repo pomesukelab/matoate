@@ -1,0 +1,21 @@
+// 車両で、落ちた高架道路をのりこえる：止まって動けなくならないか、跳ね上がらないか、ひっくり返るほど傾かないか、見えている残骸へ深く沈まないか
+// ML=1 NODRAW=1 LAZY=1 SEED=7 node soloph_run.mjs ./koveh.mjs   （K=tank,scout,apc,mlrs、BLD=1 で、くらべるために、ふつうの建物の がれき、N=1 台あたりの場所の数、V=1 で 1 回ごと、SHOT=1 で、のりこえている所の絵 t/kv_車両_番号.png）。最後が「全部 OK」なら通過
+import {J,init,step} from './alib.mjs';const {p}=X,E=process.env;let ng=0;
+await init();await J('(()=>{for(const n of npcs)n.fireCd=1e9;return 1;})()');for(let i=0;i<60&&await J('VTanks.size')<4;i++){await step(1);await X.S(400);}await step(20);
+await J(`(()=>{const c=mulberry32(9);for(const K of KO().L)if(!K.st&&K.ty.startsWith('hw'))koBreak(K,[Math.round(c()*200-100),Math.round(c()*200-100),0,0],1);
+ // 横切る道：建物に当たらない所
+ window.PTH=[];for(const K of KO().L)if(K.ty.startsWith('hw'))for(const u of [-10,-5,0,5,10]){const z=K.z+u;let ok=true;for(let x=K.x-19;x<=K.x+19&&ok;x+=.5)for(const b of bNear(x,z,3))if(b.state===0&&x+3>b.minX&&x-3<b.maxX&&z+3>b.minZ&&z-3<b.maxZ){ok=false;break;}if(ok)PTH.push([K.x,z,K.ty,u]);}
+ // BLD=1：くらべるために、ふつうの建物の がれきを横切る
+ if(${+(E.BLD||0)}){PTH.length=0;const B=buildings.filter(b=>b.state===0&&b.hp!==Infinity&&b.w>9&&b.w<24&&b.d>9);for(const b of B){const x=(b.minX+b.maxX)/2,z=(b.minZ+b.maxZ)/2;let ok=true;for(let u=x-19;u<=x+19&&ok;u+=.5)for(const o of bNear(u,z,3))if(o!==b&&o.state===0&&u+3>o.minX&&u-3<o.maxX&&z+3>o.minZ&&z-3<o.maxZ){ok=false;break;}if(ok&&PTH.length<40){coGone(b);PTH.push([x,z,b.ty||'家',+b.h.toFixed(0)]);}}}
+ return PTH.length;})()`);
+const n=await J('PTH.length'),N=+(E.N||8);console.log('横切れる所',n);
+for(const k of (E.K||'tank,scout,apc,mlrs').split(',')){const R=[];
+  for(let i=0;i<Math.min(N,n);i++){const j=Math.floor(i*n/Math.min(N,n));
+    const r=JSON.parse(await J(`(()=>{enemies=[];G.pending=[{type:'ant',n:1,t:99999}];const q=PTH[${j}],d=${i%2?-1:1};if(VEH.cur)vehToggle();const v=window.LV=VEH.list.find(o=>o.kind==='${k}');VEH.list.forEach((o,i)=>{if(o!==v&&Math.hypot(o.pos.x-q[0],o.pos.z-q[1])<60)o.pos.set(0,0,-200+i*12);});
+      v.pos.set(q[0]-d*17,0,q[1]);v.pos.y=floorAt(v.pos.x,v.pos.z);v.yaw=v.turYaw=d*Math.PI/2;v.spd=0;v.wy=0;v.vy=0;v.maxhp=v.hp=1e6;const T=VTanks.get(v);P.vel.set(0,0,0);P.pos.set(v.pos.x,v.pos.y,v.pos.z+VKD['${k}'].hw+1.2);STEP(4);vehToggle();window.STK=[0,1];coStick=()=>STK;
+      let t=0,x0=v.pos.x,py=v.pos.y,vy=0,my=0,tl=0,sk=0,st=0,lx=v.pos.x,lt=0,ms=0;const L=34,e=new THREE.Euler();while(t<25&&(v.pos.x-x0)*d<L){STEP(1,33.333);t+=1/30;const y=v.pos.y;vy=Math.max(vy,(y-py)*30);py=y;my=Math.max(my,y);const R=T&&T.root||v.g.root;e.setFromQuaternion(R.quaternion,'YXZ');tl=Math.max(tl,Math.abs(e.x),Math.abs(e.z));
+        const f=atRough(v.pos.x,v.pos.z);if(f>0)sk=Math.max(sk,f-y);if(Math.abs(v.pos.x-lx)>.4){lx=v.pos.x;lt=t;}else if(t-lt>2&&!st){st=+t.toFixed(1);ms=[+v.pos.x.toFixed(1),+v.pos.y.toFixed(1),+v.spd.toFixed(1),...props.filter(o=>o.body&&Math.hypot(o.body.position.x-v.pos.x,o.body.position.z-v.pos.z)<6).map(o=>o.kind+'@'+[o.body.position.x-v.pos.x,o.body.position.y-v.pos.y,o.body.position.z-v.pos.z].map(x=>x.toFixed(1)).join())].join(' ');}${E.SHOT?'if(!window.SHY&&my>1&&y<my-.05)window.SHY=1;':''}}
+      return JSON.stringify({at:q.join(),t:+t.toFixed(1),done:(v.pos.x-x0)*d>=L,vy:+vy.toFixed(1),my:+my.toFixed(2),tl:+(tl*57.3).toFixed(0),sk:+sk.toFixed(2),st,ms,dz:+(v.pos.z-q[1]).toFixed(1),err:frame.err?String(frame.err.stack).slice(0,200):0});})()`));R.push(r);if(E.V)console.log('  ',k,JSON.stringify(r));
+    if(E.SHOT&&i<+E.SHOT){await J(`(()=>{const q=PTH[${j}],v=LV,d=${i%2?-1:1};v.pos.set(q[0]-d*9,3,q[1]);v.spd=6;v.yaw=v.turYaw=d*Math.PI/2;STEP(22,33.333);window.__uc=window.__uc||updateCamera;updateCamera=function(dt){__uc(dt);camera.position.set(v.pos.x+7,v.pos.y+3.2,v.pos.z+10);camera.lookAt(v.pos.x,v.pos.y+1,v.pos.z);};STEP(2,33.333);__draw=true;frame(lastT+16);return 1;})()`);await p.screenshot({path:'kv_'+k+'_'+i+'.png',timeout:120000});}}
+  const bad=R.filter(r=>!r.done||r.st||r.vy>12||r.tl>50||r.err);if(bad.length)ng++;console.log(bad.length?'NG':'OK',k,R.length+' 回：渡りきった '+R.filter(r=>r.done).length+'、かかった秒 平均 '+(R.reduce((a,r)=>a+r.t,0)/R.length).toFixed(1)+'、いちばん高い所 '+Math.max(...R.map(r=>r.my))+'m、上へ動く速さ 最大 '+Math.max(...R.map(r=>r.vy))+'m/s、傾き 最大 '+Math.max(...R.map(r=>r.tl))+' 度、足もとの沈み 最大 '+Math.max(...R.map(r=>r.sk))+'m',bad.slice(0,4).map(r=>JSON.stringify(r)).join(' '));}
+console.log(ng?'NG '+ng:'全部 OK');
