@@ -57,6 +57,7 @@ static int (*NOE)(float x,float z); // 敵を入れない所
 static float (*LOWY)(float x,float z,float y); // 道の高さの代わりに、これより WALKD 低い床へは入れない、とする高さ（広間へ張り出した棚の下など）
 static float (*WLV)(float x,float z); // 水面の高さ（無い所は -999）。胸より深い水（1.05m）へは入れない
 #include "s13.h"
+#include "b13.h"
 #include "s14.h"
 #include "s15.h"
 // ================= 形を取り出す（surface nets）

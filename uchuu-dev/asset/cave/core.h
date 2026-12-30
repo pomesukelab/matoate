@@ -81,6 +81,7 @@ static nea nearP(float x,float z){nl1 R[LNM];int n=nearL(x,z,R);nea r;const smp*
     const lan*q=LN+R[i].l;float a=u-q->u0,e0=1-ss(8+q->f0,22+q->f0,a),e1=1-ss(8+q->f1,22+q->f1,q->L-a),k=e0+e1;if(k>1){e0/=k;e1/=k;}r.lw[R[i].l]+=w*(1-e0-e1);r.lw[q->j0]+=w*e0;r.lw[q->j1]+=w*e1;if(!q->j0)sm+=w*e0*q->s0;if(!q->j1)sm+=w*e1*q->s1;}
   for(int l=0;l<NLN;l++)r.lw[l]/=t;r.wm=r.lw[0];r.sm=r.wm>1e-4f?sm/t/r.wm:r.s;return r;}
 static float laneD(const nea*n,int l){if(n->l==l)return hypotf(n->o,n->al);for(int i=0;i<n->nq;i++)if(n->q[i].l==l)return hypotf(n->q[i].o,n->q[i].al);return 1e9f;} // 道 l のまん中からの長さ（近くに無ければ 1e9）
+static int laneQ(const nea*n,int l,float*u,float*o,float*y){if(n->l==l){*u=n->u;*o=n->o;*y=n->y;return 1;}for(int i=0;i<n->nq;i++)if(n->q[i].l==l){*u=n->q[i].u;*o=n->q[i].o;*y=n->q[i].y;return 1;}return 0;} // 道 l の中での場所：u 番号、o 左右、y 道の高さ
 static int laneU(float u){int l=0;while(l<NLN-1&&u>LN[l+1].u0-UG/2)l++;return l;}
 static smp atS(float u){const lan*q=LN+laneU(u);return FS[q->a+(int)clampf((u-q->u0)/q->L*(q->b-q->a),0,q->b-q->a)];}
 static float bu(int l,float t){return LN[l].u0+LN[l].L*t;} // 分かれ道 l の、割合 t（0〜1）の所の番号

@@ -74,7 +74,7 @@ const cwFld=()=>({k:-1,t:0,d:new Uint16Array(CW.S.N.n).fill(65535),p:new Int32Ar
 // 目あての点 k からの道のり（10cm きざみ）と、目あてへ近づく次の点。end：この点に着いたらやめる
 function cwFlood(F,k,end){const N=CW.S.N,{A,B,C}=N,d=F.d,p=F.p;F.k=k;d.fill(65535);p.fill(-1);if(k<0)return;d[k]=0;CWB[0].push(k);let left=1;for(let c=0;left>0;c++){const Q=CWB[c&63];for(let i=0;i<Q.length;i++){const a=Q[i];left--;if(d[a]!==c)continue;if(a===end){for(const q of CWB)q.length=0;return;}for(let e=A[a];e<A[a+1];e++){const b=B[e],v=c+C[e];if(v<d[b]){d[b]=v;p[b]=a;CWB[v&63].push(b);left++;}}}Q.length=0;}}
 function cwField(t){return t===RP&&CW.S.F[1]?CW.S.F[1]:CW.S.F[0];}
-function cwTick(){const S=CW.S,t=G.time||0;if(S.t>t+1)S.t=0;if(t<S.t)return;S.t=t+.4;S.i^=1;const two=NET.on&&RP;if(two&&!S.F[1])S.F[1]=cwFld();if(!two)S.F[1]=null;const F=two&&S.i?S.F[1]:S.F[0],q=two&&S.i?RP.pos:P.pos,k=cwNode(q.x,q.z);if(k!==F.k&&k>=0)cwFlood(F,k);if(two)S.t=t+.2;}
+function cwTick(){const S=CW.S,t=G.time||0;if(S.t>t+1)S.t=0;if(t<S.t)return;S.t=t+.4;S.i^=1;cwFlank(t);const two=NET.on&&RP;if(two&&!S.F[1])S.F[1]=cwFld();if(!two)S.F[1]=null;const F=two&&S.i?S.F[1]:S.F[0],q=two&&S.i?RP.pos:P.pos,k=cwNode(q.x,q.z);if(k!==F.k&&k>=0)cwFlood(F,k);if(two)S.t=t+.2;}
 // (x,z) から、道のりの表 F をたどって、まっすぐ行けるいちばん先の点を g.x、g.z に入れる。返すのは道のり（m）。たどれなければ -1
 // もう点の上にいるときは、次の点へ（角で、同じ点のまわりを回り続けない）
 function cwAhead(F,x,z,g,m){const N=CW.S.N,k=cwNode(x,z,F);if(k<0)return -1;const l=Math.hypot(N.X[k]-x,N.Z[k]-z);let b=k,q=k;if(l<1.4&&F.p[k]>=0)b=F.p[k];for(let i=0;i<16;i++){q=F.p[q];if(q<0||!cwSeg(CW.D.E,x,z,N.X[q],N.Z[q],m))break;b=q;}g.x=N.X[b];g.z=N.Z[b];return F.d[k]*.1+l;}
@@ -101,10 +101,19 @@ const _cwT=new V3();function cwTun(p0,p1){const S=CW.S,N=S.N;let a=cwNode(p0.x,p
   for(let i=0;i<n;){let j=i+1;while(j<n&&cwSeg(CW.D.E,X(i),Z(i),X(j+1),Z(j+1),clamp(Math.min(N.R[L[i]],N.R[L[j+1]])-.1,.4,1.4)))j++;while(j>i+1&&!nvClr(at(i),at(j),j===n?1.5:0,.8))j=i+(j-i>>1);R.push(at(j));i=j;}return R;}
 // ---- 群れの待つ場所：道の点の番号
 const CWS={c13:[3.7,5.8,8.2,10.9,13.2,16.9],c14:[2.7,7.6,10,12.8],c15:[4.1,6.3,9,11.2,14.2]};
-function cwAt(i){const C=CAVE.cs,k=Math.floor(i),s=C[k]+(C[Math.min(C.length-1,k+1)]-C[k])*(i-k),S=CAVE.smp;return S[clamp(Math.round(s/CAVE.L*(S.length-1)),0,S.length-1)];}
-function cwSpot(i,n){const L=CWS[CWK[stageIdx]];return cwAt(L[clamp(Math.round(i*(L.length-1)/Math.max(1,n-1)),0,L.length-1)]);}
+function cwAt(i){const C=CAVE.cs,k=Math.floor(i),s=C[k]+(C[Math.min(C.length-1,k+1)]-C[k])*(i-k),S=CAVE.smp,n=CAVE.n0-1;return S[clamp(Math.round(s/CAVE.L*n),0,n)];}
+// 分かれ道でも待つ群れ：[道, 割合]。その波の群れを、もとの道と半分ずつに分ける（数と強さは変えない）
+const CWS2={c13:[[1,.55],0,0,[2,.6],[3,.5],0],c14:[[1,.42],0,[2,.45],[3,.45]],c15:[[1,.42],[1,.78],0,[2,.42],[3,.42]]};
+const cwIdx=(i,n)=>{const m=CWS[CWK[stageIdx]].length-1;return clamp(Math.round(i*m/Math.max(1,n-1)),0,m);};
+function cwSpot(i,n){return cwAt(CWS[CWK[stageIdx]][cwIdx(i,n)]);}
+function cwSpot2(i,n){const q=CWS2[CWK[stageIdx]][cwIdx(i,n)];return q&&CW.D.lan[q[0]]?cwLane(q[0],q[1]):null;}
+// 群れのかたまり k の、まん中と、どちらの道か
+function cwClu(k,nc,x,z){const s=nc>1&&k&1?cwSpot2(G.wave,WAVES.length):null;return s?[s.x+rand(-10,10),s.z+rand(-10,10),s]:[x+rand(-10,10),z+rand(-10,10),null];}
+// 片方の群れが気づいたら、もう片方も、少しおくれて動き出す（分かれ道をまわって来る）
+function cwFlank(t){if(NET.guest||G.state!=='playing'){CW.wa=0;return;}let a=false,n=0;for(const e of enemies)if(!e.dead&&e.cs){if(e.aggro)a=true;else if(e.alertT<=0)n++;}if(!a||!n){CW.wa=0;return;}if(!CW.wa||CW.wa>t+20){CW.wa=t+rand(8,13);return;}if(t<CW.wa)return;CW.wa=0;
+  for(const e of enemies)if(!e.dead&&e.cs&&!e.aggro&&e.alertT<=0)e.alertT=rand(.2,3);if(n>2){const q={sp:'オペレーター',t:AMB_TEXT.amb_0,key:'amb_0',hq:true,story:true};radioQ=radioQ.filter(m=>m.story);radioQ.unshift(q);subT=Math.min(subT,0);hostEv('say',q.sp,q.t,q.key);}}
 // 群れの 1 匹ずつの場所：待つ場所から、岩にさえぎられずに歩いて行ける所まで寄せる
-function cwNear(v){const c=cwSpot(G.wave,WAVES.length);for(let k=0;k<7;k++){if(cwM(CW.D.E,v.x,v.z)>.5&&cwSeg(CW.D.E,c.x,c.z,v.x,v.z,.1))return v;v.x+=(c.x-v.x)*.3;v.z+=(c.z-v.z)*.3;}return v;}
+function cwNear(v,c){c=c||cwSpot(G.wave,WAVES.length);for(let k=0;k<7;k++){if(cwM(CW.D.E,v.x,v.z)>.5&&cwSeg(CW.D.E,c.x,c.z,v.x,v.z,.1))return v;v.x+=(c.x-v.x)*.3;v.z+=(c.z-v.z)*.3;}return v;}
 // 不意打ち：自分からの道のりで、場所を選ぶ
 function cwAmbush(kind,n){const N=CW.S.N,F=CW.S.F[0],s0=CAVE.near(P.pos.x,P.pos.z).s,lo=kind==='behind'?260:100,hi=kind==='behind'?620:300,L=[];cwFlood(F,cwNode(P.pos.x,P.pos.z));for(let i=0;i<N.n;i++){const d=F.d[i];if(d<lo||d>hi||N.R[i]<1.2)continue;if(kind==='behind'&&CAVE.near(N.X[i],N.Z[i]).s>s0-12)continue;L.push(i);}
   if(!L.length)return null;const Q=[0,1,2].map(()=>L[RND$()*L.length|0]),pts=[];for(let i=0;i<n;i++){const k=Q[i%3],v=cwPut(CW.D.E,new V3(N.X[k]+rand(-4,4),0,N.Z[k]+rand(-4,4)),1);pts.push([v.x,null,v.z]);}return pts;}

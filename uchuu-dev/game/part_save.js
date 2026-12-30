@@ -43,7 +43,7 @@ function svSnap(){
     w:{s:W.slots,a:W.ammo,c:W.cur,r:W.reloadT.map(t=>R(Math.max(0,t),10))},
     n:npcs.filter((n,i)=>n.alive||i<NPC_DEFS.length).map(n=>{const h=n.wait?n.home:NPCCMD.hold?n.hold:null;return [n.name,R(n.pos.x,10),R(n.pos.y,10),R(n.pos.z,10),R(n.yaw,100),n.alive?Math.max(1,Math.round(n.hp)):0,n.maxhp,n.grp|0,n.wait?1:0,n.extra?1:0,h?R(h.x,10):0,h?R(h.z,10):0,h?1:0,n.wpn||0];}),
     h:NPCCMD.hold?1:0,sl:squadSlot,
-    et,e:al.map(e=>[et.indexOf(e.type),R(e.pos.x,10),R(e.pos.y,10),R(e.pos.z,10),R(e.yaw,100),R(e.hp,10),e.aggro?1:0]),
+    et,e:al.map(e=>[et.indexOf(e.type),R(e.pos.x,10),R(e.pos.y,10),R(e.pos.z,10),R(e.yaw,100),R(e.hp,10),e.aggro?1:0,e.cs||0]),
     k:pickups.map(q=>[SVPK.indexOf(q.kind),R(q.m.position.x,10),R(q.m.position.y,10),R(q.m.position.z,10),q.big?1:0]),
     V:VEH.list.map(v=>[v.kind,R(v.pos.x,100),R(v.pos.y,100),R(v.pos.z,100),R(v.yaw,1e3),R(v.turYaw,1e3),R(v.pitch,1e3),R(v.hp,10),v.ammo|0,v.mag|0,R(v.rl||0,10),R(v.cd||0,10),v.dead?1:0,v.mgA===undefined?-1:v.mgA,R(Math.max(0,v.mgR||0),10)]),vc:V?VEH.list.indexOf(V):-1,vm:V&&V.mg?1:0,
     b,bd,r:bridges.map((q,i)=>q.alive||q.fixed?null:[i,Math.round(q.c.x*10),Math.round(q.c.z*10)]).filter(Boolean),s,c,arm:armSave()};}
@@ -92,7 +92,7 @@ function svState(R){
   for(const q of R.n){const m=makeSoldier(),al=q[5]>0,at=q[12]?new V3(q[10],q[2],q[11]):null;
     const n={name:q[0],off:[0,-4],m,pos:new V3(q[1],q[2],q[3]),vel:new V3(),hp:q[5],maxhp:q[6],alive:al,yaw:q[4],onGround:true,downT:0,fireCd:rand(.2,1),burst:0,tgt:null,retgt:0,walk:rand(0,6),deadT:0,floor:0,warned:false};
     if(q[7])n.grp=q[7];if(q[9])n.extra=true;if(q[8]){n.wait=true;n.home=at||n.pos.clone();}else if(at)n.hold=at;if(q[13])n.wpn=q[13];if(!al)m.root.visible=m.sh.visible=false;npcs.push(n);}
-  for(const q of R.e){const t=R.et[q[0]];if(!TYPES[t])continue;const e=spawnEnemy(t,q[1],q[3]);e.pos.set(q[1],q[2],q[3]);e.yaw=q[4];e.hp=Math.min(e.maxhp,q[5]);e.aggro=!!q[6];}
+  for(const q of R.e){const t=R.et[q[0]];if(!TYPES[t])continue;const e=spawnEnemy(t,q[1],q[3]);e.pos.set(q[1],q[2],q[3]);e.yaw=q[4];e.hp=Math.min(e.maxhp,q[5]);e.aggro=!!q[6];e.cs=q[7]|0;}
   for(const q of R.k){if(!SVPK[q[0]])continue;dropPickup(q[1],q[3],SVPK[q[0]],!!q[4]);const k=pickups[pickups.length-1];k.m.position.y=q[2];k.vy=0;}
   if(g.x>=0){startExtract();G.ext.i=clamp(g.x,0,Math.max(0,G.ext.steps.length-1));G.cleared=true;}}
 function svWorld(R){ // 1 つ戻せなくても、残りは戻す

@@ -51,9 +51,11 @@ r("  if(!n&&CAVE&&caveOut(ex,o.y+d.y*t,ez)){","  if(CW.D){const h=cwHit(o,d,0,t)
 # レーダー
 r("  if(BOUNDS.path&&CAVE){for(const W_ of [CAVE.wallL,CAVE.wallR])","  if(CW.D)cwRadar(rctx,toR,P.pos.x,P.pos.z,range+14);\n  else if(BOUNDS.path&&CAVE){for(const W_ of [CAVE.wallL,CAVE.wallR])")
 # 敵の出る所と動き
-r("webCd:rand(1.5,3),burnT:0,burnDps:0};\n  e.pos.y+=groundY(e.pos.x,e.pos.z);","webCd:rand(1.5,3),burnT:0,burnDps:0,cg:null};\n  e.pos.y+=groundY(e.pos.x,e.pos.z);if(CW.D&&d.fly){const f=groundY(e.pos.x,e.pos.z);e.pos.y=Math.min(e.pos.y,f+Math.max(2.5,cwUp(e.pos.x,f+1.2,e.pos.z)-2.5));}")
+r("webCd:rand(1.5,3),burnT:0,burnDps:0};\n  e.pos.y+=groundY(e.pos.x,e.pos.z);","webCd:rand(1.5,3),burnT:0,burnDps:0,cg:null,cs:0};\n  e.pos.y+=groundY(e.pos.x,e.pos.z);if(CW.D&&d.fly){const f=groundY(e.pos.x,e.pos.z);e.pos.y=Math.min(e.pos.y,f+Math.max(2.5,cwUp(e.pos.x,f+1.2,e.pos.z)-2.5));}")
 r("function caveWaveSpot(i,n){","function caveWaveSpot(i,n){if(CW.D)return cwSpot(i,n);")
-r("const v=clampB(new V3(c[0]+rand(-spr,spr),0,c[1]+rand(-spr,spr)),6);spawnEnemy(g.type,v.x,v.z);","let v=clampB(new V3(c[0]+rand(-spr,spr),0,c[1]+rand(-spr,spr)),6);if(CW.D)v=cwNear(v);spawnEnemy(g.type,v.x,v.z);")
+r("const v=clampB(new V3(c[0]+rand(-spr,spr),0,c[1]+rand(-spr,spr)),6);spawnEnemy(g.type,v.x,v.z);","let v=clampB(new V3(c[0]+rand(-spr,spr),0,c[1]+rand(-spr,spr)),6);if(CW.D)v=cwNear(v,c[2]);const e=spawnEnemy(g.type,v.x,v.z);if(CW.D)e.cs=c[2]?2:1;")
+r("const nc=Math.max(1,Math.min(7,Math.ceil(n/7))),cs=[];","const nc=Math.max(CW.D&&n>3&&cwSpot2(G.wave,WAVES.length)?2:1,Math.min(7,Math.ceil(n/7))),cs=[];")
+r("cs.push(CAVE?[cx+rand(-10,10),cz+rand(-10,10)]:","cs.push(CW.D?cwClu(k,nc,cx,cz):CAVE?[cx+rand(-10,10),cz+rand(-10,10)]:")
 r("let kind=opts[RND$()*opts.length|0];const back=","let kind=opts[RND$()*opts.length|0];if(CW.D){const q=cwAmbush(kind,n);if(q)return {kind,pts:q};}const back=")
 r("else if(A.kind==='ceiling'&&CAVE){const r=CAVE.near(x,z);e.pos.y=r.y+r.h*.75;e.onGround=false;}","else if(A.kind==='ceiling'&&CAVE){const r=CAVE.near(x,z);if(CW.D){const f=groundY(e.pos.x,e.pos.z);e.pos.y=f+clamp(cwUp(e.pos.x,f+1.2,e.pos.z)-3,3,26);}else e.pos.y=r.y+r.h*.75;e.onGround=false;}")
 r("  const base=clampB(new V3(P.pos.x+Math.sin(a)*55,0,P.pos.z+Math.cos(a)*55),3);\n","  const base=clampB(new V3(P.pos.x+Math.sin(a)*55,0,P.pos.z+Math.cos(a)*55),3);if(CW.D){const q=cwAmbush('behind',1);if(q)base.set(q[0][0],0,q[0][2]);}\n")
