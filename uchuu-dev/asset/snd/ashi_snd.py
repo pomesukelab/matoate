@@ -163,14 +163,15 @@ def step(i,heel,toe,g,ex=None,d=.45,rr=(.92,1.12)): # かかと（いくつか�
     put(o,foot(toe,i*2+1,R.uniform(1.05,1.3)),R.uniform(.05,.085),R.uniform(.8,1.2)*g)
     if ex: put(o,ex(),R.uniform(0,.006),R.uniform(.7,1.2))
     return fade(o/np.abs(o).max(),.0008,.06)
+def brt(x,g=1.8,cut=4,lo=600,hi=2600,fc=140): f=np.fft.rfftfreq(2*len(x),1/SR)+1e-3;return np.fft.irfft(np.fft.rfft(x,2*len(x))*(1+g/(1+(lo/f)**2)/(1+(f/hi)**2))*10**(-cut/20/(1+(f/fc)**2)),2*len(x))[:len(x)] # かたい所の足音を、少し明るくする（もとの録音はこもっていて、スマホの小さなスピーカーでは低い所が消えて、ほとんど残らない）
 ICE=lambda:[rd('ice-2')[N(.38):N(.78)],rd('ice-3')[N(.2):N(.75)],rd('ice-4')[N(.1):N(.8)]]
 LEAF=lambda:[rd('leaves-1')[:N(.7)]]
-def fa(i): return step(i,'concrete+grass','carpet',.35,lambda:grain(ICE(),.14,.004,.03,900)*.055) # かたい道：砂粒を少しふむ
+def fa(i): return brt(step(i,'concrete+grass','carpet',.35,lambda:grain(ICE(),.14,.004,.03,900)*.055)) # かたい道：砂粒を少しふむ
 def fs(i): return step(i,'grass','grass',.5,lambda:grain(LEAF(),.22,.012,.07,900)*.10) # 土と草
 def fg(i): return step(i,'grass','grass',.5,lambda:grain(ICE(),.24,.018,.07,350)*.15) # がれき、砂利：重さがかかってから、小石がくずれる
 def fm(i): return step(i,'concrete','carpet',.4,lambda:bp(cut(rd(f'impactPlate_light_00{(i*2)%5}'),.4,.5),180,1700,1)*.034,.6) # 鉄の階段：板が鳴る
 def fw(i): return step(i,'grass','carpet',.4,lambda:grain([rd('splash-2'),rd('splash-5')],.38,.03,.12,200)*.34,.55) # 水たまり、川
-def fr(i): return step(i,'concrete','concrete',.3,lambda:grain(ICE(),.2,.006,.04,700)*.08,.45,(.86,1.04)) # 地底の岩
+def fr(i): return brt(step(i,'concrete','concrete',.3,lambda:grain(ICE(),.2,.006,.04,700)*.08,.45,(.86,1.04))) # 地底の岩
 def fh(i): # しげみ（笹、しだ）をかき分ける「ガサッ」
     o=np.zeros(N(.46));put(o,grain(LEAF(),.36,.035,.10,420),0,1.);put(o,grain(LEAF(),.22,.02,.06,1200),R.uniform(.06,.13),.7);put(o,grain(ICE(),.16,.02,.04,900),R.uniform(.02,.07),.10);return fade(o,.004,.12)
 def fk(i): # 装具：布と革帯がこすれ、金具が小さく鳴る（走ると、足と少しずれて鳴る）

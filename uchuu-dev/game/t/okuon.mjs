@@ -3,12 +3,12 @@
 // node okuon.mjs 出力.wav（出力.mp4 なら絵もつける）
 //   K=tank,scout,apc,mlrs（車両）か foot（自分の足）　S="秒:横,縦;秒:横,縦…" スティックの倒し方　ML=地図　AT=x,z,yaw＝始める所　WX=rain
 //   ONLY=正規表現（この名前の音だけ鳴らす）　MUTE=正規表現（鳴らさない）　SQ=1 で隊員もいっしょ　FP=1 で一人称　FPS=録る間のゲームのコマ数（60）　VF=動画のコマ数（20）　CAM=横,上,後ろ,見る高さ（車両か自分から見たカメラ）
-//   VO=1 で無線の声も　LOG=1 で鳴った音の名前と時刻、TEL=ファイル で速さなどの記録（JSON）　PAGE=前の版.html　SEED=7
+//   VO=1 で無線の声も　BG=explore で曲も（battle、crisis など。曲の中で聞こえる大きさかを見る）　LOG=1 で鳴った音の名前と時刻、TEL=ファイル で速さなどの記録（JSON）　PAGE=前の版.html　SEED=7
 import fs from 'fs';import {execFileSync} from 'child_process';
 const E=process.env;
 if(!globalThis.X){ // はじめ：ページの音の出口を差しかえて、いつもの試験の土台（soloph_run.mjs）で開く
   const n=(E.S||'2:0,0').split(';').reduce((a,q)=>a+parseFloat(q),0);globalThis.OKU={out:process.argv[2]||'/tmp/okuon.wav',n,warm:+(E.WARM||2.5)};
-  const R=["AC=new (window.AudioContext||window.webkitAudioContext)();=>AC=new OfflineAudioContext(2,Math.ceil(44100*"+(n+OKU.warm)+"),44100);AC.resume=function(){return Promise.resolve();};","function bgmStart(){=>function bgmStart(){return;","function voiceClip(key){=>function voiceClip(key){if(window.OKN)return Promise.resolve(null);","function playS(name,o){=>function playS(name,o){if(window.OKF&&!OKF(name,o))return false;","updateCamera(dt);phLod(dt);=>updateCamera(dt);window.OKC&&OKC(camera);phLod(dt);"];
+  const R=["AC=new (window.AudioContext||window.webkitAudioContext)();=>AC=new OfflineAudioContext(2,Math.ceil(44100*"+(n+OKU.warm)+"),44100);AC.resume=function(){return Promise.resolve();};",...(E.BG?["function bgmChoose(){=>function bgmChoose(){return '"+E.BG+"';"]:["function bgmStart(){=>function bgmStart(){return;"]),"function voiceClip(key){=>function voiceClip(key){if(window.OKN)return Promise.resolve(null);","function playS(name,o){=>function playS(name,o){if(window.OKF&&!OKF(name,o))return false;","updateCamera(dt);phLod(dt);=>updateCamera(dt);window.OKC&&OKC(camera);phLod(dt);"];
   E.REPL=[E.REPL,...R].filter(Boolean).join('@@');E.SEED=E.SEED||'7';E.SAME=E.SAME||'1';E.LAZY='1';if(!/mp4$/.test(OKU.out))E.NODRAW=E.NODRAW||'1';
   process.argv[2]='./okuon.mjs?2';await import('./soloph_run.mjs');
 }else{
@@ -28,7 +28,7 @@ if(!globalThis.X){ // はじめ：ページの音の出口を差しかえて、�
    const ro=only?new RegExp(only):null,rm=mute?new RegExp(mute):null;window.OKF=(nm,o)=>{if(ro&&!ro.test(nm)||rm&&rm.test(nm))return false;LG.push([+A.currentTime.toFixed(3),nm,+(((o||{}).gain)==null?1:o.gain).toFixed(3),+((o||{}).rate||1).toFixed(3)]);return true;};
    let sx=0,sy=0;window.STK=[0,0];coStick=()=>STK;if(cam)window.OKC=c=>{const q=K==='foot'?P.pos:LV.pos,y=K==='foot'?window.__y0:LV.yaw,s=Math.sin(y),k=Math.cos(y);c.position.set(q.x-s*cam[2]+k*cam[0],groundY(q.x,q.z)+cam[1],q.z-k*cam[2]-s*cam[0]);c.lookAt(q.x,q.y+cam[3],q.z);if(cam[4]){c.fov=cam[4];c.updateProjectionMatrix();}};window.__y0=P.yaw;
    const nF=Math.round((n+warm)*FPS);let i=0,ft=0;const go=async()=>{const t=i/FPS-warm;let s=S[0];for(const q of S)if(t>=q[0])s=q;const on=t>=0&&t<n;STK[0]=on?s[2]:0;STK[1]=on?s[3]:0;if(K==='foot'){joy.id=on&&(s[2]||s[3])?1:null;joy.vx=STK[0];joy.vy=STK[1];P.yaw+=on?s[4]/FPS:0;}else if(!cam)P.yaw+=(LV.yaw-P.yaw)*.04;
-     window.__draw=false;frame(lastT+1000/FPS);const v=K==='foot'?P:LV;TL.push(K==='foot'?[+t.toFixed(3),+Math.hypot(P.vel.x,P.vel.z).toFixed(2),+P.pos.x.toFixed(2),+P.pos.y.toFixed(2),+P.pos.z.toFixed(2),P.onGround?1:0]:[+t.toFixed(3),+v.spd.toFixed(2),+v.pos.x.toFixed(2),+v.pos.z.toFixed(2),+v.yaw.toFixed(3),+(v.thr||0).toFixed(2)]);
+     window.__draw=false;if(BGM.g)bgmTick();frame(lastT+1000/FPS);const v=K==='foot'?P:LV;TL.push(K==='foot'?[+t.toFixed(3),+Math.hypot(P.vel.x,P.vel.z).toFixed(2),+P.pos.x.toFixed(2),+P.pos.y.toFixed(2),+P.pos.z.toFixed(2),P.onGround?1:0]:[+t.toFixed(3),+v.spd.toFixed(2),+v.pos.x.toFixed(2),+v.pos.z.toFixed(2),+v.yaw.toFixed(3),+(v.thr||0).toFixed(2)]);
      if(vid&&t>=0&&t*VF>=ft){ft++;window.__draw=true;const r0=lastT;frame(lastT+.001);window.__draw=false;await window.__grab();}};
    const next=()=>{if(i>=nF)return;const t=(i+1)/FPS;if(t>=n+warm-.004)return;sus(t).then(async()=>{i++;try{await go();}catch(e){console.error('okuon',e);}next();rsm();});};
    next();const b=await A.startRendering(),L=b.getChannelData(0),R=b.getChannelData(1),o=Math.round(warm*44100),m=b.length-o,q=new Int16Array(m*2);for(let j=0;j<m;j++){q[j*2]=Math.max(-1,Math.min(1,L[o+j]))*32767;q[j*2+1]=Math.max(-1,Math.min(1,R[o+j]))*32767;}
