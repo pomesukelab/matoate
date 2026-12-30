@@ -28,7 +28,7 @@ function rdDot(X,Z,col,s,ring,k){const x=RD.x,foe=k===1,vr=VR.on;rdAt(X,Z,foe?vr
 // 物資：白＝回復、だいだい＝アーマー、緑＝武器
 function rdItems(){const x=RD.x;for(const p of pickups){const q=p.m.position;rdAt(q.x,q.z,5);let s=RDB[p.big||p.kind==='weapon'?1:0];if(RD.far)s*=.72;if(VR.on){const e=s+2.6;x.fillStyle=RDC.k;x.fillRect(RD.u-e/2,RD.v-e/2,e,e);}x.fillStyle=RDC[p.kind];x.fillRect(RD.u-s/2,RD.v-s/2,s,s);}}
 // 形：yaw＝その物の向き、k＝大きさ
-function rdShape(n,yaw,col,k,u=RD.u,v=RD.v){const x=RD.x,S=RDS[n];x.save();x.translate(u,v);x.rotate(P.yaw-yaw);x.scale(k,k);x.lineJoin='round';x.strokeStyle=RDC.k;x.lineWidth=2.8;x.stroke(S.o);x.fillStyle=col;x.fill(S.o);if(S.d){x.lineWidth=1.2;x.stroke(S.d);}x.restore();}
+function rdShape(n,yaw,col,k,u=RD.u,v=RD.v){const x=RD.x,S=RDS[n]||RDS.apc;x.save();x.translate(u,v);x.rotate(P.yaw-yaw);x.scale(k,k);x.lineJoin='round';x.strokeStyle=RDC.k;x.lineWidth=2.8;x.stroke(S.o);x.fillStyle=col;x.fill(S.o);if(S.d){x.lineWidth=1.2;x.stroke(S.d);}x.restore();}
 // 乗れる車両（相方が乗っている車両は黄色）。範囲より遠い車両は、ふちに並ぶ敵の印の、すぐ内側に置く。遠い物から描き（相方の車両はいちばん上）、そこで重なるときは、いちばん近い 1 台だけ
 function rdVehs(){const Q=RD.Q,k=RDK,e=VR.on?20:15,ma=coMaV();Q.length=0;for(const v of VEH.list){if(v.dead||v===VEH.cur||!VTanks.has(v))continue;rdAt(v.pos.x,v.pos.z,e);Q.push({v,u:RD.u,w:RD.v,L:RD.L,f:RD.far});}Q.sort((a,b)=>(a.v===ma)-(b.v===ma)||b.L-a.L);
   for(let i=0;i<Q.length;i++){const q=Q[i];if(q.f&&q.v!==ma){let o=false;for(let j=i+1;j<Q.length;j++)if(Math.hypot(Q[j].u-q.u,Q[j].w-q.w)<13)o=true;if(o)continue;}rdShape(q.v.kind,q.v.yaw,q.v===ma?RDC.mate:RDC.veh,q.f?k*.82:k,q.u,q.w);}}
