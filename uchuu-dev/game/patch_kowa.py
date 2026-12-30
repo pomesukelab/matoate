@@ -56,6 +56,22 @@ r("for(const q of AT.R){const top=q.mx*.01*q.k;if(top<.05)continue;","for(const 
 r("st=.16/Math.max(Math.hypot(d.x,d.z),.25),uk=.01*q.k;","st=.16/Math.max(Math.hypot(d.x,d.z),.25),uk=q.u*q.k;")
 r("const y=q.mx*.01*q.k;if(y>f)f=y;}return f;}","const y=q.mx*q.u*q.k;if(y>f)f=y;}return f;}")
 r("function atSoft(h,nx,nz){const n=nx*nz,A=atBlur(h,nx,nz,3),C=new Float32Array(n);for(let i=0;i<n;i++)A[i]=Math.min(h[i],A[i]+60);","function atSoft(h,nx,nz,l){const n=nx*nz,A=atBlur(h,nx,nz,3),C=new Float32Array(n);l=l||60;for(let i=0;i<n;i++)A[i]=Math.min(h[i],A[i]+l);")
+# 下にすきまのある所（倒れた鉄骨、かたむいた道）：lo がすきまの天井、g0 が床。体の高さが入れば通れて、弾も通る
+r("this.K=null;this.x0=this.x1=this.z0=this.z1=0;}","this.K=null;this.x0=this.x1=this.z0=this.z1=0;this.lo=this.g0=null;}")
+r("const H=q.h,i0=Math.max(0,Math.floor((lx-R)/s)),i1=Math.min(nx-1,Math.floor((lx+R)/s)),j0=Math.max(0,Math.floor((lz-R)/t)),j1=Math.min(nz-1,Math.floor((lz+R)/t));let bp=1e-4,","const H=q.h,lo=q.lo,g0=q.g0,hd=lo?(pos.y+1.85-q.y)/(q.u*q.k):0,i0=Math.max(0,Math.floor((lx-R)/s)),i1=Math.min(nx-1,Math.floor((lx+R)/s)),j0=Math.max(0,Math.floor((lz-R)/t)),j1=Math.min(nz-1,Math.floor((lz+R)/t));let bp=1e-4,")
+r("const v=H[j*nx+i];if(v<=lim)continue;const ax=i*s,","const v=H[j*nx+i];if(v<=lim||lo&&lo[j*nx+i]>hd&&g0[j*nx+i]<=lim)continue;const ax=i*s,")
+r("if(i>=0&&j>=0&&i<nx&&j<nz&&H[j*nx+i]>lim)continue;","if(i>=0&&j>=0&&i<nx&&j<nz&&H[j*nx+i]>lim&&!(lo&&lo[j*nx+i]>hd&&g0[j*nx+i]<=lim))continue;")
+r("const v=H[j*nx+i];if(!v||v>lim)continue;const y=q.y+v*uk-gy;","let v=H[j*nx+i];if(q.lo&&q.lo[j*nx+i]>l0)v=q.g0[j*nx+i];if(!v||v>lim)continue;const y=q.y+v*uk-gy;")
+r("let y=atFoot(q,pos,gy);if(q.w){","let y=atFoot(q,pos,gy);if(q.w&&!(q.lo&&atGap(q,pos.x,pos.z))){")
+r("function atPush(q,pos){","function atGap(q,x,z){const i=Math.floor((x-q.x-q.ox)/q.s),j=Math.floor((z-q.z-q.oz)/q.s);return i>=0&&j>=0&&i<q.nx&&j<q.nz&&q.lo[j*q.nx+i]>0;}\nfunction atPush(q,pos){")
+r("const y=q.h[j*q.nx+i]*uk;if(y>.04&&o.y+d.y*t<y){","const n=j*q.nx+i,y=q.h[n]*uk,p=o.y+d.y*t;if(y>.04&&p<y&&!(q.lo&&p<q.lo[n]*uk&&p>q.g0[n]*uk)){")
+r("function atTop(x,z){","function atTop(x,z,p){")
+r("const y=q.h[j*q.nx+i]*q.u*q.k;if(y>.03&&y>f)f=y;","const n=j*q.nx+i,y=(q.lo&&p<q.lo[n]*q.u*q.k?q.g0[n]:q.h[n])*q.u*q.k;if(y>.03&&y>f)f=y;")
+r("Math.max(groundY(p.x,p.z),atTop(p.x,p.z))+.2","Math.max(groundY(p.x,p.z),atTop(p.x,p.z,p.y))+.2")
+r("const t=atTop(x,z);if(t>g+.04&&y<t+.45)return 'fg';","const t=atTop(x,z,y);if(t>g+.04&&y<t+.45)return 'fg';")
+# 車両：落ちた高架の床のような、急で高い所へ乗り上げる間だけ、上へ動く速さが 6m/s をこえないように減速する（ふつうの がれきでは 6.5 まで。そこは前のまま）
+r("fl=Math.max(fl,T.gh);v.pos.y+=(fl-v.pos.y)*Math.min(1,dt*(fl>v.pos.y?5:7));","fl=Math.max(fl,T.gh);koUp(v,(fl-v.pos.y)*5,dt);v.pos.y+=(fl-v.pos.y)*Math.min(1,dt*(fl>v.pos.y?5:7));")
+r("else{v.vy=0;v.pos.y+=(fl-y)*Math.min(1,dt*15);}","else{v.vy=0;koUp(v,(fl-y)*15,dt);v.pos.y+=(fl-y)*Math.min(1,dt*15);}")
 # ---- がれきの形（part_rub.js）を、高架や神社でも使えるように
 r("  const hm=kd==='rc'?clamp(.45+b.h*.014,.55,1.25)","  const hm=b.hm!==undefined?b.hm:kd==='rc'?clamp(.45+b.h*.014,.55,1.25)")
 r("ex=kd==='rc'?1.5:1.1,p=","ex=b.ex||(kd==='rc'?1.5:1.1),p=")

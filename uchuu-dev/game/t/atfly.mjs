@@ -1,9 +1,9 @@
 // 飛ぶ物（ロケット、戦車の砲弾、てき弾、手榴弾、敵の酸と光線）が、何も無い所で破裂しないか。地面が 0 より低い所（地底、森と渓谷のくぼ地と川、街の地下道）から多めに撃つ
 // 同じ道すじを弾の当たり（rayWorld）でたどった長さの 7 割より手前で終わった物を数える。どの種類も 1 割より少なければ「OK」（車のそば、がれきのすぐ上など、少しはある）
-// ML=0,1,5,7,9,10,12 N=40 NODRAW=1 LAZY=1 node soloph_run.mjs ./atfly.mjs   （BROKE=.5 で建物の半分をこわしてから、SEED で街と場所、PAGE=前の版.html、V=1 で手前で終わった例を出す）
+// ML=0,1,5,7,9,10,12 N=40 NODRAW=1 LAZY=1 node soloph_run.mjs ./atfly.mjs   （BROKE=.5 で建物と高架や神社などの半分をこわしてから、SEED で街と場所、PAGE=前の版.html、V=1 で手前で終わった例を出す）
 const {ev,errs}=X;const E=process.env;let NG=0;
 for(const m of (E.ML||'0,1,5,7,9,10,12').split(',').map(Number)){const r=JSON.parse(await ev(([m,N,B,sd])=>{let a=sd;Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};__vr.startGame(m);return __vr.ev_(`((N,B)=>{
- renderer.setAnimationLoop(null);for(const e of enemies)e.dead=true;enemies=[];G.pending=[];P.invuln=1e9;const pr=mulberry32(77),t0=performance.now();if(B)for(const b of buildings)if(b.state===0&&b.hp!==Infinity&&pr()<B)coGone(b);
+ renderer.setAnimationLoop(null);for(const e of enemies)e.dead=true;enemies=[];G.pending=[];P.invuln=1e9;const pr=mulberry32(77),t0=performance.now();if(B){for(const b of buildings)if(b.state===0&&b.hp!==Infinity&&pr()<B)coGone(b);if(typeof KO==='function'){const q=mulberry32(5);for(const K of KO().L)if(!K.st&&q()<B)koBreak(K,[Math.round(q()*200-100),Math.round(q()*200-100),0,0],1);}}
  const H=[],add=(x,z)=>{const g=groundY(x,z);if(floorAt(x,z)-g<.05)H.push([x,g,z]);},car=(x,z)=>props.some(p=>{const q=propPos(p);return Math.abs(q.x-x)<p.r+.6&&Math.abs(q.z-z)<p.r+.6;});
  if(CAVE)for(const q of CAVE.smp)for(const u of [-.6,0,.6])add(q.x-q.tz*u*q.w,q.z+q.tx*u*q.w);else{const S=170;for(let x=-S;x<=S;x+=5)for(let z=-S;z<=S;z+=5)if(!outB(new V3(x,0,z),-6))add(x+pr()*4,z+pr()*4);for(const d of DIPS)for(let i=0;i<30;i++)add(d.x0+pr()*(d.x1-d.x0),d.z0+2+pr()*(d.z1-d.z0-4));}
  H.sort((a,b)=>a[1]-b[1]);const L=[],low=H.filter(h=>h[1]<-.3);for(let i=0,t=0;i<N&&t<N*9;t++){const A=i%2&&low.length?low:H,h=A[pr()*A.length|0];if(car(h[0],h[2]))continue;L.push(h);i++;} // 半分は低い所から
