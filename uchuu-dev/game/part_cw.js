@@ -167,7 +167,7 @@ function cwFalls(L,lc){const P=[],U=[],F=[],I=[];const Cc=[];L.forEach(([x,z,y1,
     fragmentShader:`uniform vec4 t;uniform sampler2D w;uniform vec3 c;varying vec2 vU;varying vec3 vF,vC;varying float vZ;void main(){float al,q=vF.z,T=t.x;if(vF.y<0.){vec2 e=vU*2.-1.;float n=texture2D(w,vec2(vU.x*.35+q+T*.010,vU.y*.3-T*.03+q)).b,m=texture2D(w,vec2(vU.x*.8-T*.016,vU.y*.7-T*.05+q*2.)).b;al=max(0.,1.-dot(e,e));al*=al*(.15+.9*n*m*2.2)*.55;}
  else{float x=vU.x/vF.x,y=vU.y/vF.y,p=sqrt(max(vU.y,0.))*2.6-T*1.7,a=texture2D(w,vec2(vU.x*.045+q,p*.030)).b,b=texture2D(w,vec2(vU.x*.16+q*3.,p*.060)).b,d=texture2D(w,vec2(vU.x*.42+q,p*.040+.3)).b,k=smoothstep(.36,.70,a*.42+b*.36+d*.30);
   float g=min(x,1.-x)*2.+(a-.5)*1.1+(b-.5)*.6-.12;al=smoothstep(.02,.45,g)*mix(.55+.45*k,k,smoothstep(.15,.95,y)*.8)*(1.-.5*smoothstep(.75,1.,y))*smoothstep(0.,.02,y);}
- gl_FragColor=vec4(c*.08+vC*(.42/(1.+1.7*max(vC.r,max(vC.g,vC.b)))),al*smoothstep(1.5,5.,vZ));}`})));
+ vec3 q3=mix(vec3(dot(vC,vec3(.3,.5,.2))),vC,.4)*vec3(.80,.98,1.12);gl_FragColor=vec4(c*.08+q3*(.46/(1.+1.7*max(q3.r,max(q3.g,q3.b)))),al*smoothstep(1.5,5.,vZ));}`})));
   m.material.uniforms.c.value.setRGB(...lc);seaTex();m.frustumCulled=false;m.renderOrder=3;m.userData.vrGlow=true;worldGroup.add(m);return m;}
 // ---- 上からさす光のすじ：筒を、見る人へ向けた 1 枚の板で描く（全部で 1 回）。L は [場所 3, 向き 3, 色 3, 太さ, 強さ, 長さ, 濃さ]
 function cwBeams(L){const P=[],D=[],A=[],C=[],I=[];L.forEach(([x,y,z,dx,dy,dz,r,g,b,R,K,H,v],n)=>{for(let i=0;i<=3;i++)for(const e of [-1,1]){const t=i/3;P.push(x+dx*H*t,y+dy*H*t,z+dz*H*t);D.push(dx,dy,dz);A.push(e,t,R*(1.05+.12*t),n*.37);C.push(r*v,g*v,b*v);const a=P.length/3;if(i&&e>0)I.push(a-4,a-2,a-3,a-3,a-2,a-1);}});

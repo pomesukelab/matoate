@@ -32,6 +32,7 @@ static float air13(v3 p,const nea*n,float d){float x=p.x,y=p.y,z=p.z,s=n->sm;
   {float al,o=rivO(x,z,&al);if(al>0&&al<80&&fabsf(o)<20&&y<-40){float e=6.4f-hypotf(o*.85f,(y+61.5f)*1.15f);d=smax(d,fminf(e,78-al),2);}}
   {float r=hypotf(x-TSX,z-TSZ);if(r<TSR+20)d=smax(d,fminf(TSR-r,TST-y),.5f);} // 工事の立て穴
   if(n->l==C13)d=smax(d,hall(p,V(38,-70.8f,550),25,27,.1f,21,6,2.1f,2.2f),4); // 滝の広間
+  {v3 e=V(-.944f,0,.330f),q=V(x-17,y+57.4f,z-550);float t=dot(q,e);if(t>-6&&t<16&&fabsf(q.y)<8){float r=len(V(q.x-e.x*t,(q.y+.05f*t)*1.15f,q.z-e.z*t));d=smax(d,fminf(2.3f+.5f*gn(t*.4f,1,2)-r,11-t),.7f);}} // 広間の壁の高い所の、水が出てくる穴
   {float yw,t,o=strO(x,z,&yw,&t);if(o<30&&fabsf(o)<9&&t>-4&&z<600){float e=5.4f-hypotf(o*.95f,(y-yw-1.6f)*1.05f);d=smax(d,fminf(e,t+4),2);}} // 川の続きが通る穴
   float cr=n->wm*ss(sC(9.6f),sC(10.2f),s)*(1-ss(sC(12),sC(12.4f),s)),tn=n->wm*ss(sC(2.1f),sC(2.5f),s)*(1-ss(sC(4),sC(4.4f),s)),hl=fmaxf(ss(1.25f,.85f,plan(x,z,4,166,43,40,.2f)),ss(1.25f,.85f,plan(x,z,92,288,41,47,.15f))),pt=y<-84&&hypotf(x-SX13,z-SZ13)<44?1:0;
   float A[4]={mixf(mixf(1.6f,2.6f,hl),.7f,tn),mixf(mixf(.8f,1.0f,cr),.35f,tn),mixf(.35f,1.15f,cr)*(1-tn),mixf(mixf(.95f,1.35f,cr),.30f,fmaxf(tn,pt))};lmix(n,RK13,A);
@@ -117,7 +118,7 @@ static float lv13(float x,float z,float*fx,float*fz){float al,o=rivO(x,z,&al);*f
 static float lv13s(float x,float z,float*fx,float*fz){float y,t,o=strO(x,z,&y,&t),y2,t2;if(fabsf(o)>8.5f||t<4||t>SM.L-1)return -999;strO(x+.7f,z,&y2,&t2);*fx=clampf((t2-t)/.7f,-1,1)*.8f;strO(x,z+.7f,&y2,&t2);*fz=clampf((t2-t)/.7f,-1,1)*.8f;return y;}
 static float wlv13(float x,float z){float a,b;return fmaxf(lv13(x,z,&a,&b),lv13s(x,z,&a,&b));}
 static void wat13(void){static const float kw[4]={.5f,.5f,.075f,.85f};water(-160,395,20,550,1.1f,lv13);water(-24,505,48,694,.8f,lv13s);pools(THH,-.055f,V(1,1,1),kw,6);
-  fall(13.4f,535.4f,-65.7f,-71.25f,4.6f,.80f,2.2f);{v3 q,m,o=V(20,-58,549),e=nrm(V(-1,0,.35f));if(hitW(o,e,40,&q,&m))fall(q.x-e.x*-.6f,q.z+e.z*.6f,-56.5f,-71.25f,2.4f,atan2f(-e.x,-e.z),2.0f);} // 滝の広間
+  fall(13.4f,535.4f,-65.7f,-71.25f,4.6f,.80f,2.2f);{v3 q,m,e=nrm(V(-1,0,.35f)),o=V(24,-60.1f,547.6f);if(hitW(o,e,40,&q,&m)){fall(q.x+e.x*.5f,q.z+e.z*.5f,-58.9f,-71.25f,3.2f,atan2f(-e.x,-e.z),2.4f);fprintf(stderr,"細い滝 %.1f %.1f\n",q.x,q.z);}} // 滝の広間
   {v3 q,m,o=V(-72,RVY+9.5f,472),e=V(-cosf(.62f),0,-sinf(.62f));o=mad(o,e,20);if(hitW(o,e,60,&q,&m))fall(q.x+e.x*.8f,q.z+e.z*.8f,RVY+10.5f,RVY,6.5f,.951f,3.2f);}
   fall(SX13+31.5f,SZ13+13.4f,-79.5f,-172,8,-1.97f,9);fall(SX13+11.9f,SZ13+29.5f,-94,-172,3.4f,-2.76f,5);fall(SX13+30.6f,SZ13-9.3f,-111,-172,3.0f,-1.28f,5);}
 #define BRN(m,k) branch(P##m##k,sizeof P##m##k/sizeof*P##m##k,S##m##k,sizeof S##m##k/sizeof*S##m##k)

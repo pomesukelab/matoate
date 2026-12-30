@@ -109,7 +109,7 @@ static void bra13C(rng*R){float U0=UL(C13,0),L=LN[C13].L;v3 gr=V(.16f,1.0f,.60f)
   // 入口からの下り：足もとの灯り
   for(int i=0;i<4;i++){float u=U0+16+13*i;v3 p=off(u,i&1?4.4f:-4.4f,0);smp q=atS(u);lampP(p.x,p.z,V(q.tx-(i&1?-q.tz:q.tz)*.5f,0,q.tz-(i&1?q.tx:-q.tx)*.5f),34);}
   // 滝の広間
-  {float yf=-71.2f;light(V(20,yf+15,549),bl,330,9);light(V(17.5f,yf+3.5f,540.5f),V(.62f,.86f,1.0f),70,2.2f);light(V(46,yf+12,560),V(.50f,.78f,1.0f),120,7);
+  {float yf=-71.2f;light(V(20,yf+15,549),bl,330,9);light(V(17.5f,yf+3.5f,540.5f),V(.62f,.86f,1.0f),70,2.2f);light(V(46,yf+13,560),V(.50f,.78f,1.0f),320,8);light(V(34,yf+19,538),V(.42f,.72f,1.0f),200,8);light(V(13.5f,-56.6f,551.2f),V(.55f,.86f,1.0f),60,.5f);
     for(int i=0;i<118;i++){float a=rnf(R)*6.28f,r=sqrtf(rnf(R));v3 p,m;float x=38+cosf(a)*r*24,z=550+sinf(a)*r*26;if(!upAt(x,z,&p,&m)||m.y>-.3f)continue;float g=p.y-gy(p.x,p.z),k[4];if(g<8)continue;v3 t=mul(tintAt(p,k),1.1f);k[1]=.7f;if(i<26)spike(&W,V(p.x,p.y+.5f,p.z),fminf(g-5,2.2f+7.5f*powf(rnf(R),1.8f)),.24f+.45f*rnf(R),-1,t,k,R);else if(i<50){float w=rnf(R)*6.28f;k[1]=.5f;k[2]=1;curt(V(p.x,p.y+.7f,p.z),V(cosf(w),0,sinf(w)),2.0f+3.6f*rnf(R),fminf(1.6f+3.2f*rnf(R),g-6),t,k,R);}else{k[1]=.6f;k[2]=1;straws(p,5,1.8f,2.8f,t,k,R);}}
     // 水ぎわの岩
     for(int i=0;i<40;i++){float a=rnf(R)*6.28f,r=rnr(R,6.4f,10.5f),x=20+cosf(a)*r,z=549+sinf(a)*r;nea e=nearP(x,z);if(fabsf(e.o)<4.4f||hypotf(x-15,z-537)<2.6f)continue;float s=.35f+1.5f*powf(rnf(R),2.0f),k[4]={-.4f,.66f,0,0};rock(&W,V(x,gy(x,z)+s*.2f,z),qmu(qax(V(1,0,0),rnr(R,-.4f,.4f)),qax(V(0,1,0),rnf(R)*6)),V(s*1.2f,s*.85f,s),rnu(R)&1023,s>1.1f?3:2,V(.70f,.74f,.74f),k);}cnt("滝の広間");
