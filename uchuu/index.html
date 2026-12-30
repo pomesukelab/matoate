@@ -1039,7 +1039,7 @@ body.playing #reviveTip:not([hidden])~#pause[hidden]~#fsTip{display:none!importa
     <section class="tpanel" id="credits" hidden>
       <button class="pclose" type="button" data-close="credits" aria-label="閉じる">×</button>
       <h4 class="phd"><span class="en">CREDITS</span><span class="jp">クレジット</span></h4>
-      <p class="note">VRの手袋の3Dモデル：SteamVR Unity Plugin（© Valve Corporation、BSD 3-Clause）を改変。遠くの形の簡略化：meshoptimizer（MIT）。二人プレイとデータ引き継ぎの通信：PeerJS（© 2015 Michelle Bu and Eric Zhang、MIT）と、その無料の共有サーバー。音声合成：Open JTalk、HTS voice「Mei」（名古屋工業大学 / CC BY 3.0）、tohoku-f01（東北大学 / CC BY 4.0）、WORLD。隊員と本部の声はこれらで生成し加工したものです。合唱：MBROLA音声 jp1/jp3（非売品に限り利用可）。曲はアメリカで著作権の切れた軍歌（リパブリック讃歌 1862年、海兵隊讃歌 1919年、ヤンキー・ドゥードゥル 18世紀）を独自に編曲し、日本語の替え歌詞をつけたものです。物理演算：cannon.js（MIT）。文字：Dela Gothic One、M PLUS 1p、Orbitron、Rajdhani（いずれも SIL Open Font License）。</p>
+      <p class="note">VRの手袋の3Dモデル：SteamVR Unity Plugin（© Valve Corporation、BSD 3-Clause）を改変。遠くの形の簡略化：meshoptimizer（MIT）。二人プレイとデータ引き継ぎの通信：PeerJS（© 2015 Michelle Bu and Eric Zhang、MIT）と、その無料の共有サーバー。足音と車両の音の元の録音：Kenney ほか（CC0）。音声合成：Open JTalk、HTS voice「Mei」（名古屋工業大学 / CC BY 3.0）、tohoku-f01（東北大学 / CC BY 4.0）、WORLD。隊員と本部の声はこれらで生成し加工したものです。合唱：MBROLA音声 jp1/jp3（非売品に限り利用可）。曲はアメリカで著作権の切れた軍歌（リパブリック讃歌 1862年、海兵隊讃歌 1919年、ヤンキー・ドゥードゥル 18世紀）を独自に編曲し、日本語の替え歌詞をつけたものです。物理演算：cannon.js（MIT）。文字：Dela Gothic One、M PLUS 1p、Orbitron、Rajdhani（いずれも SIL Open Font License）。</p>
     </section>
   </div>
 </section>
@@ -14333,7 +14333,8 @@ class VTank{constructor(v){this.v=v;const R=this.root=new THREE.Group(),B=this.b
         this.wheel(this.s,s,x,M.spr[1],M.spr[2],a/.288);this.wheel(this.i,s,x,M.idl[1],M.idl[2],a/.326);M.rr.forEach((z,i)=>this.wheel(this.r,s*M.rr.length+i,x,1.0,z,-a/.095));}this.links();}
   }}
 // ---- 音：エンジン（回転数で変わる低い唸り）、履帯の打つ音、砲塔のモーター
-function tkSound(on){if(!AC||!master)return;let S=TK.snd;if(on&&!S){const T=AC.currentTime,g=(v,to)=>{const q=AC.createGain();q.gain.value=v;q.connect(to);return q;},out=g(0,master),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;lp.Q.value=.7;lp.connect(out);
+function tkSound(on){if(!AC||!master||asOn(on))return;let S=TK.snd; // 新しい音（part_ashi.js）を読めたら、そちらを使う。ここからは、読めないうちの音
+  if(on&&!S){const T=AC.currentTime,g=(v,to)=>{const q=AC.createGain();q.gain.value=v;q.connect(to);return q;},out=g(0,master),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;lp.Q.value=.7;lp.connect(out);
     // ゴーグルの小さなスピーカーは 170Hz より下がほとんど出ないので、ひずませて倍音を足し、車体の鳴り（190Hz と 430Hz）を持ち上げる
     const bq=(ty,f,q,dB,to)=>{const n=AC.createBiquadFilter();n.type=ty;n.frequency.value=f;n.Q.value=q;if(dB)n.gain.value=dB;n.connect(to);return n;},hp=bq('highpass',46,.7,0,bq('peaking',190,1.1,9,bq('peaking',430,1.4,8,lp))),ws=AC.createWaveShaper(),wc=new Float32Array(513);for(let i=0;i<513;i++){const x=i/256-1;wc[i]=Math.tanh(x*3.4+.35)-.336;}ws.curve=wc;ws.connect(g(.42,hp));
     const O=[1,1.012,.5,2.02].map((m,i)=>{const o=AC.createOscillator();o.type=i===2?'triangle':'sawtooth';o.connect(g([.30,.26,.45,.12][i],ws));o.start();return [o,m];});
@@ -14344,9 +14345,9 @@ function tkSound(on){if(!AC||!master)return;let S=TK.snd;if(on&&!S){const T=AC.c
     // 履帯：金属が当たる音を 1 秒分つくり、速さに合わせて回す
     const sr=AC.sampleRate,b=AC.createBuffer(1,sr,sr),d=b.getChannelData(0);for(let k=0;k<9;k++){const t0=(k+Math.random()*.12)/9*sr|0,f1=900+Math.random()*900,f2=2300+Math.random()*1500,am=.55+Math.random()*.45;for(let i=0;i<sr*.10&&t0+i<sr;i++){const t=i/sr;d[t0+i]+=am*(Math.exp(-t*75)*Math.sin(6.283*f1*t)*.5+Math.exp(-t*120)*Math.sin(6.283*f2*t)*.35+Math.exp(-t*46)*(Math.random()*2-1)*.45+Math.exp(-t*30)*Math.sin(6.283*88*t)*.8);}}
     const ts=AC.createBufferSource();ts.buffer=b;ts.loop=true;const tf=AC.createBiquadFilter();tf.type='lowpass';tf.frequency.value=2600;const tg=g(0,out);ts.connect(tf);tf.connect(tg);ts.start();
-    const mo=AC.createOscillator();mo.type='sawtooth';mo.frequency.value=220;const mf=AC.createBiquadFilter();mf.type='bandpass';mf.frequency.value=700;mf.Q.value=2;const mg=g(0,out);mo.connect(mf);mf.connect(mg);mo.start();S=TK.snd={out,lp,O,ng,nf,ts,tg,mo,mg,kn,kg,tb,tbg,rpm:0};}
+    const mo=AC.createOscillator();mo.type='sawtooth';mo.frequency.value=220;const mf=AC.createBiquadFilter();mf.type='bandpass';mf.frequency.value=700;mf.Q.value=2;const mg=g(0,out);mo.connect(mf);mf.connect(mg);mo.start();S=TK.snd={out,lp,O,nb,ng,nf,ts,tg,mo,mg,kn,kg,tb,tbg,rpm:0};}
   if(S&&!on&&S.out.gain.value>.001)S.out.gain.setTargetAtTime(0,AC.currentTime,.25);}
-function tkSnd(v,dt,tr){const S=TK.snd;if(!S)return;const T=AC.currentTime,sp=Math.abs(v.spd),wy=Math.abs(v.wy||0),load=clamp(Math.abs(v.thr||0)*.55+sp/(vkD(v).spd||11)*.55+wy*(vkD(v).snd?.05:.35),0,1.15);S.rpm+=(load-S.rpm)*Math.min(1,dt*(load>S.rpm?1.6:1.1));const r=S.rpm,q=vkD(v).snd,f=q?q[0]+r*q[1]:26+r*38;for(const [o,m] of S.O)o.frequency.setTargetAtTime(f*m,T,.05);S.lp.frequency.setTargetAtTime(430+r*620,T,.08);S.kn.playbackRate.setTargetAtTime(.92+r*1.35,T,.05);S.kg.gain.setTargetAtTime(.30+r*.16,T,.08);S.tb.frequency.setTargetAtTime(1500+r*2300,T,.25);S.tbg.gain.setTargetAtTime(.004+r*r*.02,T,.2);S.nf.frequency.setTargetAtTime(70+r*90,T,.08);S.ng.gain.setTargetAtTime(.35+r*.6+(q?Math.min(.8,sp*.045):0),T,.08);S.out.gain.setTargetAtTime(.34+r*.19,T,.12);
+function tkSnd(v,dt,tr){const S=TK.snd;if(!S)return;if(S.nw){asVeh(v,dt,tr,S,'a');asMate(dt);return;}const T=AC.currentTime,sp=Math.abs(v.spd),wy=Math.abs(v.wy||0),load=clamp(Math.abs(v.thr||0)*.55+sp/(vkD(v).spd||11)*.55+wy*(vkD(v).snd?.05:.35),0,1.15);S.rpm+=(load-S.rpm)*Math.min(1,dt*(load>S.rpm?1.6:1.1));const r=S.rpm,q=vkD(v).snd,f=q?q[0]+r*q[1]:26+r*38;for(const [o,m] of S.O)o.frequency.setTargetAtTime(f*m,T,.05);S.lp.frequency.setTargetAtTime(430+r*620,T,.08);S.kn.playbackRate.setTargetAtTime(.92+r*1.35,T,.05);S.kg.gain.setTargetAtTime(.30+r*.16,T,.08);S.tb.frequency.setTargetAtTime(1500+r*2300,T,.25);S.tbg.gain.setTargetAtTime(.004+r*r*.02,T,.2);S.nf.frequency.setTargetAtTime(70+r*90,T,.08);S.ng.gain.setTargetAtTime(.35+r*.6+(q?Math.min(.8,sp*.045):0),T,.08);S.out.gain.setTargetAtTime(.34+r*.19,T,.12);
   const tk=sp+wy*1.3;S.ts.playbackRate.setTargetAtTime(clamp(.25+tk*.17,.25,2.2),T,.08);S.tg.gain.setTargetAtTime(q?0:clamp(tk*.055,0,.42),T,.08);S.mo.frequency.setTargetAtTime(150+tr*140,T,.05);S.mg.gain.setTargetAtTime(clamp(tr*.12,0,.11),T,.05);}
 // ---- 砲の低い衝撃音
 function tkBoom(){if(!AC||!master)return;const T=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(92,T);o.frequency.exponentialRampToValueAtTime(24,T+.55);g.gain.setValueAtTime(1.15,T);g.gain.exponentialRampToValueAtTime(.001,T+.95);o.connect(g);g.connect(master);o.start(T);o.stop(T+1);playS('boom0',{gain:1.1,rate:.78});playS('boom1',{gain:.8,rate:.9,delay:.02});nz({f:420,f2:60,vol:.5,dur:.9});}
@@ -14364,7 +14365,7 @@ VTank.prototype.burn=function(){const v=this.v;v.spd=v.wy=0;v.pitch=-.11;this.ro
 function tkFrame(dt){for(const v of VEH.list){if(!VTanks.has(v)){if(!vkReady(v))continue;const T=v.kind==='tank'?new VTank(v):new VCar(v);VTanks.set(v,T);for(const o of v.g.root.children)o.visible=false;v.g.root.visible=false;}if(NET.on)mgPair(VTanks.get(v));}
   for(const [v,T] of VTanks){if(!VEH.list.includes(v)){scene.remove(T.root);VTanks.delete(v);continue;}if(v.dead&&!T.bn){v.g.root.visible=false;T.burn();T.bn=time||1;}
     T.update(dt);vtTick(v);if(v.dead&&time-T.bn<40&&FL.ok&&xfOn()){const q=v.kind==='scout';flWreck(T,v.pos.x,v.pos.y+(q?.9:1.7),v.pos.z,dt,q?1.5:2.1,clamp((30-time+T.bn)/8,0,1));}else if(v.dead&&time-T.bn<40&&(T.bs=(T.bs||0)-dt)<=0){T.bs=.16;smoke.emit(v.pos.x+rand(-.5,.5),v.pos.y+(v.kind==='scout'?1.3:2.3),v.pos.z+rand(-.5,.5),rand(-.3,.3),rand(1.2,2.2),rand(-.3,.3),rand(1.2,2.2),.10,.09,.085);}} // 壊れたら、焼けた残がいになって煙を上げる
-  vhlFrame(dt);vkFrame(dt);vkNear();tkSquash(dt);const v=VEH.cur||coMaV();tkSound(!!v&&!v.dead&&G.state==='playing');if(v&&TK.snd){const D=vkD(v),ry=v.turYaw-v.yaw,tr=Math.abs(wrapPi(ry-(TK.ty||0)))/Math.max(dt,1e-3);TK.ty=ry;tkSnd(v,dt,D.tur||v.kind==='tank'?tr:0);if(!VEH.cur){const d=Math.hypot(v.pos.x-P.pos.x,v.pos.z-P.pos.z);TK.snd.out.gain.setTargetAtTime(.5*clamp(1-d/90,0,1)**2,AC.currentTime,.1);}
+  vhlFrame(dt);vkFrame(dt);vkNear();tkSquash(dt);const v=VEH.cur||coMaV();tkSound(!!v&&!v.dead&&G.state==='playing');if(v&&TK.snd){const D=vkD(v),ry=v.turYaw-v.yaw,tr=Math.abs(wrapPi(ry-(TK.ty||0)))/Math.max(dt,1e-3);TK.ty=ry;tkSnd(v,dt,D.tur||v.kind==='tank'?tr:0);if(!VEH.cur&&TK.snd.out){const d=Math.hypot(v.pos.x-P.pos.x,v.pos.z-P.pos.z);TK.snd.out.gain.setTargetAtTime(.5*clamp(1-d/90,0,1)**2,AC.currentTime,.1);}
     if(VEH.cur&&(TK.bz=(TK.bz||0)-dt)<=0){TK.bz=.1;const a=(.05+TK.snd.rpm*.10+clamp(Math.abs(v.spd)*.012,0,.14))*(v.kind==='tank'?1:.7);vrBuzz('gun',a,110);vrBuzz('sup',a,110);}
     if((TK.ex=(TK.ex||0)-dt)<=0){TK.ex=.09;const hx=Math.sin(v.yaw),hz=Math.cos(v.yaw),r=TK.snd.rpm,sp=Math.abs(v.spd),E=D.exh,at=(x,y,z,f)=>f(v.pos.x+hz*x+hx*z,v.pos.y+y,v.pos.z-hx*x+hz*z);
       if(r>.12&&(!E||Math.random()<.6))at(E?E[0]:Math.random()<.5?.78:-.78,E?E[1]:1.2,E?E[2]:-3.7,(x,y,z)=>vtExh(x,y,z,-hx*(1.5+r*3)*(E?.4:1)+rand(-.3,.3),rand(.5,1.1)*(E?1.5:1),-hz*(1.5+r*3)*(E?.4:1)+rand(-.3,.3),r));
@@ -15369,10 +15370,10 @@ const armItem=(k,s)=>{const g=new THREE.Group(),a=(armModel.m&&armModel.m.get('f
 // ---- 音。1 つのファイルにまとめてある（作り方は asset/snd）。鳴り続ける音は、毎コマ呼んでいる間だけ鳴る
 async function armSnd(){if(ARM.sl||!AC)return;ARM.sl=1;try{const b=await fetch('fp/air/snd.bin').then(r=>{if(!r.ok)throw new Error('snd');return r.arrayBuffer();});armUnpack(b,(k,q,L)=>{SFX.buf['a_'+k]=q;const c=q.getChannelData(0);let i=0;for(;i<Math.min(c.length,6000);i++)if(Math.abs(c[i])>.012)break;SFX.off['a_'+k]=Math.max(0,i-6)/q.sampleRate;if(L)ARM.lp[k]=L;});}catch(e){ARM.sl=0;console.warn('武器の音',e);}}
 function armUnpack(b,f){const n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));for(const k in h){const [o,l,L]=h[k];AC.decodeAudioData(b.slice(4+n+o,4+n+o+l),q=>f(k,q,L),()=>{});}}
-const ALO=new Map();
-function aLoop(id,nm,gain,rate,pos,ref){const b=SFX.buf['a_'+nm];if(!b||!AC||G.state==='paused')return;const T=AC.currentTime;let q=ALO.get(id);
+const ALO=new Map(),ALP={}; // ALP：VR で、同じ場所から鳴る音どうしが、向きの計算（重い）を 1 つですませるための物
+function aLoop(id,nm,gain,rate,pos,ref,so,bus){const b=SFX.buf['a_'+nm];if(!b||!AC||G.state==='paused')return;const T=AC.currentTime;let q=ALO.get(id);
   if(!q){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),o=(SFX.off['a_'+nm]||0)+.1;s.buffer=b;s.loop=true;s.loopStart=o;s.loopEnd=o+(ARM.lp[nm]||b.duration-.2);f.type='lowpass';f.frequency.value=18000;g.gain.value=0;s.connect(f);f.connect(g);let p=null;
-    if(pos){if(VR.on){p=AC.createPanner();p.panningModel='HRTF';p.rolloffFactor=0;}else if(AC.createStereoPanner)p=AC.createStereoPanner();}if(p){g.connect(p);p.connect(sfxBus());}else g.connect(sfxBus());s.start(T,o+RND$()*.3);q={s,f,g,p,d:0};ALO.set(id,q);}
+    if(pos){if(VR.on){p=bus&&ALP[bus];if(!p){p=AC.createPanner();p.panningModel='HRTF';p.rolloffFactor=0;p.connect(sfxBus());if(bus)ALP[bus]=p;}g.connect(p);}else if(AC.createStereoPanner){p=AC.createStereoPanner();g.connect(p);p.connect(sfxBus());}}if(!p)g.connect(sfxBus());s.start(T,o+(so==null?RND$()*.3:so));q={s,f,g,p,d:0};ALO.set(id,q);}
   q.k=true;let a=1,v=0;if(pos){const L=VR.on?camera.position:P.pos,dx=pos.x-L.x,dy=pos.y-L.y,dz=pos.z-L.z,d=Math.hypot(dx,dy,dz);a=1/(1+Math.max(0,d-6)/(ref||30));v=q.d?clamp((d-q.d)/Math.max(.004,T-q.t),-140,140):0;q.v=(q.v||0)+(v-(q.v||0))*.25;q.d=d;q.t=T;q.f.frequency.setTargetAtTime(clamp(18000-d*42,900,18000),T,.06);
     if(q.p)if(q.p.pan)q.p.pan.setTargetAtTime(d>1?clamp((dx*-Math.cos(P.yaw)+dz*Math.sin(P.yaw))/d,-1,1)*.8:0,T,.05);else if(q.p.positionX){q.p.positionX.setTargetAtTime(pos.x,T,.03);q.p.positionY.setTargetAtTime(pos.y,T,.03);q.p.positionZ.setTargetAtTime(pos.z,T,.03);}else q.p.setPosition(pos.x,pos.y,pos.z);}
   q.g.gain.setTargetAtTime(gain*a,T,.05);q.s.playbackRate.setTargetAtTime((rate||1)*343/(343+(q.v||0)),T,.06);} // 近づくと高く、遠ざかると低く聞こえる
@@ -18048,7 +18049,7 @@ const EVK={ant:{v:'ant',g:1,f:20,r:1,al:'ant_alert'},acid:{v:'ant',g:1,f:20,r:.8
 async function evLoad(){if(EV.ld||performance.now()<EV.rt)return;EV.ld=1;EV.rt=performance.now()+20000;try{const q=await fetch('fp/en/snd.bin');if(!q.ok)throw new Error('snd '+q.status);const b=await q.arrayBuffer(),n=new DataView(b).getUint32(0,true);EV.h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));EV.o=4+n;EV.raw=b;}catch(e){EV.ld=0;console.warn('敵の音',e);}}
 function evDec(k){const [o,l,L]=EV.h[k];AC.decodeAudioData(EV.raw.slice(EV.o+o,EV.o+o+l),b=>{const c=b.getChannelData(0);let i=0;for(;i<Math.min(c.length,6000);i++)if(Math.abs(c[i])>.012)break;const t=Math.max(0,i-6)/b.sampleRate;
   if(L){SFX.buf['a_e'+k]=b;SFX.off['a_e'+k]=t;ARM.lp['e'+k]=L;return;}SFX.buf['e_'+k]=b;SFX.off['e_'+k]=t;const n=k.replace(/\d+$/,'');(EV.v[n]=EV.v[n]||[]).push('e_'+k);if(n!==k)EV.v[k]=['e_'+k];},()=>{});}
-function evNeed(t){if(EV.got[t]||!EV.raw||!AC)return;EV.got[t]=1;for(const p of EVG[t]||[])if(!EV.got['/'+p]){EV.got['/'+p]=1;for(const k in EV.h)if(k.startsWith(p))evDec(k);}}
+function evNeed(t){if(EV.got[t]||!EV.raw||!AC)return;EV.got[t]=1;for(const p of EVG[t]||[])if(!EV.got['/'+p]){EV.got['/'+p]=1;for(const k in EV.h)if(k.startsWith(p)&&!(AS.h&&(AS.h[k]||p==='foot_')))evDec(k);}} // 足音は、新しい物（part_ashi.js）があれば、そちらを使う
 const EVB=['tk','ts','tf','th'],_evp=new V3();
 const evEar=()=>VR.on||G.state==='title'?camera.position:P.pos,evR=e=>clamp(Math.sqrt((e.def.scale||1)/(e.s||1)),.7,1.25);
 // 種類 nm の音を、場所 p で 1 つ鳴らす。遠くて聞こえない音、同じ音の重なり、鳴らしすぎは省く（遠い音は、余っているときだけ鳴らす。pr=1 は必ず鳴らす）。音がまだ無ければ false
@@ -18081,12 +18082,12 @@ function evHit(e,force,blast,ric){if(e.type==='robot'&&EV.v.robot_hit){mchSnd(e,
 function evBurst(e,p){if(!EV.v.burst)return false;evS('burst',p,.34+.16*Math.min(2.2,e.s),16+e.s*5,clamp(1.5/Math.sqrt(e.s),.55,1.15));return true;}
 // 人の足音：かたい地面と、草や土で使い分ける（me=自分）
 function evSoft(x,z){if(CAVE)return false;if(MAPTYPE==='forest'||MAPTYPE==='gorge')return true;for(const q of parks)if(x>q[0]&&x<q[0]+32&&z>q[1]&&z<q[1]+32)return true;return false;}
-function evFoot(x,y,z,g,me){if(EV.v.foot_h)evS(evSoft(x,z)?'foot_g':'foot_h',_evp.set(x,y,z),g*(me?.16:.24),me?8:4,1,me,2);}
+function evFoot(x,y,z,g,me){if(asFoot(x,y,z,g,me))return;if(EV.v.foot_h)evS(evSoft(x,z)?'foot_g':'foot_h',_evp.set(x,y,z),g*(me?.16:.24),me?8:4,1,me,2);}
 // 自分の音：一人称と VR の足音（三人称は part_sq.js が、足の着く時に鳴らす）、着地、転がる、弾の入れかえ（手の動きと同じ時に）
 function evMe(dt){const V=VEH.cur,p=P.pos;
   if(!V&&!P.downed){const hs=Math.hypot(P.vel.x,P.vel.z);if((VR.on||FP.on)&&P.onGround&&P.rollT<=0&&P.downT<=0&&hs>1.2){const n=Math.floor(P.walk*.2387-.5);if(n!==EV.pw){if(EV.pw!=null)evFoot(p.x,p.y,p.z,.6+.4*Math.min(1,hs/8),1);EV.pw=n;}}
-    if(!P.onGround)EV.air+=dt;else{if(EV.air>.3&&P.downT<=0){evFoot(p.x,p.y,p.z,Math.min(2.2,1.1+EV.air),1);evS('gear',p,.2,8,1,1,2);}EV.air=0;}
-    if(P.rollT>0!==EV.ro){EV.ro=P.rollT>0;if(EV.ro)evS('gear',p,.4,8,1,1,2);}}
+    if(!P.onGround)EV.air+=dt;else{if(EV.air>.3&&P.downT<=0){if(!asLand(p.x,p.y,p.z,Math.min(2.2,1.1+EV.air)))evFoot(p.x,p.y,p.z,Math.min(2.2,1.1+EV.air),1);evS('gear',p,.2,8,1,1,2);}EV.air=0;}
+    if(P.rollT>0!==EV.ro){EV.ro=P.rollT>0;if(EV.ro){evS('gear',p,.4,8,1,1,2);asPlay('fk',p.x,p.y+.5,p.z,.2,6,.88,0);}}}
   const w=W.st[W.cur],T=w&&!V&&w.reload>0&&w.kind!=='call'?W.reloadT[W.cur]:0,u=T>0?1-T/w.reload:-1,a=EV.ru;if(u>=0&&a>=0&&a<u)for(const [t,n,r] of SQ.RS(w.model))if(a<t&&u>=t)evS(n,VR.on?_evp.copy(camera.position):p,.5,8,r,1,2);EV.ru=u;}
 // 重い足が地面に付いた：いま着いた足の場所（模型の脚と、足並みから計算する）、足のまわりへ押し出される土ぼこり、近いときの地ひびき（VR では画面をゆらさない）
 // EVU は [足 1 本の粒の数、広がる速さ、始めと終わりの大きさ、濃さ]
@@ -18101,7 +18102,7 @@ const EVD=[[.80,.76,.69],[.70,.62,.48],[.76,.79,.82]]; // 固い地面、草や�
 // 戻り値は、いちばん近くに着いた足の場所（足音をそこから鳴らす）
 function evStomp(e,n,d2,k,L){const c=evFeet(e,n);let q=e.pos,m=1e9;for(let i=0;i<c;i++){const f=_evf[i],d=f.distanceToSquared(L);if(d<m){m=d;q=f;}if(d2<6400&&Math.abs(f.y-e.pos.y)<3)evDust(f.x,f.y+.1,f.z,EVU[e.type],WETU.value>0);}
   if(k&&!VR.on&&d2<2025)G.shake=Math.max(G.shake||0,k*(1-Math.sqrt(d2)/45));return q;}
-function evFrame(dt){if(!AC)return;if(!EV.raw){if(EN.ok)evLoad();return;}const S=G.state;if(S!=='playing'&&S!=='win'&&S!=='over')return;
+function evFrame(dt){if(!AC)return;asFrame(dt);if(!EV.raw){if(EN.ok)evLoad();return;}const S=G.state;if(S!=='playing'&&S!=='win'&&S!=='over')return;
   if(EV.st!==WAVES){EV.st=WAVES;EV.sa=EV.sb=EV.sw=null;const s=JSON.stringify(WAVES);evNeed('all');for(const t in EVK)if(s.includes('"'+t+'"'))evNeed(t);}
   EV.tk=Math.min(8,EV.tk+dt*13);EV.ts=Math.min(4,EV.ts+dt*9);EV.tf=Math.min(3,EV.tf+dt*9);EV.th=Math.min(3,EV.th+dt*13);if(S==='playing')evMe(dt);const L=evEar(),F=EV.fl,nE=enemies.length;F.length=0;let a=0,ax=0,ay=0,az=0,b=0,bx=0,by=0,bz=0,w=0,wx=0,wy=0,wz=0,wn=0,nc=0,ch=0;
   for(const e of enemies){const A=e.A,t=e.type,K=EVK[t];if(!A||!K||e.hidden)continue;if(!EV.got[t])evNeed(t);const p=e.pos,dx=p.x-L.x,dy=p.y-L.y,dz=p.z-L.z,d2=dx*dx+dy*dy+dz*dz;
@@ -18117,13 +18118,13 @@ function evFrame(dt){if(!AC)return;if(!EV.raw){if(EN.ok)evLoad();return;}const S
     // 足音：足が付く時（足並みが半周するたび）に合わせる
     const g=(e.gait||0)*ENS[t==='queen'?6:e.def.mesh].K+(A.gp||0)+(e.phase||0),n=Math.floor((t==='robot'?g-1.571:g)/Math.PI),o=A.vs;
     if(t==='ant'||t==='acid'){if(gnd&&e.moving>.08&&d2<3600){const q=e.moving/(1+d2/144);a+=q;ax+=p.x*q;ay+=p.y*q;az+=p.z*q;}if(d2<196)nc++;}
-    if(n!==o){A.vs=n;if(o!=null&&gnd&&Math.abs(n-o)<3&&e.moving>.1){if(t==='robot')evS('robot_step',evStomp(e,n,d2,.10,L),1.25,42,1,1);else if(t==='queen')evS('step_l',evStomp(e,n,d2,.12,L),1.25,42,1,1);else if(t==='beetle'){if(c!==2)evS('step_m',evStomp(e,n,d2,0,L),.85,20,1,0,1);}else if(d2<36||d2<196&&EV.nc<4)evS('step_s',p,.42,7,evR(e)*(t==='acid'?.92:1.05),0,1);}}
+    if(n!==o){A.vs=n;if(o!=null&&gnd&&Math.abs(n-o)<3&&e.moving>.1){if(t==='robot')evS('robot_step',evStomp(e,n,d2,.10,L),1.45,42,1,1);else if(t==='queen')evS('step_l',evStomp(e,n,d2,.12,L),1.45,42,1,1);else if(t==='beetle'){if(c!==2)evS('step_m',evStomp(e,n,d2,0,L),1,20,1,0,1);}else if(d2<36||d2<196&&EV.nc<4)evS('step_s',p,.50,7,evR(e)*(t==='acid'?.92:1.05),0,1);}}
     if(t==='robot'){const h=Math.floor(g/Math.PI);if(h!==A.vh){if(A.vh!=null&&gnd&&e.moving>.1)evS('robot_servo',p,.42,16,1);A.vh=h;}}}
   EV.nc=nc;
   // 羽の音：近い 3 匹は 1 匹ずつ、残りは群れとしてまとめて 1 つ
   for(const {e,t} of F){const A=e.A;A.vl=1;const dr=t==='drone',up=clamp((e.vel.y||0)*.012,-.10,.12)+(A.c===1?.10*(A.u||0):0);aLoop('ef'+(A.id||(A.id=++EV.id)),dr?'edroneL':'ewaspL',dr?.40:.50,(1+up)*evR(e)*(.94+.12*((e.phase||0)*3.7%1)),e.pos,dr?13:11);}
   const mix=(k,x,y,z,q,g,nm)=>{const o=EV[k]||(q>0?EV[k]={p:new V3(x/q,y/q,z/q),g:0}:null);if(!o)return;const h=Math.min(1,dt*2.2);if(q>0){o.p.x+=(x/q-o.p.x)*h;o.p.y+=(y/q-o.p.y)*h;o.p.z+=(z/q-o.p.z)*h;}o.g+=((q>0?g:0)-o.g)*Math.min(1,dt*4);if(o.g>.012)aLoop('em'+k,nm,o.g,1,o.p,1e5);};
-  mix('sa',ax,ay,az,a,Math.min(.5,Math.sqrt(a)*.22),'eskitL');mix('sb',bx,by,bz,b,Math.min(.35,Math.sqrt(b)*.16),'espidL');
+  mix('sa',ax,ay,az,a,Math.min(.5,Math.sqrt(a)*.22)*(AS.g.sskitL||1),'eskitL');mix('sb',bx,by,bz,b,Math.min(.35,Math.sqrt(b)*.16),'espidL');
   mix('sw',wx,wy,wz,wn>3?w:0,Math.min(.34,Math.sqrt(Math.max(0,wn-3))*.075*w/Math.max(1,wn)*2),EV.got.wasp?'ewaspL':'edroneL');}
 // 前からある電子音（向きも距離も無い）は、新しい音があるときは鳴らさない
 {const q=sfx.spit,r=sfx.roar,h=sfx.hurt,l=sfx.reload;
@@ -18131,6 +18132,71 @@ function evFrame(dt){if(!AC)return;if(!EV.raw){if(EN.ok)evLoad();return;}const S
  sfx.reload=()=>{if(!EV.v.sol_mag0)l.call(sfx);}; // 手の動きに合わせて evMe が鳴らす
  sfx.spit=()=>{if(!EV.v.acid_spit&&!EV.v.queen_spew)q.call(sfx);};
  sfx.roar=()=>{if(EV.v.queen_roar){if(!enemies.some(e=>e.type==='queen'&&e.dead&&e.deathT>13))playS(EV.v.queen_roar[0],{gain:.6,rate:.82,lp:2400});}else r.call(sfx);};}
+/* ===== 足回りの音：履帯、エンジン、足音 =====
+   音は asset/snd/ashi_snd.py が、だれでも使える録音（CC0）の粒と計算を合わせて作った fp/x/ashi.bin。読めないうちは、前の音（part_tank.js の tkSound、part_evo.js の foot_h など）で鳴る
+   履帯は左右 1 本ずつ鳴らす（曲がるときは、外側が速く、内側がおそい）。速さごとの 4 つの音のうち、となり合う 2 つを混ぜる。エンジンも、回り方のちがう 3 つを混ぜる
+   人の足音は、足もとの種類（asSurf）で変える。敵の足音（step_s など）は、名前ごと置きかえる */
+const AS={h:null,raw:null,o:0,ld:0,rt:0,got:{},v:{},g:{},la:{},q:[],pm:0,ft:0,n:0,t:0};
+const ASG={foot:['fa','fs','fg','fw','fk','fl'],iron:['fm'],wild:['fh'],cave:['fr','fg','fw','fk','fl'],ant:['step_s','step_m','skitL'],acid:['step_s','step_m','skitL'],beetle:['step_m','step_l'],queen:['step_l'],robot:['robot_step'],tank:['trk','scrL','grsL','grhL','grwL','eng','turL','tclk','tgo','tstp'],car:['eng','tyrL','grsL','grwL','turL']};
+async function asLoad(){if(AS.ld||performance.now()<AS.rt)return;AS.ld=1;AS.rt=performance.now()+20000;try{const q=await fetch('fp/x/ashi.bin');if(!q.ok)throw new Error('ashi '+q.status);const b=await q.arrayBuffer(),n=new DataView(b).getUint32(0,true);AS.h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));AS.o=4+n;AS.raw=b;}catch(e){AS.ld=0;console.warn('足の音',e);}}
+// h の中身は [始まり, 長さ, つなぎ目のない音なら秒数, 鳴らすときの倍率]。読みほどいたあとの片づけ（asFit）は、コマが止まらないように、1 つずつ間をあけてする
+function asDec(k){const [o,l]=AS.h[k];AS.n++;AC.decodeAudioData(AS.raw.slice(AS.o+o,AS.o+o+l),b=>{AS.q.push([k,b]);if(!AS.pm){AS.pm=1;asPump();}},()=>{AS.n--;});}
+function asPump(){const q=AS.q.shift();if(!q){AS.pm=0;return;}const k=q[0],[,,L,g]=AS.h[k],[b,t]=asFit(k,q[1],L);AS.n--;setTimeout(asPump,14);
+  if(L){SFX.buf['a_s'+k]=b;SFX.off['a_s'+k]=t;ARM.lp['s'+k]=L;AS.g['s'+k]=g;if(k==='skitL'){SFX.buf.a_eskitL=b;SFX.off.a_eskitL=t;ARM.lp.eskitL=L;}return;}
+  const n=k.replace(/\d+$/,''),nm='s_'+k;SFX.buf[nm]=b;SFX.off[nm]=t;AS.g[nm]=g;(AS.v[n]=AS.v[n]||[]).push(nm);if(EV.v[n]!==AS.v[n]&&/step/.test(n))EV.v[n]=AS.v[n];}
+// 使う記憶を減らす：前と後の聞こえない所を切り、高い音の少ない物（ASH）は、標本の数を半分にする。ASF は、半分にするときの重み（鳴らすときに弱まる高い音を、先に少し持ち上げておく。9kHz まで ±0.2dB）
+const ASH=/^(trk|eng|scr|tur|tyr|gr|tclk|tgo|tstp|step_[ml]|robot|skit)/,ASF=[.768,.3596,-.1926,-.1504,.0915,.0525,-.0446];
+function asFit(k,b,L){const c=b.getChannelData(0),R=b.sampleRate,E=c.length-8;let i=0,e=E,m=0;while(i<Math.min(E,6000)&&Math.abs(c[i])<=.012)i++;i=Math.max(6,i-6);
+  if(L)e=Math.min(E,i+Math.ceil((L+.1)*R)+99);else{for(let j=i;j<E;j++){const a=Math.abs(c[j]);if(a>m)m=a;}m*=.004;while(e>i+2000&&Math.abs(c[e])<m)e--;e=Math.min(E,e+400);}
+  const h=ASH.test(k),n=h?(e-i)>>1:e-i,[A,B,C,D,F,G,H]=ASF;let q;try{q=AC.createBuffer(1,n,h?R/2:R);}catch(x){return [b,i/R];}const d=q.getChannelData(0);
+  if(h)for(let j=0,z=i;j<n;j++,z+=2)d[j]=A*c[z]+B*(c[z-1]+c[z+1])+C*(c[z-2]+c[z+2])+D*(c[z-3]+c[z+3])+F*(c[z-4]+c[z+4])+G*(c[z-5]+c[z+5])+H*(c[z-6]+c[z+6]);else d.set(c.subarray(i,e));
+  if(!L)for(let j=0;j<200;j++)d[n-1-j]*=j/200;return [q,0];}
+function asNeed(t){if(AS.got[t]||!AS.raw||!AC)return;AS.got[t]=1;for(const p of ASG[t])if(!AS.got['/'+p]){AS.got['/'+p]=1;for(const k in AS.h)if(k.startsWith(p))asDec(k);}}
+// 毎コマ：要る音だけを読みほどく。敵の足音は、その作戦に出る種類だけ（EV.got）、車両の音は、近くに車両があるときだけ
+function asFrame(dt){if(!AC)return;if(!AS.raw){if(EN.ok)asLoad();return;}if((AS.t-=dt)>0)return;AS.t=.5;asNeed(CAVE?'cave':'foot');for(const t in EV.got)if(ASG[t])asNeed(t);if(!CAVE&&!AS.got.iron&&bridges.some(b=>b.vst))asNeed('iron');if(NXG.on)asNeed('wild');
+  for(const v of VEH.list)if(!v.dead&&(v===VEH.cur||v===coMaV()||Math.hypot(v.pos.x-P.pos.x,v.pos.z-P.pos.z)<70))asNeed(v.kind==='tank'?'tank':'car');}
+// ---- 足もとの種類：fr 地底の岩、fm 鉄の階段、fg がれき、fw 川、fs 土と草、fa かたい道と屋上
+function asSurf(x,y,z){if(CAVE)return 'fr';const g=groundY(x,z);if(y>g+.16)for(const b of bridges)if(b.vst&&b.alive&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)return 'fm';
+  const t=atTop(x,z);if(t>g+.04&&y<t+.45)return 'fg';if(y>g+.3)return 'fa';return vtRiv(x,z)?'fw':evSoft(x,z)||vtSoil(x,z)?'fs':'fa';}
+// 足もとのしげみ（part_under.js の升目の一覧）：近くに生えている株の大きさの合計
+function asBush(x,z){if(!UND.ok||UND.B)return 0;const i=Math.floor(x/UND.T),j=Math.floor(z/UND.T),L=UND.Q.get(i*4096+j);let k=0;if(L)for(const A of L)for(let o=0;o<A.length;o+=8)if((A[o]-x)**2+(A[o+2]-z)**2<.55)k+=A[o+4];return k;}
+function asPlay(n,x,y,z,g,f,rate,pan){const v=AS.v[n];if(!v)return false;let i=Math.random()*v.length|0;if(v.length>1&&i===AS.la[n])i=(i+1)%v.length;AS.la[n]=i;const nm=v[i],G=g*(AS.g[nm]||1),r=(rate||1)*rand(.96,1.05);if(pan!=null&&!VR.on)return playS(nm,{gain:G,rate:r,pan});return playAt(nm,_evp.set(x,y,z),{gain:G,ref:f,rate:r});}
+// 1 歩（g＝足の強さ .5〜1、me＝自分）。左右の足で、高さと向きを少し変える。ぬれた道では、水の音を少し足す
+function asFoot(x,y,z,g,me){const n=asSurf(x,y,z);if(!AS.v[n]||!AC)return false;const L=evEar(),d=Math.hypot(x-L.x,y-L.y,z-L.z);if(!me){if(d>26||EV.tf<1)return true;EV.tf--;}
+  const s=(AS.ft^=1)?1:-1,r=(1+s*.022)*(.93+.07*g),pan=me?s*.09:null,q=g*(me?.36:.32),f=5;asPlay(n,x,y,z,q,f,r,pan);if(n==='fa'&&WETU.value>0&&y<groundY(x,z)+.3)asPlay('fw',x,y,z,q*.42,f,r*1.12,pan);
+  if(n==='fs'&&d<16){const b=asBush(x,z);if(b>.3)asPlay('fh',x,y+.3,z,q*(.30+.30*Math.min(1,b*.6)),f,r,pan);}
+  if(me||d<7)asPlay('fk',x,y+.9,z,(me?.075:.06)*g*g,f,rand(.94,1.08),pan);return true;}
+function asLand(x,y,z,k){if(!AS.v.fl)return false;const n=asSurf(x,y,z);asPlay('fl',x,y,z,.24*k,6,1,0);asPlay(n,x,y,z,.20*k,6,.88,0);return true;}
+// ---- 車両 1 台（乗っている車両か、相方の車両）
+const ASE=[38,78,122],ASV=[1.5,3.2,6,10.5],ASN={e:['seng0L','seng1L','seng2L'],t:['strk0L','strk1L','strk2L','strk3L']},ASK={tank:1,scout:1.42,apc:1.10,mlrs:1.05};
+const _asP=[new V3(),new V3(),new V3()],asG=n=>AS.g[n]||1;
+// となり合う 2 つを混ぜる。e＝音の高さを、速さにどれだけ合わせるか（1 でぴったり）
+function asMix(id,N,R,f,g,p,ref,e,k,so){let i=0;while(i<N.length-2&&f>R[i+1])i++;const t=clamp((f-R[i])/(R[i+1]-R[i]),0,1)*1.5708,a=Math.cos(t),b=Math.sin(t);if(a>.03)aLoop(id+i,N[i],g*a,k*Math.pow(Math.max(.05,f/R[i]),e),p,ref,so,id);if(b>.03)aLoop(id+(i+1),N[i+1],g*b,k*Math.pow(f/R[i+1],e),p,ref,so,id);}
+// 新しい音の用意ができているか。できていれば、前の音を消して、こちらに替える
+function asOn(on){if(!AS.got.tank&&!AS.got.car||!SFX.buf.a_seng2L||!SFX.buf.a_sgrwL)return false;let S=TK.snd;if(S&&S.out){const T=AC.currentTime;S.out.gain.setTargetAtTime(0,T,.12);for(const o of [...S.O.map(q=>q[0]),S.nb,S.kn,S.tb,S.ts,S.mo])try{o.stop(T+1);}catch(e){}TK.snd=S=null;}
+  if(!on)TK.snd=null;else if(!S)TK.snd=asNew();return true;}
+const asNew=()=>({nw:1,rpm:0,on:0,mv:0,gs:0,gh:0,gw:0,tr:0,ck:1,sf:'fa',st:0,ls:0,th:0,q:0});
+// 自分も車両に乗っているときに、そばを走る相方の車両
+function asMate(dt){const v=VEH.cur&&coMaV();if(!v||v===VEH.cur||v.dead||Math.hypot(v.pos.x-P.pos.x,v.pos.z-P.pos.z)>120){AS.s2=null;return;}asVeh(v,dt,0,AS.s2=AS.s2||asNew(),'b');}
+// id＝鳴らす音の名前の頭（a は 1 台目、b は、自分も乗っているときの相方の車両）
+function asVeh(v,dt,tr,S,id){const own=v===VEH.cur,D=vkD(v),tk=v.kind==='tank',sp=Math.abs(v.spd),wy=v.wy||0,aw=Math.abs(wy),th=Math.abs(v.thr||0),load=clamp(th*.55+sp/(D.spd||11)*.55+aw*(tk?.35:.05),0,1.15);
+  S.rpm+=(load-S.rpm)*Math.min(1,dt*(load>S.rpm?1.6:1.1));S.on=Math.min(1,S.on+dt*2.2);S.th+=(th-S.th)*Math.min(1,dt*5);const m=S.on*(own?1:.9),ref=22,far=!own&&(id==='b'||Math.hypot(v.pos.x-P.pos.x,v.pos.z-P.pos.z)>30);
+  const hx=Math.sin(v.yaw),hz=Math.cos(v.yaw),up=own&&!VR.on,at=(o,x,y,z)=>o.set(v.pos.x+hz*x+hx*z,up?P.pos.y+3.2:v.pos.y+y,v.pos.z-hx*x+hz*z),one=(n,g,r)=>own&&!VR.on?asPlay(n,0,0,0,g,20,r,0):asPlay(n,v.pos.x,v.pos.y+.6,v.pos.z,g,24,r);
+  // エンジン
+  asMix(id+'e',ASN.e,ASE,38+S.rpm*73,m*(.35+.11*S.rpm+.06*S.th),own&&!VR.on?null:at(_asP[2],0,1,tk?-2.6:1.2),ref,1,ASK[v.kind]||1);
+  if(tr>S.tr)S.tr=tr;else S.tr+=(tr-S.tr)*Math.min(1,dt*7);if(S.tr>.05&&SFX.buf.a_sturL)aLoop(id+'tu','sturL',m*asG('sturL')*clamp(S.tr*.34,0,.15),.78+Math.min(1,S.tr)*.4,own?null:_asP[2],ref);
+  // 地面の種類
+  if((S.st-=dt)<=0){S.st=.25;S.sf=asSurf(v.pos.x,v.pos.y,v.pos.z);}const s=Math.min(1,sp/9),w=S.sf==='fw',o=S.sf==='fs'||S.sf==='fg',j=Math.min(1,dt*4),G=(k,q)=>S[k]+=(q-S[k])*j;G('gw',w?.42*Math.pow(s,.6):0);G('gs',o?.30*Math.pow(s,.8)+(tk?aw*.22:0):0);G('gh',!w&&!o&&tk?.16*Math.pow(s,.8)+aw*.08:0);
+  if(!far){if(S.gw>.015)aLoop(id+'gw','sgrwL',m*S.gw,.85+s*.3,own?null:_asP[2],ref);if(S.gs>.015)aLoop(id+'gs','sgrsL',m*S.gs,.75+s*.4,own?null:_asP[2],ref);if(S.gh>.015&&SFX.buf.a_sgrhL)aLoop(id+'gh','sgrhL',m*S.gh,.75+s*.45,own?null:_asP[2],ref);}
+  if(!tk){if(sp>.6&&SFX.buf.a_styrL)aLoop(id+'ty','styrL',m*.44*Math.pow(Math.min(1,sp/18),.8),.72+.5*Math.min(1,sp/20),own?null:_asP[2],ref);return;}
+  // 履帯：左と右
+  const lv=[Math.abs(v.spd-wy*1.47),Math.abs(v.spd+wy*1.47)],mv=Math.max(lv[0],lv[1]);if(far)lv[0]=lv[1]=(lv[0]+lv[1])/2;
+  for(let i=0;i<(far?1:2);i++){const q=lv[i];if(q<.06)continue;asMix(id+'t'+i,ASN.t,ASV,q,m*(far?1.3:1)*Math.min(1,q/.55)*(.17+.33*Math.pow(Math.min(1,q/11),.7)),at(_asP[i],far?0:i?-1.47:1.47,.5,0),ref,.6,i?1.012:1,i?1.31:.12);}
+  if(aw>.04&&SFX.buf.a_sscrL)aLoop(id+'sc','sscrL',m*asG('sscrL')*Math.pow(Math.min(1,aw/.55),1.4)*(.24-.17*Math.min(1,sp/8)),.85+aw*.3,own?null:_asP[2],ref);
+  // 動き出し、止まりぎわ、ときどき大きく鳴る板
+  if(S.mv<.2&&mv>.35&&time-S.q>1.2)one('tgo',.34,1);if(mv>.35)S.mv=1;else if(mv<.12)S.mv=0;if(mv>.35)S.q=time;
+  if(S.ls>=2.05&&sp<2.05&&th<.08&&aw<.3)one('tstp',.36,1);S.ls=sp;
+  if((S.ck-=dt*Math.min(1.4,mv/3))<=0){S.ck=rand(.5,2.4);one('tclk',rand(.10,.30)*(.6+.4*Math.min(1,mv/8)),rand(.9,1.12));}}
 // ================= 画面いっぱい：iPhone の Safari は、上へなぞるとバーが消える。PC と Android は「全画面」のボタン =================
 // iPhone の Safari には、動画のほかを全画面にする機能が無い（iOS 27.3 でも）。バーが畳まれるのは、文書そのものが指で上へ送られたときだけ。
 // そこで、文書を画面よりずっと長くしておき（ゲームの物は全部 position:fixed なので、送られても動かない）、バーが出ている間だけ、
