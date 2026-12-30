@@ -1,11 +1,30 @@
-# 高架道路、神社、塔など、大きな物が壊れる（part_kowa.js：しくみ、part_kohw.js：高架道路）
-i=s.index("function farFrame"); s=s[:i]+open('part_kowa.js',encoding='utf-8').read()+open('part_kohw.js',encoding='utf-8').read()+s[i:]
+# 高架道路、神社、塔など、大きな物が壊れる（part_kowa.js：しくみ、part_kohw.js：高架道路、part_kowb.js：神社と、街の目印）
+i=s.index("function farFrame"); s=s[:i]+open('part_kowa.js',encoding='utf-8').read()+open('part_kohw.js',encoding='utf-8').read()+open('part_kowb.js',encoding='utf-8').read()+s[i:]
 # ---- 街を作るとき：どの物が高架道路の物かを覚え、全部作り終えてから、壊れる単位に分ける
 r("function clearMap(){atClear();","function clearMap(){koClear();atClear();")
 r("vtDip();}\n  else if(type==='forest')genForest();","vtDip();koReg(type);}\n  else if(type==='forest')genForest();")
 r("  slab(cx,(z0+z1)/2,w,L,H,deckMat(),true);","  const kw=koMark();koDeck(slab(cx,(z0+z1)/2,w,L,H,deckMat(),true),xa);")
 r("if(twTake(lm,{name:'高架の街灯',d0:MOB?40:80,tr:.32,te:.03}))worldGroup.add(lm);","kw.lamp=twTake(lm,{name:'高架の街灯',d0:MOB?40:80,tr:.32,te:.03});if(kw.lamp)worldGroup.add(lm);else kw.lamp=TWS.L[TWS.L.length-1];")
 r("  if(VR.st)vstDeck(ZS,R0,xa,H);","  if(VR.st)vstDeck(ZS,R0,xa,H);\n  koHwMark(kw,{R0,xa,xb,z0,z1,H,PZ,ZS,GA});")
+# ---- 神社と目印：足した物の一覧と、神社の形の中の番号を覚える
+r("    atLand(k,cx,cz,n0_,m0_);}","    atLand(k,cx,cz,n0_,m0_);koLand(k,cx,cz,n0_,m0_);}")
+r("H.side=side;H.pt=pt;","H.at=()=>A[0].p.length/3;H.side=side;H.pt=pt;")
+r("rp=shC('#d9c59a');\n","rp=shC('#d9c59a'),mk=[],km=n=>mk.push([n,H.at()]);km('hall');\n")
+r("    const tz=13;for(const s of [1,-1]){","    km('torii');const tz=13;for(const s of [1,-1]){")
+r("  for(const s of [1,-1]){const x=s*4.2;K.lath(x,7,","  for(const s of [1,-1]){km('lan'+s);const x=s*4.2;K.lath(x,7,")
+r("    const X=s*3.6,Z=4.1;A(","    km('koma'+s);const X=s*3.6,Z=4.1;A(")
+r("  for(let q=0,v=2.6;v<15.4;q++){","  km('path');for(let q=0,v=2.6;v<15.4;q++){")
+r("  {const X=10,Z=4.2;for(const a of [-1.25,1.25])","  km('cho');{const X=10,Z=4.2;for(const a of [-1.25,1.25])")
+r("  {const X=-9.6,Z=3.6;for(const a of [-1.3,0,1.3])","  km('ema');{const X=-9.6,Z=3.6;for(const a of [-1.3,0,1.3])")
+r("  for(const s of [1,-1]){A(s*15.35,0,-15.5,","  km('rim');for(const s of [1,-1]){A(s*15.35,0,-15.5,")
+r("  SHG=K.done();SHG.userData.keep=true;","  SHG=K.done();SHG.userData.keep=true;SHG.userData.mk=mk;")
+r("if(twTake(im,{name,d0:MOB?d0:d0*2.5,tr:.3,te:.006}))worldGroup.add(im);}","const mt=new M4(),tk=(im.getMatrixAt(0,mt),twTake(im,{name,d0:MOB?d0:d0*2.5,tr:.3,te:.006}));if(tk)worldGroup.add(im);shPut.l={g,m:mt,s:tk||TWS.L[TWS.L.length-1],ap:atDeco.l};}")
+r("神社:.18,","")   # 神社の、人が乗る高さの地図は、部分ごとに作る（koShrine）
+r("function atDeco(im,o){const s=o&&AT_DE[o.name];","function atDeco(im,o){atDeco.l=[];const s=o&&AT_DE[o.name];")
+r("for(let i=0;i<im.count;i++)atSet(q,A,i*16);}","for(let i=0;i<im.count;i++)atDeco.l.push(atSet(q,A,i*16));}")
+r("  if(k==='shrine')return atLook('la:'+k,L,[[shGeo(),new THREE.Matrix4().makeRotationY(Math.PI)]],cx,cz,0);","  if(k==='shrine')return;")
+r("const ruKind=b=>b.insts?","const ruKind=b=>b.kd?b.kd:b.insts?")
+r("for(const b of buildings)if(b.hp!==Infinity)asNeed('g_'+ruKind(b));}","for(const b of buildings)if(b.hp!==Infinity)asNeed('g_'+ruKind(b));for(const K of KO().L)asNeed('g_'+(K.kd||'rc'));}")
 # ---- 描き方（スマホと PC）：区間ごとの形は、材質ごとに全長で 1 つにまとめ、どこがどの区間かを覚える
 r("A.color?A.color.itemSize:0,big?'B':","A.color?A.color.itemSize:0,o.userData.ko?'K':big?'B':")
 r("i+=x?x.count:c;v+=c;gone.add(o);g.dispose();}","if(o.userData.ko)o.userData.koM=[null,v,c];i+=x?x.count:c;v+=c;gone.add(o);g.dispose();}")
