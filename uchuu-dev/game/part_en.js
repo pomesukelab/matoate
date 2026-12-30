@@ -134,11 +134,15 @@ vec3 enWg(vec3 p){float f=aAnim.y,w=aW.y,t=aAnim.x-aW.z*.34-w*.35,a=mix(-.16-w*.
 const _enF=new THREE.Frustum(),_enP=new M4(),_enB=new THREE.Sphere(),_enM=new M4(),EP=new Float32Array(16);
 function enUp(m,n,vis){m.count=n;m.visible=vis&&n>0;if(!n)return;const up=(a,k)=>{a.updateRange.count=n*k;a.needsUpdate=true;},ib=m.geometry.userData.ib;up(m.instanceMatrix,16);up(m.instanceColor,3);if(ib)up(ib,16);else up(m.geometry.attributes.aAnim,4);}
 function enSet(m,i,r,g,b){_m2.toArray(m.instanceMatrix.array,i*16);m.geometry.userData.ib.array.set(EP,i*16);const c=m.instanceColor.array;c[i*3]=r;c[i*3+1]=g;c[i*3+2]=b;}
+// 拡大して見ている向き（Quest の銃の照準器と、車両の砲手のモニター）：d＝向き、t＝映す広さ、k＝何倍近くにいるものとして見るか、n＝増えた点の数
+// ここにいる遠くの敵は、2 段目までの細かい形にする（そうしないと、拡大した絵の中で角ばって見える）。いちばん細かい形は使わず、増える分にも上限（三角形で 1 万ほど。アリなら 9 体、歩行兵器なら 2 体）
+const EZ={on:false,d:new V3(),t:0,k:1,n:0};
+function enZoom(vr){const s=vr&&VSC.on,C=s?VSC.cam:vr&&MON.on&&MON.k!=='mlrs'?MON.cam:null;EZ.n=0;if(!(EZ.on=!!C))return;const t=Math.tan(C.fov*Math.PI/360);C.getWorldDirection(EZ.d);EZ.t=t*Math.hypot(1,C.aspect);EZ.k=t/(s?.24:.133);}
 function enSync(time){const cp=camera.position,vr=VR.on,C=EN.c,H=EN.n,D=vr?END.v:END.p,cap=vr?ENM.v:ENM.p,hc=vr?ENH.v:ENH.p,kd=EN.kd;let sh=0,w0=0,w1=0,no=0;if(meshes[0][0].visible)enHide();
   _vd.set(0,0,-1).applyQuaternion(camera.quaternion);const yaw=Math.atan2(_vd.x,_vd.z),fx=Math.sin(yaw),fz=Math.cos(yaw),steep=Math.abs(_vd.y)>.72,q=vr?VRC.q*VRC.lod/24:1,far=vr?scene.fog.far+20:1e9,sr=vr?VL.dynR+4:(sun.shadow.camera.right||50)*1.1,sf=vr?VL.dynR*.55:sr*.5,sx=cp.x+fx*sf,sz=cp.z+fz*sf,cast=vr||meshes[0][0].castShadow&&sun.castShadow,disc=vr||!meshes[0][0].castShadow; // disc：足もとの丸い影。スマホと PC で本物の影が出るときは描かない（写実版と同じ）
   const zf=vr?1:Math.min(1,Math.tan(camera.fov*Math.PI/360)/.7);{const w=vr?15:clamp(renderer.domElement.height*.0155,5,20)/zf;for(const u of EN.U)u.enS.value.w=w;} // zf：のぞいて画角が狭いときは、そのぶん近くにいるものとして細かさを選ぶ
   if(!vr){camera.updateMatrixWorld();_enF.setFromProjectionMatrix(_enP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));}
-  for(const c of C)c.fill(0);H.fill(0);const dt=clamp(time-(EN.t||0),0,.1),ka=1-Math.exp(-dt*14);EN.t=time;EN.f=(EN.f|0)+1;
+  enZoom(vr);for(const c of C)c.fill(0);H.fill(0);const dt=clamp(time-(EN.t||0),0,.1),ka=1-Math.exp(-dt*14);EN.t=time;EN.f=(EN.f|0)+1;
   for(const e of enemies){if(e.hidden)continue;if(!e.vo)enEase(e,0,1);const mi=e.def.mesh,k=e.type==='queen'?6:mi,O=ENS[k],s=e.s,R=O.R*s,dx=e.pos.x-cp.x,dz=e.pos.z-cp.z,d=Math.sqrt(dx*dx+dz*dz),S=EN.S[k],A=e.A||actNew(e);
     const inS=cast&&H[k]<Math.min(hc,S.instanceMatrix.count)&&!(vr&&e.def.fly)&&(e.pos.x-sx)*(e.pos.x-sx)+(e.pos.z-sz)*(e.pos.z-sz)<(sr+(vr?0:R*.6))**2;let vis=d<far;
     if(vis){if(vr)vis=steep||d<R||dx*fx+dz*fz>d*.34-R*.6;else{const p=e.cq?e.cp:e.pos;_enB.center.set(p.x,p.y+(e.cq?0:1.6*s),p.z);_enB.radius=R;vis=_enF.intersectsSphere(_enB);}}
@@ -161,7 +165,9 @@ function enSync(time){const cp=camera.position,vr=VR.on,C=EN.c,H=EN.n,D=vr?END.v
     EP[0]=a0;EP[1]=a1;EP[2]=e.dead?A.td:time+ph*9;EP[3]=Math.round((clamp(o[11],-.9,3)+1)*100)+clamp(o[10],0,.98);EP[4]=A.q.x;EP[5]=A.q.y;EP[6]=A.q.z;EP[7]=A.T.y;EP[8]=o[6];EP[9]=o[7];EP[10]=o[8];EP[11]=A.T.z;EP[12]=e.gone||0;EP[13]=A.T.x;EP[14]=o[9];EP[15]=e.dead&&k!==5?A.sw>.01?A.sw:-A.bk:o[12];if(!e.dead)hmKeep(A,k);if(k===5){EP[2]=A.dm;mchKeep(A);}
     const t=e.tint||e.def.tint,z=(e.dead?A.bn?.7:k===5?.9:.55:1)*(.93+.14*((ph*7.31)%1)),r=t[0]*z,g=t[1]*z,b=t[2]*z;
     if(inS)enSet(S,H[k]++,1,1,1);
-    if(vis){const L=EN.L[k],c=C[k],dd=d*zf/Math.max(1,s*.8)*(e.dead?1.35:1);let l=dd<D[0]*q*kd[0]?0:dd<D[1]*q*kd[1]?1:dd<D[2]*q*kd[2]?2:3;while(l<3&&c[l]>=Math.min(cap[l],L[l].instanceMatrix.count)){EN.ov[l]=1;l++;}const m=L[l],i=c[l];if(i<m.instanceMatrix.count){c[l]++;enSet(m,i,r,g,b);
+    if(vis){const L=EN.L[k],c=C[k],dn=d/Math.max(1,s*.8)*(e.dead?1.35:1);let dd=dn*zf,l=dd<D[0]*q*kd[0]?0:dd<D[1]*q*kd[1]?1:dd<D[2]*q*kd[2]?2:3;
+      if(l>1&&EZ.on&&EZ.n<3e4){const y=e.pos.y+1.6*s-cp.y,a=dx*EZ.d.x+y*EZ.d.y+dz*EZ.d.z,w=a*EZ.t+R;if(a>0&&d*d+y*y-a*a<w*w){dd=dn*EZ.k;const m=dd<D[1]*q*kd[1]?1:dd<D[2]*q*kd[2]?2:3;if(m<l){EZ.n+=L[m].geometry.index.count-L[l].geometry.index.count;l=m;}}}
+      while(l<3&&c[l]>=Math.min(cap[l],L[l].instanceMatrix.count)){EN.ov[l]=1;l++;}const m=L[l],i=c[l];if(i<m.instanceMatrix.count){c[l]++;enSet(m,i,r,g,b);
         if(k===2){const n=dd<D[1]*q&&w0<EN.W[0].instanceMatrix.count,M=EN.W[n?0:1],j=n?w0++:w1++,W=M.geometry.attributes.aAnim.array,f=M.instanceColor.array,y=e.dead?.5:1;_enM.compose(A.T,A.q,_s.set(1,1,1)).premultiply(_m).multiply(TL).toArray(M.instanceMatrix.array,j*16);W[j*4]=time*e.def.legSpeed*1.15+ph*9;W[j*4+1]=!e.dead||e.sl&&e.sl.fl&&e.sl.t<e.sl.T?1:A.td<7&&Math.sin(A.td*2.7+ph*9)>.86?.55:0;f[j*3]=f[j*3+1]=f[j*3+2]=y;}}} // 羽は胸に付いて動く
     if(disc&&(vis||!vr)&&!(vr&&inS)&&sh<(vr?200:600)&&(!vr||d<90)&&!(e.dead&&e.deathT<.8)){const h=e.pos.y-e.floor;if(h<25&&!e.climb){_p.set(e.pos.x+e.vo.a,e.floor+(vr?.06:.04),e.pos.z+e.vo.c);_s.setScalar(e.r*1.15*(1-h/30));_q.identity();_m.compose(_p,_q,_s);shadowMesh.setMatrixAt(sh++,_m);}}}
   // 近い段の数が上限を超えたら、その段の距離を少しずつ縮める（手前の敵が粗くならないように）
