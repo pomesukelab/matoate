@@ -26,7 +26,7 @@ r("for(let p=0;p<=5;p++)solidBox(x0-2.5,z0b+1+p*6,.25,.25,4.1,am);}\n      n++;}
 r("bridges.push(br);n++;\n  }\n}\nfunction dropRails","KO().ld.push({k:'foot',cx:vert?R0+H:A0,cz:vert?A0:R0+H,q:vert?0:1,H,br,bi:bridges.length});bridges.push(br);n++;\n  }\n}\nfunction dropRails")
 r("for(const br of bridges){if(!br.alive)continue;const cx=clamp(p.x,br.minX,br.maxX)","for(const br of bridges){if(!br.alive||br.ko)continue;const cx=clamp(p.x,br.minX,br.maxX)")
 r("if(br&&br.alive){br.hp=0;br.alive=false;if(br.mesh)br.mesh.visible=false;dropRails(br);if(!e[3])","if(br&&br.ko){koBreak(br.ko,[0,0,0,0],e[3]);}else if(br&&br.alive){br.hp=0;br.alive=false;if(br.mesh)br.mesh.visible=false;dropRails(br);if(!e[3])")   # 前の版の相手は 'ko' を知らないので、'br' も送る（koBreak）
-r("if(b&&b.alive&&!b.fixed){b.hp=0;b.alive=false;","if(b&&b.ko){koBreak(b.ko,[0,0,0,0],1);}else if(b&&b.alive&&!b.fixed){b.hp=0;b.alive=false;")
+r("if(b&&b.alive&&!b.fixed){b.hp=0;b.alive=false;","if(b&&b.ko){if(!R.ko)koBreak(b.ko,[0,0,0,0],1);}else if(b&&b.alive&&!b.fixed){b.hp=0;b.alive=false;")   # 歩道橋：前の版で作ったセーブだけ、ここで壊す（新しいセーブは koLoad が、向きも同じに壊す）
 # ---- 港のクレーンと照明塔
 r("atLook('crane',buildings.slice(-4),[[cg]],B-12,cz,.12);}","atLook('crane',buildings.slice(-4),[[cg]],B-12,cz,.12);KO().ld.push({k:'crane',cx:B-12,cz,bs:buildings.slice(-4),ob:[m]});}")
 r("atLook('rtg',buildings.slice(-6),[[g]],cx,cz,.12);","atLook('rtg',buildings.slice(-6),[[g]],cx,cz,.12);KO().ld.push({k:'rtg',cx,cz,bs:buildings.slice(-6),ob:[m]});")
@@ -40,7 +40,9 @@ r("for(const b of buildings)if(b.hp!==Infinity)asNeed('g_'+ruKind(b));}","for(co
 r("A.color?A.color.itemSize:0,big?'B':","A.color?A.color.itemSize:0,o.userData.ko?'K':big?'B':")
 r("i+=x?x.count:c;v+=c;gone.add(o);g.dispose();}","if(o.userData.ko)o.userData.koM=[null,v,c];i+=x?x.count:c;v+=c;gone.add(o);g.dispose();}")
 r("m.receiveShadow=L[0].receiveShadow;worldGroup.add(m);}\n  if(gone.size)","m.receiveShadow=L[0].receiveShadow;worldGroup.add(m);for(const o of L)if(o.userData.koM)o.userData.koM[0]=m;}\n  if(gone.size)")
-r("for(const n in BK){const d=BK[n];if(d.items.length&&d.ctr)add(d.ctr,d.mat);}","for(const n in BK){const d=BK[n];if(d.items.length&&d.ctr)add(d.ctr,d.mat);}for(const K of KO().L)for(const q of K.src)if(q.im)add(q.im.hi||q.im.geometry,q.im.mat||q.im.material);",2)   # スマホと PC（ruWarm）と、VR（vwmBreak）の両方
+r("const l=g.children[g.children.length-1];let n=3;","koWarm((q,m)=>{const a=shade(new THREE.Mesh(q,m),!m.transparent,true);a.frustumCulled=false;g.add(a);});const l=g.children[g.children.length-1];let n=3;")   # スマホと PC（ruWarm）
+r("if(c)add(c.mesh.geometry,b);}} // 最後は、爆発して焼けた車","if(c)add(c.mesh.geometry,b);} // 最後は、爆発して焼けた車\n  koWarm((q,m)=>{const a=shade(new THREE.Mesh(q,m),!m.transparent,true);a.userData.vwK=true;a.frustumCulled=false;g.add(a);});}")   # VR（vwmBreak）
+r("if(debrisMesh.visible&&debrisMesh.count)_dyn.push(debrisMesh);return _dyn;}","for(const K of KO().F)if(Math.hypot(K.x-c.x,K.z-c.z)<R+K.r)for(const o of K.M)if(o.mesh.castShadow)_dyn.push(o.mesh);if(debrisMesh.visible&&debrisMesh.count)_dyn.push(debrisMesh);return _dyn;}")   # VR：落ちている間の影
 # ---- 傷
 r("  if(NET.guest)return;\n  if(b.state!==0||b.hp===Infinity)return;b.hp-=dmg;","  if(NET.guest)return;if(b.ko){koHit(b.ko,dmg,null);return;}\n  if(b.state!==0||b.hp===Infinity)return;b.hp-=dmg;")
 r("  if(!visual)for(const b of buildings){\n    if(b.state!==0)continue;\n    const cx=clamp(p.x,b.minX,b.maxX),cy=clamp(p.y,0,b.top)","  if(!visual)koBoom(p,R,dmg);\n  if(!visual)for(const b of buildings){\n    if(b.state!==0||b.ko)continue;\n    const cx=clamp(p.x,b.minX,b.maxX),cy=clamp(p.y,0,b.top)")
