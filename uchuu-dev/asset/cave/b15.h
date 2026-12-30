@@ -65,7 +65,7 @@ static void honeyP(float x,float z,float r,rng*R){if(NHP<24){HPL[NHP].x=x;HPL[NH
 static v3 HNY[90];static int NHN; // 下がった腹の、いちばん下（しずくの糸をあとで付ける）
 static void bra15B(rng*R){float U0=UL(B15,0),L=LN[B15].L;const v3 VI=V(.62f,.16f,.95f),AM=V(1.25f,.50f,.10f),HL=V(1,.58f,.18f);v3 fl=V(.84f,.62f,.56f);forkS(B15,8.5f,R);
   // 入口の道：あばら、膜、小さな蜜つぼ
-  for(float m=14;m<80;m+=8.6f){smp q=atS(U0+m);ribN(V(q.x,gy(q.x,q.z)+1.6f,q.z),V(q.tz,0,-q.tx),.46f+.16f*rnf(R),fl,R);}
+  RIBL=1.6f;for(float m=14;m<80;m+=8.6f){smp q=atS(U0+m);ribN(V(q.x,gy(q.x,q.z)+1.6f,q.z),V(q.tz,0,-q.tx),.46f+.16f*rnf(R),fl,R);}
   for(int i=0,n=0;i<90&&n<26;i++){float u=U0+rnr(R,18,82),o=rnr(R,-6.5f,6.5f);v3 q=off(u,o,0),p,m;if(!upAt(q.x,q.z,&p,&m)||m.y>-.3f)continue;float r=rnr(R,.30f,.55f),h=r+rnr(R,.8f,1.7f),g=p.y-gy(q.x,q.z);if(g-h-r<(fabsf(o)<5?5.0f:3.0f))continue;honeyA(p,h,r,n%3==0?13:0,R);if(NHN<90)HNY[NHN++]=V(p.x,p.y-h-r,p.z);n++;}
   for(int i=0;i<9;i++){float u=U0+18+7.0f*i;int e=i&1;v3 p,m;if(wallAt(u,(e?PI:0),rnr(R,2.2f,3.4f),&p,&m)&&hypotf(p.x-atS(u).x,p.z-atS(u).z)<11&&fabsf(m.y)<.6f){m=nrm(V(m.x,m.y*.4f,m.z));float rr=rnr(R,.9f,1.6f);dome(p,m,rr,rr*rnr(R,.9f,1.3f),.35f,i%3==2?VI:AM,.7f,R);light(mad(p,m,1.5f),i%3==2?V(.66f,.24f,1):HL,24,.8f);}if(wallAt(u+3.2f,(e?0:PI),1.2f,&p,&m)&&hypotf(p.x-atS(u).x,p.z-atS(u).z)<12&&i%2==0){p=mad(p,V(m.x,0,m.z),1.6f);eggs(p.x,p.z,4,1.5f,.8f,14,R);}}
   for(int i=0;i<34;i++){float u=U0+rnr(R,12,84),a=rnr(R,.22f,.78f)*PI;v3 p,m,q,b;if(!wallAt(u,a,2.5f,&p,&m)||!wallAt(u+rnr(R,-6,6),PI-a+rnr(R,-.4f,.4f),2.5f,&q,&b))continue;v3 md=mix3(p,q,.5f);if(md.y-gy(md.x,md.z)<6.2f||len(sub(p,q))>18)continue;strand(&W,p,q,.05f+.13f*rnf(R)*rnf(R),.05f,fl,KB,9,6);}

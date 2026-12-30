@@ -102,7 +102,7 @@ static void bra14C(rng*R){float U0=UL(C14,0),L=LN[C14].L;v3 wc=V(.64f,.63f,.58f)
   for(int i=0;i<11;i++){float u=U0+rnr(R,14,54);v3 p,m;if(!wallAt(u,(i&1?PI:0),rnr(R,1.8f,4.2f),&p,&m))continue;float l=rnr(R,1.7f,2.6f);m=nrm(V(m.x,0,m.z));cocoon(mad(p,m,l*.16f),nrm(V(rnr(R,-.4f,.4f),1,rnr(R,-.4f,.4f))),l,l*.22f,mul(wc,.78f+.25f*rnf(R)),R);}cnt("まゆ");
   for(int i=0;i<4;i++)light(off(U0+16+12*i,0,5.8f),V(.60f,.86f,.92f),18,1.8f);
   // 出口の道：骨のようなすじ、光る膜、卵。卵の回廊へつながる
-  for(float m=117;m<L-14;m+=8.2f){smp q=atS(U0+m);ribN(V(q.x,gy(q.x,q.z)+1.6f,q.z),V(q.tz,0,-q.tx),.52f+.16f*rnf(R),V(.82f,.62f,.52f),R);}
+  RIBL=1.6f;for(float m=117;m<L-14;m+=8.2f){smp q=atS(U0+m);ribN(V(q.x,gy(q.x,q.z)+1.6f,q.z),V(q.tz,0,-q.tx),.52f+.16f*rnf(R),V(.82f,.62f,.52f),R);}
   for(int i=0;i<13;i++){float u=U0+122+7.4f*i;int e=i&1;v3 p,m;if(wallAt(u,(e?PI:0),rnr(R,2.4f,3.6f),&p,&m)&&hypotf(p.x-atS(u).x,p.z-atS(u).z)<11&&fabsf(m.y)<.6f){m=nrm(V(m.x,m.y*.4f,m.z));if(i%3!=2){float rr=rnr(R,.9f,1.5f);dome(p,m,rr,rr*rnr(R,1.0f,1.4f),.35f,V(1.25f,.48f,.10f),.75f,R);light(mad(p,m,1.5f),V(1,.44f,.13f),26,.8f);}}v3 h;if(wallAt(u+3.4f,(e?0:PI),1.2f,&h,&m)&&hypotf(h.x-atS(u).x,h.z-atS(u).z)<12){h=mad(h,V(m.x,0,m.z),1.7f);eggs(h.x,h.z,4,1.6f,.85f,i%2?26:14,R);}}
   for(int i=0;i<6;i++){float a=rnr(R,.3f,2.2f)+i;float x=CCX+cosf(a)*19,z=CCZ+sinf(a)*25;nea e=nearP(x,z);if(fabsf(e.o)>5.5f&&inAir(x,z,.8f))eggs(x,z,4,2.0f,.8f,24,R);}
   for(int i=0;i<5;i++)light(off(U0+128+19*i,0,6.6f),i&1?V(.50f,.64f,1.0f):V(1,.66f,.44f),22,2.2f);

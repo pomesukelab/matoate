@@ -36,7 +36,8 @@ static float*HV;static void seenFloor(const bvh*B,int n0){HV=malloc(4*(size_t)hx
 #define DMS .15f
 static unsigned char*DM;static int dw,dh;
 static float hvA(float x,float z){float u=(x-hx0)*2,v=(z-hz0)*2;int i=clampf(u,0,hx-2),j=clampf(v,0,hz-2);u=clampf(u-i,0,1);v=clampf(v-j,0,1);const float*p=HV+j*hx+i;return mixf(mixf(p[0],p[1],u),mixf(p[hx],p[hx+1],u),v);}
-#define CIN(q,i,j) (WG[(size_t)clampf(((j)+.5f)*DMS*2,0,wh-1)*ww+(int)clampf(((i)+.5f)*DMS*2,0,ww-1)]>-6)
+#define CWG(i,j) WG[(size_t)clampf(((j)+.5f)*DMS*2,0,wh-1)*ww+(int)clampf(((i)+.5f)*DMS*2,0,ww-1)]
+#define CIN(q,i,j) (CWG(i,j)>-6)
 // 半径 .3m の円で、広げてから縮める
 static void dClose(float*F){static const int O[13][2]={{0,0},{1,0},{-1,0},{0,1},{0,-1},{1,1},{1,-1},{-1,1},{-1,-1},{2,0},{-2,0},{0,2},{0,-2}};float*A=malloc((size_t)dw*dh*4);
   #define DSC for(int k=0;k<13;k++){int a=i+O[k][0],b=j+O[k][1];if(a<0||b<0||a>=dw||b>=dh)continue;size_t p=(size_t)b*dw+a;
@@ -51,7 +52,7 @@ static void dClose(float*F){static const int O[13][2]={{0,0},{1,0},{-1,0},{0,1},
 static void dKeep(float*F){size_t C=(size_t)dw*dh;float*Y=malloc(C*4),*A=malloc(C*4),*S=malloc(C*4);int*L=calloc(C,4),*Q=malloc(4*C);
   #pragma omp parallel for schedule(dynamic,16)
   for(int j=0;j<dh;j++)for(int i=0;i<dw;i++){size_t q=(size_t)j*dw+i;Y[q]=A[q]=S[q]=1e9f;if(!CIN(q,i,j))continue;float s=0,a=0;for(int v=-2;v<=2;v++)for(int u=-2;u<=2;u++){int x=i+u,y=j+v;if(x<0||y<0||x>=dw||y>=dh)continue;float f=F[(size_t)y*dw+x];a=fmaxf(a,f);if(abs(u)<2&&abs(v)<2)s=fmaxf(s,f);}
-    float h=hvA(wx0+(i+.5f)*DMS,wz0+(j+.5f)*DMS);A[q]=a+h;S[q]=s+h;if(s<3.f&&a<=s+.5f)Y[q]=s+h;} // Y：立てる所の高さ
+    float h=hvA(wx0+(i+.5f)*DMS,wz0+(j+.5f)*DMS);A[q]=a+h;S[q]=s+h;if(s<3.f&&a<=s+.5f&&CWG(i,j)>=4)Y[q]=s+h;} // Y：立てる所の高さ。人のまん中は、歩ける所のふちから .5m より内がわにしか行けない（clampB）
   // つづいて歩ける所ごとに番号を付ける。1 = 道のある所
   int nl=1;static const int d[4][2]={{1,0},{-1,0},{0,1},{0,-1}};
   #define FLD(q0,l) {int qa=0,qb=0;Q[qb++]=q0;L[q0]=l;while(qa<qb){int o=Q[qa++],i=o%dw,j=o/dw;for(int k=0;k<4;k++){int a=i+d[k][0],b=j+d[k][1];if(a<0||b<0||a>=dw||b>=dh)continue;int q=b*dw+a;if(L[q]||Y[q]>1e8f||fabsf(Y[q]-Y[o])>.5f)continue;L[q]=l;Q[qb++]=q;}}}
@@ -68,7 +69,7 @@ static void dKeep(float*F){size_t C=(size_t)dw*dh;float*Y=malloc(C*4),*A=malloc(
   // 立てない所（段のふち、岩の横、せまい穴の底）は、そこから残す所へ跳んで出られるときだけ、そのままの高さ
   long nr=0;unsigned char*Z=calloc(C,1);
   #pragma omp parallel for schedule(dynamic,16) reduction(+:nr)
-  for(int j=0;j<dh;j++)for(int i=0;i<dw;i++){size_t q=(size_t)j*dw+i;if(!CIN(q,i,j)||F[q]>=3.f)continue;int g=0;if(L[q])g=K[0][L[q]]&&K[1][L[q]];else{float y0=F[q]+hvA(wx0+(i+.5f)*DMS,wz0+(j+.5f)*DMS);char V[2*DR+1][2*DR+1]={0};int R[(2*DR+1)*(2*DR+1)][2],a=0,b=0;R[b][0]=0;R[b++][1]=0;V[DR][DR]=1;while(a<b&&!g){int u=R[a][0],v=R[a++][1],l=L[(size_t)(j+v)*dw+i+u];if(l&&K[0][l]&&K[1][l]&&Y[(size_t)(j+v)*dw+i+u]-y0<1.6f)g=1;
+  for(int j=0;j<dh;j++)for(int i=0;i<dw;i++){size_t q=(size_t)j*dw+i;if(CWG(i,j)<0||F[q]>=3.f)continue;int g=0;if(L[q])g=K[0][L[q]]&&K[1][L[q]];else{float y0=F[q]+hvA(wx0+(i+.5f)*DMS,wz0+(j+.5f)*DMS);char V[2*DR+1][2*DR+1]={0};int R[(2*DR+1)*(2*DR+1)][2],a=0,b=0;R[b][0]=0;R[b++][1]=0;V[DR][DR]=1;while(a<b&&!g){int u=R[a][0],v=R[a++][1],l=L[(size_t)(j+v)*dw+i+u];if(l&&K[0][l]&&K[1][l]&&Y[(size_t)(j+v)*dw+i+u]-y0<1.6f)g=1;
       for(int k=0;k<4;k++){int x=u+d[k][0],y=v+d[k][1];if(x<-DR||y<-DR||x>DR||y>DR||V[y+DR][x+DR]||i+x<0||j+y<0||i+x>=dw||j+y>=dh)continue;V[y+DR][x+DR]=1;if(S[(size_t)(j+y)*dw+i+x]<y0+2.f){R[b][0]=x;R[b++][1]=y;}}}}
     if(!g){Z[q]=1;nr++;}}
   for(size_t q=0;q<C;q++)if(Z[q])F[q]=fmaxf(F[q],3.05f);
@@ -89,6 +90,11 @@ static void decoMap(int t0,int t1){dw=(int)((ww-1)*.5f/DMS);dh=(int)((wh-1)*.5f/
   // 体の入らない細いすきま（幅 .6m より細い所）は、両わきの低いほうの高さまでうめる：飛ばされてはまると、出られなくなるため
   dClose(F);dKeep(F);dClose(F);long nz=0;for(size_t q=0;q<C;q++){DM[q]=(unsigned char)clampf(F[q]/.0125f+.5f,0,250);nz+=DM[q]>0;}
 
+  // 置いた物（.55m より高い物は、よじ登れない）をよけて、始まりから、どの道もはしまで歩けるか。体は半径 .45m
+  {unsigned char*H=calloc(C,1);int r=ceilf(.45f/DMS);for(int j=0;j<dh;j++)for(int i=0;i<dw;i++){size_t q=(size_t)j*dw+i;int wi=clampf(i*DMS*2,0,ww-1),wj=clampf(j*DMS*2,0,wh-1);H[q]=WG[(size_t)wj*ww+wi]>3;}
+    for(int j=0;j<dh;j++)for(int i=0;i<dw;i++)if(DM[(size_t)j*dw+i]>44)for(int v=-r;v<=r;v++)for(int u=-r;u<=r;u++)if(u*u+v*v<=r*r&&i+u>=0&&j+v>=0&&i+u<dw&&j+v<dh)H[(size_t)(j+v)*dw+i+u]=0;
+    unsigned char*G=calloc(C,1);{int*Q=malloc(4*C),qa=0,qb=0;for(int i=LN[0].a+4;i<LN[0].a+20&&!qb;i++){size_t q=(size_t)((FS[i].z-wz0)/DMS)*dw+(int)((FS[i].x-wx0)/DMS);if(H[q]){G[q]=1;Q[qb++]=q;}}while(qa<qb){int q=Q[qa++],i=q%dw,j=q/dw;static const int X[4]={1,-1,0,0},Y[4]={0,0,1,-1};for(int k=0;k<4;k++){int a=i+X[k],b=j+Y[k];if(a<0||b<0||a>=dw||b>=dh)continue;size_t o=(size_t)b*dw+a;if(H[o]&&!G[o]){G[o]=1;Q[qb++]=o;}}}free(Q);}
+    for(int l=0;l<NLN;l++){int n=0,k=0;float la=-9;for(int i=LN[l].a;i<=LN[l].b;i++){int u=(FS[i].x-wx0)/DMS,v=(FS[i].z-wz0)/DMS,R=2.5f/DMS,f=0;for(int e=-R;e<=R&&!f;e++)for(int g=-R;g<=R;g++)if(u+e>=0&&v+g>=0&&u+e<dw&&v+g<dh&&G[(size_t)(v+g)*dw+u+e]){f=1;break;}n++;k+=f;float m=FS[i].u-LN[l].u0;if(!f&&m-la>4&&m<LN[l].L-6){fprintf(stderr,"物をよけて行けない所 道 %d の %.0fm（%.0f, %.0f）\n",l,m,FS[i].x,FS[i].z);la=m;}}fprintf(stderr,"物をよけて歩ける割合 道 %d %.1f%%\n",l,100.f*k/n);}free(H);free(G);}
   // 敵がよける物：1m より高く、広さが .5m2 より大きいかたまり
   int w=(ww-1)*2+1,h=(wh-1)*2+1;unsigned char*E=malloc((size_t)w*h);memcpy(E,WC,(size_t)w*h);int*Q=malloc(4*C);unsigned char*D=calloc(C,1);for(size_t q0=0;q0<C;q0++){if(D[q0]||DM[q0]<80)continue;int qa=0,qb=0;Q[qb++]=q0;D[q0]=1;while(qa<qb){int o=Q[qa++],i=o%dw,j=o/dw;for(int v=-1;v<2;v++)for(int u=-1;u<2;u++){int a=i+u,b=j+v;if(a<0||b<0||a>=dw||b>=dh)continue;size_t q=(size_t)b*dw+a;if(!D[q]&&DM[q]>=80){D[q]=1;Q[qb++]=q;}}}
     if(qb*DMS*DMS<.5f)continue;for(int k=0;k<qb;k++){float x=(Q[k]%dw+.5f)*DMS,z=(Q[k]/dw+.5f)*DMS;int i=x*WR+.5f,j=z*WR+.5f;if(i>=0&&j>=0&&i<w&&j<h)E[(size_t)j*w+i]=0;}}
