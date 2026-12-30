@@ -41,6 +41,7 @@ r("A.color?A.color.itemSize:0,big?'B':","A.color?A.color.itemSize:0,o.userData.k
 r("i+=x?x.count:c;v+=c;gone.add(o);g.dispose();}","if(o.userData.ko)o.userData.koM=[null,v,c];i+=x?x.count:c;v+=c;gone.add(o);g.dispose();}")
 r("m.receiveShadow=L[0].receiveShadow;worldGroup.add(m);}\n  if(gone.size)","m.receiveShadow=L[0].receiveShadow;worldGroup.add(m);for(const o of L)if(o.userData.koM)o.userData.koM[0]=m;}\n  if(gone.size)")
 r("const l=g.children[g.children.length-1];let n=3;","koWarm((q,m)=>{const a=shade(new THREE.Mesh(q,m),!m.transparent,true);a.frustumCulled=false;g.add(a);});const l=g.children[g.children.length-1];let n=3;")   # スマホと PC（ruWarm）
+r("vrT('層');vwUpload();vrT('街');","vrT('層');koLay();vwUpload();vrT('街');")
 r("if(c)add(c.mesh.geometry,b);}} // 最後は、爆発して焼けた車","if(c)add(c.mesh.geometry,b);} // 最後は、爆発して焼けた車\n  koWarm((q,m)=>{const a=shade(new THREE.Mesh(q,m),!m.transparent,true);a.userData.vwK=true;a.frustumCulled=false;g.add(a);});}")   # VR（vwmBreak）
 r("if(debrisMesh.visible&&debrisMesh.count)_dyn.push(debrisMesh);return _dyn;}","for(const K of KO().F)if(Math.hypot(K.x-c.x,K.z-c.z)<R+K.r)for(const o of K.M)if(o.mesh.castShadow)_dyn.push(o.mesh);if(debrisMesh.visible&&debrisMesh.count)_dyn.push(debrisMesh);return _dyn;}")   # VR：落ちている間の影
 # ---- 傷
@@ -67,3 +68,6 @@ r("buildings.forEach((b,i)=>{if(b.state)hostEv('bd',i,1);});","buildings.forEach
 r("buildings.forEach((q,i)=>{if(SV.rl&&SV.rl.has(q))return;","buildings.forEach((q,i)=>{if(q.ko||SV.rl&&SV.rl.has(q))return;")
 r("[i,Math.round(q.c.x*10),Math.round(q.c.z*10)]).filter(Boolean),s,c,arm:armSave()};}","[i,Math.round(q.c.x*10),Math.round(q.c.z*10)]).filter(Boolean),ko:koSave(),s,c,arm:armSave()};}")
 r("  for(let i=0;i<R.b.length;i+=3)T(()=>{const b=B(R.b[i]","  T(()=>koLoad(R.ko));\n  for(let i=0;i<R.b.length;i+=3)T(()=>{const b=B(R.b[i]")
+r("function addRubble(b){rubbleMound(b);ruGrow(b,1);}","function addRubble(b){rubbleMound(b);ruGrow(b,1);koMatoAdd([],b,(b.minX+b.maxX)/2,(b.minZ+b.maxZ)/2);}")   # ふつうの建物の がれきも、近くの物どうしでまとめて描く
+r("if(p>=1&&VR.on&&VW.live0&&!m.userData.ruS){m.userData.ruS=1;VW.live0.push(m);","if(p>=1&&VR.on&&VW.live0&&!m.userData.ruS){m.userData.ruS=1;koCast(m);")   # 描く一覧に 2 回入れない
+r("vwBakeW(o);CULL.live.push(o);}","vwBakeW(o);if(!CULL.live.includes(o))CULL.live.push(o);}")   # 前の版は、こわれた建物の がれきが、この一覧に 2 回入り、Quest で 2 回描いていた
