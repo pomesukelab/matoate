@@ -20,6 +20,17 @@ r("  for(const s of [1,-1]){A(s*15.35,0,-15.5,","  km('rim');for(const s of [1,-
 r("  SHG=K.done();SHG.userData.keep=true;","  SHG=K.done();SHG.userData.keep=true;SHG.userData.mk=mk;")
 r("if(twTake(im,{name,d0:MOB?d0:d0*2.5,tr:.3,te:.006}))worldGroup.add(im);}","const mt=new M4(),tk=(im.getMatrixAt(0,mt),twTake(im,{name,d0:MOB?d0:d0*2.5,tr:.3,te:.006}));if(tk)worldGroup.add(im);shPut.l={g,m:mt,s:tk||TWS.L[TWS.L.length-1],ap:atDeco.l};}")
 r("神社:.18,","")   # 神社の、人が乗る高さの地図は、部分ごとに作る（koShrine）
+# ---- アーケード（商店街の屋根）と歩道橋
+r("if(side){slab(x0+16,z0b-1.1,30,3.4,4.2,am,true,.25);blocked.push([x0,x0+32,z0b-2.9,z0b+.7]);","const mk=koMark();if(side){slab(x0+16,z0b-1.1,30,3.4,4.2,am,true,.25);blocked.push([x0,x0+32,z0b-2.9,z0b+.7]);")
+r("for(let p=0;p<=5;p++)solidBox(x0-2.5,z0b+1+p*6,.25,.25,4.1,am);}\n      n++;}}","for(let p=0;p<=5;p++)solidBox(x0-2.5,z0b+1+p*6,.25,.25,4.1,am);}\n      KO().ld.push({k:'arc',cx:side?x0+16:x0-1.1,cz:side?z0b-1.1:z0b+16,q:side?0:1,ob:worldGroup.children.slice(mk.c),bs:buildings.slice(mk.b),br:bridges[mk.r],sl:SLABS[mk.l]});n++;}}")
+r("bridges.push(br);n++;\n  }\n}\nfunction dropRails","KO().ld.push({k:'foot',cx:vert?R0+H:A0,cz:vert?A0:R0+H,q:vert?0:1,H,br,bi:bridges.length});bridges.push(br);n++;\n  }\n}\nfunction dropRails")
+r("for(const br of bridges){if(!br.alive)continue;const cx=clamp(p.x,br.minX,br.maxX)","for(const br of bridges){if(!br.alive||br.ko)continue;const cx=clamp(p.x,br.minX,br.maxX)")
+r("if(br&&br.alive){br.hp=0;br.alive=false;if(br.mesh)br.mesh.visible=false;dropRails(br);if(!e[3])","if(br&&br.ko){koBreak(br.ko,[0,0,0,0],e[3]);}else if(br&&br.alive){br.hp=0;br.alive=false;if(br.mesh)br.mesh.visible=false;dropRails(br);if(!e[3])")   # 前の版の相手は 'ko' を知らないので、'br' も送る（koBreak）
+r("if(b&&b.alive&&!b.fixed){b.hp=0;b.alive=false;","if(b&&b.ko){koBreak(b.ko,[0,0,0,0],1);}else if(b&&b.alive&&!b.fixed){b.hp=0;b.alive=false;")
+# ---- 港のクレーンと照明塔
+r("atLook('crane',buildings.slice(-4),[[cg]],B-12,cz,.12);}","atLook('crane',buildings.slice(-4),[[cg]],B-12,cz,.12);KO().ld.push({k:'crane',cx:B-12,cz,bs:buildings.slice(-4),ob:[m]});}")
+r("atLook('rtg',buildings.slice(-6),[[g]],cx,cz,.12);","atLook('rtg',buildings.slice(-6),[[g]],cx,cz,.12);KO().ld.push({k:'rtg',cx,cz,bs:buildings.slice(-6),ob:[m]});")
+r("if(twTake(lim,{name:'照明塔',d0:MOB?40:120,tr:.4,te:.012}))worldGroup.add(lim);","{const t=twTake(lim,{name:'照明塔',d0:MOB?40:120,tr:.4,te:.012});if(t)worldGroup.add(lim);KO().lt={s:t||TWS.L[TWS.L.length-1],ap:atDeco.l,L:lt};}")
 r("function atDeco(im,o){const s=o&&AT_DE[o.name];","function atDeco(im,o){atDeco.l=[];const s=o&&AT_DE[o.name];")
 r("for(let i=0;i<im.count;i++)atSet(q,A,i*16);}","for(let i=0;i<im.count;i++)atDeco.l.push(atSet(q,A,i*16));}")
 r("  if(k==='shrine')return atLook('la:'+k,L,[[shGeo(),new THREE.Matrix4().makeRotationY(Math.PI)]],cx,cz,0);","  if(k==='shrine')return;")
