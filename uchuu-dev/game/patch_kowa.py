@@ -1,0 +1,37 @@
+# 高架道路、神社、塔など、大きな物が壊れる（part_kowa.js：しくみ、part_kohw.js：高架道路）
+i=s.index("function farFrame"); s=s[:i]+open('part_kowa.js',encoding='utf-8').read()+open('part_kohw.js',encoding='utf-8').read()+s[i:]
+# ---- 街を作るとき：どの物が高架道路の物かを覚え、全部作り終えてから、壊れる単位に分ける
+r("function clearMap(){atClear();","function clearMap(){koClear();atClear();")
+r("vtDip();}\n  else if(type==='forest')genForest();","vtDip();koReg(type);}\n  else if(type==='forest')genForest();")
+r("  slab(cx,(z0+z1)/2,w,L,H,deckMat(),true);","  const kw=koMark();koDeck(slab(cx,(z0+z1)/2,w,L,H,deckMat(),true),xa);")
+r("if(twTake(lm,{name:'高架の街灯',d0:MOB?40:80,tr:.32,te:.03}))worldGroup.add(lm);","kw.lamp=twTake(lm,{name:'高架の街灯',d0:MOB?40:80,tr:.32,te:.03});if(kw.lamp)worldGroup.add(lm);else kw.lamp=TWS.L[TWS.L.length-1];")
+r("  if(VR.st)vstDeck(ZS,R0,xa,H);","  if(VR.st)vstDeck(ZS,R0,xa,H);\n  koHwMark(kw,{R0,xa,xb,z0,z1,H,PZ,ZS,GA});")
+# ---- 描き方（スマホと PC）：区間ごとの形は、材質ごとに全長で 1 つにまとめ、どこがどの区間かを覚える
+r("A.color?A.color.itemSize:0,big?'B':","A.color?A.color.itemSize:0,o.userData.ko?'K':big?'B':")
+r("i+=x?x.count:c;v+=c;gone.add(o);g.dispose();}","if(o.userData.ko)o.userData.koM=[null,v,c];i+=x?x.count:c;v+=c;gone.add(o);g.dispose();}")
+r("m.receiveShadow=L[0].receiveShadow;worldGroup.add(m);}\n  if(gone.size)","m.receiveShadow=L[0].receiveShadow;worldGroup.add(m);for(const o of L)if(o.userData.koM)o.userData.koM[0]=m;}\n  if(gone.size)")
+r("for(const n in BK){const d=BK[n];if(d.items.length&&d.ctr)add(d.ctr,d.mat);}","for(const n in BK){const d=BK[n];if(d.items.length&&d.ctr)add(d.ctr,d.mat);}for(const K of KO().L)for(const q of K.src)if(q.im)add(q.im.hi||q.im.geometry,q.im.mat||q.im.material);",2)   # スマホと PC（ruWarm）と、VR（vwmBreak）の両方
+# ---- 傷
+r("  if(NET.guest)return;\n  if(b.state!==0||b.hp===Infinity)return;b.hp-=dmg;","  if(NET.guest)return;if(b.ko){koHit(b.ko,dmg,null);return;}\n  if(b.state!==0||b.hp===Infinity)return;b.hp-=dmg;")
+r("  if(!visual)for(const b of buildings){\n    if(b.state!==0)continue;\n    const cx=clamp(p.x,b.minX,b.maxX),cy=clamp(p.y,0,b.top)","  if(!visual)koBoom(p,R,dmg);\n  if(!visual)for(const b of buildings){\n    if(b.state!==0||b.ko)continue;\n    const cx=clamp(p.x,b.minX,b.maxX),cy=clamp(p.y,0,b.top)")
+# ---- 毎コマ。落ちている間は、その上に乗っていられる
+r("updatePhysics(dt);updateBuildings(dt);updateWater(dt);","updatePhysics(dt);updateBuildings(dt);koStep(dt);updateWater(dt);")
+r("  AT.f=r>=.6?atRough(pos.x,pos.z):-1e9;if(AT.f>floor)floor=AT.f;","  if(KO().F.length)floor=koFloor(pos,floor);\n  AT.f=r>=.6?atRough(pos.x,pos.z):-1e9;if(AT.f>floor)floor=AT.f;")
+# ---- がれきの高さの地図：1 の高さを、物ごとに決められるようにする（高架の がれきは、2.5m より高い所がある）
+r("const y=q.h[j*q.nx+i]*.01*q.k;if(y>.03&&y>f)f=y;","const y=q.h[j*q.nx+i]*q.u*q.k;if(y>.03&&y>f)f=y;")
+r("for(const q of AT.R){const top=q.mx*.01*q.k;if(top<.05)continue;","for(const q of AT.R){const top=q.mx*q.u*q.k;if(top<.05)continue;")
+r("st=.16/Math.max(Math.hypot(d.x,d.z),.25),uk=.01*q.k;","st=.16/Math.max(Math.hypot(d.x,d.z),.25),uk=q.u*q.k;")
+r("const y=q.mx*.01*q.k;if(y>f)f=y;}return f;}","const y=q.mx*q.u*q.k;if(y>f)f=y;}return f;}")
+r("function atSoft(h,nx,nz){const n=nx*nz,A=atBlur(h,nx,nz,3),C=new Float32Array(n);for(let i=0;i<n;i++)A[i]=Math.min(h[i],A[i]+60);","function atSoft(h,nx,nz,l){const n=nx*nz,A=atBlur(h,nx,nz,3),C=new Float32Array(n);l=l||60;for(let i=0;i<n;i++)A[i]=Math.min(h[i],A[i]+l);")
+# ---- がれきの形（part_rub.js）を、高架や神社でも使えるように
+r("  const hm=kd==='rc'?clamp(.45+b.h*.014,.55,1.25)","  const hm=b.hm!==undefined?b.hm:kd==='rc'?clamp(.45+b.h*.014,.55,1.25)")
+r("ex=kd==='rc'?1.5:1.1,p=","ex=b.ex||(kd==='rc'?1.5:1.1),p=")
+r("  if(kd==='rc'){const N=(d,a,z)=>clamp(Math.round(A/d),a,big?z*1.5|0:z);\n    // 重なって落ちた床","  if(b.rf)b.rf({put,scat,lumps,rim,on,tilt,H,r,R,big,A,hw,hd});else if(kd==='rc'){const N=(d,a,z)=>clamp(Math.round(A/d),a,big?z*1.5|0:z);\n    // 重なって落ちた床")
+# ---- 崩れる音：地面に着くまでの秒を、物ごとに（b.gt）
+r("T=br?.85:2.6;SFX.off[nm]","T=b.gt||(br?.85:2.6);SFX.off[nm]")
+# ---- 二人プレイとセーブ
+r("  else if(k==='bd'){","  else if(k==='ko'){const K=KO().L[e[2]|0];if(K)koBreak(K,[e[3]|0,e[4]|0,e[5]|0,e[6]|0],e[7]);}\n  else if(k==='bd'){")
+r("buildings.forEach((b,i)=>{if(b.state)hostEv('bd',i,1);});","buildings.forEach((b,i)=>{if(b.state&&!b.ko)hostEv('bd',i,1);});for(const K of KO().L)if(K.st)hostEv('ko',K.i,...K.par,1);")
+r("buildings.forEach((q,i)=>{if(SV.rl&&SV.rl.has(q))return;","buildings.forEach((q,i)=>{if(q.ko||SV.rl&&SV.rl.has(q))return;")
+r("[i,Math.round(q.c.x*10),Math.round(q.c.z*10)]).filter(Boolean),s,c,arm:armSave()};}","[i,Math.round(q.c.x*10),Math.round(q.c.z*10)]).filter(Boolean),ko:koSave(),s,c,arm:armSave()};}")
+r("  for(let i=0;i<R.b.length;i+=3)T(()=>{const b=B(R.b[i]","  T(()=>koLoad(R.ko));\n  for(let i=0;i<R.b.length;i+=3)T(()=>{const b=B(R.b[i]")
