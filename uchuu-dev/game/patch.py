@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','rad','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','nav','mon','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','fire','save','sync','ally','sq','hito','evo','full','range','mech','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','rad','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','nav','mon','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','fire','save','sync','ally','sq','hito','evo','ashi','full','range','mech','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -36,8 +36,8 @@ r("P.hp-=d;G.dmgFlash=Math.min(1,G.dmgFlash+d/55);","P.hp-=d;if(VR.on)vrHurt();G
 r("function hurtVehicle(d){const v=VEH.cur;if(!v)return false;","function hurtVehicle(d){const v=VEH.cur;if(!v)return false;if(VR.on)vrHurt();")
 r("  P.vel.set(dir.x*force,up,dir.z*force);P.onGround=false;P.downT=1.1;","  if(VR.on){force*=.4;up*=.5;}P.vel.set(dir.x*force,up,dir.z*force);P.onGround=false;P.downT=1.1;")
 r("  drawRadar();\n}","  if(!VR.on)drawRadar();\n}")
-# クレジット：手袋のモデル
-r('<p class="note">音声合成：Open JTalk','<p class="note">VRの手袋の3Dモデル：SteamVR Unity Plugin（© Valve Corporation、BSD 3-Clause）を改変。遠くの形の簡略化：meshoptimizer（MIT）。音声合成：Open JTalk')
+# クレジット：手袋のモデル、足音と車両の音の元の録音（CC0 なので書かなくてもよいが、お礼に。一覧は asset/snd/cc0/README.md）
+r('<p class="note">音声合成：Open JTalk','<p class="note">VRの手袋の3Dモデル：SteamVR Unity Plugin（© Valve Corporation、BSD 3-Clause）を改変。遠くの形の簡略化：meshoptimizer（MIT）。足音と車両の音の元の録音：Kenney ほか（CC0）。音声合成：Open JTalk')
 # 当たり判定：配列を作らない。線から離れた敵は、部位ごとの判定をしない
 i=s.index("function rayBox(o,d,b){"); j=s.index("\nfunction raySphere(",i)
 s=s[:i]+"""function rayBox(o,d,b){
