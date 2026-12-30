@@ -5,21 +5,21 @@
 const AS={h:null,raw:null,o:0,ld:0,rt:0,got:{},v:{},g:{},la:{},q:[],pm:0,ft:0,n:0,t:0};
 const ASG={foot:['fa','fs','fg','fw','fk','fl'],iron:['fm'],wild:['fh'],cave:['fr','fg','fw','fs','fa','fm','fk','fl'],ant:['step_s','step_m','skitL'],acid:['step_s','step_m','skitL'],beetle:['step_m','step_l'],queen:['step_l'],robot:['robot_step'],tank:['trk','scrL','grsL','grhL','grwL','eng','turL','tclk','tgo','tstp'],car:['eng','tyrL','grsL','grwL','turL']};
 async function asLoad(){if(AS.ld||performance.now()<AS.rt)return;AS.ld=1;AS.rt=performance.now()+20000;try{const q=await fetch('fp/x/ashi.bin');if(!q.ok)throw new Error('ashi '+q.status);const b=await q.arrayBuffer(),n=new DataView(b).getUint32(0,true);AS.h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));AS.o=4+n;AS.raw=b;}catch(e){AS.ld=0;console.warn('足の音',e);}}
-// h の中身は [始まり, 長さ, つなぎ目のない音なら秒数, 鳴らすときの倍率]。読みほどいたあとの片づけ（asFit）は、コマが止まらないように、1 つずつ間をあけてする
-function asDec(k){const [o,l]=AS.h[k];AS.n++;AC.decodeAudioData(AS.raw.slice(AS.o+o,AS.o+o+l),b=>{AS.q.push([k,b]);if(!AS.pm){AS.pm=1;asPump();}},()=>{AS.n--;});}
+// h の中身は [始まり, 長さ, つなぎ目のない音なら秒数, 鳴らすときの倍率, 別のファイルの物ならその中身（part_gare.js）]。読みほどいたあとの片づけ（asFit）は、コマが止まらないように、1 つずつ間をあけてする
+function asDec(k){const [o,l,,,R]=AS.h[k],s=R?o:AS.o+o;AS.n++;AC.decodeAudioData((R||AS.raw).slice(s,s+l),b=>{AS.q.push([k,b]);if(!AS.pm){AS.pm=1;asPump();}},()=>{AS.n--;});}
 function asPump(){const q=AS.q.shift();if(!q){AS.pm=0;return;}const k=q[0],[,,L,g]=AS.h[k],[b,t]=asFit(k,q[1],L);AS.n--;setTimeout(asPump,14);
   if(L){SFX.buf['a_s'+k]=b;SFX.off['a_s'+k]=t;ARM.lp['s'+k]=L;AS.g['s'+k]=g;if(k==='skitL'){SFX.buf.a_eskitL=b;SFX.off.a_eskitL=t;ARM.lp.eskitL=L;}return;}
   const n=k.replace(/\d+$/,''),nm='s_'+k;SFX.buf[nm]=b;SFX.off[nm]=t;AS.g[nm]=g;(AS.v[n]=AS.v[n]||[]).push(nm);if(EV.v[n]!==AS.v[n]&&/step/.test(n))EV.v[n]=AS.v[n];}
 // 使う記憶を減らす：前と後の聞こえない所を切り、高い音の少ない物（ASH）は、標本の数を半分にする。ASF は、半分にするときの重み（鳴らすときに弱まる高い音を、先に少し持ち上げておく。9kHz まで ±0.2dB）
-const ASH=/^(trk|eng|scr|tur|tyr|gr|tclk|tgo|tstp|step_[ml]|robot|skit)/,ASF=[.768,.3596,-.1926,-.1504,.0915,.0525,-.0446];
+const ASH=/^(trk|eng|scr|tur|tyr|gr|tclk|tgo|tstp|step_[ml]|robot|skit|k[a-z]\d)/,ASF=[.768,.3596,-.1926,-.1504,.0915,.0525,-.0446];
 function asFit(k,b,L){const c=b.getChannelData(0),R=b.sampleRate,E=c.length-8;let i=0,e=E,m=0;while(i<Math.min(E,6000)&&Math.abs(c[i])<=.012)i++;i=Math.max(6,i-6);
   if(L)e=Math.min(E,i+Math.ceil((L+.1)*R)+99);else{for(let j=i;j<E;j++){const a=Math.abs(c[j]);if(a>m)m=a;}m*=.004;while(e>i+2000&&Math.abs(c[e])<m)e--;e=Math.min(E,e+400);}
   const h=ASH.test(k),n=h?(e-i)>>1:e-i,[A,B,C,D,F,G,H]=ASF;let q;try{q=AC.createBuffer(1,n,h?R/2:R);}catch(x){return [b,i/R];}const d=q.getChannelData(0);
   if(h)for(let j=0,z=i;j<n;j++,z+=2)d[j]=A*c[z]+B*(c[z-1]+c[z+1])+C*(c[z-2]+c[z+2])+D*(c[z-3]+c[z+3])+F*(c[z-4]+c[z+4])+G*(c[z-5]+c[z+5])+H*(c[z-6]+c[z+6]);else d.set(c.subarray(i,e));
   if(!L)for(let j=0;j<200;j++)d[n-1-j]*=j/200;return [q,0];}
-function asNeed(t){if(AS.got[t]||!AS.raw||!AC)return;AS.got[t]=1;for(const p of ASG[t])if(!AS.got['/'+p]){AS.got['/'+p]=1;for(const k in AS.h)if(k.startsWith(p))asDec(k);}}
+function asNeed(t){if(AS.got[t]||!AS.raw||!AC||t[1]==='_'&&!GR.ok)return;AS.got[t]=1;for(const p of ASG[t])if(!AS.got['/'+p]){AS.got['/'+p]=1;for(const k in AS.h)if(k.startsWith(p))asDec(k);}}
 // 毎コマ：要る音だけを読みほどく。敵の足音は、その作戦に出る種類だけ（EV.got）、車両の音は、近くに車両があるときだけ
-function asFrame(dt){if(!AC)return;if(!AS.raw){if(EN.ok)asLoad();return;}if((AS.t-=dt)>0)return;AS.t=.5;asNeed(CAVE?'cave':'foot');for(const t in EV.got)if(ASG[t])asNeed(t);if(!CAVE&&!AS.got.iron&&bridges.some(b=>b.vst))asNeed('iron');if(NXG.on)asNeed('wild');
+function asFrame(dt){if(!AC)return;if(!AS.raw){if(EN.ok)asLoad();return;}if((AS.t-=dt)>0)return;AS.t=.5;grTick();asNeed(CAVE?'cave':'foot');for(const t in EV.got)if(ASG[t])asNeed(t);if(!CAVE&&!AS.got.iron&&bridges.some(b=>b.vst))asNeed('iron');if(NXG.on)asNeed('wild');
   for(const v of VEH.list)if(!v.dead&&(v===VEH.cur||v===coMaV()||Math.hypot(v.pos.x-P.pos.x,v.pos.z-P.pos.z)<70))asNeed(v.kind==='tank'?'tank':'car');}
 // ---- 足もとの種類（新しい地底は part_cwl.js の cwSurf）：fr 地底の岩、fm 鉄の階段、fg がれき、fw 川、fs 土と草、fa かたい道と屋上
 function asSurf(x,y,z){if(CAVE)return CW.D?cwSurf(x,y,z):'fr';const g=groundY(x,z);if(y>g+.16)for(const b of bridges)if(b.vst&&b.alive&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)return 'fm';

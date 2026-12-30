@@ -1,8 +1,8 @@
 // 建物をたくさんこわした街で、がれきの上を走っている間の計算の重さを、2 つの版で交互に測る（描かない。JavaScript の時間だけ）。建物が崩れるときの、いちばん長い 1 コマも出す
-// ML=0,1 K=25 NE=12 N=12 node wrub.mjs 前の版.html index.html   （K=こわす数、NE=追いかけてくる敵の数、N=測る回数、PROF=1 で関数ごとの時間も。ほかの重い作業を止めてから）
+// ML=0,1 K=25 NE=12 N=12 node wrub.mjs 前の版.html index.html   （K=こわす数、NE=追いかけてくる敵の数、N=測る回数、PROF=1 で関数ごとの時間も。AU=1 で音も鳴らす。ほかの重い作業を止めてから）
 import {open} from './svlib.mjs';
 const E=process.env,ms=(E.ML||'0,1').split(',').map(Number),K=+(E.K||25),NE=+(E.NE||12),N=+(E.N||12),F=+(E.F||120),pg=process.argv.slice(2);
-const T=await Promise.all(pg.map(async p=>{const t=await open('ph',{page:p});await t.boot();await t.X("(()=>{renderer.setAnimationLoop(null);REALX.render=()=>{};})()");return t;}));
+const T=await Promise.all(pg.map(async p=>{const t=await open('ph',{page:p});await t.boot();await t.X("(()=>{renderer.setAnimationLoop(null);REALX.render=()=>{};})()");if(+E.AU)await t.X("(()=>{initAudio();loadSfx();})()");return t;}));
 const md=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1];},av=a=>a.reduce((x,y)=>x+y,0)/a.length;
 for(const m of ms){const W=[];
   for(const t of T){await t.X(`(()=>{let a=7;Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};NET.seed=null;startGame(${m});P.invuln=1e9;for(const q of enemies)if(q.body)PHYS.remove(q.body);enemies=[];G.pending=[{type:'ant',n:1,t:99999}];})()`);

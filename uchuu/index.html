@@ -1042,7 +1042,7 @@ body.playing #reviveTip:not([hidden])~#pause[hidden]~#fsTip{display:none!importa
     <section class="tpanel" id="credits" hidden>
       <button class="pclose" type="button" data-close="credits" aria-label="閉じる">×</button>
       <h4 class="phd"><span class="en">CREDITS</span><span class="jp">クレジット</span></h4>
-      <p class="note">VRの手袋の3Dモデル：SteamVR Unity Plugin（© Valve Corporation、BSD 3-Clause）を改変。遠くの形の簡略化：meshoptimizer（MIT）。二人プレイとデータ引き継ぎの通信：PeerJS（© 2015 Michelle Bu and Eric Zhang、MIT）と、その無料の共有サーバー。足音と車両の音の元の録音：Kenney ほか（CC0）。音声合成：Open JTalk、HTS voice「Mei」（名古屋工業大学 / CC BY 3.0）、tohoku-f01（東北大学 / CC BY 4.0）、WORLD。隊員と本部の声はこれらで生成し加工したものです。合唱：MBROLA音声 jp1/jp3（非売品に限り利用可）。曲はアメリカで著作権の切れた軍歌（リパブリック讃歌 1862年、海兵隊讃歌 1919年、ヤンキー・ドゥードゥル 18世紀）を独自に編曲し、日本語の替え歌詞をつけたものです。物理演算：cannon.js（MIT）。文字：Dela Gothic One、M PLUS 1p、Orbitron、Rajdhani（いずれも SIL Open Font License）。</p>
+      <p class="note">VRの手袋の3Dモデル：SteamVR Unity Plugin（© Valve Corporation、BSD 3-Clause）を改変。遠くの形の簡略化：meshoptimizer（MIT）。二人プレイとデータ引き継ぎの通信：PeerJS（© 2015 Michelle Bu and Eric Zhang、MIT）と、その無料の共有サーバー。足音、車両、建物が崩れる音の元の録音：Kenney ほか（CC0）。音声合成：Open JTalk、HTS voice「Mei」（名古屋工業大学 / CC BY 3.0）、tohoku-f01（東北大学 / CC BY 4.0）、WORLD。隊員と本部の声はこれらで生成し加工したものです。合唱：MBROLA音声 jp1/jp3（非売品に限り利用可）。曲はアメリカで著作権の切れた軍歌（リパブリック讃歌 1862年、海兵隊讃歌 1919年、ヤンキー・ドゥードゥル 18世紀）を独自に編曲し、日本語の替え歌詞をつけたものです。物理演算：cannon.js（MIT）。文字：Dela Gothic One、M PLUS 1p、Orbitron、Rajdhani（いずれも SIL Open Font License）。</p>
     </section>
   </div>
 </section>
@@ -2173,7 +2173,7 @@ function disposeTree(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose();});}
 function damageBuilding(b,dmg){
   if(NET.guest)return;
   if(b.state!==0||b.hp===Infinity)return;b.hp-=dmg;
-  if(b.hp<=0){if(NET.host)hostEv('bd',buildings.indexOf(b));unbatchB(b);b.state=1;b.t=0;sfx.rumble((b.minX+b.maxX)/2,(b.minZ+b.maxZ)/2);
+  if(b.hp<=0){if(NET.host)hostEv('bd',buildings.indexOf(b));unbatchB(b);b.state=1;b.t=0;sfx.rumble((b.minX+b.maxX)/2,(b.minZ+b.maxZ)/2,b);
     if(b.body&&PHYS){PHYS.remove(b.body);b.body=null;}spawnDebris(b);dropStairs(b);}
 }
 function updateBuildings(dt){
@@ -3551,7 +3551,7 @@ let RAILM=null;function railMat(){if(RAILM)return RAILM;const [c,x]=cv(256,256);
   m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>','{vec2 tsz=vec2(textureSize(map,0));vec2 dx=dFdx(vUv*tsz),dy=dFdy(vUv*tsz);float lod=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));diffuseColor.a*=1.+lod*.45;}\n#ifdef VRLIT\ndiffuseColor.a=clamp((diffuseColor.a-ALPHATEST)/max(fwidth(diffuseColor.a),.0001)+.5,0.,1.);if(diffuseColor.a<.03)discard;\n#else\nif(diffuseColor.a<ALPHATEST)discard;\n#endif\n');};
   m.customProgramCacheKey=()=>'realrail';return RAILM=m;}
 function damageBridge(br,dmg){
-  if(NET.guest||!br.alive)return;br.hp-=dmg;if(br.hp>0)return;if(NET.host)hostEv('br',bridges.indexOf(br));br.alive=false;br.mesh.visible=false;dropRails(br);sfx.rumble(br.c.x,br.c.z);
+  if(NET.guest||!br.alive)return;br.hp-=dmg;if(br.hp>0)return;if(NET.host)hostEv('br',bridges.indexOf(br));br.alive=false;br.mesh.visible=false;dropRails(br);sfx.rumble(br.c.x,br.c.z,br);
   const col=new THREE.Color(.45,.52,.58);
   for(let i=0;i<9;i++){const t=rand(-.45,.45),dx=br.maxX-br.minX>br.maxZ-br.minZ;
     addDebris(br.c.x+(dx?t*16:rand(-1,1)),5.6,br.c.z+(dx?rand(-1,1):t*16),rand(1.5,3),.5,rand(1.2,2.6),rand(-3,3),rand(0,4),rand(-3,3),col);}
@@ -4892,7 +4892,7 @@ function addDebris(x,y,z,sx,sy,sz,vx,vy,vz,col,plain){
   const b=new CANNON.Body({mass:Math.max(.5,sx*sy*sz*.35)});b.addShape(new CANNON.Box(CV(sx/2,Math.max(sy,.12)/2,Math.max(sz,.12)/2)));
   b.position.set(x,y,z);b.velocity.set(vx,vy,vz);b.angularVelocity.set(rand(-3,3),rand(-3,3),rand(-3,3));
   b.quaternion.setFromEuler(rand(0,3),rand(0,3),rand(0,3));b.sleepSpeedLimit=.5;b.sleepTimeLimit=.8;b.linearDamping=.04;b.angularDamping=.1;PHYS.addBody(b);
-  const d={body:b,s:new V3(sx,sy,sz),col:col.clone().lerp(_gray,plain?0:.55).multiplyScalar(rand(.9,1.35)),life:rand(38,50),mass:b.mass,rb:null};if(plain>1)d.col.r=Math.min(d.col.r,3.9)+4*plain;
+  const d={body:b,s:new V3(sx,sy,sz),col:col.clone().lerp(_gray,plain?0:.55).multiplyScalar(rand(.9,1.35)),life:rand(38,50),mass:b.mass,rb:null,pl:plain|0,pv:0};if(plain>1)d.col.r=Math.min(d.col.r,3.9)+4*plain;
   if(!plain&&sx*sz>1.6&&RND$()<.6){_e.set(rand(-.5,.5),rand(0,6.28),rand(1.2,1.9));_q.setFromEuler(_e);_p.set(rand(-.3,.3)*sx,rand(-.3,.3)*sy,rand(-.3,.3)*sz);_s.set(1,rand(1.3,2.4),1);d.rb=new M4().compose(_p,_q,_s);}
   debris.push(d);
 }
@@ -5058,7 +5058,7 @@ function updatePhysics(dt){
   let n=0,nr=0;
   for(let i=debris.length-1;i>=0;i--){const d=debris[i];d.life-=dt;
     if(d.life<=0){PHYS.remove(d.body);debris.splice(i,1);continue;}}
-  for(const d of debris){const b=d.body;
+  GR.tk=Math.min(5,GR.tk+dt*10);for(const d of debris){const b=d.body,vy=b.velocity.y;if(d.pv<-2.6&&vy-d.pv>2.6)grHit(d,b.position,-d.pv);d.pv=vy;
     _p.set(b.position.x,b.position.y-(d.life<2?(2-d.life)*1.2:0),b.position.z);_q.set(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w);
     _m.compose(_p,_q,d.s);debrisMesh.setMatrixAt(n,_m);debrisMesh.setColorAt(n,d.col);n++;
     if(d.rb){_s.setScalar(1);_m2.compose(_p,_q,_s).multiply(d.rb);rebarMesh.setMatrixAt(nr++,_m2);}}
@@ -6497,7 +6497,7 @@ const sfx={
   boom(v){v=v==null?1:v;if(v<.03)return;
     nz({f:5000,f2:400,type:'lowpass',vol:1.0*v,dur:.12,att:.0005,shape:true,rv:.4});
     nz({f:1400,f2:50,vol:.9*v,dur:1.6,att:.004,rv:.7});tn({f:65,f2:24,dur:.9,type:'sine',vol:1.0*v});},
-  boomAt(p,k){if(playAt('boom'+(RND$()*2|0),p,{gain:1.1*(k||1),ref:45}))return;const pd=p.distanceTo(P.pos);this.boom(clamp(1.1-pd/160,0,1)*(k||1));},
+  boomAt(p,k){grBoom(p,k||1);if(playAt('boom'+(RND$()*2|0),p,{gain:1.1*(k||1),ref:45}))return;const pd=p.distanceTo(P.pos);this.boom(clamp(1.1-pd/160,0,1)*(k||1));},
   hurt(){tn({f:220,f2:90,dur:.18,type:'sawtooth',vol:.25});},
   squish(){nz({f:700,f2:200,type:'bandpass',q:2,vol:.25,dur:.18});},
   spit(){nz({f:1800,f2:600,type:'bandpass',q:3,vol:.12,dur:.22});},
@@ -6515,7 +6515,7 @@ const sfx={
   uiBack(){tn({f:980,f2:520,dur:.09,type:'triangle',vol:.11});},
   uiGo(){tn({f:220,f2:880,dur:.22,type:'sawtooth',vol:.075});nz({f:900,f2:5200,type:'bandpass',q:1.2,vol:.13,dur:.3,att:.02});setTimeout(()=>tn({f:1760,f2:2640,dur:.16,type:'square',vol:.045}),170);},
   reload(){tn({f:900,dur:.04,type:'square',vol:.08});setTimeout(()=>tn({f:600,dur:.05,type:'square',vol:.1}),220);},
-  rumble(x,z){nz({f:300,f2:60,vol:.5,dur:2.4,att:.2});if(x!=null)playAt('boom1',new V3(x,10,z),{gain:.7,ref:50,rate:.6});},
+  rumble(x,z,b){if(b&&grFall(x,z,b))return;nz({f:300,f2:60,vol:.5,dur:2.4,att:.2});if(x!=null)playAt('boom1',new V3(x,10,z),{gain:.7,ref:50,rate:.6});},
   roar(){tn({f:110,f2:55,dur:1.2,type:'sawtooth',vol:.25});nz({f:500,f2:150,vol:.3,dur:1.2,att:.1});},
 };
 
@@ -6524,7 +6524,7 @@ const SFX={buf:{},off:{},bus:null};
 function sfxBus(){if(!SFX.bus&&AC){SFX.bus=AC.createGain();SFX.bus.gain.value=1.0;SFX.bus.connect(master);}return SFX.bus;}
 function loadSfx(){
   if(!AC)return;const d=audioData().x||{};
-  for(const k in d)if(!SFX.buf[k])getClip('x:'+k,d[k]).then(b=>{if(!b)return;SFX.buf[k]=b;
+  for(const k in d)if(!SFX.buf[k])getClip('x:'+k,d[k]).then(b=>{if(!b)return;if(k==='boom0'||k==='boom1')grClean(b);SFX.buf[k]=b;
     const c=b.getChannelData(0);let i=0;for(;i<Math.min(c.length,6000);i++)if(Math.abs(c[i])>.015)break;SFX.off[k]=Math.max(0,i-6)/b.sampleRate;});
 }
 function playS(name,o){
@@ -12835,8 +12835,8 @@ function applyHostEv(e){
   else if(k==='rk'){visRocket(e.slice(2));}
   else if(k==='ar'){airNet(e.slice(2));}
   else if(k==='hit'){netHit(+e[2]||0,+e[3]||0,+e[4]||0,+e[5]||0,+e[6]||0,!!e[7]);}
-  else if(k==='bd'){const b=buildings[e[2]|0];if(b&&b.state===0&&e[3])coGone(b);else if(b&&b.state===0){b.hp=0;unbatchB(b);b.state=1;b.t=0;sfx.rumble((b.minX+b.maxX)/2,(b.minZ+b.maxZ)/2);if(b.body&&PHYS){PHYS.remove(b.body);b.body=null;}spawnDebris(b);dropStairs(b);}}
-  else if(k==='br'){const br=bridges[e[2]|0];if(br&&br.alive){br.hp=0;br.alive=false;if(br.mesh)br.mesh.visible=false;dropRails(br);if(!e[3])sfx.rumble(br.c.x,br.c.z);}}
+  else if(k==='bd'){const b=buildings[e[2]|0];if(b&&b.state===0&&e[3])coGone(b);else if(b&&b.state===0){b.hp=0;unbatchB(b);b.state=1;b.t=0;sfx.rumble((b.minX+b.maxX)/2,(b.minZ+b.maxZ)/2,b);if(b.body&&PHYS){PHYS.remove(b.body);b.body=null;}spawnDebris(b);dropStairs(b);}}
+  else if(k==='br'){const br=bridges[e[2]|0];if(br&&br.alive){br.hp=0;br.alive=false;if(br.mesh)br.mesh.visible=false;dropRails(br);if(!e[3])sfx.rumble(br.c.x,br.c.z,br);}}
   else if(k==='nu')m26Ev(e);
   else if(k==='wv'){G.wave=e[2]|0;if(G.wave===0&&!e[3])banner(ST.name,MISSIONS[stageIdx].area,3.4);}
   else if(k==='cl'){chatter('clear');if(e[2])NET.won=1;if(e[2])setTimeout(()=>{if(G.state==='playing')missionCleared();},3400);}
@@ -18666,21 +18666,21 @@ function evFrame(dt){if(!AC)return;asFrame(dt);if(!EV.raw){if(EN.ok)evLoad();ret
 const AS={h:null,raw:null,o:0,ld:0,rt:0,got:{},v:{},g:{},la:{},q:[],pm:0,ft:0,n:0,t:0};
 const ASG={foot:['fa','fs','fg','fw','fk','fl'],iron:['fm'],wild:['fh'],cave:['fr','fg','fw','fs','fa','fm','fk','fl'],ant:['step_s','step_m','skitL'],acid:['step_s','step_m','skitL'],beetle:['step_m','step_l'],queen:['step_l'],robot:['robot_step'],tank:['trk','scrL','grsL','grhL','grwL','eng','turL','tclk','tgo','tstp'],car:['eng','tyrL','grsL','grwL','turL']};
 async function asLoad(){if(AS.ld||performance.now()<AS.rt)return;AS.ld=1;AS.rt=performance.now()+20000;try{const q=await fetch('fp/x/ashi.bin');if(!q.ok)throw new Error('ashi '+q.status);const b=await q.arrayBuffer(),n=new DataView(b).getUint32(0,true);AS.h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));AS.o=4+n;AS.raw=b;}catch(e){AS.ld=0;console.warn('足の音',e);}}
-// h の中身は [始まり, 長さ, つなぎ目のない音なら秒数, 鳴らすときの倍率]。読みほどいたあとの片づけ（asFit）は、コマが止まらないように、1 つずつ間をあけてする
-function asDec(k){const [o,l]=AS.h[k];AS.n++;AC.decodeAudioData(AS.raw.slice(AS.o+o,AS.o+o+l),b=>{AS.q.push([k,b]);if(!AS.pm){AS.pm=1;asPump();}},()=>{AS.n--;});}
+// h の中身は [始まり, 長さ, つなぎ目のない音なら秒数, 鳴らすときの倍率, 別のファイルの物ならその中身（part_gare.js）]。読みほどいたあとの片づけ（asFit）は、コマが止まらないように、1 つずつ間をあけてする
+function asDec(k){const [o,l,,,R]=AS.h[k],s=R?o:AS.o+o;AS.n++;AC.decodeAudioData((R||AS.raw).slice(s,s+l),b=>{AS.q.push([k,b]);if(!AS.pm){AS.pm=1;asPump();}},()=>{AS.n--;});}
 function asPump(){const q=AS.q.shift();if(!q){AS.pm=0;return;}const k=q[0],[,,L,g]=AS.h[k],[b,t]=asFit(k,q[1],L);AS.n--;setTimeout(asPump,14);
   if(L){SFX.buf['a_s'+k]=b;SFX.off['a_s'+k]=t;ARM.lp['s'+k]=L;AS.g['s'+k]=g;if(k==='skitL'){SFX.buf.a_eskitL=b;SFX.off.a_eskitL=t;ARM.lp.eskitL=L;}return;}
   const n=k.replace(/\d+$/,''),nm='s_'+k;SFX.buf[nm]=b;SFX.off[nm]=t;AS.g[nm]=g;(AS.v[n]=AS.v[n]||[]).push(nm);if(EV.v[n]!==AS.v[n]&&/step/.test(n))EV.v[n]=AS.v[n];}
 // 使う記憶を減らす：前と後の聞こえない所を切り、高い音の少ない物（ASH）は、標本の数を半分にする。ASF は、半分にするときの重み（鳴らすときに弱まる高い音を、先に少し持ち上げておく。9kHz まで ±0.2dB）
-const ASH=/^(trk|eng|scr|tur|tyr|gr|tclk|tgo|tstp|step_[ml]|robot|skit)/,ASF=[.768,.3596,-.1926,-.1504,.0915,.0525,-.0446];
+const ASH=/^(trk|eng|scr|tur|tyr|gr|tclk|tgo|tstp|step_[ml]|robot|skit|k[a-z]\d)/,ASF=[.768,.3596,-.1926,-.1504,.0915,.0525,-.0446];
 function asFit(k,b,L){const c=b.getChannelData(0),R=b.sampleRate,E=c.length-8;let i=0,e=E,m=0;while(i<Math.min(E,6000)&&Math.abs(c[i])<=.012)i++;i=Math.max(6,i-6);
   if(L)e=Math.min(E,i+Math.ceil((L+.1)*R)+99);else{for(let j=i;j<E;j++){const a=Math.abs(c[j]);if(a>m)m=a;}m*=.004;while(e>i+2000&&Math.abs(c[e])<m)e--;e=Math.min(E,e+400);}
   const h=ASH.test(k),n=h?(e-i)>>1:e-i,[A,B,C,D,F,G,H]=ASF;let q;try{q=AC.createBuffer(1,n,h?R/2:R);}catch(x){return [b,i/R];}const d=q.getChannelData(0);
   if(h)for(let j=0,z=i;j<n;j++,z+=2)d[j]=A*c[z]+B*(c[z-1]+c[z+1])+C*(c[z-2]+c[z+2])+D*(c[z-3]+c[z+3])+F*(c[z-4]+c[z+4])+G*(c[z-5]+c[z+5])+H*(c[z-6]+c[z+6]);else d.set(c.subarray(i,e));
   if(!L)for(let j=0;j<200;j++)d[n-1-j]*=j/200;return [q,0];}
-function asNeed(t){if(AS.got[t]||!AS.raw||!AC)return;AS.got[t]=1;for(const p of ASG[t])if(!AS.got['/'+p]){AS.got['/'+p]=1;for(const k in AS.h)if(k.startsWith(p))asDec(k);}}
+function asNeed(t){if(AS.got[t]||!AS.raw||!AC||t[1]==='_'&&!GR.ok)return;AS.got[t]=1;for(const p of ASG[t])if(!AS.got['/'+p]){AS.got['/'+p]=1;for(const k in AS.h)if(k.startsWith(p))asDec(k);}}
 // 毎コマ：要る音だけを読みほどく。敵の足音は、その作戦に出る種類だけ（EV.got）、車両の音は、近くに車両があるときだけ
-function asFrame(dt){if(!AC)return;if(!AS.raw){if(EN.ok)asLoad();return;}if((AS.t-=dt)>0)return;AS.t=.5;asNeed(CAVE?'cave':'foot');for(const t in EV.got)if(ASG[t])asNeed(t);if(!CAVE&&!AS.got.iron&&bridges.some(b=>b.vst))asNeed('iron');if(NXG.on)asNeed('wild');
+function asFrame(dt){if(!AC)return;if(!AS.raw){if(EN.ok)asLoad();return;}if((AS.t-=dt)>0)return;AS.t=.5;grTick();asNeed(CAVE?'cave':'foot');for(const t in EV.got)if(ASG[t])asNeed(t);if(!CAVE&&!AS.got.iron&&bridges.some(b=>b.vst))asNeed('iron');if(NXG.on)asNeed('wild');
   for(const v of VEH.list)if(!v.dead&&(v===VEH.cur||v===coMaV()||Math.hypot(v.pos.x-P.pos.x,v.pos.z-P.pos.z)<70))asNeed(v.kind==='tank'?'tank':'car');}
 // ---- 足もとの種類（新しい地底は part_cwl.js の cwSurf）：fr 地底の岩、fm 鉄の階段、fg がれき、fw 川、fs 土と草、fa かたい道と屋上
 function asSurf(x,y,z){if(CAVE)return CW.D?cwSurf(x,y,z):'fr';const g=groundY(x,z);if(y>g+.16)for(const b of bridges)if(b.vst&&b.alive&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)return 'fm';
@@ -18724,6 +18724,33 @@ function asVeh(v,dt,tr,S,id){const own=v===VEH.cur,D=vkD(v),tk=v.kind==='tank',s
   if(S.mv<.2&&mv>.35&&time-S.q>1.2)one('tgo',.34,1);if(mv>.35)S.mv=1;else if(mv<.12)S.mv=0;if(mv>.35)S.q=time;
   if(S.ls>=2.05&&sp<2.05&&th<.08&&aw<.3)one('tstp',.36,1);S.ls=sp;
   if((S.ck-=dt*Math.min(1.4,mv/3))<=0){S.ck=rand(.5,2.4);one('tclk',rand(.10,.30)*(.6+.4*Math.min(1,mv/8)),rand(.9,1.12));}}
+
+/* ===== 建物が崩れる音と、瓦礫が落ちる音 =====
+   「瓦礫の音がカランカランおかしいです」「落ちる音です」の直し。前は、爆発の音（boom1）をゆっくり鳴らすだけで、その終わりに入っている軽い小石のような音が 25 個ほど、カランカランと聞こえた
+   ① 建物が崩れる音（grFall）：ビル kz、木の家 ki、倉庫とコンテナ ks。沈みきって地面に着く 2.6 秒に、音のいちばん大きい所を合わせる
+   ② 飛び散ったかけらが、地面や山に当たった瞬間の音（grHit）：コンクリートの塊 kc と大きな板 kd、木 kw、かわら kt、鉄板 kp
+   ③ 爆発で吹き上がった土と砂利が落ちてくる音（grBoom）：ka
+   ④ 爆発の音から、軽い小石のような音を消す（grClean）
+   音は asset/snd/gare_snd.py が作る fp/x/gare.bin。読みほどき方と片づけは、足回りの音（part_ashi.js の AS）の道具を使う。その街にある建物の種類の分だけを読みほどく */
+const GR={ok:0,ld:0,rt:0,b:null,n:0,tk:5,bt:0,bn:0,on:[],f:0,h:0,k:0};
+Object.assign(ASG,{g_any:['ka','kc'],g_rc:['kz','kd'],g_house:['ki','kw','kt'],g_shed:['ks','kp','kd'],g_ctr:['ks','kp','kw']});
+async function grLoad(){if(GR.ld||performance.now()<GR.rt)return;GR.ld=1;GR.rt=performance.now()+20000;try{const q=await fetch('fp/x/gare.bin');if(!q.ok)throw new Error('gare '+q.status);const b=await q.arrayBuffer(),n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));for(const k in h){const e=h[k];e[0]+=4+n;e[4]=b;AS.h[k]=e;}GR.ok=1;}catch(e){GR.ld=0;console.warn('瓦礫の音',e);}}
+function grTick(){if(!GR.ok){if(EN.ok)grLoad();return;}asNeed('g_any');if(bridges.length)asNeed('g_rc');if(GR.b===buildings&&GR.n===buildings.length)return;GR.b=buildings;GR.n=buildings.length;for(const b of buildings)if(b.hp!==Infinity)asNeed('g_'+ruKind(b));}
+// 建物 b が崩れ始めた（歩道橋は plats がある）。大きい建物ほど、低く、大きく、遠くまで。音を読めていないときは false
+function grFall(x,z,b){const br=!!b.plats,kd=br?'rc':ruKind(b),n=kd==='rc'?'kz':kd==='house'?'ki':'ks',v=AS.v[n];if(!v||!AC)return false;
+  const L=evEar(),t=AC.currentTime,H=br?5:Math.max(b.h,3),w=b.maxX-b.minX,d=b.maxZ-b.minZ,s=clamp(Math.log10(Math.max(20,w*d*H)/900),-.7,1.4),px=x+(clamp(L.x,b.minX,b.maxX)-x)*.6,pz=z+(clamp(L.z,b.minZ,b.maxZ)-z)*.6,D=Math.hypot(px-L.x,pz-L.z);
+  AMB.loud=t;GR.on=GR.on.filter(q=>q>t&&q<t+5);const m=GR.on.length;if(m>5||m>2&&D>70)return true;GR.on.push(t+4);GR.f++;
+  const r=clamp(1.02-.06*s,.93,.985)*rand(.985,1.015),nm=v[Math.random()*v.length|0],T=br?.85:2.6;SFX.off[nm]=Math.max(0,2.6-T*r); // 高さは 1 倍まで（それより速いと、着く前に鳴り終わる）。頭を少し飛ばして、地面に着く時刻をそろえる
+  playAt(nm,_evp.set(px,Math.min(H*.35,9),pz),{gain:GRK.f*(AS.g[nm]||1)*(br?.6:1+.2*s)/(1+.22*m),ref:62+16*s,rate:r});return true;}
+const GRK={f:1.0,h:.6,b:.55};
+// かけら d が、速さ v（m/s）で落ちてきて、何かに当たった。続けて鳴らす数には限りがある（1 秒に 10 個まで、つづけて 5 個まで）
+function grHit(d,p,v){if(GR.tk<1||!AC)return;const L=evEar(),D=Math.hypot(p.x-L.x,p.y-L.y,p.z-L.z),A=Math.max(d.s.x,d.s.z),k=d.pl,n=k===4?'kw':k===6?'kp':k===8?'kt':k||A<1.35?'kc':'kd';if(!AS.v[n]||D>80)return;
+  const g=GRK.h*Math.min(1.3,Math.pow(v/12,.8))*(n==='kd'?.55+.2*Math.min(A,3.2):n==='kc'?k?.42:.4+.3*A:.7),f=n==='kd'?26:16;if(g/(1+D/f)<.03)return;GR.tk--;GR.h++;if(!CAVE&&p.y<.6&&seaAt(p.x)&&AS.v.fw){asPlay('fw',p.x,p.y,p.z,g*1.2,f,.55);return;} // 海に落ちた物は、水の音
+  asPlay(n,p.x,p.y,p.z,g,f,(n==='kd'||n==='kc')?clamp(1.12-.05*A,.92,1.08):1);}
+// 爆発のあとに降ってくる土と砂利。空中と水の上では鳴らさない
+function grBoom(p,k){if(!AS.v.ka||!AC)return;const t=AC.currentTime;if(Math.abs(t-GR.bt)>.8){GR.bt=t;GR.bn=0;}if(++GR.bn>2||p.y>floorAt(p.x,p.z)+6||!CAVE&&(seaAt(p.x)||vtRiv(p.x,p.z)))return;GR.k++;asPlay('ka',p.x,p.y,p.z,GRK.b*k,34,rand(.94,1.06));}
+// 爆発の音の、はじめの .15 秒はそのまま。そのあとは 1kHz より上を消していく：入っていた軽い小石の音は 2kHz より上なので、低いとどろきだけが残る
+function grClean(b){const R=b.sampleRate,s=R*.15|0,m=R*.2,a=1-Math.exp(-6.2832*1000/R);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);let u=0,v=0,w=0;for(let i=0;i<d.length;i++){u+=(d[i]-u)*a;v+=(u-v)*a;w+=(v-w)*a;if(i>s){const k=Math.min(1,(i-s)/m);d[i]+=(w*1.12-d[i])*k;}}}return b;}
 // ================= 画面いっぱい：iPhone の Safari は、上へなぞるとバーが消える。PC と Android は「全画面」のボタン =================
 // iPhone の Safari には、動画のほかを全画面にする機能が無い（iOS 27.3 でも）。バーが畳まれるのは、文書そのものが指で上へ送られたときだけ。
 // そこで、文書を画面よりずっと長くしておき（ゲームの物は全部 position:fixed なので、送られても動かない）、バーが出ている間だけ、
