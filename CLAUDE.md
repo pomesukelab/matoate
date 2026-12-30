@@ -70,7 +70,8 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | `part_petal.js`、`patch_petal.py` | 散る花びらと落ち葉、木の下に積もった分、街路樹をビルや店から離す計算（`trFit`）、歩道の植えこみの帯 |
 | `patch_wind.py`、`patch_tex.py` | 風でゆれる木と草（頂点の計算だけ）、道の絵の重複をなくす |
 | `part_nat.js`、`patch_nat.py` | 森と渓谷の中（岩、地面、川、野営地、葦）。絵の作り方は `asset/nat/` |
-| `part_cave.js`、`patch_cave.py` | 地底（岩の壁、作業灯、水晶、巣。頂点ごとの光を先に計算する）。いちばん奥の壁の形（`cvEndD`）は、弾とカメラの当たりにも使う |
+| `part_cave.js`、`patch_cave.py` | 前の地底（岩の壁、作業灯、水晶、巣。頂点ごとの光を先に計算する）。いちばん奥の壁の形（`cvEndD`）は、弾とカメラの当たりにも使う。いまの作戦 13・14・15 は下の `part_cw.js` で、こちらは、読めなかったとき、前の版で作った途中のセーブ、前の版の相方と遊ぶときに使う |
+| `part_cw.js`、`part_cwg.js`、`patch_cw.py` | 地下の作戦 13・14・15。3 つで 1 本の道になっていて、前の作戦の終わりの場所が、次の作戦の始まりの場所。形と明かりは、前もって計算した `uchuu/fp/cv/c13.bin`〜`c15.bin`（作り方と、変えるときの決まりは `asset/cave/README.md`、音は `asset/snd/chika_snd.py`）。`part_cw.js` は読み込みと描き方（見える区画だけを描く、材質、もやの色 `CWE`、灯り、音、火の粉）、`part_cwg.js` は当たり判定、敵と隊員の道案内、群れの待つ場所 `CWS`、誘導ミサイルの道（`cwTun`）。セーブには、新しい地底の印 `cw` が付く。**地底に描く形には `userData.cw` を付ける（無いと、VR の「動かない形をまとめる」計算が丸ごと写して、二重に描く）。公開したあとに道すじを動かすと、途中のセーブの場所がずれる** |
 | `part_tank.js`、`part_veh.js`、`part_crew.js` | 戦車と機銃、ほかの車両 3 台（設定は `VKD`）、二人乗りと車両の視点。偵察車の運転席に座らせておく隊員の形は `asset/hito/unten.py`。**点の色（`color`）は sRGB のまま渡す**（写実版の式が線形にする。先に直すと 2 回かかって、まっ黒になる） |
 | `part_en.js` | 敵 8 種類の模型（`uchuu/fp/en`）。読み込み、脚・触角・大あご・羽の動き（頂点の計算）、距離別の細かさ、影 |
 | `part_act.js`、`patch_act.py` | 敵の身ぶり（攻撃の構えと反動、撃たれたときの揺れ、倒れ方）。足を地面に付けたまま、体・頭・前脚・腹を動かす。攻撃の間合いと威力は変えない。弾で倒した瞬間は、体が後ろへ軽く跳ね、落ちた所でくずれる（`actHop`、高さと速さは `HOP`。強い弾ほど高い。火と冷気、女王、ロボットは跳ねない） |
@@ -151,7 +152,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 車両の照準、機銃や砲の煙を撮る（車両、照準、煙、しぶきを変えたとき） | スマホ `SEED=7 LAZY=1 K=tank,scout,apc,mlrs S=a,b FO=ant FD=30 node soloph_run.mjs ./vph.mjs`（`S=a` が主な武器、`b` が機銃。`F=1 N=4 EV=6 T0=1` で撃ちながら続けて、`REL=1` で撃ち終わったあと、`ZM=1` でズーム、`FP=1` で一人称、`ML=23` で夜）、VR `SEED=7 W=960 H=520 K=tank S=a F=1 N=4 FO=ant node test2.mjs ./vveh.mjs`（`W=2400 H=1300` で Quest に近い細かさ）。`PAGE=前の版.html` で前の版。絵は `/tmp/sh/` |
 | 車両の武器をのぞいたとき、まん中に見えている所へ弾が行くか、のぞく・やめる・降りるで画面が残らないか（車両、照準、カメラを変えたとき） | `NODRAW=1 LAZY=1 node soloph_run.mjs ./gnr.mjs`（`K=tank,apc,mlrs` で選ぶ、`FP=1` で一人称の設定、`UA=pc` で PC。「全部 ○」なら通過）。のぞいている間の重さは `RIDE=tank,mlrs SEAT=a ZM=1 CALM=1` を付けた `wab.mjs` |
 | ロックオンの決まり：合わせた敵だけか、かかる時間、外れる・隠れる・切れる、ロックなしはまっすぐか、まとめてロック、ロケット砲車、印が残らないか（誘導する武器、敵の当たりの形、照準、カメラを変えたとき） | スマホ `NODRAW=1 LAZY=1 SEED=7 node soloph_run.mjs ./lock.mjs`（`UA=pc` で PC、`FP=1` で一人称、`K=壁` で壁の向こうの敵だけ、`K=地形 ML=1` で見通しの計算。`ML` は 9・10・12 も）、VR `W=480 H=320 SEED=7 node test2.mjs ./lockv.mjs`（計算式が作られないことも見る）、二人 `DRAW=none node coop.mjs ./locknet.mjs`（`HOST=ph` も。`PAGE2=前の版.html` で前の版の相手）。「全部 OK」なら通過 |
-| 誘導ミサイルが、壁の向こうの敵に、壁をよけて届くか（街の作り方、建物、橋、当たり判定、誘導ミサイルの速さや曲がり方を変えたとき） | `W=HM0,MX0,VM0,car N=250 ML=1 NODRAW=1 LAZY=1 node soloph_run.mjs ./navhit.mjs`（`ML` は 1 つずつ：`0`・`1`・`5`・`7`・`9`・`10`・`12`。1 つ約 1 分。`MV=1 T=ant,wasp` で動く敵、`SD=` で別の場所、`V=1` で届かなかった例。99% より上なら通過）。撮るのは `LAZY=1 SEED=7 SAME=1 DSF=2 ML=1 WL=2 G=HM0,MX0 node soloph_run.mjs ./navshot.mjs`（`LIST=1` で壁の一覧、`AIR=1` で上から、`MOV=1` で動画のコマ）、VR は `K=wall NICE=1 SEED=7 W=1600 H=900 node test2.mjs ./lockvshot.mjs` |
+| 誘導ミサイルが、壁の向こうの敵に、壁をよけて届くか（街の作り方、建物、橋、当たり判定、誘導ミサイルの速さや曲がり方を変えたとき） | `W=HM0,MX0,VM0,car N=250 ML=1 NODRAW=1 LAZY=1 node soloph_run.mjs ./navhit.mjs`（`ML` は 1 つずつ：`0`・`1`・`5`・`7`・`9`・`10`・`12`。1 つ約 1 分。`MV=1 T=ant,wasp` で動く敵、`SD=` で別の場所、`V=1` で届かなかった例。99% より上なら通過。地下の作戦 13・14・15 は `ML=12`・`13`・`14` で、98% より上なら通過。`WIDE=1` で、敵の歩けない所にも的を置く）。撮るのは `LAZY=1 SEED=7 SAME=1 DSF=2 ML=1 WL=2 G=HM0,MX0 node soloph_run.mjs ./navshot.mjs`（`LIST=1` で壁の一覧、`AIR=1` で上から、`MOV=1` で動画のコマ）、VR は `K=wall NICE=1 SEED=7 W=1600 H=900 node test2.mjs ./lockvshot.mjs` |
 | ロックの印と、弾が追う所が、見えている敵の体に重なっているか（敵の模型、当たりの玉 `enSph`、敵の動きを変えたとき） | `LAZY=1 BW=760 BH=460 SEED=7 node soloph_run.mjs ./lkfit.mjs`（`T=ant,queen` で種類、`D=14,40,90` で距離。「全部 ○」なら通過） |
 | 誘導ミサイルが動く敵に当たる割合と、ロックの計算の重さ。印の絵と動画 | `NODRAW=1 LAZY=1 SEED=7 node soloph_run.mjs ./lockhit.mjs`（`PAGE=前の版.html` で前の版）、`./lockcost.mjs`（敵 80 体で 0.1ms まで）、指に近い動きでロックするまでの秒 `./lockhuman.mjs`（`CR=14` で敵が固まっているとき。約 1 秒まで）。絵は `LAZY=1 SEED=7 DSF=2 K=hm,mx,vm,car,carz node soloph_run.mjs ./lockshot.mjs`（`BW=390 BH=844` で縦）、VR `SEED=7 W=1600 H=900 node test2.mjs ./lockvshot.mjs`、動画のコマは `./lockmov.mjs` |
 | 自動エイムが無いか：何も無い所を狙って当たらないか、敵が前に来ても狙いと印が動かないか（銃、車両、照準、敵の当たりを変えたとき、狙って撃つ武器を足したとき） | スマホ `NODRAW=1 LAZY=1 SEED=7 node soloph_run.mjs ./noaim.mjs`（`FP=1` で一人称、`UA=pc` で PC、`K=foot,veh,drive`・`V=tank`・`W=HR0,LG0` で選ぶ）、Quest `NODRAW=1 W=480 H=320 SEED=7 node test2.mjs ./noaimvr.mjs`。「全部 ○」なら通過 |
@@ -175,7 +176,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | 弾とカメラが「近くの建物だけ」を調べる計算が、全部調べたときと同じ答えか（建物の足し方、`rayBox` を変えたとき） | `node atgrid.mjs`（`BROKE=.5` で建物の半分をこわしてから。「違い 0」なら通過） |
 | 飛ぶ物（ロケット、戦車の砲弾、てき弾、手榴弾、敵の酸と光線）が、何も無い所で破裂しないか。地底、くぼ地、川、地下道など、地面が 0 より低い所も撃つ（当たり判定、地面の高さ、飛ぶ物を変えたとき） | `ML=0,1,5,7,9,10,12 NODRAW=1 LAZY=1 node soloph_run.mjs ./atfly.mjs`（`BROKE=.5` で建物の半分をこわしてから。「全部 OK」なら通過） |
 | がれきの上を走っている間と、建物が次々に崩れている間の、スマホの計算の重さ | `ML=0,1 N=12 node wrub.mjs 前の版.html index.html`（順番を入れかえてもう 1 回。`PROF=1` で関数ごと。ほかの重い作業を止めてから） |
-| 狙った所と、弾の行き先が合っているか：見えている的へ撃ったロケット弾が目の前で破裂しないか、目の前に見えている敵を弾が素通りしないか（歩く狙い、カメラ、撃つ場所、街の形を変えたとき） | `ML=0,1,5,7,9,10,13 N=700 NODRAW=1 LAZY=1 node soloph_run.mjs ./atmz.mjs`（`ZM=1` でのぞいて、`FP=1` で一人称、`V=1` で例を出す。「全部 OK」なら通過） |
+| 狙った所と、弾の行き先が合っているか：見えている的へ撃ったロケット弾が目の前で破裂しないか、目の前に見えている敵を弾が素通りしないか（歩く狙い、カメラ、撃つ場所、街の形を変えたとき） | `ML=0,1,5,7,9,10,12,13,14 N=700 NODRAW=1 LAZY=1 node soloph_run.mjs ./atmz.mjs`（`ZM=1` でのぞいて、`FP=1` で一人称、`V=1` で例を出す。「全部 OK」なら通過） |
 | 壁ぎわのカメラ：岩や建物の中に入らないか、照準に見えている壁を弾がすり抜けないか、見まわしたときに 1 コマで跳ばないか（同じとき） | `NODRAW=1 LAZY=1 node soloph_run.mjs ./atcam.mjs`（`ML=`、`ZM=1`、`SEED=`、`V=1`。「全部 OK」なら通過） |
 | 二人プレイで、がれきの上の相方と隊員の足もとが合っているか | `HOST=ph DRAW=none node coop.mjs ./atnet.mjs`（`HOST=ph` なしも。「全部 OK」なら通過） |
 | がれきや庭の物の上に立った所、がれきの上の敵を撮る | `LAZY=1 ML=1 K=rub,foe node soloph_run.mjs ./atshot.mjs`（`K=pt PT="x,z,0,0"` で好きな所。`PAGE=前の版.html O=o` で前の版。使い方はファイルの頭） |
@@ -186,7 +187,10 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | スマホの計算時間の内わけ | `SEED=7 node wp.mjs 前の版.html index.html`（あとに書いた版が重く出やすいので、順番を入れかえてもう 1 回）|
 | スマホの重さの小さな差（2 つの版を交互に測る） | `M=作戦 N=5 node wab.mjs 前の版.html index.html`（計算だけ。`RIDE=tank,mlrs SEAT=b CALM=1` で、車両の機銃を撃ち続けている間。`SEAT=a` は主な武器。`ED=9` を足すと噛まれている間、`DRV=1 ED=-14` を足すと追われて走る間）。`DRAW=1` を付けると、描く側の時間（三角形と画素の重さの目安。比の誤差は ±3〜4%）|
 | スマホの重さの小さな差を、いくつかの街で平均する（1 つの街だけだと、同じ重さでも 1 割ずれることがある） | `python3 wabs.py 前の版.html index.html 作戦番号`（街 4 通り。「差」が「±」の 2 倍より小さければ同じ重さ） |
-| スマホの描く側の時間を、描く物ごとに比べる（どの物が重くなったか） | `M=1,5 N=2 node wdraw.mjs 前の版.html index.html`（版ごとに別のブラウザで開き、遠くの粗い形ができてから測る。くり返しのずれは 1〜2%。`wab.mjs` の `DRAW=1` は、同じ版どうしでも 3〜10% ずれることがある）|
+| スマホの描く側の時間を、描く物ごとに比べる（どの物が重くなったか） | `M=1,5 N=2 node wdraw.mjs 前の版.html index.html`（版ごとに別のブラウザで開き、遠くの粗い形ができてから測る。くり返しのずれは 1〜2%。`wab.mjs` の `DRAW=1` は、同じ版どうしでも 3〜10% ずれることがある。地下は `AT=.05,.3,.6,.95` を付けて、道の途中ごとに測る。`wt.mjs` も同じ）|
+| 地下の作戦 13・14・15：弾と岩の面がずれていないか、道を始めから終わりまで歩けるか、敵の道案内、群れの待つ場所（`asset/cave`、`part_cwg.js`、人の動きを変えたとき） | `ML=12,13,14 NODRAW=1 LAZY=1 node soloph_run.mjs ./chika.mjs`（「全部 OK」なら通過） |
+| 同じ作戦を二人で：2 台が同じ地底に入るか、途中から加われるか、相方のページが前の版のとき（`part_cw.js`、通信、セーブを変えたとき） | `HOST=ph DRAW=none node coop.mjs ./chikanet.mjs`（`HOST=ph` なしも。`PAGE=index.html PAGE2=前の版.html` と、その逆で、前の版の相手。「全部 OK」なら通過） |
+| 同じ作戦で、かくれた所を描かない計算が、見えている物まで消していないか。環境音が場所ごとに鳴るか | `ML=12 N=40 LAZY=1 node soloph_run.mjs ./chikacull.mjs`（`13`・`14` も）、`ML=12 NODRAW=1 LAZY=1 node soloph_run.mjs ./chikaoto.mjs`（「全部 OK」なら通過） |
 | 群れがまだ気づいていない作戦（6・10・13・14・15・20）で、隊員が先に撃ったり近づいたりして起こさないか、自分が撃つと隊員も撃つか（隊員の動き、敵の気づき方、武器を変えたとき） | `SEC=45 A=0,1,2,3 D=38 ML=5,9 node aware.mjs`（残りは `ML=12,13`・`ML=14,19`、2 つ目からの波は `W=1,2`、前の版は `PAGE=前の版.html`）。最後が「全部 ○」なら通過 |
 | 同じことを、二人プレイで（相方が撃つまで待つか） | `DRAW=none node coop.mjs ./awnet.mjs`（「全部 OK」なら通過）|
 | 敵が 80 体いるときのスマホの重さ | `NE=80 node wt.mjs 前の版.html index.html`。小さな差は `NE=80 M=1 N=9 node wab.mjs 前の版.html index.html`（`DRAW=1` で描く側、`PROF=1` で関数ごと） |

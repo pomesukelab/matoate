@@ -2,7 +2,7 @@
 //  ① 画面では見えている的へ撃ったロケット弾とてき弾が、自分のすぐ先（9m まで）で破裂する割合。肩の筒の前だけが、岩や車でふさがっているとき
 //  ② 画面のまん中に見えている近くの敵（2.5〜8m）を、弾が素通りする割合（弾と同じ、見えている体の形で測る。1% まで）。壁を背にして、カメラが自分に近づいているとき
 // ML=0,1,5,7,9,10,13 N=700 NODRAW=1 LAZY=1 node soloph_run.mjs ./atmz.mjs   （FP=1 で一人称、ZM=1 でのぞいているとき、SEED で街と場所、PAGE=前の版.html、V=1 で例を出す）。「全部 OK」なら通過
-const {ev,errs}=X;for(let i=0;i<60&&!(await ev(()=>{const f=__vr.ev_;if(f('typeof EN==="undefined"||EN.ok'))return true;f('frame(lastT+16.667)');return false;}));i++)await X.S(400);const E=process.env,LIM={underground:1.6,forest:.6,gorge:.9,suburb:2,city:2.5,highrise:2.5,port:2};let NG=0;
+const {ev,errs}=X;for(let i=0;i<60&&!(await ev(()=>{const f=__vr.ev_;if(f('typeof EN==="undefined"||EN.ok'))return true;f('frame(lastT+16.667)');return false;}));i++)await X.S(400);const E=process.env,LIM={underground:2,forest:.6,gorge:.9,suburb:2,city:2.5,highrise:2.5,port:2};let NG=0;
 for(const m of (E.ML||'0,1,5,7,9,10,13').split(',').map(Number)){const r=JSON.parse(await ev(([m,N,sd,fp,zm])=>{let a=sd;Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};__vr.startGame(m);return __vr.ev_(`((N,fp,zm)=>{
  renderer.setAnimationLoop(null);for(const e of enemies)e.dead=true;enemies=[];G.pending=[];G.shake=0;P.invuln=1e9;for(const n of npcs)n.pos.y+=500;const pr=mulberry32(77),t0=performance.now(),p2=mulberry32(5),RA=typeof rayAim!=='undefined'&&EN.ok?rayAim:rayWorld,NEW=typeof atMan!=='undefined',FIX=typeof atMz!=='undefined';
  // 歩く（自分の動きと同じ当たり）

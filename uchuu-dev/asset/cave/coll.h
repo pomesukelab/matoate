@@ -104,7 +104,7 @@ static void distMap(void){gx0=x0;gy0b=gy0;gz0=z0;gbx=(int)((nx-1)*VX/(8*GV))+1;g
     for(int k=0;k<9;k++)for(int i=0;i<9;i++){float x=gx0+(bi*8+i)*GV,z=gz0+(bk*8+k)*GV;nea n=nearP(x,z);for(int j=0;j<9;j++){v3 p=V(x,gy0b+(bj*8+j)*GV,z);float d=fieldN(p,&n);if(fabsf(d)<9){float e=.3f,g=len(V(field(V(x+e,p.y,z))-field(V(x-e,p.y,z)),fieldN(V(x,p.y+e,z),&n)-fieldN(V(x,p.y-e,z),&n),field(V(x,p.y,z+e))-field(V(x,p.y,z-e))))/(2*e);d/=clampf(g,.6f,3);}int q=(int)clampf(roundf(d*20),-127,127);T[(size_t)729*b+i+9*(j+9*k)]=q;if(q>-127)s|=1;if(q<127)s|=2;}}S[b]=s;}
   for(int b=0;b<nb;b++){if(S[b]==2)BI[b]=-1;else if(S[b]==1)BI[b]=-2;else{BI[b]=cnt;memcpy(BT+(size_t)729*cnt++,T+(size_t)729*b,729);}}gbn=cnt;free(T);free(S);fprintf(stderr,"距離の箱 %d / %d\n",cnt,nb);}
 // ---- 見える区画：人が立てる所（目の高さと、後ろから見るカメラの高さ）から、四方八方へ線を飛ばし、どの区画の岩まで見えるかを区画ごとに調べる。
-// ゲームは、いまの区画から見える所（VLO〜VHI）だけを描く。区画の分け方は pack.mjs と同じ（およそ 40m ごと）
+// ゲームは、いまの区画から見える所（VLO〜VHI）だけを描く。区画の分け方は pack.mjs と同じ（およそ 20m ごと）
 static int VLO[64],VHI[64],VNC;
 static void visMap(void){VNC=(int)lroundf(PL/(getenv("CL")?atof(getenv("CL")):20));if(VNC<1)VNC=1;if(VNC>64)VNC=64;static int M[64][64];memset(M,0,sizeof M);int n=0,st=6;long rays=0;
   #pragma omp parallel for schedule(dynamic,4) reduction(+:n,rays)

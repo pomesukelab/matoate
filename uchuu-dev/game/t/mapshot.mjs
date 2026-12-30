@@ -30,7 +30,7 @@ globalThis.X={p,ev,S,errs,b,el};
 for(const ml of (process.env.ML||'1').split(',').map(Number)){
   if(process.env.TS)await ev(s=>{window.__seed=s;},+process.env.TS); // TS=数字：街の形を同じにする
   if(MODE==='vr'){if(globalThis.__n2)await ev(()=>{__vr.evalIn_('renderer.setAnimationLoop((t,xf)=>{try{frame(t,xf);}catch(e){console.error(e);}})');});globalThis.__n2=1;await S(400);await ev(m=>__vr.VRstart(m),ml);for(let i=0;i<120;i++){await S(700);if(await ev(()=>__vr.G.state==='playing'&&!__vr.VR.loading))break;}await S(3500);}
-  else{await ev(m=>{document.querySelector('#title').hidden=true;__vr.startGame_(m);},ml);await S(2500);}
+  else{await ev(m=>{document.querySelector('#title').hidden=true;__vr.startGame_(m);},ml);for(let i=0;i<80;i++){await S(300);if(await ev(m=>{try{return __vr.evalIn_(`stageIdx===${m}&&MAPTYPE===MISSIONS[${m}].map&&(MAPTYPE!=='underground'||!!CAVE)`);}catch(e){return true;}},ml))break;}await S(2500);} // 地下は読み終わるまで待つ
   await ev(()=>{const v=__vr;v.renderer.setAnimationLoop(null);if(v.renderer.xr&&v.renderer.xr.setAnimationLoop)v.renderer.xr.setAnimationLoop(null);});
   const map=await ev(()=>__vr.MAPTYPE);console.log(el(),'作戦',ml,map);
   for(let i=0;i<24;i++){if(await ev(()=>{try{return __vr.evalIn_('typeof FTX==="undefined"||!FTX.ld||([FTX.tr,FTX.cn].every(t=>t.value.image.width>1)&&(MAPTYPE!=="gorge"||FTX.cl.value.image.width>1))&&(typeof NXU==="undefined"||NXU.ok>=NXU.n)&&(typeof SGT==="undefined"||SGT.image.width>4||MAPTYPE!=="underground")&&(MAPTYPE==="underground"||(VKA.ld===2&&TK.ld===2))&&EN.ld===2&&(typeof PSK==="undefined"||VR.on||MAPTYPE==="underground"||(PSK.key===SKYPIC[WX]&&PSK.go&&(PSK.on.value=1)))');}catch(e){return true;}}))break;await S(400);}

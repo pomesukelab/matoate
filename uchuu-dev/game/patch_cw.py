@@ -71,6 +71,8 @@ r("  return {v:1,m:stageIdx,d:diffIdx,run:SV.run,","  return {v:1,m:stageIdx,cw:
 r("  if(CAVE){for(let t=1;t<L;t+=1.6)if(caveOut(a.x+d.x*t,a.y+d.y*t,a.z+d.z*t))return false;}else if(TERR.on","  if(CAVE){if(CW.D){if(cwHit(a,d,0,L)<L)return false;}else for(let t=1;t<L;t+=1.6)if(caveOut(a.x+d.x*t,a.y+d.y*t,a.z+d.z*t))return false;}else if(TERR.on")
 r("if(CAVE){for(let t=0;t<L-3;t+=2)if(caveOut(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t))return false;}","if(CAVE){if(CW.D){if(cwRay(o,d,L-3)<L-3)return false;}else for(let t=0;t<L-3;t+=2)if(caveOut(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t))return false;}")
 r("function nvTun(p0,p1){","function nvTun(p0,p1){if(CW.D)return cwTun(p0,p1);")
+# ロックオンの「見えているか」（part_lock.js の lkSee）：弾と同じ、見えている岩の面で
+r("  if(CAVE)return !(caveRayLimit(o,d,m)<m);","  if(CAVE)return CW.D?cwHit(o,d,a,m)>=m:!(caveRayLimit(o,d,m)<m);")
 # VR の街のまとめ（part_world.js の take）に、洞くつの形を入れない（入れると、全部の区画と、近く用・遠く用の形が、いつも重ねて描かれる）
 r("o.isInstancedMesh||o.isSkinnedMesh||o.renderOrder)return null","o.isInstancedMesh||o.isSkinnedMesh||o.renderOrder||o.userData.cw)return null")
 # 水面の映りに、ひとつ前のコマの画面を使う
