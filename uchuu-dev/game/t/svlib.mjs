@@ -29,7 +29,7 @@ export async function open(kind='ph',o={}){
   if(kind==='q'){const iwer=rd('node_modules/iwer/build/iwer.min.js').toString();await c.addInitScript(iwer+";window.dev=new IWER.XRDevice(IWER.metaQuest3,{stereoEnabled:true});dev.installRuntime({forceInstall:true});dev.position.set(0,1.2,0);dev.primaryInputMode='controller';dev.controllers.right.position.set(.2,1.0,-.35);dev.controllers.left.position.set(-.2,1.0,-.35);");}
   Object.assign(T,{b,c,errs,kind});
   T.boot=async(set)=>{if(set)page=set;if(T.p)await T.p.close();const p=T.p=await c.newPage();p.on('pageerror',e=>errs.push('PE '+e.stack?.slice(0,700)));p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('ERR_FAILED')&&!m.text().includes('404')||m.type()==='warning'&&/^(セーブ|引き継ぎ)/.test(m.text())&&!T.okWarn)errs.push(m.text().slice(0,500));if(o.log)console.log('  [page]',m.text().slice(0,300));});
-    await p.goto('https://game.test/',{timeout:120000});for(let i=0;i<240;i++){await T.S(250);if(await T.ev(()=>!!window.__vr&&document.body.classList.contains('ready')))break;}return p;};
+    await p.goto('https://game.test/',{timeout:120000});for(let i=0;i<240;i++){await T.S(250);if(await T.ev(()=>!!window.__vr&&document.body.classList.contains('ready')))break;}if(!o.net&&!o.real)await T.ev(()=>window.__vr&&__vr.cwAll?__vr.cwAll():0);return p;}; // 地下の形を先に読む（出撃がすぐ始まるように。real：しない）
   T.S=ms=>new Promise(r=>setTimeout(r,ms));T.ev=(f,a)=>T.p.evaluate(f,a);
   T.X=s=>T.p.evaluate(s=>{const r=__vr.X_(s);return typeof r==='object'&&r!==null?JSON.parse(JSON.stringify(r)):r;},s); // ゲームの中の式をそのまま動かす
   T.shot=(n)=>T.p.screenshot({path:R+n+'.png',timeout:120000}).catch(e=>console.log('shot',e.message.slice(0,80)));

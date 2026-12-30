@@ -30,7 +30,7 @@ globalThis.X={p,ev,S,errs,b,el};
 for(const ml of (process.env.ML||'1').split(',').map(Number)){
   if(process.env.TS)await ev(s=>{window.__seed=s;},+process.env.TS); // TS=数字：街の形を同じにする
   if(MODE==='vr'){if(globalThis.__n2)await ev(()=>{__vr.evalIn_('renderer.setAnimationLoop((t,xf)=>{try{frame(t,xf);}catch(e){console.error(e);}})');});globalThis.__n2=1;await S(400);await ev(m=>__vr.VRstart(m),ml);for(let i=0;i<120;i++){await S(700);if(await ev(()=>__vr.G.state==='playing'&&!__vr.VR.loading))break;}await S(3500);}
-  else{await ev(m=>{document.querySelector('#title').hidden=true;__vr.startGame_(m);},ml);await S(2500);}
+  else{await ev(m=>{document.querySelector('#title').hidden=true;__vr.startGame_(m);},ml);for(let i=0;i<80;i++){await S(300);if(await ev(m=>{try{return __vr.evalIn_(`stageIdx===${m}&&MAPTYPE===MISSIONS[${m}].map&&(MAPTYPE!=='underground'||!!CAVE)`);}catch(e){return true;}},ml))break;}await S(2500);} // 地下は読み終わるまで待つ
   await ev(()=>{const v=__vr;v.renderer.setAnimationLoop(null);if(v.renderer.xr&&v.renderer.xr.setAnimationLoop)v.renderer.xr.setAnimationLoop(null);});
   const map=await ev(()=>__vr.MAPTYPE);console.log(el(),'作戦',ml,map);
   for(let i=0;i<24;i++){if(await ev(()=>{try{return __vr.evalIn_('typeof FTX==="undefined"||!FTX.ld||([FTX.tr,FTX.cn].every(t=>t.value.image.width>1)&&(MAPTYPE!=="gorge"||FTX.cl.value.image.width>1))&&(typeof NXU==="undefined"||NXU.ok>=NXU.n)&&(typeof SGT==="undefined"||SGT.image.width>4||MAPTYPE!=="underground")&&(MAPTYPE==="underground"||(VKA.ld===2&&TK.ld===2))&&EN.ld===2&&(typeof PSK==="undefined"||VR.on||MAPTYPE==="underground"||(PSK.key===SKYPIC[WX]&&PSK.go&&(PSK.on.value=1)))');}catch(e){return true;}}))break;await S(400);}
@@ -47,13 +47,14 @@ window.__av=(k,a,h,d)=>{const [x,z,y0]=__ap[k],y=y0+a,g=(typeof CAVE!=='undefine
       P.pos.set(x,0,z);P.hp=1e6;for(const e of v.enemies){e.pos.set(0,-400,0);e.dead=true;}v.enemies.length=0;
       const hideL=[];
       if(!vr){
-        const st=[];for(let i=0;i<3;i++){v.G.state='playing';P.pos.set(x,Math.max(0,y-1.7),z);P.vel.set(0,0,0);const t=v.lastT_()+16;v.frame_(t);}
+        const st=[];for(let i=0;i<3;i++){v.G.state='playing';P.pos.set(x,v.evalIn_('!!CAVE')?y-1.7:Math.max(0,y-1.7),z);P.vel.set(0,0,0);const t=v.lastT_()+16;v.frame_(t);}
         cam.fov=fov||70;cam.near=.1;cam.aspect=v.renderer.domElement.width/v.renderer.domElement.height;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(new V3(tx,ty,tz));cam.updateMatrixWorld(true);v.skyMesh_().position.copy(cam.position);
         if(!window.__notw)v.evalIn_('if(typeof twFrame==="function"){TWS.dirty=true;twFrame();}if(typeof twTerr==="function"&&typeof TWT!=="undefined"){TWT.n=0;TWT.x=1e9;twTerr();}');const pv=v.player_.visible,gv=v.gunPivot_.visible;v.player_.visible=false;v.gunPivot_.visible=false;v.scene_.updateMatrixWorld();if(v.evalIn_('typeof WETU!=="undefined"&&WETU.value>0'))v.REALX_.render(); // ぬれた道は、ひとつ前の画面を使う
         v.REALX_.render();const cv=v.renderer.domElement,u=cv.toDataURL('image/jpeg',.92);v.player_.visible=pv;v.gunPivot_.visible=gv;const i=v.renderer.info;return {u};
       }else{
-        const VR=v.VR;P.pos.set(x,Math.max(0,y-1.7),z);
-        v.evalIn_(`(()=>{const R=renderer,xr=R.xr.enabled;P.pos.set(${x},${Math.max(0,y-1.7)},${z});camera.position.set(${x},${y},${z});camera.lookAt(new V3(${tx},${ty},${tz}));camera.updateMatrixWorld(true);if(typeof twTerr==='function'&&typeof TWT!=='undefined'){TWT.n=0;TWT.x=1e9;twTerr();} // 地面は、向いている側の区画だけを描くので、向きを変えたら選び直す
+        const VR=v.VR;P.pos.set(x,v.evalIn_('!!CAVE')?y-1.7:Math.max(0,y-1.7),z);
+        v.evalIn_(`(()=>{const R=renderer,xr=R.xr.enabled;P.pos.set(${x},CAVE?${y-1.7}:${Math.max(0,y-1.7)},${z});camera.position.set(${x},${y},${z});camera.lookAt(new V3(${tx},${ty},${tz}));camera.updateMatrixWorld(true);if(typeof twTerr==='function'&&typeof TWT!=='undefined'){TWT.n=0;TWT.x=1e9;twTerr();} // 地面は、向いている側の区画だけを描くので、向きを変えたら選び直す
+          if(typeof CW!=='undefined'&&CW.D){CW.c=-1;cwFrame();} // 地下：近くの区画を選び直す
           for(let i=0;i<40;i++){CULL.t=-1;vrCull(1);}if(typeof gsFrame==='function'){GSS.x=1e9;gsFrame(true);}if(typeof unFrame==='function'){UND.x=1e9;unFrame(true);}if(typeof cvFrame==='function'&&CAVE){for(let i=0;i<9;i++)cvFrame();for(const f of UG.F)if(f.s)f.L.intensity=cvPow(f.s);}
           const C=window.__cam||(window.__cam=new THREE.PerspectiveCamera(75,1,.1,1500));C.fov=${fov||75};C.aspect=R.domElement.width/R.domElement.height;C.updateProjectionMatrix();C.position.copy(camera.position);C.quaternion.copy(camera.quaternion);C.updateMatrixWorld(true);C.layers.set(0);C.layers.enable(1);skyMesh.position.copy(camera.position);
           R.xr.enabled=false;const rg=VR.rig.visible;VR.rig.visible=false;const gp=gunPivot.visible;gunPivot.visible=false;

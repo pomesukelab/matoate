@@ -13,7 +13,7 @@ function vrPairs(w,p1,p2){const B=w.bodies,dyn=VRB.dyn;dyn.length=0;let sum=0,aw
       for(let i=Math.floor(l.x/16);i<=Math.floor(u.x/16);i++)for(let j=Math.floor(l.z/16);j<=Math.floor(u.z/16);j++){const k=i*4096+j;let L=VRB.cells.get(k);if(!L)VRB.cells.set(k,L=[]);L.push(b);}}}
   const many=aw>14,N=dyn.length;if(VRB.f.length<N*4)VRB.f=new Float32Array(N*8);const F=VRB.f;for(let i=0;i<N;i++){const q=dyn[i].aabb,o=i*4;F[o]=q.lowerBound.x;F[o+1]=q.upperBound.x;F[o+2]=q.lowerBound.z;F[o+3]=q.upperBound.z;}
   for(let i=0;i<na;i++){const d=dyn[i],A=d.aabb;
-    for(const b of VRB.big)if(b===RUBP?(d.vk===1||d.vk===3)&&A.lowerBound.y<atTopB(A):b.shapes[0].type===CANNON.Shape.types.PLANE?A.lowerBound.y<b.position.y+.02||A.lowerBound.y<b.position.y+atTopB(A)+.02:vrHit(A,b.aabb)){p1.push(d);p2.push(b);}
+    for(const b of VRB.big)if(b===CWP||(b===RUBP?(d.vk===1||d.vk===3)&&A.lowerBound.y<atTopB(A):b.shapes[0].type===CANNON.Shape.types.PLANE?A.lowerBound.y<b.position.y+.02||A.lowerBound.y<b.position.y+atTopB(A)+.02:vrHit(A,b.aabb))){p1.push(d);p2.push(b);}
     const i0=Math.floor(A.lowerBound.x/16),i1=Math.floor(A.upperBound.x/16),j0=Math.floor(A.lowerBound.z/16),j1=Math.floor(A.upperBound.z/16);
     for(let ci=i0;ci<=i1;ci++)for(let cj=j0;cj<=j1;cj++){const L=VRB.cells.get(ci*4096+cj);if(L)for(const b of L)if(b._vs!==d&&vrHit(A,b.aabb)){b._vs=d;p1.push(d);p2.push(b);}}
     for(let q=p1.length-1;q>=0&&p1[q]===d;q--)p2[q]._vs=null;
@@ -54,6 +54,7 @@ function vrBoxBox(si,sj,xi,xj,qi,qj,bi,bj){
   if(c)bxFric(this,c);}
 function bxPt(N,si,sj,bi,bj,xj,nx,ny,nz,x,y,z,dp){const r=N.createContactEquation(bi,bj,si,sj),p=bi.position,q=bj.position;r.ni.set(nx,ny,nz);r.ri.set(xj.x+x-nx*dp-p.x,xj.y+y-ny*dp-p.y,xj.z+z-nz*dp-p.z);r.rj.set(xj.x+x-q.x,xj.y+y-q.y,xj.z+z-q.z);N.result.push(r);}
 function vrPlaneBox(si,sj,xi,xj,qi,qj,bi,bj){ // si=平面 sj=箱
+  if(bi===CWP)return cwBox(this,si,sj,xi,xj,qj,bi,bj); // 地下ステージの床と壁（part_cwg.js）
   const {A,B}=BX,h=sj.halfExtents;bxRot(qi,A);bxRot(qj,B);const nx=A[6],ny=A[7],nz=A[8],D=(xj.x-xi.x)*nx+(xj.y-xi.y)*ny+(xj.z-xi.z)*nz;
   const u=(B[0]*nx+B[1]*ny+B[2]*nz)*h.x,v=(B[3]*nx+B[4]*ny+B[5]*nz)*h.y,w=(B[6]*nx+B[7]*ny+B[8]*nz)*h.z;const T=AT.R.length&&ny>.9?atTopB(bj.aabb):0,G=bi!==RUBP,S=(bj.bu||0)+(bj.vk===1?.3:0);if(D-Math.abs(u)-Math.abs(v)-Math.abs(w)>T||!T&&!G)return;let c=0; // T：がれきの山の高さ。山の上では、角ごとに、そこの高さに当てる（part_atari.js）
   for(let i=0;i<8;i++){const a=i&1?1:-1,b=i&2?1:-1,e=i&4?1:-1;let dp=D+a*u+b*v+e*w;if(dp>T)continue;const x=a*h.x*B[0]+b*h.y*B[3]+e*h.z*B[6],y=a*h.x*B[1]+b*h.y*B[4]+e*h.z*B[7],z=a*h.x*B[2]+b*h.y*B[5]+e*h.z*B[8];if(T){const f=atRough(xj.x+x,xj.z+z)-S;if(f>0)dp=Math.max(dp-f,-.12);else if(!G)continue;}if(dp>0)continue;

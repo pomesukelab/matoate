@@ -297,5 +297,6 @@ exec(open('patch_noaim.py',encoding='utf-8').read()) # 自動エイムを全部�
 exec(open('patch_nav.py',encoding='utf-8').read()) # 誘導ミサイルが、壁をよけて飛ぶ
 exec(open('patch_mech.py',encoding='utf-8').read()) # 歩行兵器の手ごたえと大爆発
 exec(open('patch_rad.py',encoding='utf-8').read()) # VR のレーダー
+exec(open('patch_cw.py',encoding='utf-8').read()) # 地下ステージを、作戦ごとに奥へ進む形に
 exec(open('patch_post.py',encoding='utf-8').read()) # 画面の仕上げを軽くする（いつもいちばん後。山の主の直しと同じ計算式を書き直すため）
 open('t/index.html','w',encoding='utf-8').write(s)

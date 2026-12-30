@@ -1,0 +1,21 @@
+// 地下の生き物と動く物（part_cwl.js：コウモリ、光る魚、しずく、湯気、天井から落ちる砂）を、数えて、動くか確かめて、撮る
+// ML=12,13,14 LAZY=1 node soloph_run.mjs ./chikaiki.mjs   （NODRAW=1 なら数と動きだけ。K=bat,fish,steam,quake で選ぶ。絵は /tmp/sh/iki_作戦_名前.jpg）「全部 OK」なら通過
+import {J,init,step,shot,look} from './alib.mjs';const K=(process.env.K||'bat,fish,steam,quake').split(','),DR=!process.env.NODRAW;let ng=0;const ok=(b,s)=>{if(!b)ng++;console.log(b?'○':'×',s);};
+const go=(l,m,o,tx,tz,pit)=>J(`(()=>{const p=cwlAt(${l},${m},${o},{});P.pos.set(p.x,groundY(p.x,p.z),p.z);P.vel&&P.vel.set(0,0,0);P.yaw=Math.atan2(${tx}-p.x,${tz}-p.z);P.pitch=${pit};AMB.loud=-99;CWL.loud=-99;return 1;})()`);
+for(const m of (process.env.ML||'12,13,14').split(',').map(Number)){
+ await X.ev(m=>__vr.startGame(m),m);for(let i=0;i<80;i++){if(await J(`!!(CAVE&&CAVE.cw&&G.state==='playing'&&stageIdx===${m})`))break;await X.S(250);}await X.S(DR?2500:200);
+ if(!globalThis.__in){globalThis.__in=1;await init();}else await J(`(()=>{renderer.setAnimationLoop(null);enemies=[];G.pending=[];G.bannerT=0;return 1;})()`);
+ await J(`(()=>{for(const n of npcs){n.m.root.visible=false;if(n.m.sh)n.m.sh.visible=false;}npcs.length=0;return 1;})()`);await step(3);const clr=()=>J(`(()=>{enemies=[];G.pending=[];return 1;})()`);
+ const c=JSON.parse(await J(`JSON.stringify({f:CWL.F.map(f=>[f.l,f.m,f.c,f.B.length]),i:[20,21,22,23].map(k=>{let n=0;worldGroup.traverse(o=>{if(o.isMesh&&o.material===CWM[k])n+=o.geometry.instanceCount;});return n;})})`));
+ console.log('作戦',m+1,'コウモリ',JSON.stringify(c.f),'魚',c.i[1],'しずく',c.i[2],'湯気',c.i[3]);ok(c.f.length>0&&c.f.every(f=>f[3]>8),'コウモリの群れがそろっている');ok(c.i[2]>40,'しずくがある');
+ if(K.includes('bat'))for(let i=0;i<c.f.length;i++){const f=c.f[i];await go(f[0],Math.max(2,f[1]-(f[2]?16:22)),0,`CWL.F[${i}].x`,`CWL.F[${i}].z`,f[2]?-.12:.16);await step(20);const a=JSON.parse(await J(`JSON.stringify([CWL.F[${i}].s,CWL.A.iK.array[0],CWL.m.geometry.instanceCount])`));
+   if(!f[2]){ok(a[0]===0&&a[2]>0,`群れ ${i}：遠くでは、天井にとまっている（${a}）`);await go(f[0],f[1]-13,0,`CWL.F[${i}].x`,`CWL.F[${i}].z`,.20);}
+   const P=[];for(const [n,t] of [['a',.55],['b',.6],['c',.9]]){await step(Math.round(t*60));P.push(JSON.parse(await J(`JSON.stringify((()=>{const f=CWL.F[${i}];let n=0,y=0,lo=1e9,bad=0,out=0;for(const b of f.B){if(!isFinite(b.x+b.y+b.z+b.yaw+b.pit+b.rol))bad++;const g=CAVE.y(b.x,b.z);if(cwD(b.x,b.y,b.z)<-.35)out++;lo=Math.min(lo,b.y-g);n++;}return {s:f.s,n,lo:+lo.toFixed(1),bad,out,d:CWL.m.geometry.instanceCount};})())`)));if(DR){await clr();await shot(`iki_${m}_bat${i}${n}`);}}
+   ok(P.every(p=>!p.bad&&p.d>0&&p.out<=p.n*.12)&&(f[2]||P[2].s===1),`群れ ${i}：${f[2]?'回っている':'飛び立つ'}　${P.map(p=>`いちばん低い所 ${p.lo}m 岩の中 ${p.out}/${p.n}`).join('、')}`);
+   if(!f[2]){await step(60*9,33.3);const e=JSON.parse(await J(`JSON.stringify([CWL.m.geometry.instanceCount,CWL.F[${i}].t])`));ok(true,`  18 秒後に描いている数 ${e[0]}`);}}
+ if(K.includes('fish')){const q=JSON.parse(await J(`JSON.stringify(cwlPools(CW.D))`));console.log('  魚のいる水',q.map(h=>h.map(v=>+v.toFixed(0)).join(' ')).join(' / '));if(m!==14)ok(q.length>0,'魚のいる深い水がある');if(DR&&q[0]){for(let i=0;i<Math.min(3,q.length);i++){await J(`(()=>{const h=${JSON.stringify(q[i])},r=CAVE.near(h[1],h[3]),dx=r.px-h[1],dz=r.pz-h[3],d=Math.hypot(dx,dz)||1,k=Math.max(h[0]+2.5,Math.min(d,h[0]+9)),v=cwClamp(new V3(h[1]+dx/d*k,0,h[3]+dz/d*k),.5);P.pos.set(v.x,groundY(v.x,v.z),v.z);P.yaw=Math.atan2(h[1]-v.x,h[3]-v.z);P.pitch=-.38;return 1;})()`);await step(40);await clr();await shot(`iki_${m}_fish${i}`);}}}
+ if(K.includes('steam')&&c.i[3]&&DR){await go(0,72,0,'cwlAt(0,90,0,{}).x','cwlAt(0,90,0,{}).z',-.05);await step(60);await shot(`iki_${m}_steam`);await go(1,108,0,'cwlAt(1,124,2,{}).x','cwlAt(1,124,2,{}).z',-.05);await step(40);await shot(`iki_${m}_steam2`);}
+ if(K.includes('quake')){const [l,mm]=[[0,60],[1,160],[3,150]][m-12];await go(l,mm,0,`cwlAt(${l},${mm+10},0,{}).x`,`cwlAt(${l},${mm+10},0,{}).z`,.10);await step(20);const r=await J(`(()=>{const p=cwlAt(${l},${mm+13},1,{});P.invuln=1e9;explode(new V3(p.x,groundY(p.x,p.z)+.5,p.z),7,10,'me');return CWL.Q.length;})()`);ok(r>0,`爆発で、天井から砂の落ちる所 ${r}`);for(const t of [18,24,30]){await step(t);if(DR)await shot(`iki_${m}_quake${t}`);}}
+ const e=await J(`frame.err?String(frame.err.stack).slice(0,300):''`);ok(!e,'毎コマの計算のエラーなし '+e);
+}
+console.log(ng?'NG '+ng:'全部 OK');
