@@ -190,6 +190,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | スマホの描く側の時間を、描く物ごとに比べる（どの物が重くなったか） | `M=1,5 N=2 node wdraw.mjs 前の版.html index.html`（版ごとに別のブラウザで開き、遠くの粗い形ができてから測る。くり返しのずれは 1〜2%。`wab.mjs` の `DRAW=1` は、同じ版どうしでも 3〜10% ずれることがある。地下は `AT=.05,.3,.6,.95` を付けて、道の途中ごとに測る。`wt.mjs` も同じ）|
 | 地下の作戦 13・14・15：弾と岩の面がずれていないか、道を始めから終わりまで歩けるか、敵の道案内、群れの待つ場所（`asset/cave`、`part_cwg.js`、人の動きを変えたとき） | `ML=12,13,14 NODRAW=1 LAZY=1 node soloph_run.mjs ./chika.mjs`（「全部 OK」なら通過） |
 | 同じ作戦を二人で：2 台が同じ地底に入るか、途中から加われるか、相方のページが前の版のとき（`part_cw.js`、通信、セーブを変えたとき） | `HOST=ph DRAW=none node coop.mjs ./chikanet.mjs`（`HOST=ph` なしも。`PAGE=index.html PAGE2=前の版.html` と、その逆で、前の版の相手。「全部 OK」なら通過） |
+| 同じ作戦の形が、遅い回線で届くとき：読んだ割合が出るか、待つ間に別の作戦を選べるか、途中で止まったら前の洞くつで始まるか（`part_cw.js` の読み込みを変えたとき） | `node chikaload.mjs`（約 3 分。`K=slow,pick,stop` で選ぶ。「全部 OK」なら通過） |
 | 同じ作戦で、かくれた所を描かない計算が、見えている物まで消していないか。環境音が場所ごとに鳴るか | `ML=12 N=40 LAZY=1 node soloph_run.mjs ./chikacull.mjs`（`13`・`14` も）、`ML=12 NODRAW=1 LAZY=1 node soloph_run.mjs ./chikaoto.mjs`（「全部 OK」なら通過） |
 | 群れがまだ気づいていない作戦（6・10・13・14・15・20）で、隊員が先に撃ったり近づいたりして起こさないか、自分が撃つと隊員も撃つか（隊員の動き、敵の気づき方、武器を変えたとき） | `SEC=45 A=0,1,2,3 D=38 ML=5,9 node aware.mjs`（残りは `ML=12,13`・`ML=14,19`、2 つ目からの波は `W=1,2`、前の版は `PAGE=前の版.html`）。最後が「全部 ○」なら通過 |
 | 同じことを、二人プレイで（相方が撃つまで待つか） | `DRAW=none node coop.mjs ./awnet.mjs`（「全部 OK」なら通過）|

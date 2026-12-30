@@ -10,11 +10,11 @@ for(const m of [13,14]){await A.evaluate(()=>__vr.lobby_());await wait(async()=>
 await calm();await B.evaluate(()=>__vr.toTitle());await S(1500);ok('相方が抜ける',!(await st(A)).on);await B.tap('#coopWant');const w=await wait(pl,60000);await S(800);await same('途中から参加（'+w+'）',OLD?'前の洞くつ':'c15');
 if(!OLD){// 相方が形を読んでいる間に、部屋を作った側が作戦室へ戻る → 相方だけで始まってしまわない
  await A.evaluate(()=>__vr.lobby_());await wait(async()=>(await st(B)).s==='title',10000);
- await B.evaluate(()=>__vr.ev_(`(()=>{window._f=enBin;const o=enBin;enBin=async u=>{if(/cv/.test(u))await new Promise(r=>setTimeout(r,5000));return o(u);};for(const k in CW.d)delete CW.d[k];for(const k in CW.b)delete CW.b[k];})()`));
+ await B.evaluate(()=>__vr.ev_(`(()=>{window._f=cwFetch;cwFetch=async u=>{await new Promise(r=>setTimeout(r,5000));return window._f(u);};for(const k in CW.d)delete CW.d[k];for(const k in CW.b)delete CW.b[k];})()`));
  await A.evaluate(()=>__vr.VRstart(12));await S(3000);await A.evaluate(()=>__vr.lobby_());await S(6500);const b=await q(B);ok('読んでいる間に戻る',b.s==='title',b);
  // 遅い回線：同じ合図が何回も来ても、1 回だけ始まる
  await B.evaluate(()=>__vr.ev_(`(()=>{window._n=0;const o=genCave;genCave=()=>{window._n++;return o();};for(const k in CW.d)delete CW.d[k];for(const k in CW.b)delete CW.b[k];})()`));await A.evaluate(()=>__vr.VRstart(13));const t=await wait(pl,90000);await S(1500);await same('遅い回線で 14（'+t+'）','c14');ok('始まるのは 1 回',await B.evaluate(()=>window._n)===1,await B.evaluate(()=>window._n));
  // 相方が形を読めない → 前の洞くつで始まらず、作戦室で待つ
- await A.evaluate(()=>__vr.lobby_());await wait(async()=>(await st(B)).s==='title',10000);await B.evaluate(()=>__vr.ev_(`(()=>{enBin=async u=>{if(/cv/.test(u))throw new Error('試験');return window._f(u);};for(const k in CW.d)delete CW.d[k];})()`));await A.evaluate(()=>__vr.VRstart(14));await S(9000);const c=await q(B),a=await q(A);ok('相方が読めないとき',c.s==='title'&&a.s==='playing'&&!a.on,{A:a,B:c});
- await B.evaluate(()=>__vr.ev_(`(()=>{enBin=window._f;CW.no={};})()`));await B.tap('#coopWant');const u=await wait(pl,60000);await S(800);await same('読めるようになって、途中から参加（'+u+'）','c15');}
+ await A.evaluate(()=>__vr.lobby_());await wait(async()=>(await st(B)).s==='title',10000);await B.evaluate(()=>__vr.ev_(`(()=>{cwFetch=async()=>{throw new Error('試験');};for(const k in CW.d)delete CW.d[k];})()`));await A.evaluate(()=>__vr.VRstart(14));await S(9000);const c=await q(B),a=await q(A);ok('相方が読めないとき',c.s==='title'&&a.s==='playing'&&!a.on,{A:a,B:c});
+ await B.evaluate(()=>__vr.ev_(`(()=>{cwFetch=window._f;CW.no={};})()`));await B.tap('#coopWant');const u=await wait(pl,60000);await S(800);await same('読めるようになって、途中から参加（'+u+'）','c15');}
 console.log(NG?'NG '+NG:'全部 OK');

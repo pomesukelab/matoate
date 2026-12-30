@@ -1,19 +1,23 @@
 // ================= 地下ステージ：作戦が進むごとに、前の作戦の終わりから奥へ（13 第一層、14 第二層、15 最深部）=================
 // 形と明かりは、前もって計算した物（uchuu/fp/cv/c13〜c15.bin。作り方は uchuu-dev/asset/cave/README.md）。ここでは、読んで、近い区画だけを描く
-var CW={d:{},ld:{},no:{},b:{},q:0,J:[],D:null,S:null,E:null,old:false},CWK={12:'c13',13:'c14',14:'c15'},CWM=[];
+var CW={d:{},ld:{},no:{},b:{},pr:{},q:0,wk:null,el:null,J:[],D:null,S:null,E:null,old:false},CWK={12:'c13',13:'c14',14:'c15'},CWM=[];
 // 読み終わっているか、使わないときは null。読めなかったときは、しばらくは前の洞くつ（part_nat.js の cvBuild）で遊ぶ
-function cwGet(k){return CW.b[k]||(CW.b[k]=enBin('fp/cv/'+k+'.bin').catch(e=>{delete CW.b[k];throw e;}));}
+function cwGet(k){return CW.b[k]||(CW.b[k]=cwFetch(k).catch(e=>{delete CW.b[k];throw e;}));}
+// 読んだ割合を知らせながら読む。15 秒のあいだ何も届かなければ、あきらめる（前の洞くつで始まる）
+async function cwFetch(k){const c=typeof AbortController==='function'?new AbortController():null;let t=0;const w=()=>{clearTimeout(t);t=setTimeout(()=>c&&c.abort(),15e3);};w();
+  try{const r=await fetch('fp/cv/'+k+'.bin',c?{signal:c.signal}:{});if(!r.ok)throw new Error(k);const G=q=>new Response(new Blob(q).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();if(!r.body||!r.body.getReader)return await G([await r.arrayBuffer()]);const n=+r.headers.get('content-length')||0,R=r.body.getReader(),L=[];let o=0;for(;;){const {done,value}=await R.read();if(done)break;w();L.push(value);o+=value.length;CW.pr[k]=n?Math.min(1,o/n):0;cwPct();}
+    return await G(L);}finally{clearTimeout(t);}} // ファイルは gzip で縮めてある
 // 岩肌・巣・溶岩の絵も、出撃の前に取りよせる（始まってから読むと、はじめの数秒が、のっぺりした壁になる）
 function cwTex(k){for(const t of ['iw','rk','gv','gvn'].concat(k==='c13'?[]:['nk'],k==='c15'?['yg']:[]))nxTex(t);}
 function cwLoad(i){const k=CWK[i];if(k)cwTex(k);if(!k||CW.d[k]||CW.no[k]>performance.now())return null;return CW.ld[k]||(CW.ld[k]=cwGet(k).then(b=>{CW.d[k]=cwRead(b);delete CW.b[k];}).catch(e=>{delete CW.b[k];CW.no[k]=performance.now()+8e3;console.warn('地下の形を読めませんでした',e);}).then(()=>{CW.ld[k]=null;}));}
 // 作戦を選んだら、形を先に取りよせておく（ほどくのは、出撃のとき）。持つのは 1 つだけ
 setTimeout(()=>{if(G.state==='title')cwPre(selMission);},4000);
-function cwPre(i){if(!CW)return; /* ページを開いて最初に一覧を作るときは、まだ無い */ const k=CWK[i];CW.pw=k;clearTimeout(CW.pt);if(k)cwTex(k);if(!k||CW.d[k]||CW.b[k]||NET.role==='guest')return;CW.pt=setTimeout(()=>{if(CW.pw!==k)return;for(const n in CW.b)if(n!==k&&!CW.ld[n])delete CW.b[n];cwGet(k).catch(()=>{});},500);}
+function cwPre(i){if(!CW)return; /* ページを開いて最初に一覧を作るときは、まだ無い */ const k=CWK[i];CW.pw=k;if(CW.wait&&k!==CW.wk&&G.state==='title'&&NET.role!=='guest'){CW.q++;cwWait(false);} /* 読んでいる間に、別の作戦を選んだ：出撃をやめる */ clearTimeout(CW.pt);if(k)cwTex(k);if(!k||CW.d[k]||CW.b[k]||NET.role==='guest')return;CW.pt=setTimeout(()=>{if(CW.pw!==k)return;for(const n in CW.b)if(n!==k&&!CW.ld[n])delete CW.b[n];cwGet(k).catch(()=>{});},500);}
 // ---- 出撃：どちらの洞くつで遊ぶかを決めて、読み終わるまで待ってから始める。前の洞くつになるのは、前の版で作った途中のセーブ、前の版の相方がいるとき、読めなかったとき
 function cwOld(k,net){if(!CWK[k])return false;if(net)return !NET.startCw;const R=SV.res;if(R&&R.m===k)return !R.cw;return NET.role==='host'&&!!NET.matePeer&&!NET.mateCw;}
 function cwUse(k){return CWK[k]&&!CW.old&&CW.d[CWK[k]]?1:0;}
 function cwGate(i,net){const k=typeof i==='number'&&MISSIONS[i]?i:stageIdx,q=++CW.q;if(NET.role==='guest'&&!net)return false;CW.old=cwOld(k,net);const p=!CW.old&&cwLoad(k);
-  if(p){cwWait(true);p.then(()=>{if(q!==CW.q)return;cwWait(false);if(net&&(!NET.on||NET.role!=='guest'))return;startGame(i,net);});return true;} // 待っている間に、別の作戦で出撃した、相方が作戦室へ戻ったときは、始めない
+  if(p){CW.wk=CWK[k];cwWait(true);p.then(()=>{if(q!==CW.q)return;cwWait(false);if(net&&(!NET.on||NET.role!=='guest'))return;startGame(i,net);});return true;} // 待っている間に、別の作戦で出撃した、相方が作戦室へ戻ったときは、始めない
   cwWait(false);if(net&&NET.startCw&&CWK[k]&&!cwUse(k)){NET.on=false;coOut();$('title').hidden=false;toastSafe('地下の形を読めませんでした。少し待ってから「途中から参加」を押してください');return true;} // 相方は新しい地下にいるので、前の洞くつでは加われない
   return false;}
 function cwGateVr(i){const q=++CW.q;CW.old=cwOld(i);const p=!CW.old&&cwLoad(i);if(!p)return false;uiClose();VR.loading=true;p.then(()=>{if(q===CW.q&&VR.on)vrStart(i);});return true;}
@@ -170,7 +174,8 @@ function cwBeams(L){const P=[],D=[],A=[],C=[],I=[];L.forEach(([x,y,z,dx,dy,dz,r,
   seaTex();const m=new THREE.Mesh(g,CWM[9]);m.frustumCulled=false;m.renderOrder=4;m.userData.vrGlow=true;worldGroup.add(m);return m;}
 // ---- 道、床の高さ
 // 読んでいる間の知らせ
-function cwWait(on){if(!on&&!CW.wait)return;CW.wait=on;if(VR.on)return;document.body.classList.toggle('cwwait',on);if(on)toastSafe('地下へ下りています…');}
+function cwWait(on){if(!on&&!CW.wait)return;CW.wait=on;if(VR.on)return;document.body.classList.toggle('cwwait',on);if(on&&!CW.el){const e=CW.el=document.createElement('div');e.id='cwMsg';e.setAttribute('role','status');e.innerHTML='<b></b><i></i>';document.body.append(e);}if(CW.el)CW.el.hidden=!on;cwPct();}
+function cwPct(){if(!CW.wait||!CW.el)return;const v=Math.round((CW.pr[CW.wk]||0)*100);CW.el.firstChild.textContent='地下へ下りています'+(v?`　${v}%`:'…');CW.el.lastChild.style.setProperty('--k',v+'%');}
 function cwPath(D){const P=D.path,N=P.length/9,smp=[];for(let i=0;i<N;i++){const o=i*9;smp.push({x:P[o],y:P[o+1],z:P[o+2],s:P[o+3],tx:P[o+4],tz:P[o+5],w:(P[o+6]+P[o+7])/2,h:P[o+8],ch:0});}
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of smp){x0=Math.min(x0,p.x-80);x1=Math.max(x1,p.x+80);z0=Math.min(z0,p.z-80);z1=Math.max(z1,p.z+80);}
   const cell=2,nx=Math.ceil((x1-x0)/cell),nz=Math.ceil((z1-z0)/cell),grid=new Int16Array(nx*nz);let hint=0;

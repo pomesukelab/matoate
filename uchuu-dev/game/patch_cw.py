@@ -10,7 +10,7 @@ r("function vrStart(i){uiClose();","function vrStart(i){if(cwGateVr(i))return;ui
 r("  renderDetail();svUI();\n}","  renderDetail();svUI();cwPre(selMission);\n}")
 r("uSet(()=>{selMission=i;})","uSet(()=>{selMission=i;cwPre(i);})")
 r("function endGame(win){","function endGame(win){if(win)cwPre(stageIdx+1);")
-r("#title #goBtn small{font-size:.68em}","#title #goBtn small{font-size:.68em}\n.cwwait .go{opacity:.55;pointer-events:none}")
+r("#title #goBtn small{font-size:.68em}","#title #goBtn small{font-size:.68em}\n.cwwait .go{opacity:.55;pointer-events:none}\n#cwMsg{position:fixed;z-index:70;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;min-width:270px;padding:15px 26px 17px;text-align:center;pointer-events:none;font:900 16px/1.4 var(--f-jp);letter-spacing:.06em;color:#dff6ff;background:rgba(3,14,26,.94);border:1px solid rgba(58,214,255,.6);box-shadow:0 0 26px rgba(58,214,255,.28);animation:cwIn .2s .3s both}\n#cwMsg[hidden]{display:none}#cwMsg i{display:block;height:4px;margin-top:11px;background:linear-gradient(90deg,#3ad6ff var(--k,0%),rgba(58,214,255,.2) var(--k,0%))}@keyframes cwIn{from{opacity:0}to{opacity:1}}")
 # 二人プレイ：どちらの洞くつで始めたかを、出撃の合図に入れる。参加する側は、新しい地下が分かるページかどうかを知らせる
 r("NET.startMsg={t:'start',m,d:diffIdx,seed:NET.seed,ep:NET.ep};","NET.startMsg={t:'start',m,d:diffIdx,seed:NET.seed,ep:NET.ep,cw:cwUse(m)};")
 r("NET.startMsg={t:'start',m:stageIdx,d:diffIdx,seed:NET.seed,ep:NET.ep,mid:1};","NET.startMsg={t:'start',m:stageIdx,d:diffIdx,seed:NET.seed,ep:NET.ep,mid:1,cw:CW.D?1:0};")
@@ -80,4 +80,4 @@ r("o.isInstancedMesh||o.isSkinnedMesh||o.renderOrder)return null","o.isInstanced
 # 水面の映りに、ひとつ前のコマの画面を使う
 r("WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'?1:0;","WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'||MAPTYPE==='underground'&&CW.D&&CW.wt?1:0;")
 # 試験用：3 つの地下の形を先に読んで、消さずに持つ（出撃がすぐ始まる）
-r("window.__vr={get rockets()","window.__vr={cwAll:()=>{CW.keep=1;return Promise.all([12,13,14].map(i=>cwLoad(i)||0)).then(()=>1);},get rockets()")
+r("window.__vr={get rockets()","window.__vr={cwOn:()=>CW.D?CWK[stageIdx]:'',cwAll:()=>{CW.keep=1;return Promise.all([12,13,14].map(i=>cwLoad(i)||0)).then(()=>1);},get rockets()")
