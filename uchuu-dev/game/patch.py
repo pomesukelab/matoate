@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','rad','radar','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','nav','mon','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','fire','save','sync','ally','sq','hito','evo','ashi','gare','full','range','mech','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','rad','radar','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','nerai','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','nav','mon','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','fire','save','sync','ally','sq','hito','evo','ashi','gare','full','range','mech','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -299,5 +299,6 @@ exec(open('patch_mech.py',encoding='utf-8').read()) # 歩行兵器の手ごた�
 exec(open('patch_rad.py',encoding='utf-8').read()) # VR のレーダー
 exec(open('patch_cw.py',encoding='utf-8').read()) # 地下ステージを、作戦ごとに奥へ進む形に
 exec(open('patch_gare.py',encoding='utf-8').read()) # 建物が崩れる音と、瓦礫が落ちる音
+exec(open('patch_nerai.py',encoding='utf-8').read()) # ロケット弾が、狙いより上へ飛ばないように
 exec(open('patch_post.py',encoding='utf-8').read()) # 画面の仕上げを軽くする（いつもいちばん後。山の主の直しと同じ計算式を書き直すため）
 open('t/index.html','w',encoding='utf-8').write(s)
