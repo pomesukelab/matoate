@@ -265,14 +265,16 @@ function cwMake(D){CW.W=null;if(!CW.keep)for(const k in CW.d)if(CW.d[k]!==D)dele
 // VR で描いている間は、街の一覧が CULL.live に入れかわっている。その間に足した形は、次のコマで、もとの一覧にも入れる（街を片づけるときに、いっしょに消えるように）
 function cwLate(){for(const m of CW.lt)if(m.parent===worldGroup&&!worldGroup.children.includes(m)){worldGroup.children.push(m);VW.seen.add(m);}CW.lt.length=0;}
 function cwFrame(){const C=CAVE,D=CW.D;if(CW.lt.length)cwLate();cwTick();cwlFrame();CWPX.value=renderer.domElement.height*.5*(VR.on?1.1:camera.projectionMatrix.elements[5]);if(CW.W)CWM[8].uniforms.f.value=scene.fog.far;cwEnv(C.near(P.pos.x,P.pos.z));const r=C.near(camera.position.x,camera.position.z);cwDustT(r);const q=D.lan[r.l],n=q[9]-q[8];CW.r=q[8]+clamp(Math.floor((r.u-q[2])/q[3]*n),0,n-1);}
-// 描く直前に、画面に入る区画だけにしぼる（照準器の中など、別のカメラで描くときも、そのカメラで決める）。いまの区画から見える区画（D.vis）のうち、もやの中と、画面の外を除く。
+// カメラのいる所から見える区画の一覧。8m 角のますごとの表（D.see）を使う。表に無い所と、前の形のデータでは、区画ごとの、広めの表（D.vis）
+function cwMieru(D,x,z,c){const q=D.see;if(q){const i=Math.floor((x-q.x)/q.s),j=Math.floor((z-q.z)/q.s);if(i>=0&&j>=0&&i<q.w&&j<q.h){const k=q.g[j*q.w+i];if(k)return q.v[k-1];}}return D.vis[c];}
+// 描く直前に、画面に入る区画だけにしぼる（照準器の中など、別のカメラで描くときも、そのカメラで決める）。カメラの所から見える区画（cwMieru）のうち、もやの中と、画面の外を除く。
 // 近く（細かい形）は 32m まで（のぞいて大きく見ているときは、その分だけ遠くまで）。続いている区画は 1 回で描き、近い順に並べる。卵は 5m ごとに、近く・中ほど・遠くの 3 通り
 // 始めの数コマ（VR は、出撃の読み込みの終わりの VR.warm の間）は、奥で初めて見える物の計算式も作っておくため、全部の材質を少しだけ描く。材質を足したら t/chikavr.mjs
 const _cwm=new THREE.Matrix4(),_cwf=new THREE.Frustum(),_cwb=new THREE.Box3(),_cwL=[];
 function cwCull(cam){const D=CW.D,c0=CW.r;if(c0===null||!CAVE||CAVE.cw!==D)return;const n=D.nc,me=cam.matrixWorld.elements,x=me[12],y=me[13],z=me[14],zk=clamp(cam.projectionMatrix.elements[5]*(VR.on?1.7:1)/1.73,1,3),nr=32*zk,fr=scene.fog.far*1.2+10,e0=12.5*zk,e1=47*zk,S=CW.sn,T=CW.st,F=CW.sf,E=CW.se,cl=CW.cl,cm=CW.cm,ce=CW.ce,eg=D.egg.n>0,w=VR.warm>0||CW.n0>0&&CW.n0-->0,w0=CW.nw;CW.nw=w;
-  _cwm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);_cwf.setFromProjectionMatrix(_cwm);S.fill(0);const V=D.vis[c0];
+  _cwm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);_cwf.setFromProjectionMatrix(_cwm);S.fill(0);const V=cwMieru(D,x,z,c0);
   for(let i=0;i<V.length;i+=2)for(let c=V[i];c<=V[i+1];c++){const b=D.bb[c],u=Math.max(b[0]-x,0,x-b[3]),v=Math.max(b[1]-y,0,y-b[4]),t=Math.max(b[2]-z,0,z-b[5]),d=Math.sqrt(u*u+v*v+t*t);if(d>fr)continue;_cwb.min.set(b[0],b[1],b[2]);_cwb.max.set(b[3],b[4],b[5]);if(_cwf.intersectsBox(_cwb))S[c]=d<=nr?1:2;}
-  let ch=w||w0||CW.c!==c0;for(let c=0;c<n;c++){if(S[c]!==T[c]){T[c]=S[c];ch=true;}if(eg)for(let i=c*4;i<c*4+4;i++){let q=-1;if(S[c]){const d=Math.hypot(ce[i*3]-x,ce[i*3+1]-y,ce[i*3+2]-z);q=d<e0?0:d<e1?1:2;}if(E[i]!==q){E[i]=q;ch=true;}}}if(!ch)return;CW.c=c0;
+  let ch=w||w0||CW.c!==V;for(let c=0;c<n;c++){if(S[c]!==T[c]){T[c]=S[c];ch=true;}if(eg)for(let i=c*4;i<c*4+4;i++){let q=-1;if(S[c]){const d=Math.hypot(ce[i*3]-x,ce[i*3+1]-y,ce[i*3+2]-z);q=d<e0?0:d<e1?1:2;}if(E[i]!==q){E[i]=q;ch=true;}}}if(!ch)return;CW.c=V;
   // 続いている区画のまとまり R：[始まり, 終わり, 1 近く 2 遠く, 逆の順に描くか, 近さ]
   const R=_cwL;R.length=0;const ds=c=>Math.hypot(cm[c*3]-x,cm[c*3+1]-y,cm[c*3+2]-z);for(let a=0;a<n;a++){if(!T[a])continue;let b=a;while(b+1<n&&T[b+1]===T[a]&&cl[b+1]===cl[a])b++;const p=ds(a),q=ds(b);R.push([a,b,T[a],q<p,Math.min(p,q)]);a=b;}R.sort((a,b)=>a[2]-b[2]||a[4]-b[4]);
   for(const J of CW.J){const q=J.q;let k=0;const put=(L,u,v)=>{const m=L[k]||J.add(L);k++;m.visible=true;m.geometry.setDrawRange(u,v-u);};

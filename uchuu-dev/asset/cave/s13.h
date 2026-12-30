@@ -122,6 +122,8 @@ static void wat13(void){static const float kw[4]={.5f,.5f,.075f,.85f};water(-160
   {v3 q,m,o=V(-72,RVY+9.5f,472),e=V(-cosf(.62f),0,-sinf(.62f));o=mad(o,e,20);if(hitW(o,e,60,&q,&m))fall(q.x+e.x*.8f,q.z+e.z*.8f,RVY+10.5f,RVY,6.5f,.951f,3.2f);}
   fall(SX13+31.5f,SZ13+13.4f,-79.5f,-172,8,-1.97f,9);fall(SX13+11.9f,SZ13+29.5f,-94,-172,3.4f,-2.76f,5);fall(SX13+30.6f,SZ13-9.3f,-111,-172,3.0f,-1.28f,5);}
 #define BRN(m,k) branch(P##m##k,sizeof P##m##k/sizeof*P##m##k,S##m##k,sizeof S##m##k/sizeof*S##m##k)
-static void init13(void){WLV=wlv13;WAT=wat13;NOE=noe13;stage(P13,sizeof P13/sizeof*P13,S13,sizeof S13/sizeof*S13);BRN(13,a);BRN(13,b);BRN(13,c);CLF[NCF].hi=B13;CLF[NCF].lo=0;CLF[NCF++].w=7.6f;laneGrid();strMake(ST13,sizeof ST13/sizeof*ST13);
+// 工事のトンネルの、コンクリートの輪の裏（岩とのすきま）へは入れない。輪は半径 7.05m、まん中の高さ 4.2m（b13.h の TR・TC）。1m の高さで、道から 6.25m
+static int now13(float x,float z){nea n=nearP(x,z);if(laneU(n.u)!=A13)return 0;float u=n.u-LN[A13].u0;return fabsf(n.o)>6.25f&&((u>12.4f&&u<81.2f)||(u>113&&u<139)||(u>146.4f&&u<170));}
+static void init13(void){WLV=wlv13;WAT=wat13;NOE=noe13;NOW=now13;stage(P13,sizeof P13/sizeof*P13,S13,sizeof S13/sizeof*S13);BRN(13,a);BRN(13,b);BRN(13,c);CLF[NCF].hi=B13;CLF[NCF].lo=0;CLF[NCF++].w=7.6f;laneGrid();strMake(ST13,sizeof ST13/sizeof*ST13);
   rng R={77};for(int i=0;i<4000&&NPL<19;i++){float a=rnf(&R)*6.28f,r=sqrtf(rnf(&R)),x=4+cosf(a)*38*r,z=166+sinf(a)*35*r;nea e=nearP(x,z);if(fabsf(e.o)<7.5f)continue;int ok=1;for(int j=0;j<NPL;j++)if(hypotf(PLR[j][0]-x,PLR[j][1]-z)<9.5f)ok=0;if(!ok)continue;PLR[NPL][0]=x;PLR[NPL][1]=z;PLR[NPL++][2]=1.1f+1.7f*rnf(&R);}
   AIR=air13;FLO=flo13;MAT=mat13;DEC=deco13;BB[0]=70;BB[1]=62;BB[2]=-100;BB[3]=66;}

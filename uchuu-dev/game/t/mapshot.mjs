@@ -1,7 +1,7 @@
 // 地図の見た目を、好きな場所から撮る（街・森・渓谷・港・地下。人と敵は止める）。描く回数と面の数も出る
 // 例：MODE=ph ML=0,9 TS=7 node mapshot.mjs　MODE ph スマホ・pc・vr　ML 作戦の番号　TS 街の種　PAGE=前の版.html　ONLY=a00,a20 で場所を選ぶ　LS=hf.q:low で画質「低」　W・H 画面の大きさ
 // 場所は mapviews.json：地図の名前（全部の地図は "*"）ごとに [名前, x, y, z, 見る点の x, y, z, 画角]、または [名前, "式"]（式は、上の数字の並びを返す）。絵は OUT（はじめは /tmp/sh/map_ph）に、作戦の番号と場所の名前を付けて保存する
-import {createRequire} from 'module';import fs from 'fs';
+import {createRequire} from 'module';import fs from 'fs';import {fpf} from './cvf.mjs';
 const {chromium}=createRequire('/opt/npm-tools/node_modules/')('playwright');
 const GD=process.env.GD||'/home/claude/uvr2',R=GD+'/t/',rd=f=>fs.readFileSync(R+f),MODE=process.env.MODE||'ph',OUT=process.env.OUT||'/tmp/sh/map_'+MODE;fs.mkdirSync(OUT.replace(/[^/]*$/,''),{recursive:true});
 const three=fs.readFileSync(GD+'/tv/three-vr.min.js'),cannon=rd('node_modules/cannon/build/cannon.min.js'),iwer=rd('node_modules/iwer/build/iwer.min.js').toString();
@@ -12,7 +12,7 @@ const EXP='window.__vr={frame_:(t,x)=>frame(t,x),lastT_:()=>lastT,startGame_:sta
 const c=await b.newContext({userAgent:UA,viewport:{width:W,height:H},deviceScaleFactor:1,isMobile:MODE==='ph',hasTouch:MODE==='ph'});
 await c.route('**/*',r=>{const u=r.request().url();
  if(u==='https://game.test/')return r.fulfill({contentType:'text/html; charset=utf-8',body:(s=>{for(const q of (process.env.REPL||'').split('@@').filter(Boolean)){const [x,y]=q.split('=>');if(!s.includes(x))console.log('置換なし',x.slice(0,60));s=s.split(x).join(y);}return s;})(rd(process.env.PAGE||'index.html').toString()).replace('NET.on=false;NET.seed=null;','NET.on=false;NET.seed=window.__seed||null;').replace('window.__vr={',EXP)});
- if(u.includes('/fp/')){try{return r.fulfill({contentType:u.endsWith('.jpg')?'image/jpeg':u.endsWith('.webp')?'image/webp':'application/octet-stream',body:fs.readFileSync(R+'fp/'+u.split('/fp/')[1].split('?')[0])});}catch(e){return r.fulfill({status:404,body:''});}}
+ if(u.includes('/fp/')){try{return r.fulfill({contentType:u.endsWith('.jpg')?'image/jpeg':u.endsWith('.webp')?'image/webp':'application/octet-stream',body:fs.readFileSync(fpf(R,process.env.PAGE||'index.html',u.split('/fp/')[1].split('?')[0]))});}catch(e){return r.fulfill({status:404,body:''});}}
  if(u.includes('meshopt'))return r.fulfill({contentType:'text/javascript',body:rd('meshopt.js')});if(u.includes('/art/'))return r.abort();
  if(u.includes('three'))return r.fulfill({contentType:'text/javascript',body:three,headers:{'access-control-allow-origin':'*'}});
  if(u.includes('cannon'))return r.fulfill({contentType:'text/javascript',body:cannon,headers:{'access-control-allow-origin':'*'}});

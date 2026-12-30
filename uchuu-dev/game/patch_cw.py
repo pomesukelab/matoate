@@ -36,7 +36,7 @@ r("else if(hit.kind!=='bld'&&hit.kind!=='ground')return true;else if(!hitNormal(
 r("if(outB(b.position,6)||b.position.y<-10){clampB(b.position,2);b.position.y=p.he.y+1;","if(outB(b.position,6)||b.position.y<(CW.D?groundY(b.position.x,b.position.z)-8:-10)){clampB(b.position,2);b.position.y=p.he.y+1+(CW.D?groundY(b.position.x,b.position.z):0);")
 # カメラ：歩ける所の外（川や穴の上）へも出られる。岩と、置いた物に当たったら寄せる
 r("  if(G.state!=='title')clampB(camera.position,BOUNDS.path?.5:","  if(G.state!=='title'&&!CW.D)clampB(camera.position,BOUNDS.path?.5:")
-r("  if(CAVE){const h=atCaveT(pivot,dir,0,t+2);if(h<t+1.2)t=Math.max(.4,h-1.2);}","  if(CAVE){const h=atCaveT(pivot,dir,0,t+2);if(h<t+1.2)t=Math.max(.4,h-1.2);if(CW.D){const q=atHitB(pivot,dir,0,t+.4);if(AH.b&&q<t+.35)t=Math.max(.4,q-.35);}}")
+r("  if(CAVE){const h=atCaveT(pivot,dir,0,t+2);if(h<t+1.2)t=Math.max(.4,h-1.2);}","  if(CAVE){const h=atCaveT(pivot,dir,0,t+2);if(h<t+1.2)t=Math.max(.4,h-1.2);if(CW.D){const q=atHitB(pivot,dir,0,cwHit(pivot,dir,0,t+.4));if(q<t+.35)t=q>.8?q-.35:q*.55;}}") # 距離の表は 1.5m きざみなので、見えている岩の面でも調べる。壁がすぐうしろにあるときは、.4m より近くまで寄せる
 # 飛ぶ物（ロケット、てき弾、手榴弾、針、糸、酸）：弾と同じ、見えている面に当てる
 r("function atRkt(p,v,h,L){if(p.y<=Math.max(groundY(p.x,p.z),atTop(p.x,p.z))+.2||CAVE&&caveOut(p.x,p.y,p.z))return true;","function atRkt(p,v,h,L){if(CW.D){if(h>0&&cwPass(p,v,h))return true;}else if(p.y<=Math.max(groundY(p.x,p.z),atTop(p.x,p.z))+.2||CAVE&&caveOut(p.x,p.y,p.z))return true;")
 r("function atClr(s,v,L){","function atClr(s,v,L){if(CW.D)L=Math.min(L,cwHit(s,v,0,L));")
@@ -69,6 +69,15 @@ r("if(fly){const ty=e.floor+(CAVE?Math.min(e.alt,CAVE.near(e.pos.x,e.pos.z).h-6)
 r("e.onGround=false;\n    clampB(e.pos);\n","e.onGround=false;\n    if(CW.D){if(fly)cwAir(e.pos,1.6*e.s);else cwPut(CW.D.E,e.pos,e.type==='queen'?3:.15);}else clampB(e.pos);\n")
 # 隊員：まっすぐ行けないときは、道をたどる
 r("let wx=0,wz=0;if(dd>2.5){const sp=Math.min(dd>14?12.5:dd>6?8:5,dd*2)*bindK(n);wx=dx/dd*sp;wz=dz/dd*sp;}","let wx=0,wz=0;if(dd>2.5){const sp=Math.min(dd>14?12.5:dd>6?8:5,dd*2)*bindK(n);if(CW.D){const q=cwWay(n,gx,gz),a=q.x-n.pos.x,b=q.z-n.pos.z,l=Math.hypot(a,b);if(l>.7){wx=a/l*sp;wz=b/l*sp;}}else{wx=dx/dd*sp;wz=dz/dd*sp;}}")
+# 人の歩き方：急な坂と段（cwSteep）、岩や柱は横へよけて通る（cwTurn。前へ進むときは 1.9m まで、見えない後ろや横へ進むときは 2.6m まで）、跳んで頭が岩に当たったら落ちる（cwBump）
+r("  }else if(P.rollT>0){P.rollT-=dt;const rk=P.rollT/.62,rv=8+10*rk;P.vel.x=P.rollDir.x*rv;P.vel.z=P.rollDir.z*rv;}\n  else{const k=Math.min(1,dt*(P.onGround?12:3));P.vel.x+=(wish.x*spd-P.vel.x)*k;P.vel.z+=(wish.z*spd-P.vel.z)*k;}",
+  "  }else if(P.rollT>0){P.rollT-=dt;const rk=P.rollT/.62,rv=8+10*rk,D=CW.D?cwRot(P.rollDir,cwTurn(P,CWA,P.rollDir,dt,1.9),_cwB):P.rollDir;P.vel.x=D.x*rv;P.vel.z=D.z*rv;}\n  else{const k=Math.min(1,dt*(P.onGround?12:3));if(CW.D){const l=Math.hypot(wish.x,wish.z),a=cwTurn(P,CWA,wish,dt,wish.x*Math.sin(P.yaw)+wish.z*Math.cos(P.yaw)>l*.5?1.9:2.6);if(a)wish.copy(cwRot(wish,a,_cwB));if(l>.05&&P.onGround)wish.multiplyScalar(cwUphill(P.pos.x,P.pos.z,wish.x/l,wish.z/l));}P.vel.x+=(wish.x*spd-P.vel.x)*k;P.vel.z+=(wish.z*spd-P.vel.z)*k;}")
+r("  P.vel.y-=28*dt;P.pos.addScaledVector(P.vel,dt);\n","  P.vel.y-=28*dt;const cwx=P.pos.x,cwz=P.pos.z;if(CW.D)cwBump(P.pos,P.vel,dt);P.pos.addScaledVector(P.vel,dt);if(CW.D)cwSteep(P.pos,P.onGround,dt);\n")
+r("||atStick(P,c.floor)){atRise(P.pos","||atStick(P,c.floor)&&!(CW.D&&cwGr(P.pos.x,P.pos.z)>CWSM)){atRise(P.pos")
+r("if(n.pos.y<=c.floor||atStick(n,c.floor)){atRise(n.pos","if(n.pos.y<=c.floor||atStick(n,c.floor)&&!(CW.D&&cwGr(n.pos.x,n.pos.z)>CWSM)){atRise(n.pos")
+r("  clampB(P.pos,.5);P.floorY=c.floor;}\n","  clampB(P.pos,.5);if(CW.D)cwWalk(P,CWA,cwx,cwz,dt);P.floorY=c.floor;}\n")
+r("    n.vel.y-=28*dt;n.pos.addScaledVector(n.vel,dt);\n    const c=collide(n.pos,.55,.3);","    n.vel.y-=28*dt;let st=false;if(CW.D)cwBump(n.pos,n.vel,dt);n.pos.addScaledVector(n.vel,dt);if(CW.D)st=cwSteep(n.pos,n.onGround,dt);\n    const c=collide(n.pos,.55,.3);")
+r("    if((c.hit||AT.hit&&AT.hh<1.9)&&n.onGround&&dd>4&&n.downT<=0)n.vel.y=9.5;","    if((c.hit||st||AT.hit&&AT.hh<1.9)&&n.onGround&&dd>4&&n.downT<=0)n.vel.y=9.5;")
 # 途中のセーブに、どちらの洞くつかを残す
 r("  return {v:1,m:stageIdx,d:diffIdx,run:SV.run,","  return {v:1,m:stageIdx,cw:CW.D?1:0,d:diffIdx,run:SV.run,")
 # 誘導ミサイルの道（part_nav.js）：まん中の線は見えている岩の面で、まわりの線は距離の表で調べる。道は、敵の道案内と同じ点をたどる

@@ -45,7 +45,7 @@ function atMan(pos,gy,vel){AT.hit=0;AT.hh=0;AT.ff=-1e9;const sp=AT.sp=vel?Math.m
   if(wd>1&&pos.y>f)f=pos.y; // 体の入らないすきま（塀と生け垣の間など）には、落ちずに、はさまった高さで止まる
   if(AT.hit)collide(pos,.28,.3); // 押し出された先が、建物の中にならないように
   return AT.ff=f;}
-function atPush(q,pos){const R=q.r;if(q.y>pos.y+1.6)return false;if(pos.x<q.x0-R||pos.x>q.x1+R||pos.z<q.z0-R||pos.z>q.z1+R)return false;const lim=(pos.y+AT_UP+(q.up-AT_UP)*AT.sp-q.y)/(q.u*q.k);if(lim>=q.mx)return false;
+function atPush(q,pos){const R=q.r;if(q.y>pos.y+1.6)return false;if(pos.x<q.x0-R||pos.x>q.x1+R||pos.z<q.z0-R||pos.z>q.z1+R)return false;let lim=(pos.y+AT_UP+(q.up-AT_UP)*AT.sp-q.y)/(q.u*q.k);if(q.gr&&lim>239&&pos.y<q.y+2.45)lim=239;if(lim>=q.mx)return false; // 地底の表では、3m（240）より高い物は、どれも 3.05m と書いてある：横の岩の上からでも、上がらない（2.45m より上から落ちてきたときは、上に乗る。中へ落ちると、出られないため）
   const X=pos.x-q.x,Z=pos.z-q.z,s=q.s,t=q.t,lx=X*q.c-Z*q.n-q.ox,lz=X*q.n+Z*q.c-q.oz,nx=q.nx,nz=q.nz;if(lx<-R||lz<-R||lx>nx*s+R||lz>nz*t+R)return false;
   const H=q.h,i0=Math.max(0,Math.floor((lx-R)/s)),i1=Math.min(nx-1,Math.floor((lx+R)/s)),j0=Math.max(0,Math.floor((lz-R)/t)),j1=Math.min(nz-1,Math.floor((lz+R)/t));let bp=1e-4,bx=0,bz=0,ins=false,hh=0;
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const v=H[j*nx+i];if(v<=lim)continue;const ax=i*s,az=j*t,dx=lx<ax?lx-ax:lx>ax+s?lx-ax-s:0,dz=lz<az?lz-az:lz>az+t?lz-az-t:0,d2=dx*dx+dz*dz;if(d2>=R*R)continue;if(d2<1e-9){ins=true;hh=v;continue;}const d=Math.sqrt(d2);if(R-d>bp){bp=R-d;bx=dx/d;bz=dz/d;if(!ins)hh=v;}}
@@ -55,7 +55,7 @@ function atPush(q,pos){const R=q.r;if(q.y>pos.y+1.6)return false;if(pos.x<q.x0-R
   if(bp<=1e-4)return false;const px=bx*q.c+bz*q.n,pz=bz*q.c-bx*q.n;pos.x+=px*bp;pos.z+=pz*bp;AT.nx=px;AT.nz=pz;AT.hh=Math.max(AT.hh,q.y+hh*q.u*q.k-pos.y);return true;}
 // 足もと：体のまん中に近いますほど、そのままの高さで数える。離れるほど地面の高さへ寄せるので、段に近づくと、なめらかに上がる。地面から高い物（塀の上など）は、足の真下にあるときだけ
 function atFoot(q,pos,gy){if(q.y>gy+1.5)gy=q.y;const R=.40;if(pos.x<q.x0-R||pos.x>q.x1+R||pos.z<q.z0-R||pos.z>q.z1+R)return -1e9;const X=pos.x-q.x,Z=pos.z-q.z,s=q.s,t=q.t,lx=X*q.c-Z*q.n-q.ox,lz=X*q.n+Z*q.c-q.oz,nx=q.nx,nz=q.nz;if(lx<-R||lz<-R||lx>nx*s+R||lz>nz*t+R)return -1e9;
-  const uk=q.u*q.k,lim=(pos.y+AT_UP+(q.up-AT_UP)*AT.sp-q.y)/uk,H=q.h,rub=q.w!==null,i0=Math.max(0,Math.floor((lx-R)/s)),i1=Math.min(nx-1,Math.floor((lx+R)/s)),j0=Math.max(0,Math.floor((lz-R)/t)),j1=Math.min(nz-1,Math.floor((lz+R)/t));let f=-1e9;
+  const uk=q.u*q.k,l0=(pos.y+AT_UP+(q.up-AT_UP)*AT.sp-q.y)/uk,lim=q.gr&&l0>239&&pos.y<q.y+2.45?239:l0,H=q.h,rub=q.w!==null,i0=Math.max(0,Math.floor((lx-R)/s)),i1=Math.min(nx-1,Math.floor((lx+R)/s)),j0=Math.max(0,Math.floor((lz-R)/t)),j1=Math.min(nz-1,Math.floor((lz+R)/t));let f=-1e9;
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const v=H[j*nx+i];if(!v||v>lim)continue;const y=q.y+v*uk-gy;if(y<=0||gy+y<=f)continue;const ax=i*s,az=j*t,dx=lx<ax?ax-lx:lx>ax+s?lx-ax-s:0,dz=lz<az?az-lz:lz>az+t?lz-az-t:0,d=Math.sqrt(dx*dx+dz*dz);if(d>=R)continue;let w=1;if(d>.12){if(!rub&&y>.56)continue;w=1-(d-.12)/(R-.12);w*=2-w;}const h=gy+y*w;if(h>f)f=h;}
   return f;}
 // 下りの段や坂：足が地面に付いていて、すぐ下に床があるなら、落ちるのを待たずに床へ付ける（前は、下るたびに少し浮いて、足が地面から離れていた）
@@ -277,10 +277,10 @@ function atCaveT(o,d,a,L){const C=t=>caveOut(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t);if(C
 // p＝カメラが見る人の頭の上、d＝そこからカメラへの向き、f＝見ている向き、t＝壁にぶつからない長さ、L＝壁がないときの長さ。壁にはすぐに押され（めりこまない）、照準をあけるときは .15 秒ほどで寄り、もどるときは .4 秒ほどかける（前は、壁のはしを通りすぎるたびに、カメラが 1 コマで行ったり来たりしていた）
 function atCamT(p,d,f,t,L,dt){if(VR.on||VEH.cur||G.state==='title'){camOff.v=t/L;return t;}
   const ok=q=>{const s=_mzP.copy(p).addScaledVector(d,q),n=.9*camOff.w*q/L+.25;if(n<.5)return true;atHitB(s,f,0,n);if(AH.b)return false;if(CAVE)for(let k=.2;k<n;k+=.5)if(caveOut(s.x+f.x*k,s.y+f.y*k,s.z+f.z*k))return false;return true;};
-  let u=t;if(!ok(t)){let a=t-.7,b=t;while(a>.4&&!ok(a)){b=a;a-=.7;}if(a<.4)a=.4;for(let i=0;i<4;i++){const m=(a+b)/2;if(ok(m))a=m;else b=m;}u=a;}
+  let u=t;if(!ok(t)){let a=t-.7,b=t;while(a>.4&&!ok(a)){b=a;a-=.7;}if(a<.4)a=Math.min(.4,t);for(let i=0;i<4;i++){const m=(a+b)/2;if(ok(m))a=m;else b=m;}u=a;}
   const h=t/L,r=u/L;let v=Math.min(h,camOff.v===undefined?h:camOff.v);v+=(r-v)*Math.min(1,dt*(r<v?10:4));if(Math.abs(r-v)<.002)v=r;camOff.v=v;return L*v;}
 // カメラが見る点の高さ。ふだんは足から 2.6m（頭の少し上）。家ののきや玄関のひさしの下では、天井の 30cm 下（低くても、頭のすぐ上の 1.95m）まで下げる。前は、のきの板の中にカメラが入って、画面が板でうまっていた
-const AT_SKY=new V3(0,1,0);function atHead(dt){let h=2.6;if(!(VR.on||VEH.cur||G.state==='title')){const t=atHitB(_mzP.set(P.pos.x,P.pos.y+1.5,P.pos.z),AT_SKY,0,1.4);if(AH.b)h=clamp(1.2+t,1.95,2.6);}const c=camOff.h||h;return camOff.h=c+(h-c)*Math.min(1,dt*(h<c?12:5));}
+const AT_SKY=new V3(0,1,0);function atHead(dt){let h=2.6;if(!(VR.on||VEH.cur||G.state==='title')){const t=atHitB(_mzP.set(P.pos.x,P.pos.y+1.5,P.pos.z),AT_SKY,0,1.4);if(AH.b)h=clamp(1.2+t,1.95,2.6);if(CW&&CW.D)h=cwHead(h);}const c=camOff.h||h;return camOff.h=c+(h-c)*Math.min(1,dt*(h<c?12:5));}
 // カメラが壁に押されて自分に近づいたら、狙いの計算を始める所（camOff.dist）も近づける。前は、いつも 8.2m うしろにいるつもりで計算していたので、壁を背にすると、目の前の敵と壁を、弾が素通りしていた。
 // 離れたい距離は camOff.w に覚える。ほかの所が camOff.dist を書きかえたら（一人称、車両、VR から戻ったとき）、そこから始める。p＝カメラが見る人の頭の上、f＝向き、u＝カメラを上げる分
 const atCamW=()=>{if(camOff.dist!==camOff.a)camOff.w=camOff.dist;return camOff;};

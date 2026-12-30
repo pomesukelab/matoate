@@ -1,4 +1,4 @@
-import {createRequire} from 'module';import fs from 'fs';
+import {createRequire} from 'module';import fs from 'fs';import {fpf} from './cvf.mjs';
 const {chromium}=createRequire('/opt/npm-tools/node_modules/')('playwright');
 const R='/home/claude/uvr2/t/',rd=f=>fs.readFileSync(R+f);
 const t3='/home/claude/uvr2/t/'+(process.env.PAGE||'index.html').replace('.html','.three.js'); // 前の版と比べるとき、その版の three
@@ -7,7 +7,7 @@ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader',
 const c=await b.newContext({userAgent:'Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/38.2.0.0.0 SamsungBrowser/4.0 Chrome/136.0.0.0 VR Safari/537.36',viewport:{width:+(process.env.W||900),height:+(process.env.H||600)}});
 await c.route('**/*',r=>{const u=r.request().url();
  if(u==='https://game.test/')return r.fulfill({contentType:'text/html; charset=utf-8',body:(s=>{for(const q of (process.env.REPL||'').split('@@').filter(Boolean)){const [x,y]=q.split('=>');if(!s.includes(x))console.log('置換なし',x.slice(0,60));s=s.split(x).join(y);}return s;})(rd(process.env.PAGE||'index.html').toString()).replace('window.__vr={','window.__vr={ev_:s=>eval(s),hurtVeh_:(v,d)=>coHit(d,v),camera_:()=>camera,VRmsg_:()=>VRmsg.key,SMOKE,FIRE,GLOW,addFX,boomFX,REALU,FPR,FPU,fpKey,CULLrun:()=>vrCull(1),explodeAt:(x,y,z)=>explode(new V3(x,y,z),9,400,"me"),hurtEnemy,get npcs(){return npcs;},worldGroup,splatMesh,meshes,LODM,smoke,sparks,get props(){return props;},get pickups(){return pickups;},scene,debrisN:()=>debris.length+GIBS.length,VSC,TANK,VRst,VRam,VRrad,VRhd,VRmsg,MISSIONS,WBYID,hurtPlayer,endGame,damageBuilding,VRC,spawnEnemy,startGame,save,VEH,get buildings(){return buildings;},camera,')});
- if(u.includes('/fp/')){try{return r.fulfill({contentType:u.endsWith('.jpg')?'image/jpeg':u.endsWith('.webp')?'image/webp':'application/octet-stream',body:fs.readFileSync(R+'fp/'+u.split('/fp/')[1].split('?')[0])});}catch(e){return r.fulfill({status:404,body:''});}}
+ if(u.includes('/fp/')){try{return r.fulfill({contentType:u.endsWith('.jpg')?'image/jpeg':u.endsWith('.webp')?'image/webp':'application/octet-stream',body:fs.readFileSync(fpf(R,process.env.PAGE||'index.html',u.split('/fp/')[1].split('?')[0]))});}catch(e){return r.fulfill({status:404,body:''});}}
 
  if(u.includes('meshopt'))return r.fulfill({contentType:'text/javascript',body:rd('meshopt.js')});if(u.includes('/art/'))return r.abort();
  if(u.includes('three'))return r.fulfill({contentType:'text/javascript',body:three,headers:{'access-control-allow-origin':'*'}});
