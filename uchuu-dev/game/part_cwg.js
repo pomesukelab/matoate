@@ -130,6 +130,6 @@ function cwEdge(D){const [w,h,gx,gz,gc]=D.wg,W=D.W,K=3,nx=Math.floor((w-1)/K),nz
     // まっすぐに近い点を抜く
     const S=[V[0]],rd=(a,b)=>{let m=0,k=-1;const [x,z]=V[a],[X,Z]=V[b],l=Math.hypot(X-x,Z-z);for(let i=a+1;i<b;i++){const d=l>.1?Math.abs((V[i][0]-x)*(Z-z)-(V[i][1]-z)*(X-x))/l:Math.hypot(V[i][0]-x,V[i][1]-z);if(d>m){m=d;k=i;}}if(m>.8){rd(a,k);rd(k,b);}else S.push(V[b]);};rd(0,V.length-1);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const [x,z] of S){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);}out.push({S,x0,x1,z0,z1});}
   return out;}
-function cwRadar(c,toR,x,z,R){for(const q of CW.S.R){if(q.x0>x+R||q.x1<x-R||q.z0>z+R||q.z1<z-R)continue;const S=q.S;let a=false,i=0;for(;i<S.length;i++){const p=S[i],n=S[i+1]||p,m=S[i-1]||p,near=u=>u[0]>x-R&&u[0]<x+R&&u[1]>z-R&&u[1]<z+R;if(!near(p)&&!near(n)&&!near(m)){a=false;continue;}const [X,Y]=toR(p[0],p[1]);if(a)c.lineTo(X,Y);else{c.moveTo(X,Y);a=true;}}}}
+function cwRadar(c,toR,x,z,R){c.strokeStyle='#86c4d0';/* 岩の壁。赤い線（作戦の範囲の外）だと、敵の点とまぎれる */for(const q of CW.S.R){if(q.x0>x+R||q.x1<x-R||q.z0>z+R||q.z1<z-R)continue;const S=q.S;let a=false,i=0;for(;i<S.length;i++){const p=S[i],n=S[i+1]||p,m=S[i-1]||p,near=u=>u[0]>x-R&&u[0]<x+R&&u[1]>z-R&&u[1]<z+R;if(!near(p)&&!near(n)&&!near(m)){a=false;continue;}const [X,Y]=toR(p[0],p[1]);if(a)c.lineTo(X,Y);else{c.moveTo(X,Y);a=true;}}}}
 // ---- 作戦を始めるとき
 function cwSetup(D){const S=CW.S={t:0,i:0,F:[]};S.w=cwWatMake(D);S.G=cwGrid(D);S.N=cwNav(D);S.F=[cwFld(),null];S.R=cwEdge(D);cwProps(D);cwFloor();cwFlood(S.F[0],cwNode(SPAWN.x,SPAWN.z));}

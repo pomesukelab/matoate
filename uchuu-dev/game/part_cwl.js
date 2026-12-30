@@ -60,7 +60,7 @@ function cwlMake(D){const R=mulberry32(4242),k=CWK[stageIdx],r={};CWL.F=[];CWL.Q
     for(let i=0;i<n;i++){const q={a:R()*6.28,b:R()*6.28,c:R()*6.28,v:7.6+R()*3.6,w:0,s:1.45+R()*.75,k:R(),x:0,y:0,z:0,yaw:R()*6.28,pit:0,rol:0,ph:R()*6.28,h:0,X:0,Y:0,Z:0};
       if(!c){for(let j=0;j<8;j++){const u=(R()-.5)*15,v=(R()-.5)*1.2*b.w,p=cwlAt(l,m+u,v+o*.5,r),t=cwUp(p.x,p.y+3,p.z);if(t<50&&t>2){q.X=p.x;q.Z=p.z;q.Y=p.y+3+t-.06;q.h=1;break;}}if(!q.h)continue;}f.B.push(q);}
     if(f.B.length)CWL.F.push(f);}
-  CWL.m=null;if(CWL.F.length)CWL.m=cwlAdd(cwlBatGeo(),20,0);
+  CWL.m=null;CWL.w=3;if(CWL.F.length)CWL.m=cwlAdd(cwlBatGeo(),20,0);
   {const A=[],B=[];for(const [rr,x,y,z,d] of cwlPools(D)){const n=Math.min(MOB?9:13,4+Math.round(rr*1.2)),e=clamp(.35+d*.75,.5,1);for(let i=0;i<n;i++){A.push(x+(R()-.5)*rr*.3,y,z+(R()-.5)*rr*.3,rr*(.28+.42*R()));B.push(R()*6.28,(.35+.55*R())*(R()<.5?-1:1),(.40+.42*R())*e,0);}if(rr>5&&d>.8){A.push(x,y,z,rr*.62);B.push(R()*6.28,.55,3.2+1.2*R(),1);}}if(A.length)cwlAdd(cwlInst(1,A.length/4,{iA:A,iB:B}),21,3);}
   {const A=[],B=[],d=D.drip||[];for(let i=0;i<d.length;i+=4){const y=cwWat(d[i],d[i+2]);A.push(d[i],d[i+1],d[i+2],d[i+3]);B.push(R(),Math.abs(y-d[i+3])<.3?1:0,0,0);}if(A.length)cwlAdd(cwlInst(2,A.length/4,{iA:A,iB:B}),22,5);}
   {const A=[],B=[],n=MOB?5:8;for(const [l,m,o,s] of CWLS[k]||[]){if(!D.lan[l])continue;const p=cwlAt(l,m,o,r),y=CAVE.y(p.x,p.z);for(let i=0;i<n;i++){A.push(p.x,y+.1,p.z,s*(.85+.3*R()));B.push(R(),i/n,.13+.03*R(),4.2*s);}}if(A.length)cwlAdd(cwlInst(1,A.length/4,{iA:A,iB:B}),23,5);}}
@@ -86,6 +86,7 @@ function cwlBats(dt,loud){const A=CWL.A,px=P.pos.x,pz=P.pos.z,cx=camera.position
         cwlGo(b,b.X+(x-b.X)*e,b.Y-1.3*Math.sin(Math.min(1,t/.7)*1.57)*(1-e)+(y-b.Y)*e,b.Z+(z-b.Z)*e,dt);fo=Math.max(0,1-t*4);am=t<.9?1:.62+.38*Math.sin(b.c+t*1.7);}
       b.ph+=dt*(9.5+3*b.k)*6.283*(fo<1?1:0);if(b.ph>6283)b.ph-=6283.185;const s=b.s*(b.g?Math.max(0,1-b.g/1.6):1);
       A.iP.setXYZW(n,b.x,b.y,b.z,s);A.iD.setXYZW(n,b.yaw,b.pit,b.rol,b.ph);A.iK.setXYZW(n,fo,am,b.k,0);n++;}}
+  if(!n&&(CWL.w>0||VR.warm>0)){if(CWL.w>0)CWL.w--;for(const k in A)A[k].setXYZW(0,0,-999,0,0);n=1;} // はじめに 1 回、見えない大きさで描いて、計算式を先に作る
   CWL.m.geometry.instanceCount=n;CWL.m.visible=n>0;if(n)for(const k in A)A[k].needsUpdate=true;}
 // 進む向きに体を向け、曲がる方へ傾ける
 function cwlGo(b,x,y,z,dt){const dx=x-b.x,dy=y-b.y,dz=z-b.z,l=Math.hypot(dx,dz);if(dt>0&&l>1e-4&&l<4){let e=Math.atan2(dx,dz)-b.yaw;e-=Math.round(e/6.2832)*6.2832;const k=b.q?Math.min(1,dt*11):1;b.yaw+=e*k;b.rol+=(clamp(-e*2.4,-1,1)-b.rol)*Math.min(1,dt*7);b.pit+=(clamp(Math.atan2(dy,l),-.9,.9)*.7-b.pit)*Math.min(1,dt*8);b.q=1;}b.x=x;b.y=y;b.z=z;}

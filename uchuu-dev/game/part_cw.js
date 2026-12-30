@@ -1,6 +1,6 @@
 // ================= 地下ステージ：作戦が進むごとに、前の作戦の終わりから奥へ（13 第一層、14 第二層、15 最深部）=================
 // 形と明かりは、前もって計算した物（uchuu/fp/cv/c13〜c15.bin。作り方は uchuu-dev/asset/cave/README.md）。ここでは、読んで、近い区画だけを描く
-var CW={d:{},ld:{},no:{},b:{},pr:{},q:0,wk:null,el:null,J:[],D:null,S:null,E:null,old:false},CWK={12:'c13',13:'c14',14:'c15'},CWM=[];
+var CW={d:{},ld:{},no:{},b:{},pr:{},q:0,wk:null,el:null,J:[],lt:[],D:null,S:null,E:null,old:false},CWK={12:'c13',13:'c14',14:'c15'},CWM=[];
 // 読み終わっているか、使わないときは null。読めなかったときは、しばらくは前の洞くつ（part_nat.js の cvBuild）で遊ぶ
 function cwGet(k){return CW.b[k]||(CW.b[k]=cwFetch(k).catch(e=>{delete CW.b[k];throw e;}));}
 // 読んだ割合を知らせながら読む。15 秒のあいだ何も届かなければ、あきらめる（前の洞くつで始まる）
@@ -252,9 +252,9 @@ function cwWorms(D){const n=D.wm;if(!n)return;const P=new Float32Array(n*3),A=ne
     fragmentShader:'varying vec3 c;void main(){float r=1.-min(1.,length(gl_PointCoord-.5)*2.);gl_FragColor=vec4(c*(r*r*.5+pow(r,8.)*1.6),1.);}'});
   const m=new THREE.Points(g,CWM[8]);m.frustumCulled=false;m.renderOrder=4;m.userData.vrGlow=true;worldGroup.add(m);CW.W=m;}
 // ---- 作る
-function cwMake(D){CW.W=null;if(!CW.keep)for(const k in CW.d)if(CW.d[k]!==D)delete CW.d[k];const C=CAVE=cwPath(D);UG.ch=[];UG.src=[];UG.F=[];UG.n=0;UG.sh=null;UG.wm=[];UG.wn=0;UG.J=null;CW.D=D;CW.J=[];CW.ev=null;{const k=CWK[stageIdx];CW.Et=cwTabs(CWE[k],CWE[k+'b'],r=>[...cwHex(r[1]),r[2],r[3],...cwHex(r[4]),...cwHex(r[5]),r[6],r[7]||2.6,r[8]||.006]);CW.Dt=cwTabs(CWDU[k],CWDU[k+'b'],r=>r.slice(1));}REALU.ibl.w=1.6;NXG.on=false;nxDefs();groundMesh=null;
+function cwMake(D){CW.W=null;if(!CW.keep)for(const k in CW.d)if(CW.d[k]!==D)delete CW.d[k];const C=CAVE=cwPath(D);UG.ch=[];UG.src=[];UG.F=[];UG.n=0;UG.sh=null;UG.wm=[];UG.wn=0;UG.J=null;CW.D=D;CW.J=[];CW.lt=[];CW.ev=null;{const k=CWK[stageIdx];CW.Et=cwTabs(CWE[k],CWE[k+'b'],r=>[...cwHex(r[1]),r[2],r[3],...cwHex(r[4]),...cwHex(r[5]),r[6],r[7]||2.6,r[8]||.006]);CW.Dt=cwTabs(CWDU[k],CWDU[k+'b'],r=>r.slice(1));}REALU.ibl.w=1.6;NXG.on=false;nxDefs();groundMesh=null;
   for(const q of D.mats){if(!q.nv)continue;const at={position:[q.p,4,false],normal:[q.n,4,true],color:[q.c,4,true],aK:[q.k,4,true],aL:[q.l,4,true],aD:[q.d,4,true]},ix=new THREE.BufferAttribute(q.nv>65535?q.i:new Uint16Array(q.i),1),A={};for(const n in at)A[n]=new THREE.BufferAttribute(at[n][0],at[n][1],at[n][2]);
-    const J={q,M:[],E:[],k:0,e:0,add(L){const g=new THREE.BufferGeometry();for(const n in A)g.setAttribute(n,A[n]);g.setIndex(ix);g.boundingSphere=new THREE.Sphere(new V3(),1e5);const m=new THREE.Mesh(g,cwMat(q.m));m.position.set(...D.c0);m.scale.setScalar(D.sc);m.updateMatrix();m.matrixAutoUpdate=false;m.updateMatrixWorld(true);m.frustumCulled=false;m.visible=false;m.renderOrder=[1,2,0,3,0,1,2][q.m];m.userData.vrGlow=q.m===3||q.m===5;m.userData.cw=[q,L.length];worldGroup.add(m);L.push(m);return m;}};
+    const J={q,M:[],E:[],k:0,e:0,add(L){const g=new THREE.BufferGeometry();for(const n in A)g.setAttribute(n,A[n]);g.setIndex(ix);g.boundingSphere=new THREE.Sphere(new V3(),1e5);const m=new THREE.Mesh(g,cwMat(q.m));m.position.set(...D.c0);m.scale.setScalar(D.sc);m.updateMatrix();m.matrixAutoUpdate=false;m.updateMatrixWorld(true);m.frustumCulled=false;m.visible=false;m.renderOrder=[1,2,0,3,0,1,2][q.m];m.userData.vrGlow=q.m===3||q.m===5;m.userData.cw=[q,L.length];worldGroup.add(m);if(VR.on)CW.lt.push(m);L.push(m);return m;}};
     for(let j=0;j<4;j++)J.add(J.M);if(q.eg)for(let j=0;j<4;j++)J.add(J.E);CW.J.push(J);if(q.m===1)groundMesh=J.M[0];}
   // 区画の表：どの道か、箱のまん中。卵の区切り（1 区画を 4 つ）のまん中
   {const n=D.nc,l=CW.cl=new Uint8Array(n),m=CW.cm=new Float32Array(n*3),e=CW.ce=new Float32Array(n*12);D.lan.forEach((q,k)=>{const c0=q[8],w=q[9]-c0;for(let c=c0;c<q[9];c++){l[c]=k;for(let i=0;i<3;i++)m[c*3+i]=(D.bb[c][i]+D.bb[c][i+3])/2;for(let i=0;i<4;i++){const p=cwLane(k,(c-c0+(i+.5)/4)/w);e.set([p.x,p.y+2,p.z],(c*4+i)*3);}}});CW.st=new Uint8Array(n);CW.sn=new Uint8Array(n);CW.se=new Int8Array(n*4);CW.sf=new Int8Array(n*4);}
@@ -262,15 +262,17 @@ function cwMake(D){CW.W=null;if(!CW.keep)for(const k in CW.d)if(CW.d[k]!==D)dele
   const H=cvHalo(halo);if(H)worldGroup.add(H);UG.sp=null;worldGroup.add(CW.sp=cwDust(MOB?170:320));for(let k=0;k<2;k++){const L=new THREE.PointLight(0xffffff,0,30.5,1.7);L.userData.realLin=true;worldGroup.add(L);UG.F.push({L,s:null,k:0});}
   CW.wt=D.mats.some(q=>q.m===6&&q.nv>0);if(CW.wt)WTU.r=1;if(D.fall&&D.fall.length)cwFalls(D.fall,[.30,.42,.52]);if(D.sun&&D.sun.length)cwBeams(D.sun);
   cwWorms(D);cwSetup(D);cwlMake(D);CW.c=-1;CW.r=null;CW.n0=3;scene.onBeforeRender=(_,__,cam)=>cwCull(cam);}
-function cwFrame(){const C=CAVE,D=CW.D;cwTick();cwlFrame();CWPX.value=renderer.domElement.height*.5*(VR.on?1.1:camera.projectionMatrix.elements[5]);if(CW.W)CWM[8].uniforms.f.value=scene.fog.far;cwEnv(C.near(P.pos.x,P.pos.z));const r=C.near(camera.position.x,camera.position.z);cwDustT(r);const q=D.lan[r.l],n=q[9]-q[8];CW.r=q[8]+clamp(Math.floor((r.u-q[2])/q[3]*n),0,n-1);}
+// VR で描いている間は、街の一覧が CULL.live に入れかわっている。その間に足した形は、次のコマで、もとの一覧にも入れる（街を片づけるときに、いっしょに消えるように）
+function cwLate(){for(const m of CW.lt)if(m.parent===worldGroup&&!worldGroup.children.includes(m)){worldGroup.children.push(m);VW.seen.add(m);}CW.lt.length=0;}
+function cwFrame(){const C=CAVE,D=CW.D;if(CW.lt.length)cwLate();cwTick();cwlFrame();CWPX.value=renderer.domElement.height*.5*(VR.on?1.1:camera.projectionMatrix.elements[5]);if(CW.W)CWM[8].uniforms.f.value=scene.fog.far;cwEnv(C.near(P.pos.x,P.pos.z));const r=C.near(camera.position.x,camera.position.z);cwDustT(r);const q=D.lan[r.l],n=q[9]-q[8];CW.r=q[8]+clamp(Math.floor((r.u-q[2])/q[3]*n),0,n-1);}
 // 描く直前に、画面に入る区画だけにしぼる（照準器の中など、別のカメラで描くときも、そのカメラで決める）。いまの区画から見える区画（D.vis）のうち、もやの中と、画面の外を除く。
 // 近く（細かい形）は 32m まで（のぞいて大きく見ているときは、その分だけ遠くまで）。続いている区画は 1 回で描き、近い順に並べる。卵は 5m ごとに、近く・中ほど・遠くの 3 通り
-// 始めの数コマは、奥で初めて見える物の計算式も作っておくため、全部の材質を少しだけ描く
+// 始めの数コマ（VR は、出撃の読み込みの終わりの VR.warm の間）は、奥で初めて見える物の計算式も作っておくため、全部の材質を少しだけ描く。材質を足したら t/chikavr.mjs
 const _cwm=new THREE.Matrix4(),_cwf=new THREE.Frustum(),_cwb=new THREE.Box3(),_cwL=[];
-function cwCull(cam){const D=CW.D,c0=CW.r;if(c0===null||!CAVE||CAVE.cw!==D)return;const n=D.nc,me=cam.matrixWorld.elements,x=me[12],y=me[13],z=me[14],zk=clamp(cam.projectionMatrix.elements[5]*(VR.on?1.7:1)/1.73,1,3),nr=32*zk,fr=scene.fog.far*1.2+10,e0=12.5*zk,e1=47*zk,S=CW.sn,T=CW.st,F=CW.sf,E=CW.se,cl=CW.cl,cm=CW.cm,ce=CW.ce,eg=D.egg.n>0,w=CW.n0>0&&CW.n0--;
+function cwCull(cam){const D=CW.D,c0=CW.r;if(c0===null||!CAVE||CAVE.cw!==D)return;const n=D.nc,me=cam.matrixWorld.elements,x=me[12],y=me[13],z=me[14],zk=clamp(cam.projectionMatrix.elements[5]*(VR.on?1.7:1)/1.73,1,3),nr=32*zk,fr=scene.fog.far*1.2+10,e0=12.5*zk,e1=47*zk,S=CW.sn,T=CW.st,F=CW.sf,E=CW.se,cl=CW.cl,cm=CW.cm,ce=CW.ce,eg=D.egg.n>0,w=VR.warm>0||CW.n0>0&&CW.n0-->0,w0=CW.nw;CW.nw=w;
   _cwm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);_cwf.setFromProjectionMatrix(_cwm);S.fill(0);const V=D.vis[c0];
   for(let i=0;i<V.length;i+=2)for(let c=V[i];c<=V[i+1];c++){const b=D.bb[c],u=Math.max(b[0]-x,0,x-b[3]),v=Math.max(b[1]-y,0,y-b[4]),t=Math.max(b[2]-z,0,z-b[5]),d=Math.sqrt(u*u+v*v+t*t);if(d>fr)continue;_cwb.min.set(b[0],b[1],b[2]);_cwb.max.set(b[3],b[4],b[5]);if(_cwf.intersectsBox(_cwb))S[c]=d<=nr?1:2;}
-  let ch=w||CW.c!==c0;for(let c=0;c<n;c++){if(S[c]!==T[c]){T[c]=S[c];ch=true;}if(eg)for(let i=c*4;i<c*4+4;i++){let q=-1;if(S[c]){const d=Math.hypot(ce[i*3]-x,ce[i*3+1]-y,ce[i*3+2]-z);q=d<e0?0:d<e1?1:2;}if(E[i]!==q){E[i]=q;ch=true;}}}if(!ch)return;CW.c=c0;
+  let ch=w||w0||CW.c!==c0;for(let c=0;c<n;c++){if(S[c]!==T[c]){T[c]=S[c];ch=true;}if(eg)for(let i=c*4;i<c*4+4;i++){let q=-1;if(S[c]){const d=Math.hypot(ce[i*3]-x,ce[i*3+1]-y,ce[i*3+2]-z);q=d<e0?0:d<e1?1:2;}if(E[i]!==q){E[i]=q;ch=true;}}}if(!ch)return;CW.c=c0;
   // 続いている区画のまとまり R：[始まり, 終わり, 1 近く 2 遠く, 逆の順に描くか, 近さ]
   const R=_cwL;R.length=0;const ds=c=>Math.hypot(cm[c*3]-x,cm[c*3+1]-y,cm[c*3+2]-z);for(let a=0;a<n;a++){if(!T[a])continue;let b=a;while(b+1<n&&T[b+1]===T[a]&&cl[b+1]===cl[a])b++;const p=ds(a),q=ds(b);R.push([a,b,T[a],q<p,Math.min(p,q)]);a=b;}R.sort((a,b)=>a[2]-b[2]||a[4]-b[4]);
   for(const J of CW.J){const q=J.q;let k=0;const put=(L,u,v)=>{const m=L[k]||J.add(L);k++;m.visible=true;m.geometry.setDrawRange(u,v-u);};

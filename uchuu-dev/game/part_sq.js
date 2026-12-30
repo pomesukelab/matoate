@@ -398,7 +398,7 @@ function update(sk,dt,st,old){if(!sk)return;let q=sk.sq;const rag=st.down||st.de
   else if(st.n)turn(sk,q,st.n,dt);
   else if(q.yo&&(q.gu<0||q.gu>.34)){const r=(q.yr?9:cl(Math.abs(q.yo)*4,1.5,5))*dt;q.yo=Math.abs(q.yo)<=r?0:q.yo-Math.sign(q.yo)*r;if(!q.yo)q.yr=0;}
   if(q.gN){const k=q.gN;q.gN=null;if(st.n&&!q.ge)gesOn(st.n,k);}
-  if(q.gu>=0)q.se.y=NaN;q.oy=(st.me?plStep(dt):st.n&&!NET.guest?stepY(q.se,O_.position.y,dt,!st.air):0)/O_.scale.x*(1-(q.hq||0));
+  if(q.gu>=0&&q.gu<.3)q.se.y=NaN;q.oy=(st.me?plStep(dt):st.n&&!NET.guest?stepY(q.se,O_.position.y,dt,!st.air):0)/O_.scale.x*(1-(q.hq||0));
   pose(sk,q,dt,st);}
 // ---- 隊員の考え（ホストと 1 人のとき）：銃を向けてから撃つ、弾を入れかえる、止まって撃つ間はひざ立ち
 const MAGN={ar:30,sg:6,sr:5},RLT={ar:2.0,sg:2.1,sr:2.3};

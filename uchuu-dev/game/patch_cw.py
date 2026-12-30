@@ -79,6 +79,8 @@ r("function nvTun(p0,p1){","function nvTun(p0,p1){if(CW.D)return cwTun(p0,p1);")
 r("  if(CAVE)return !(caveRayLimit(o,d,m)<m);","  if(CAVE)return CW.D?cwHit(o,d,a,m)>=m:!(caveRayLimit(o,d,m)<m);")
 # VR の街のまとめ（part_world.js の take）に、洞くつの形を入れない（入れると、全部の区画と、近く用・遠く用の形が、いつも重ねて描かれる）
 r("o.isInstancedMesh||o.isSkinnedMesh||o.renderOrder)return null","o.isInstancedMesh||o.isSkinnedMesh||o.renderOrder||o.userData.cw)return null")
+# そのかわり、描く物の一覧（CULL.live）には、いま見えていない区画の形も、始めから全部入れておく（入れないと、VR で岩の壁が描かれない）
+r("const walk=m=>{if(!m.visible)return;if(m.isInstancedMesh)","const walk=m=>{if(m.userData.cw){any=true;return;}if(!m.visible)return;if(m.isInstancedMesh)")
 # 水面の映りに、ひとつ前のコマの画面を使う
 r("WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'?1:0;","WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'||MAPTYPE==='underground'&&CW.D&&CW.wt?1:0;")
 # 試験用：3 つの地下の形を先に読んで、消さずに持つ（出撃がすぐ始まる）
