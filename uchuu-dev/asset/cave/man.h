@@ -17,7 +17,8 @@ static v3 at(const frm*f,float x,float y,float z){return add(f->o,add(add(mul(f-
 static void bxF(const frm*f,float x,float y,float z,float hx_,float hy,float hz_,v3 c,v3 e,const float*k,int mat){boxM(&W,at(f,x,y,z),mul(f->x,hx_),mul(f->y,hy),mul(f->z,hz_),c,e,k,mat);}
 static void rail3(v3 a,v3 b,float r,v3 c){v3 P[2]={a,b};float Q[2]={r,r};tube(&W,P,Q,2,5,0,0,c,E0,K0,4,0);}
 // 光る面（灯り、画面、看板）
-static void lampF(const frm*f,float x,float y,float z,float hx_,float hy,float hz_,v3 c,float s){float g[4]={s,0,0,0};bxF(f,x,y,z,hx_,hy,hz_,c,mul(c,s*.8f),g,2);}
+static float FLK; // 0 より大きければ、つぎに置く灯りは、切れかけてちらつく（値は、ちらつき方の種）
+static void lampF(const frm*f,float x,float y,float z,float hx_,float hy,float hz_,v3 c,float s){float g[4]={s,0,0,FLK};bxF(f,x,y,z,hx_,hy,hz_,c,mul(c,s*.8f),g,2);}
 // ---- 坑道の、鉄の支え：前もって、壁までの長さを 17 の向きで測る
 #define ANG 17
 static float ARR[80][ANG],ARS[80];static int NAR;

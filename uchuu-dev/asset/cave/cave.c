@@ -142,8 +142,14 @@ static void eggOut(FILE*F){ico*G=icoG(2);for(int i=0;i<NEG;i++){const egi*e=EG+i
 // 道の点（2m ごと）の、左右の歩けるはしまでの長さと、天井までの高さ
 static void wayOut(FILE*F){for(int l=0;l<NLN;l++)for(int i=LN[l].a;i<=LN[l].b;i+=4){smp q=FS[i];float o[3];for(int s=0;s<2;s++){float t=0;for(;t<60;t+=.5f){float x=q.x+(s?1:-1)*q.tz*t,z=q.z-(s?1:-1)*q.tx*t;int a=(x-wx0)*2,b=(z-wz0)*2;if(a<0||b<0||a>=ww||b>=wh||WG[(size_t)b*ww+a]<=0)break;}o[s]=t;}float t=80;int h=bvhHit(&BV,V(q.x,floH(q.x,q.z)+2.5f,q.z),V(0,1,0),&t,0,0,0);o[2]=t+2.5f;(void)h;fwrite(o,4,3,F);}}
 static void fallLit(void){for(int f=0;f<NFALL;f++){float*t=FALL[f];v3 L=E0;for(int k=0;k<5;k++){v3 o=V(t[0]+sinf(t[5])*(1.2f+t[6]*k/4),mixf(t[2]-1,t[3]+1.5f,k/4.f),t[1]+cosf(t[5])*(1.2f+t[6]*k/4));for(int j=0;j<NL;j++){v3 d=sub(LT[j].p,o);float d2=dot(d,d),l=sqrtf(d2),e=LT[j].I/(d2+LT[j].r*LT[j].r*.6f+.2f),T=l-LT[j].r;if(e<.01f)continue;if(T>.1f&&bvhHit(&BV,o,mul(d,1/l),&T,0,0,1)>=0)continue;L=mad(L,LT[j].c,e*.2f);}}t[7]=fminf(L.x,2);t[8]=fminf(L.y,2);t[9]=fminf(L.z,2);}}
+// しずくの落ちる所：石の先から、下の床か水面まで。道の近くだけを、ばらばらに 170 か所まで（同じ所に集まらないように、1.3m は離す）
+static void dripOut(FILE*F){static float O[170][4];int n=0;rng R={777};for(int i=NDP-1;i>0;i--){int j=rnu(&R)%(i+1);float t[4];memcpy(t,DRP[i],16);memcpy(DRP[i],DRP[j],16);memcpy(DRP[j],t,16);}
+  for(int i=0;i<NDP&&n<170;i++){float*d=DRP[i],t=60;nea e=nearP(d[0],d[2]);if(fabsf(e.o)>15)continue;int ok=1;for(int k=0;k<n&&ok;k++)ok=hypotf(O[k][0]-d[0],O[k][2]-d[2])>1.3f;if(!ok||!bvhHit(&BV,V(d[0],d[1]-.06f,d[2]),V(0,-1,0),&t,0,0,0)||t<2.5f)continue;d[3]=d[1]-.06f-t;
+    for(int q=N0;q<W.ni/3;q++){if((W.m[q]&7)!=6)continue;v3 a=W.v[W.i[q*3]].p,b=W.v[W.i[q*3+1]].p,c=W.v[W.i[q*3+2]].p;float u=(b.x-a.x)*(d[2]-a.z)-(b.z-a.z)*(d[0]-a.x),v=(c.x-b.x)*(d[2]-b.z)-(c.z-b.z)*(d[0]-b.x),w=(a.x-c.x)*(d[2]-c.z)-(a.z-c.z)*(d[0]-c.x);if((u>0)==(v>0)&&(v>0)==(w>0)){float s=u+v+w,y=(a.y*v+b.y*w+c.y*u)/s;if(y<d[1]&&y>d[3])d[3]=y;}}
+    memcpy(O[n++],d,16);}
+  fwrite(&n,4,1,F);fwrite(O,16,n,F);fprintf(stderr,"しずく %d（石の先 %d）\n",n,NDP);}
 static void dump(const char*f){fallLit();{int k=0;for(int i=0;i<NL;i++)if(!LT[i].fl)LT[k++]=LT[i];NL=k;}FILE*F=fopen(f,"wb");int n=W.nv,m=W.ni/3,h[8]={0x43415632,n,m,NF,NL,N0,NEG,NSUN};fwrite(h,4,8,F);float*b=malloc(sizeof(float)*19*n);
-  for(int i=0;i<n;i++){const vtx*q=W.v+i;float*o=b+i*19;v3 L=add(LD[i],LI[i]),D=mul(DD[i],1/fmaxf(DW[i],1e-5f));nea e=nearP(q->p.x,q->p.z);float t[19]={q->p.x,q->p.y,q->p.z,q->n.x,q->n.y,q->n.z,q->c.x,q->c.y,q->c.z,q->k[0],q->k[1],q->k[2],q->k[3],L.x,L.y,L.z,D.x,D.y,D.z};memcpy(o,t,sizeof t);}
+  for(int i=0;i<n;i++){const vtx*q=W.v+i;float*o=b+i*19;v3 L=add(LD[i],LI[i]),D=mul(DD[i],1/fmaxf(DW[i],1e-5f));if(q->a==3)D=V(fminf(1,q->sw/SWM),0,0);nea e=nearP(q->p.x,q->p.z);float t[19]={q->p.x,q->p.y,q->p.z,q->n.x,q->n.y,q->n.z,q->c.x,q->c.y,q->c.z,q->k[0],q->k[1],q->k[2],q->k[3],L.x,L.y,L.z,D.x,D.y,D.z};memcpy(o,t,sizeof t);}
   fwrite(b,4,19*(size_t)n,F);float*s=malloc(4*n);
   #pragma omp parallel for
   for(int i=0;i<n;i++)s[i]=nearP(W.v[i].p.x,W.v[i].p.z).u;
@@ -154,7 +160,7 @@ static void dump(const char*f){fallLit();{int k=0;for(int i=0;i<NL;i++)if(!LT[i]
   fwrite(&NFALL,4,1,F);fwrite(FALL,4,10*NFALL,F);fwrite(SUN,sizeof(sunT),NSUN,F);
   int g[2]={hx,hz};float g0[2]={hx0,hz0};fwrite(g,4,2,F);fwrite(g0,4,2,F);fwrite(HV,4,(size_t)hx*hz,F);
   int g2[2]={ww,wh};float g3[2]={wx0,wz0};fwrite(g2,4,2,F);fwrite(g3,4,2,F);fwrite(WG,1,(size_t)ww*wh,F);while(ftell(F)&3)fputc(0,F);fwrite(WE,1,(size_t)ww*wh,F);while(ftell(F)&3)fputc(0,F);{int g6[2]={dw,dh};fwrite(g6,4,2,F);fwrite(DM,1,(size_t)dw*dh,F);while(ftell(F)&3)fputc(0,F);}
-  int g4[4]={gbx,gby,gbz,gbn};float g5[4]={gx0,gy0b,gz0,GV};fwrite(g4,4,4,F);fwrite(g5,4,4,F);fwrite(BI,2,gbx*gby*gbz,F);while(ftell(F)&3)fputc(0,F);fwrite(BT,1,(size_t)729*gbn,F);while(ftell(F)&3)fputc(0,F);eggOut(F);wayOut(F);fwrite(&NWM,4,1,F);fwrite(WM,4,4*NWM,F);fwrite(&VNC,4,1,F);for(int c=0;c<VNC;c++)fwrite(VIS[c],1,VNC,F);while(ftell(F)&3)fputc(0,F);fclose(F);free(b);free(s);}
+  int g4[4]={gbx,gby,gbz,gbn};float g5[4]={gx0,gy0b,gz0,GV};fwrite(g4,4,4,F);fwrite(g5,4,4,F);fwrite(BI,2,gbx*gby*gbz,F);while(ftell(F)&3)fputc(0,F);fwrite(BT,1,(size_t)729*gbn,F);while(ftell(F)&3)fputc(0,F);eggOut(F);wayOut(F);fwrite(&NWM,4,1,F);fwrite(WM,4,4*NWM,F);fwrite(&VNC,4,1,F);for(int c=0;c<VNC;c++)fwrite(VIS[c],1,VNC,F);while(ftell(F)&3)fputc(0,F);dripOut(F);fclose(F);free(b);free(s);}
 static void sideMap(const char*f){int w=(int)PL,h=300,y0=-180;unsigned char*B=calloc(w*h,1);
   #pragma omp parallel for schedule(dynamic,4)
   for(int i=0;i<w;i++)for(int o=-90;o<=90;o+=3){v3 q=off(i+.5f,o,0);nea n=nearP(q.x,q.z);if(fabsf(n.u-i)>9)continue;for(int j=0;j<h;j++){float d=fieldN(V(q.x,y0+j,q.z),&n);if(d>0&&B[j*w+i]<250)B[j*w+i]+=4;}}

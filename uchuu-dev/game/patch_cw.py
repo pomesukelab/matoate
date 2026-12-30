@@ -1,5 +1,5 @@
 # 地下ステージ：作戦 13・14・15 は、前もって計算した形と明かりを読んで作る（part_cw.js）。当たり判定と道案内は part_cwg.js
-r("\n/* ---------- Loop ---------- */\n","\n"+open('part_cw.js',encoding='utf-8').read()+open('part_cwg.js',encoding='utf-8').read()+"\n/* ---------- Loop ---------- */\n")
+r("\n/* ---------- Loop ---------- */\n","\n"+open('part_cw.js',encoding='utf-8').read()+open('part_cwg.js',encoding='utf-8').read()+open('part_cwl.js',encoding='utf-8').read()+"\n/* ---------- Loop ---------- */\n")
 r("function genCave(){\n","function genCave(){const cd=!CW.old&&CW.d[CWK[stageIdx]];if(cd){rs(600);return cwMake(cd);}\n")
 r("  CAVE=null;TERR.on=false;","  CAVE=null;if(CW){CW.D=CW.S=null;REALU.ibl.w=0;}TERR.on=false;")
 r("hemi.intensity=.58*(1-.3*k);cvFrame();}","hemi.intensity=.58*(1-.3*k);if(CW.D)cwFrame();cvFrame();}")
@@ -83,3 +83,5 @@ r("o.isInstancedMesh||o.isSkinnedMesh||o.renderOrder)return null","o.isInstanced
 r("WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'?1:0;","WTU.r=MAPTYPE==='gorge'||MAPTYPE==='port'||MAPTYPE==='underground'&&CW.D&&CW.wt?1:0;")
 # 試験用：3 つの地下の形を先に読んで、消さずに持つ（出撃がすぐ始まる）
 r("window.__vr={get rockets()","window.__vr={cwOn:()=>CW.D?CWK[stageIdx]:'',cwAll:()=>{CW.keep=1;return Promise.all([12,13,14].map(i=>cwLoad(i)||0)).then(()=>1);},get rockets()")
+# 爆発で、天井から砂と小石が落ちる（part_cwl.js）
+r("  if(xfOn()){xfBoom(p,R);return;}\n","  cwlQuake(p,R);if(xfOn()){xfBoom(p,R);return;}\n")

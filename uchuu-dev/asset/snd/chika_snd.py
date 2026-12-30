@@ -25,7 +25,28 @@ def suL():  # 巣の壁：ゆっくりした脈と、ぬれた物がこすれる
             w=T(U(.16,.30)); c=U(240,520); e=np.sin(pi*np.linspace(0,1,len(w)))**1.4; y=bp(nz(len(w)/SR),c,c*3.2)[:len(w)]*e; y=y*(.55+.45*np.sin(2*pi*np.cumsum(U(18,34)*(1+.6*w/w[-1]))/SR)); put(o,y,i*1.8+.16+a+U(0,.08),g*U(.10,.24))
     for _ in range(9): w=T(U(.05,.12)); c=U(500,1500); put(o,bp(nz(len(w)/SR),c,c*2.2)[:len(w)]*np.sin(pi*np.linspace(0,1,len(w)))**2,R.random()*d,U(.04,.12))
     return x+wrap(o,d)*.8
-CL=dict(takiL=takiL,yogL=yogL,suL=suL)
+def denL():  # 切れかけた灯りと配電の箱：100Hz のうなりと、かすかなジジジという音
+    d=6.; q=T(d); x=sum(np.sin(2*pi*100*k*q+U(0,6))*g for k,g in ((1,.50),(2,.34),(3,.10),(4,.16),(6,.07)))*.5; b=cn(d,lambda f:pk(f,3400,.4)+pk(f,5200,.3)*.5)*(.5+.5*np.sin(2*pi*100*q))**3*np.clip(.35+.65*slow(d,(1,2,3,5)),.05,None); o=np.zeros(int(SR*(d+.4)))
+    for _ in range(26): w=T(.03); put(o,bp(nz(.03),1500,7500)[:len(w)]*np.exp(-w/U(.001,.006)),R.random()*d,U(.05,.34)**1.4)
+    return x*.55+b*.5+wrap(o,d)*.6
+def ekiL():  # のみこまれた駅の、こわれた放送：音程のゆれる、短い合図（この曲だけのために作った 6 音）と、さあっという雑音。あとは静か
+    d=17.; o=np.zeros(int(SR*(d+3.)))
+    def bell(f,l,g,t0,sl=0.):
+        q=T(l); v=1+.007*np.sin(2*pi*5.1*q+t0)+.004*np.sin(2*pi*.7*q+t0*2)+sl*(q/l)**2; p=2*pi*np.cumsum(f*v)/SR; put(o,(np.sin(p+1.3*np.exp(-q/.25)*np.sin(p*2.))+.35*np.sin(p*3.01)*np.exp(-q/.18)+.2*np.sin(p*.5))*np.minimum(1,q/.006)*np.exp(-q/.55),t0,g)
+    t=1.0
+    for n,l,g in ((62,.46,.8),(69,.46,.8),(67,.46,.75),(71,.70,.9),(66,.46,.7),(64,1.1,.8)): bell(440*2**((n-69)/12)*.985,1.9,g,t,-.055 if n==64 else 0.); t+=l
+    for _ in range(3): w=T(U(.03,.09)); put(o,nz(len(w)/SR)[:len(w)],U(1,5),.25)
+    x=bp(wrap(o,d),420,3100); x=np.tanh(x*1.7)*.6; e=x.copy()
+    for a,g in ((.19,.34),(.41,.22),(.73,.14)): e+=np.roll(x,int(a*SR))*g
+    q=T(d); return e+cn(d,lambda f:pk(f,1700,.9))*.035*np.clip(1.3-np.abs(q-3.)/3.4,.12,1)
+def koum():  # コウモリの群れが飛び立つ：たくさんの羽音と、高い鳴き声
+    d=2.9; o=np.zeros(int(SR*(d+.3)))
+    for _ in range(150):
+        t0=d*.86*R.beta(1.25,2.3); l=U(.022,.05); w=T(l); put(o,bp(nz(l),140,U(700,2100))[:len(w)]*np.sin(pi*np.linspace(0,1,len(w)))**1.3,t0,U(.20,.85)*(1-.55*t0/d))
+    for _ in range(52):
+        t0=d*.85*R.beta(1.2,2.0); l=U(.018,.055); w=T(l); f0=U(5600,8800); p=2*pi*np.cumsum(f0*(1-U(.18,.45)*w/l))/SR; put(o,(np.sin(p)+.3*np.sin(2*p))*np.sin(pi*np.linspace(0,1,len(w)))**.8,t0,U(.05,.26))
+    q=np.arange(len(o))/SR; return (o*np.minimum(1,q/.02)*np.clip((d+.2-q)/.6,0,1))[:int(SR*d)]
+CL=dict(takiL=takiL,yogL=yogL,suL=suL,denL=denL,ekiL=ekiL,koum=koum)
 if __name__=='__main__':
     H={};B=b'';q=0
     for k,f in CL.items():

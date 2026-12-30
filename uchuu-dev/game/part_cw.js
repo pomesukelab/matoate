@@ -111,9 +111,10 @@ function cwMat(k){const st=CWK[stageIdx],id=k<2?k+st:k;if(CWM[id])return CWM[id]
 // くもの巣（材質 3）。K の 4 つ目が 0 なら細い糸：いつもこちらを向く帯で、遠くても 1 点の太さで描き、細い分だけ薄くする（K は [太さ/.25, 左右, 種]）
 // それより大きければ幕：まん中からの長さと角度で、横糸と縦糸を描く（K は [長さ/16, 角度, 種, 濃さ]）
 const CWF={f:{value:new V3()},r:{value:new THREE.Vector3(16,150,.006)}}; // もやの色と、[始まり, 終わり, 濃さ]
+const CWSW='uniform vec4 nTm;vec3 cwSw(vec3 W,float a){float t=nTm.x,p=W.x*.11+W.z*.13;return a*.4*vec3(sin(t*1.05+p)*.8+.2*sin(t*2.3+p*3.),0.,cos(t*.9+p*1.3)*.6);}\n';
 const CWPX={value:800}; // 1m 先の 1m が、画面で何点か
-function cwWeb(){seaTex();return CWM[3]=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,vertexColors:true,side:THREE.DoubleSide,extensions:{derivatives:true},uniforms:{w:SEAU.w,s:CWPX,f:CWF.f,r:CWF.r,cwX:CWX},
-  vertexShader:`uniform float s,cwX;attribute vec4 aL,aK;varying vec4 vK;varying vec3 vL;varying vec2 vZ;void main(){vK=aK;vL=aL.rgb*(aL.a*aL.a*12.*cwX)*color.rgb*2.;vec4 m=modelViewMatrix*vec4(position,1.);vZ=vec2(-m.z,0.);
+function cwWeb(){seaTex();return CWM[3]=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,vertexColors:true,side:THREE.DoubleSide,extensions:{derivatives:true},uniforms:{w:SEAU.w,s:CWPX,f:CWF.f,r:CWF.r,cwX:CWX,nTm:NXG.t},
+  vertexShader:`${CWSW}uniform float s,cwX;attribute vec4 aL,aK;attribute vec3 aD;varying vec4 vK;varying vec3 vL;varying vec2 vZ;void main(){vK=aK;vL=aL.rgb*(aL.a*aL.a*12.*cwX)*color.rgb*2.;vec4 m=modelViewMatrix*vec4(position,1.);if(aD.x>.01)m.xyz+=(viewMatrix*vec4(cwSw((modelMatrix*vec4(position,1.)).xyz,aD.x),0.)).xyz;vZ=vec2(-m.z,0.);
  if(aK.w<.01){float d=max(.15,-m.z),p=aK.x*.25*s/d,h=p+.55;vec3 q=cross((viewMatrix*vec4(normal,0.)).xyz,m.xyz);m.xyz+=normalize(q+vec3(1e-5,0.,0.))*((aK.y*2.-1.)*h*d/s);vZ.y=h;vK.x=min(1.,p*1.5);}gl_Position=projectionMatrix*m;}`,
   fragmentShader:`uniform sampler2D w;uniform vec3 f,r;varying vec4 vK;varying vec3 vL;varying vec2 vZ;float ln(float s,float h){float d=max(fwidth(s),1e-4),l=abs(fract(s-.5)-.5);return mix(clamp((h+.5*d-l)/d,0.,1.)*min(1.,2.*h/d+.25),min(1.,2.*h),smoothstep(.35,1.,d));}
  void main(){float a,b=.62;if(vK.w<.01){float v=vK.y*2.-1.;a=clamp((1.-abs(v))*vZ.y,0.,1.)*vK.x;b=.44-.16*v*v;}
@@ -130,20 +131,22 @@ function cwLava(){return CWM[5]=new THREE.ShaderMaterial({fog:false,side:THREE.D
   vec3 C=vec3(smoothstep(.02,.42,h)*(1.1+2.*h),smoothstep(.24,1.05,h)*(.52+.62*h),smoothstep(.75,1.4,h)*.45)*1.5+vec3(.030,.025,.023)*max(.1,1.+(g-.5)*3.2)*(1.+vec3(4.,1.1,.35)*(h+.10));
   float d=length(cameraPosition-vW),o=1.-(1.-smoothstep(r.x,r.y,d))*exp(-r.z*max(d-4.,0.));gl_FragColor=vec4(mix(C,f,o*.72),1.);}`});}
 // 鉄・布・塗装・木・葉（材質 4）：色は点ごと。K は [つやの無さ（0 ならふつう）, さびとよごれ, 金属, 0]
-function cwIron(){const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:0,vertexColors:true,side:THREE.DoubleSide,envMapIntensity:.4});m.color.setScalar(2);m.userData.vrPlain=false;m.onBeforeCompile=sh=>{sh.uniforms.nRk=nxTex('rk');sh.uniforms.cwX=CWX;
-    sh.vertexShader='uniform float cwX;attribute vec4 aL,aK;varying vec3 vL,vRW,vWN;varying vec3 vK;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvL=aL.rgb*(aL.a*aL.a*CWVL*cwX);vWN=objectNormal;vRW=(modelMatrix*vec4(transformed,1.)).xyz;vK=vec3(aK.x*3.5-1.5,aK.y*2.,aK.z);');
+function cwIron(){const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:0,vertexColors:true,side:THREE.DoubleSide,envMapIntensity:.4});m.color.setScalar(2);m.userData.vrPlain=false;m.onBeforeCompile=sh=>{sh.uniforms.nRk=nxTex('rk');sh.uniforms.cwX=CWX;sh.uniforms.nTm=NXG.t;
+    sh.vertexShader=CWSW+'uniform float cwX;attribute vec4 aL,aK;varying vec3 vL,vRW,vWN;varying vec3 vK;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvL=aL.rgb*(aL.a*aL.a*CWVL*cwX);vWN=objectNormal;vRW=(modelMatrix*vec4(transformed,1.)).xyz;vK=vec3(aK.x*3.5-1.5,aK.y*2.,aK.z);if(aK.w>.002){mvPosition.xyz+=(viewMatrix*vec4(cwSw(vRW,aK.w),0.)).xyz;gl_Position=projectionMatrix*mvPosition;}');
     sh.fragmentShader='#define CWNR\nuniform sampler2D nRk;varying vec3 vL,vRW,vWN,vK;float cvR,cvM;\n'+sh.fragmentShader.replace('#include <map_fragment>',`{vec3 p=vRW,n=abs(vWN);float u=smoothstep(.55,.80,n.y/(n.x+n.y+n.z+1e-4)*1.25),a=mix(texture2D(nRk,(n.x>n.z?p.zy:p.xy)*.31).g,texture2D(nRk,p.xz*.31).g,u),b=texture2D(nRk,vec2(p.z-p.y*.62,p.x+p.y*.79)*.083+.3).g,d=smoothstep(.72,.30,a*.62+b*.55)*clamp(vK.y,0.,1.);cvR=vK.x>.05?vK.x:.55;cvM=vK.z*(1.-d);
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.052,.026)*(.5+1.1*a)*(.55+.45*min(1.,diffuseColor.g*6.+.3)),d*.72)*(.72+.52*a);cvR=clamp(cvR+(a-.45)*.35+d*.25,.18,1.);}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vL;').replace('#include <roughnessmap_fragment>','float roughnessFactor=cvR;').replace('#include <metalnessmap_fragment>','float metalnessFactor=cvM;').replace('#include <lights_fragment_begin>',cwLF(0));};m.customProgramCacheKey=()=>'cw4';return CWM[4]=m;}
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.052,.026)*(.5+1.1*a)*(.55+.45*min(1.,diffuseColor.g*6.+.3)),d*.72)*(.72+.52*a);cvR=clamp(cvR+(a-.45)*.35+d*.25,.18,1.);}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vL;').replace('#include <roughnessmap_fragment>','float roughnessFactor=cvR;').replace('#include <metalnessmap_fragment>','float metalnessFactor=cvM;').replace('#include <lights_fragment_begin>',cwLF(0));};m.customProgramCacheKey=()=>'cw4b';return CWM[4]=m;}
 // 光る物（水晶、きのこ、卵、灯りの面）：地底の cvMat(2) と同じ式に、点ごとの値の読み方と、水晶の中の光を足す
 function cwGlow(){const b=cvMat(2),m=b.clone();m.userData.vrPlain=false;m.color.multiplyScalar(2);m.onBeforeCompile=sh=>{b.onBeforeCompile(sh);
     sh.vertexShader=sh.vertexShader.replace('attribute vec2 aK;','attribute vec4 aK;').replace('varying vec2 vK;','varying vec4 vK;').replace('vK=aK;','vK=vec4(aK.x*8.,aK.y*3.5-1.5,aK.zw);');
-    sh.fragmentShader=sh.fragmentShader.replace('varying vec2 vK;','varying vec4 vK;').replace('if(vK.y<0.){','if(vK.y<-.1){').replace('(vK.y<0.?mix','(vK.y<-.1?mix').split('vColor').join('(vColor.rgb*2.)').replace('else e=vK.x+vK.y',`else if(vK.z>.25&&vK.z<.75){float r=clamp(vK.y,0.,1.),a=vK.w*6.2832,n=texture2D(nRk,vRW.xy*.07+vRW.z*.05,2.5).g,m=texture2D(nRk,vRW.yx*.031-vRW.z*.023+.4,3.).g,
+    sh.fragmentShader=sh.fragmentShader.replace('varying vec2 vK;','varying vec4 vK;').replace('if(vK.y<0.){','if(vK.y<-.1){').replace('(vK.y<0.?mix','(vK.y<-.1?mix').split('vColor').join('(vColor.rgb*2.)').replace('void main() {',`float cwFl(float s){float t=nTm.x*(.9+s),a=fract(sin(floor(t*6.)*12.9+s*78.2)*437.5),b=fract(sin(floor(t*.6)*3.7+s*51.)*917.3);return b<.40?.22+.78*step(.4,a):b<.60?.05+.45*step(.82,a):1.;}
+void main() {`).replace('e*=.86;}',`e*=.86;{float s=vK.w*6.2832,u=nTm.x,k=smoothstep(.55,.95,sin(u*.9+s*5.));vec3 v=normalize(vViewPosition),o=vec3(.30*sin(u*.61+s*3.)+.13*k*sin(u*7.+s*7.),.26*sin(u*.47+s*2.)-.08+.10*k*sin(u*5.3+s),0.),c=vec3(cos(s*9.+u*.35+k*.5),sin(s*9.+u*.35+k*.5),0.);
+   e*=1.-.74*max(smoothstep(.885,.975,dot(normalize(normal+o),v)),max(smoothstep(.93,.985,dot(normalize(normal+o+c*.30),v)),smoothstep(.95,.990,dot(normalize(normal+o+c.yxz*vec3(-.24,.24,0.)+c*.20),v))));}}`).replace('else e=vK.x+vK.y',`else if(vK.z>.25&&vK.z<.75){float r=clamp(vK.y,0.,1.),a=vK.w*6.2832,n=texture2D(nRk,vRW.xy*.07+vRW.z*.05,2.5).g,m=texture2D(nRk,vRW.yx*.031-vRW.z*.023+.4,3.).g,
    v=max(exp(-abs(sin(a*4.5+3.*m+1.1*n))*9.)*(1.-.5*r),max(exp(-abs(sin(a*9.+5.*n+2.2*r))*8.)*smoothstep(.25,.6,r),exp(-abs(sin(r*9.+6.*m+3.*n))*11.)*.55)),p=.72+.28*sin(nTm.x*1.3-r*3.+n*2.);
    e=0.;totalEmissiveRadiance+=mix(vec3(.50,.035,.010),vColor.rgb*2.,clamp((1.-r*.75)*p+.25*n,0.,1.))*(vK.x*(1.-.80*v)*(.35+.9*n)*(1.05-.55*r)*p);}
   else if(vK.z>.5){vec3 N=normalize((vec4(normal,0.)*viewMatrix).xyz),R=reflect(-V,N),T=refract(-V,N,.66),p=vRW+T*1.6;
    float a=texture2D(nRk,p.xy*.020+p.z*.013,3.6).g,b=texture2D(nRk,p.zy*.060+p.x*.033+.4,3.2).g,g=texture2D(nRk,R.xy*.16+R.z*.09+vRW.zy*.008,2.6).g,F=(1.-nv)*(1.-nv);
    e=vK.x*(.16+2.3*smoothstep(.34,.60,a)*smoothstep(.22,.62,b))+.90*F*(.35+.9*b);totalEmissiveRadiance+=mix((vColor.rgb*2.),vec3(1.),.55)*(pow(smoothstep(.42,.66,g),3.)*(.16+.9*F))*(.35+vK.x);}
-  else e=vK.x+vK.y`).replace('#include <lights_fragment_begin>',cwLF(0));};m.customProgramCacheKey=()=>'cw2b';return CWM[2]=m;}
+  else e=vK.x*(vK.w>.05?cwFl(vK.w):1.)+vK.y`).replace('#include <lights_fragment_begin>',cwLF(0));};m.customProgramCacheKey=()=>'cw2c';return CWM[2]=m;}
 // ---- 水面：波は海と川（part_sea.js の SEAN）、映りはひとつ前のコマの画面（SEAR）。見つからない所は、まわりのもやの色。ふちは浅いほど透ける
 const CWU={r:{value:new THREE.Color()}};
 function cwWater(){const m=new THREE.MeshStandardMaterial({color:0x04110f,roughness:.05,metalness:0,envMapIntensity:.2,transparent:true,depthWrite:false});m.userData.vrPlain=false;seaTex();
@@ -233,10 +236,10 @@ function cwAmb(B,E){const k=CWK[stageIdx],D=CAVE.cw,L=()=>VR.on?camera.position:
   for(const f of D.fall||[])F.push([f[0],f[3]+2,f[1]]);
   if(!CWSN.ld){CWSN.ld=1;fetch('fp/cv/oto.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(b=>{const n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),set=()=>{if(!AMB.h){setTimeout(set,1000);return;}for(const q in h)AMB.h[q]=[h[q][0]+4+n,h[q][1],h[q][2],b];};set();}).catch(()=>{CWSN.ld=0;});}
   B.push(['caveL',.15,1]);add('takiL',.40,1,F,13);
-  if(k==='c13'){add('rivL',.34,1,[[-100,-62,462],[-72,-62,478],[-44,-62,486]],16);add('windL',.16,.74,[[0,14,5],[-28,-70,676]],22);}
-  if(k==='c14'){add('windL',.13,.70,[[0,30,12]],24);add('seaL',.12,1,at(6,8,12,-2),14);add('suL',.20,1,at(12,CAVE.cs.length-1,10,2),12);}
-  if(k==='c15'){add('yogL',.46,1,[...at(2,4,12),...at(5,7,16,-14)],15);add('suL',.20,1,[...at(0,1.5,8,2),[-40,-50,332],...at(13,CAVE.cs.length-1,14,3)],15);}
-  for(const [n,t] of [['dr1',4],['dr2',7],['dr3',5.5]])E.push([n,.34,k==='c15'?t*2.5:t,4,26,5,0,16]);return {B,E};}
+  if(k==='c13'){add('rivL',.34,1,[[-100,-62,462],[-72,-62,478],[-44,-62,486],...atL(3,.04,.97,12,-1)],16);add('denL',.11,1,atL(1,.09,.40,9,4),6);add('windL',.16,.74,[[0,14,5],[-28,-70,676]],22);}
+  if(k==='c14'){add('windL',.13,.70,[[0,30,12]],24);add('seaL',.12,1,at(6,8,12,-2),14);add('rivL',.24,1,atL(1,.34,.97,12,-1),11);add('suL',.20,1,[...at(12,CAVE.cs.length-1,10,2),...atL(3,.36,.98,12,2)],12);}
+  if(k==='c15'){add('yogL',.46,1,[...at(2,4,12),...at(5,7,16,-14),...atL(1,.34,.52,10,0),...atL(1,.72,.97,14,-12)],15);add('suL',.20,1,[...at(0,1.5,8,2),[-40,-50,332],...at(13,CAVE.cs.length-1,14,3),...atL(2,.12,.42,10,2),...atL(2,.55,.98,14,3),...atL(3,.62,.98,14,2)],15);add('denL',.10,1,atL(3,.25,.50,9,3),7);add('ekiL',.42,1,atL(3,.30,.44,12,4),20);}
+  for(const [n,t] of [['dr1',4],['dr2',7],['dr3',5.5]])E.push([[n],.34,k==='c15'?t*2.5:t,4,26,5,0,16]);E.push([['koum'],0,1e9,9,9,0,0,9]);return {B,E,wng:true};}
 // もやと半球の光。となりの道へ移ったときも急に変わらないように、時間をかけて追いかける（遠くへ移ったときは、すぐ）
 const CWEY={t:.75,k:.5,a:.95,b:2.3}; // ねらう明るさ、強さ、下と上の限り
 function cwEye(r){const D=CW.D,e=D.ex,q=D.lan[r.l],n=q[9]-q[8],x=clamp((r.u-q[2])/q[3]*n-.5,0,n-1),i=Math.min(n-2,x|0),v=c=>Math.log(e[c]);let L=v(q[8]+i)+(v(q[8]+i+1)-v(q[8]+i))*(x-i);if(!isFinite(L))L=0;return clamp(Math.pow(CWEY.t/Math.exp(L),CWEY.k),CWEY.a,CWEY.b);}
@@ -258,8 +261,8 @@ function cwMake(D){CW.W=null;if(!CW.keep)for(const k in CW.d)if(CW.d[k]!==D)dele
   const halo=[];for(const [x,y,z,r,g,b,I,R] of D.lit){const q=clamp(Math.sqrt(I)/2.6,1.5,12);UG.src.push({x,y,z,c:[r,g,b],k:I/(q*q),r:q,r2:q*q});const k=Math.min(.09,.010+.0011*I);if(I>8&&R<2.6)halo.push([x,y,z,Math.min(7,1+R*2.2+Math.sqrt(I)*.12),[r*k,g*k,b*k]]);}
   const H=cvHalo(halo);if(H)worldGroup.add(H);UG.sp=null;worldGroup.add(CW.sp=cwDust(MOB?170:320));for(let k=0;k<2;k++){const L=new THREE.PointLight(0xffffff,0,30.5,1.7);L.userData.realLin=true;worldGroup.add(L);UG.F.push({L,s:null,k:0});}
   CW.wt=D.mats.some(q=>q.m===6&&q.nv>0);if(CW.wt)WTU.r=1;if(D.fall&&D.fall.length)cwFalls(D.fall,[.30,.42,.52]);if(D.sun&&D.sun.length)cwBeams(D.sun);
-  cwWorms(D);cwSetup(D);CW.c=-1;CW.r=null;CW.n0=3;scene.onBeforeRender=(_,__,cam)=>cwCull(cam);}
-function cwFrame(){const C=CAVE,D=CW.D;cwTick();CWPX.value=renderer.domElement.height*.5*(VR.on?1.1:camera.projectionMatrix.elements[5]);if(CW.W)CWM[8].uniforms.f.value=scene.fog.far;cwEnv(C.near(P.pos.x,P.pos.z));const r=C.near(camera.position.x,camera.position.z);cwDustT(r);const q=D.lan[r.l],n=q[9]-q[8];CW.r=q[8]+clamp(Math.floor((r.u-q[2])/q[3]*n),0,n-1);}
+  cwWorms(D);cwSetup(D);cwlMake(D);CW.c=-1;CW.r=null;CW.n0=3;scene.onBeforeRender=(_,__,cam)=>cwCull(cam);}
+function cwFrame(){const C=CAVE,D=CW.D;cwTick();cwlFrame();CWPX.value=renderer.domElement.height*.5*(VR.on?1.1:camera.projectionMatrix.elements[5]);if(CW.W)CWM[8].uniforms.f.value=scene.fog.far;cwEnv(C.near(P.pos.x,P.pos.z));const r=C.near(camera.position.x,camera.position.z);cwDustT(r);const q=D.lan[r.l],n=q[9]-q[8];CW.r=q[8]+clamp(Math.floor((r.u-q[2])/q[3]*n),0,n-1);}
 // 描く直前に、画面に入る区画だけにしぼる（照準器の中など、別のカメラで描くときも、そのカメラで決める）。いまの区画から見える区画（D.vis）のうち、もやの中と、画面の外を除く。
 // 近く（細かい形）は 32m まで（のぞいて大きく見ているときは、その分だけ遠くまで）。続いている区画は 1 回で描き、近い順に並べる。卵は 5m ごとに、近く・中ほど・遠くの 3 通り
 // 始めの数コマは、奥で初めて見える物の計算式も作っておくため、全部の材質を少しだけ描く

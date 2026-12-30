@@ -87,9 +87,10 @@ static smp atS(float u){const lan*q=LN+laneU(u);return FS[q->a+(int)clampf((u-q-
 static float bu(int l,float t){return LN[l].u0+LN[l].L*t;} // 分かれ道 l の、割合 t（0〜1）の所の番号
 static v3 off(float s,float o,float y){smp p=atS(s);return V(p.x-p.tz*o,p.y+y,p.z+p.tx*o);}
 // ---- 形をためる入れ物。C 色、K（巣・ぬれ・石灰・熱）、E 光る強さ、k 材質（0 岩 1 床 2 光る物 3 糸の膜 4 鉄）
-typedef struct{v3 p,n,c,e;float k[4];float a;}vtx;
+typedef struct{v3 p,n,c,e;float k[4];float a,sw;}vtx; // sw はゆれ幅（m。材質 3 だけ。材質 4 は k[3]）
 typedef struct{vtx*v;int nv,cv;int*i;unsigned char*m;int ni,ci;}msh; // m は三角形ごとの材質
-static int mv(msh*M,v3 p,v3 n,v3 c,v3 e,float k0,float k1,float k2,float k3){if(M->nv==M->cv){M->cv=M->cv?M->cv*2:4096;M->v=realloc(M->v,M->cv*sizeof(vtx));}vtx*q=M->v+M->nv;q->p=p;q->n=n;q->c=c;q->e=e;q->k[0]=k0;q->k[1]=k1;q->k[2]=k2;q->k[3]=k3;q->a=1;return M->nv++;}
+static int mv(msh*M,v3 p,v3 n,v3 c,v3 e,float k0,float k1,float k2,float k3){if(M->nv==M->cv){M->cv=M->cv?M->cv*2:4096;M->v=realloc(M->v,M->cv*sizeof(vtx));}vtx*q=M->v+M->nv;q->p=p;q->n=n;q->c=c;q->e=e;q->k[0]=k0;q->k[1]=k1;q->k[2]=k2;q->k[3]=k3;q->a=1;q->sw=0;return M->nv++;}
+#define SWM .4f // ゆれ幅のいちばん大きい値（part_cw.js の cwSw も同じ値）
 static int NOHIT; // 64 のあいだに足した三角形には、体も弾も当てない（糸、つる、綱）
 static void mt(msh*M,int a,int b,int c,int m){m|=NOHIT;if(M->ni+3>M->ci){M->ci=M->ci?M->ci*2:12288;M->i=realloc(M->i,M->ci*sizeof(int));M->m=realloc(M->m,M->ci/3+1);}M->m[M->ni/3]=m;M->i[M->ni++]=a;M->i[M->ni++]=b;M->i[M->ni++]=c;}
 // ---- 光線と三角形

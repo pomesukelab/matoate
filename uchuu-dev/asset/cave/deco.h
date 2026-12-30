@@ -28,8 +28,9 @@ static void tube(msh*M,const v3*P,const float*R,int n,int m,float nz,float nf,v3
   if(cap&1){int o=mv(M,P[0],V(0,1,0),c,e,k[0],k[1],k[2],k[3]);for(int j=0;j<m;j++)mt(M,o,v0+(j+1)%m,v0+j,mat);}if(cap&2){int o=mv(M,P[n-1],V(0,1,0),c,e,k[0],k[1],k[2],k[3]);int b=v0+(n-1)*m;for(int j=0;j<m;j++)mt(M,o,b+j,b+(j+1)%m,mat);}
   calcN(M,v0,i0);}
 // ---- 鍾乳石（s=-1 で下がる）と石筍（s=1）。段とくびれ、少しの曲がり
+static float DRP[4000][4];static int NDP; // しずくの落ちる所 [x, 上の y, z, 下の y（書き出すときに決める）]
 static void spike(msh*M,v3 p,float h,float r,int s,v3 c,const float*k,rng*R){int m=h>5?13:h>2?10:h>1?7:5,n=r>.9f?12:r>.4f?9:r>.16f?7:5;v3 P[20];float Q[20];float w=(rnf(R)-.5f)*h*.12f,w2=(rnf(R)-.5f)*h*.12f,f=rnf(R)*9;for(int i=0;i<=m;i++){float t=fminf(1,(float)i/m),e=(s<0?powf(fmaxf(0,1-t),1.35f)*.95f+.035f:powf(fmaxf(0,1-t),.95f)*.90f+.10f*(t<.97f));float b=1+.17f*sinf(t*h*2.1f+f)+.09f*sinf(t*h*4.7f+f*2)+.55f*(1-ss(0,.12f,t));P[i]=V(p.x+w*t*t,p.y+s*h*t,p.z+w2*t*t);Q[i]=r*e*b;}
-  tube(M,P,Q,m+1,n,.35f,.9f/(.25f+r),c,E0,k,0,2);}
+  tube(M,P,Q,m+1,n,.35f,.9f/(.25f+r),c,E0,k,0,2);if(s<0&&h>.8f&&NDP<4000){DRP[NDP][0]=P[m].x;DRP[NDP][1]=P[m].y-.03f;DRP[NDP++][2]=P[m].z;}}
 // 床から天井までの柱
 static void column(msh*M,v3 a,v3 b,float r,v3 c,const float*k,rng*R){int m=17;v3 P[20];float Q[20];float f=rnf(R)*9,h=len(sub(b,a)),w=(rnf(R)-.5f)*1.6f*r,w2=(rnf(R)-.5f)*1.6f*r;for(int i=0;i<=m;i++){float t=fminf(1,(float)i/m),u=fabsf(2*t-1);P[i]=mix3(a,b,t);P[i].x+=w*sinf(t*PI);P[i].z+=w2*sinf(t*PI);Q[i]=r*(.46f+.75f*powf(u,2.6f)+.10f*sinf(t*h*1.3f+f)+.06f*sinf(t*h*3.1f+f*2));}tube(M,P,Q,m+1,r>1.2f?16:11,.38f,.55f/(.3f+r*.5f),c,E0,k,0,0);}
 // ---- 水晶：六角の柱。先はとがり、面ごとに明るさが違う。both で両はしがとがる
