@@ -42,7 +42,7 @@ function asVeh(v,dt,tr,S,id){const own=v===VEH.cur,D=vkD(v),tk=v.kind==='tank',s
   const hx=Math.sin(v.yaw),hz=Math.cos(v.yaw),up=own&&!VR.on,at=(o,x,y,z)=>o.set(v.pos.x+hz*x+hx*z,up?P.pos.y+3.2:v.pos.y+y,v.pos.z-hx*x+hz*z),one=(n,g,r)=>own&&!VR.on?asPlay(n,0,0,0,g,20,r,0):asPlay(n,v.pos.x,v.pos.y+.6,v.pos.z,g,24,r);
   // エンジン
   asMix(id+'e',ASN.e,ASE,38+S.rpm*73,m*(.35+.11*S.rpm+.06*S.th),own&&!VR.on?null:at(_asP[2],0,1,tk?-2.6:1.2),ref,1,ASK[v.kind]||1);
-  if(tr>S.tr)S.tr=tr;else S.tr+=(tr-S.tr)*Math.min(1,dt*7);if(S.tr>.05&&SFX.buf.a_sturL)aLoop(id+'tu','sturL',m*clamp(S.tr*.34,0,.15),.78+Math.min(1,S.tr)*.4,own?null:_asP[2],ref);
+  if(tr>S.tr)S.tr=tr;else S.tr+=(tr-S.tr)*Math.min(1,dt*7);if(S.tr>.05&&SFX.buf.a_sturL)aLoop(id+'tu','sturL',m*asG('sturL')*clamp(S.tr*.34,0,.15),.78+Math.min(1,S.tr)*.4,own?null:_asP[2],ref);
   // 地面の種類
   if((S.st-=dt)<=0){S.st=.25;S.sf=asSurf(v.pos.x,v.pos.y,v.pos.z);}const s=Math.min(1,sp/9),w=S.sf==='fw',o=S.sf==='fs'||S.sf==='fg',j=Math.min(1,dt*4),G=(k,q)=>S[k]+=(q-S[k])*j;G('gw',w?.42*Math.pow(s,.6):0);G('gs',o?.30*Math.pow(s,.8)+(tk?aw*.22:0):0);G('gh',!w&&!o&&tk?.16*Math.pow(s,.8)+aw*.08:0);
   if(!far){if(S.gw>.015)aLoop(id+'gw','sgrwL',m*S.gw,.85+s*.3,own?null:_asP[2],ref);if(S.gs>.015)aLoop(id+'gs','sgrsL',m*S.gs,.75+s*.4,own?null:_asP[2],ref);if(S.gh>.015&&SFX.buf.a_sgrhL)aLoop(id+'gh','sgrhL',m*S.gh,.75+s*.45,own?null:_asP[2],ref);}
@@ -50,7 +50,7 @@ function asVeh(v,dt,tr,S,id){const own=v===VEH.cur,D=vkD(v),tk=v.kind==='tank',s
   // 履帯：左と右
   const lv=[Math.abs(v.spd-wy*1.47),Math.abs(v.spd+wy*1.47)],mv=Math.max(lv[0],lv[1]);if(far)lv[0]=lv[1]=(lv[0]+lv[1])/2;
   for(let i=0;i<(far?1:2);i++){const q=lv[i];if(q<.06)continue;asMix(id+'t'+i,ASN.t,ASV,q,m*(far?1.3:1)*Math.min(1,q/.55)*(.17+.33*Math.pow(Math.min(1,q/11),.7)),at(_asP[i],far?0:i?-1.47:1.47,.5,0),ref,.6,i?1.012:1,i?1.31:.12);}
-  if(aw>.04&&SFX.buf.a_sscrL)aLoop(id+'sc','sscrL',m*Math.pow(Math.min(1,aw/.55),1.4)*(.24-.17*Math.min(1,sp/8)),.85+aw*.3,own?null:_asP[2],ref);
+  if(aw>.04&&SFX.buf.a_sscrL)aLoop(id+'sc','sscrL',m*asG('sscrL')*Math.pow(Math.min(1,aw/.55),1.4)*(.24-.17*Math.min(1,sp/8)),.85+aw*.3,own?null:_asP[2],ref);
   // 動き出し、止まりぎわ、ときどき大きく鳴る板
   if(S.mv<.2&&mv>.35&&time-S.q>1.2)one('tgo',.34,1);if(mv>.35)S.mv=1;else if(mv<.12)S.mv=0;if(mv>.35)S.q=time;
   if(S.ls>=2.05&&sp<2.05&&th<.08&&aw<.3)one('tstp',.36,1);S.ls=sp;

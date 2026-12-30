@@ -85,7 +85,7 @@ function evFrame(dt){if(!AC)return;asFrame(dt);if(!EV.raw){if(EN.ok)evLoad();ret
   // 羽の音：近い 3 匹は 1 匹ずつ、残りは群れとしてまとめて 1 つ
   for(const {e,t} of F){const A=e.A;A.vl=1;const dr=t==='drone',up=clamp((e.vel.y||0)*.012,-.10,.12)+(A.c===1?.10*(A.u||0):0);aLoop('ef'+(A.id||(A.id=++EV.id)),dr?'edroneL':'ewaspL',dr?.40:.50,(1+up)*evR(e)*(.94+.12*((e.phase||0)*3.7%1)),e.pos,dr?13:11);}
   const mix=(k,x,y,z,q,g,nm)=>{const o=EV[k]||(q>0?EV[k]={p:new V3(x/q,y/q,z/q),g:0}:null);if(!o)return;const h=Math.min(1,dt*2.2);if(q>0){o.p.x+=(x/q-o.p.x)*h;o.p.y+=(y/q-o.p.y)*h;o.p.z+=(z/q-o.p.z)*h;}o.g+=((q>0?g:0)-o.g)*Math.min(1,dt*4);if(o.g>.012)aLoop('em'+k,nm,o.g,1,o.p,1e5);};
-  mix('sa',ax,ay,az,a,Math.min(.5,Math.sqrt(a)*.22),'eskitL');mix('sb',bx,by,bz,b,Math.min(.35,Math.sqrt(b)*.16),'espidL');
+  mix('sa',ax,ay,az,a,Math.min(.5,Math.sqrt(a)*.22)*(AS.g.sskitL||1),'eskitL');mix('sb',bx,by,bz,b,Math.min(.35,Math.sqrt(b)*.16),'espidL');
   mix('sw',wx,wy,wz,wn>3?w:0,Math.min(.34,Math.sqrt(Math.max(0,wn-3))*.075*w/Math.max(1,wn)*2),EV.got.wasp?'ewaspL':'edroneL');}
 // 前からある電子音（向きも距離も無い）は、新しい音があるときは鳴らさない
 {const q=sfx.spit,r=sfx.roar,h=sfx.hurt,l=sfx.reload;

@@ -39,8 +39,8 @@ r("  drawRadar();\n}","  if(!VR.on)drawRadar();\n}")
 # レーダー：VR では点を大きめにし、自分の三角は別の板で描く
 r("const plot=(x,z,col,s,hollow)=>{const rx=","const plot=(x,z,col,s,hollow)=>{if(VR.on)s*=1.45;const rx=")
 r("  rctx.fillStyle='#ffffff';rctx.beginPath();rctx.moveTo(c,c-9);","  if(VR.on)return;\n  rctx.fillStyle='#ffffff';rctx.beginPath();rctx.moveTo(c,c-9);")
-# クレジット：手袋のモデル
-r('<p class="note">音声合成：Open JTalk','<p class="note">VRの手袋の3Dモデル：SteamVR Unity Plugin（© Valve Corporation、BSD 3-Clause）を改変。遠くの形の簡略化：meshoptimizer（MIT）。音声合成：Open JTalk')
+# クレジット：手袋のモデル、足音と車両の音の元の録音（CC0 なので書かなくてもよいが、お礼に。一覧は asset/snd/cc0/README.md）
+r('<p class="note">音声合成：Open JTalk','<p class="note">VRの手袋の3Dモデル：SteamVR Unity Plugin（© Valve Corporation、BSD 3-Clause）を改変。遠くの形の簡略化：meshoptimizer（MIT）。足音と車両の音の元の録音：Kenney ほか（CC0）。音声合成：Open JTalk')
 # 当たり判定：配列を作らない。線から離れた敵は、部位ごとの判定をしない
 i=s.index("function rayBox(o,d,b){"); j=s.index("\nfunction raySphere(",i)
 s=s[:i]+"""function rayBox(o,d,b){
