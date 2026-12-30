@@ -36,8 +36,8 @@ r("for(let i=0;i<im.count;i++)atSet(q,A,i*16);}","for(let i=0;i<im.count;i++)atD
 r("  if(k==='shrine')return atLook('la:'+k,L,[[shGeo(),new THREE.Matrix4().makeRotationY(Math.PI)]],cx,cz,0);","  if(k==='shrine')return;")
 r("const ruKind=b=>b.insts?","const ruKind=b=>b.kd?b.kd:b.insts?")
 r("for(const b of buildings)if(b.hp!==Infinity)asNeed('g_'+ruKind(b));}","for(const b of buildings)if(b.hp!==Infinity)asNeed('g_'+ruKind(b));for(const K of KO().L)asNeed('g_'+(K.kd||'rc'));}")
-# ---- 描き方（スマホと PC）：区間ごとの形は、材質ごとに全長で 1 つにまとめ、どこがどの区間かを覚える
-r("A.color?A.color.itemSize:0,big?'B':","A.color?A.color.itemSize:0,o.userData.ko?'K':big?'B':")
+# ---- 描き方（スマホと PC）：区間ごとの形は、材質と区画（128m）ごとにまとめ、どこがどの区間かを覚える
+r("A.color?A.color.itemSize:0,big?'B':","A.color?A.color.itemSize:0,o.userData.ko?'K'+Math.floor(twV.x/128)+','+Math.floor(twV.z/128):big?'B':")   # 区画（128m）ごと。街の全部を 1 つにまとめると、遠くの高架や神社の影まで毎コマ描く（三角形が 3% ふえる）
 r("i+=x?x.count:c;v+=c;gone.add(o);g.dispose();}","if(o.userData.ko)o.userData.koM=[null,v,c];i+=x?x.count:c;v+=c;gone.add(o);g.dispose();}")
 r("m.receiveShadow=L[0].receiveShadow;worldGroup.add(m);}\n  if(gone.size)","m.receiveShadow=L[0].receiveShadow;worldGroup.add(m);for(const o of L)if(o.userData.koM)o.userData.koM[0]=m;}\n  if(gone.size)")
 r("const l=g.children[g.children.length-1];let n=3;","koWarm((q,m)=>{const a=shade(new THREE.Mesh(q,m),!m.transparent,true);a.frustumCulled=false;g.add(a);});const l=g.children[g.children.length-1];let n=3;")   # スマホと PC（ruWarm）
