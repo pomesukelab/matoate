@@ -2,7 +2,7 @@
 // 街を作るとき（genLandmarks）、目印 1 つごとに、足した物の一覧を覚えておき（koLand）、街ができ終わってから、壊れる単位に分ける（koLdReg）。
 // 壊れ方（plan）は、目印のまん中を 0 とした座標で書き、koAt で街の座標へ移す
 function koLand(k,cx,cz,n0,m0){KO().ld.push({k,cx,cz,bs:buildings.slice(n0),ob:worldGroup.children.slice(m0),p:shPut.l});shPut.l=null;}
-function koLdReg(){for(const L of KO().ld){if(L.k==='shrine')koShrine(L);else if(L.k==='water')koWater(L);}}
+function koLdReg(){for(const L of KO().ld){if(L.k==='shrine')koShrine(L);else if(L.k==='water')koWater(L);else if(L.k==='tower')koTower(L);else if(L.k==='hotel')koHotel(L);else if(L.k==='dome')koDome(L);}}
 // 壊れる単位 1 つ。o：{t 名前, x, z, r 半径, y1 高さ, hp, bb 箱, src 見えている形, plan…}
 function koUnit(o){const K=Object.assign({st:0,bx:[],src:[],bb:[],len:20,hp0:o.hp},o);for(const b of K.bx)b.ko=K;KO().L.push(K);return K;}
 // ---- 神社：1 つの形（shGeo）の中の、頂点の範囲で分ける（番号は shGeo の mk）
@@ -95,3 +95,58 @@ function koWtPlan(R,r){const C=[],J=[],H=[],Y0=2.72,Y1=r(8.6,9.6),Y2=15.5,Y3=23.
   const sol=[];for(const a of [-1,1])for(const b of [-1,1])sol.push([[a*4.25-.26,a*4.25+.26,.8,15.4,b*4.25-.26,b*4.25+.26],1,.02]);sol.push([[-.4,.4,.5,15.5,-.4,.4],1,.02]);
   const db=[];for(let i=0;i<10;i++)db.push([r(14,24),r(2,6),r(-5,5),r(.6,1.6),r(.03,.06),r(.5,1.1),r(-2,6),r(3,7),r(-7,7),_rk.setRGB(...(R()<.4?[.3,.52,.72]:[.8,.84,.86])).clone(),6]);
   return {C,T,J,H,sol,extra,crumb:[],map:[-6,33,-14.5,14.5],puff:[[4.4,2.7,4.4],[4.4,2.7,-4.4]],deb:[],lt:3.4,tm:6.4};}
+// 目印の、見えている形の一覧（まとめる計算では、別の組にしておく）
+function koObs(L,f){const S=[];for(const o of L.ob){if(!o.isMesh||!o.visible||o.isInstancedMesh||!o.geometry.attributes.normal||o.material.transparent)continue;if(o.material.isMeshBasicMaterial){o.userData.ko=1;S.push({o,off:1});continue;}o.userData.ko=1;S.push(Object.assign({o},f?f(o):null));}return S;}
+// ---- 電波塔：足もとが折れ、まっすぐ落ちながら傾いて、上の段から順に地面で折り重なる。まわりのビルへは届かない
+function koTower(L){const {cx,cz,bs,ob}=L,lt=ob.find(o=>o.isLight);koUnit({ty:'tower',x:cx,z:cz,r:44,y1:40,hp:900,kd:'rc',bx:bs,sh:bs[0].sl?[bs[0].sl]:[],src:koObs(L,o=>o.position.x===cx&&!o.position.y?{tk:'b'}:null),hide:()=>{if(lt)lt.intensity=0;},bb:[[cx-11,cx+11,0,12,cz-11,cz+11],[cx-7,cx+7,12,36,cz-7,cz+7],[cx-4,cx+4,36,78,cz-4,cz+4],[cx-15,cx+15,0,4,cz-15,cz+15]],hm:14,plan:(K,q,R,r)=>koAt(koTwPlan(R,r),cx,cz,koDirQ(q))});}
+function koTwPlan(R,r){const C=[],J=[],H=[],W=y=>2.1+9.1*Math.pow(1-Math.min(1,y/78),1.6),Y=[8.6,19,29.35,35.9,48,61.3,78.6,93,108.2],om=.05,nd=(N,a,b)=>{N.A=a;N.B=b;return N;},P=(n,p,t,a,s)=>koPl(n,p,t,a,s,r(0,1e6)),jo=(a,b,t,v)=>koJoin(C,J,a,b,t,v),g4=(a,b,d,e)=>[0,1,2,3,4,5,6,7].map(i=>i&2?[d,e][i&1]:[a,b][i&1]);
+  // x0・x1：-1 か 0 か 1（半分に分けるときは 0 が まん中）
+  const fr=(y0,y1,w0,w1,x0,x1,g,o)=>{const p=[0,1,2,3,4,5,6,7].map(i=>{const w=i&2?w1:w0;return [(i&1?x1:x0)*w,i&2?y1:y0,(i&4?1:-1)*w];});C.push(Object.assign({b:[x0*w0,x1*w0,y0,y1,-w0,w0],p,g,v:[om*((y0+y1)/2-8),0,0],tp:[om*(y1-y0)*.5,0]},o));return C.length-1;},w=Y.map(W);w[6]=2.1;w[7]=1;w[8]=.5;
+  const st=fr(0,8.6,12,12,-1,1,0,{fix:true,d:0,ct:1.0,v:null,tp:null}),f1=fr(Y[0],Y[1],w[0],w[1],0,1,g4(.1,.1,.3,.3),{sq:{k:[.38,1,1.06],o:[w[1],14,0],a:.3}}),b1=fr(Y[0],Y[1],w[0],w[1],-1,0,g4(.1,.1,.3,.3),{sq:{k:[.38,1,1.06],o:[-w[1],14,0],a:.3}}),f2=fr(Y[1],Y[2],w[1],w[2],0,1,g4(.6,.6,.3,.3),{sq:{k:[1.05,1,.36],o:[0,24,w[2]],a:.3}}),b2=fr(Y[1],Y[2],w[1],w[2],-1,0,g4(.6,.6,.3,.3),{sq:{k:[1.05,1,.36],o:[0,24,-w[2]],a:.3}});
+  const d1=fr(Y[2],Y[3],w[2],w[3],-1,1,[r(1.6,2.6),r(.3,1),0,0,r(2,3),r(.5,1.3),0,0],{sq:{k:[1.03,.74,1.03],o:[0,Y[2],0],a:.22}}),s3=fr(Y[3],Y[4],w[3],w[4],-1,1,g4(r(3,4),r(3,4),.2,.2),{sq:{k:[.5,1,1.08],o:[w[4],42,0],a:.25}}),s4=fr(Y[4],Y[5],w[4],w[5],-1,1,g4(1.2,1.2,.1,.1),{sq:{k:[.55,1,1.08],o:[w[5],54,0],a:.22}}),s5=fr(Y[5],Y[6],w[5],w[6],-1,1,g4(.8,.8,.1,.1),{sq:{k:[1.05,1,.7],o:[0,70,-w[6]],a:.15}}),m1=fr(Y[6],Y[7],w[6],w[7],-1,1,g4(.5,.5,0,0)),m2=fr(Y[7],Y[8],w[7],w[8],-1,1,g4(.1,.1,0,0));
+  const k=(x,y,z)=>[x,y,z,1];for(const i of [0,4])H.push([b1,i,r(.95,1.15)]);for(const i of [1,5])H.push([f1,i,.12]);jo(f1,b1,-.02,k(r(4,6),0,0));jo(b1,f1,-.02,k(-r(4,6),0,0));jo(f2,f1,-.03);jo(b2,b1,-.03);jo(f1,b2,-.03);
+  C[f2].tp[1]=.1;J.push([f2,2,d1,3,1e-9]);const br=(a,b,v)=>jo(a,b,-.05,v);br(f2,b2,k(0,0,r(6,8)));br(b2,f2,k(0,0,-r(6,8)));jo(d1,f2,-.05);jo(d1,b2,-.05);br(s3,d1,k(r(5,7),0,r(-1,1)));br(s4,s3,k(r(6,8),0,r(1,3)));br(s5,s4,k(r(1,3),0,-r(6,8)));br(m1,s5,k(r(7,9),0,r(-2,2)));br(m2,m1,k(r(3,5),0,r(4,6)));J.splice(J.findIndex(j=>j[4]===1e-9),1);
+  // 下の建物と、エレベーターの塔
+  const add=(b,g,o)=>{C.push(Object.assign({b,g},o));return C.length-1;},e1=add([-2.7,2.7,7.2,17.5,-2.7,2.7],r(.2,.6),{tp:[0,-2.4],v:[0,0,-1]}),e2=add([-2.7,2.7,17.5,30,-2.7,2.7],r(.3,.8),{v:[om*16,0,1.5],tp:[om*6,1.6]}),Q=[];for(const i of [0,1,4,5])H.push([e1,i,r(1.5,1.7)]);
+  for(const z of [0,1])for(const x of [0,1]){const c=add([x?0:-15.2,x?15.2:0,0,7.2,z?0:-15.2,z?15.2:0],[0,1,2,3,4,5,6,7].map(i=>i&2?0:((i&1)===x&&(i>>2&1)===z)?-r(1.6,3.2):-r(2.6,3.5)),{d:0});Q.push(c);const t=r(1.2,1.5);for(const i of [0,1,4,5])H.push([c,i,t+((i&1)===x?r(.1,.4):0)]);}
+  const pY=(y,a,s,n)=>P(n||[0,1,0],[0,y,0],[1,0,0],a||0,s||1),X0=(a,s)=>P([1,0,0],[0,0,0],[0,1,0],a||0,s||1),Z0=()=>P([0,0,1],[0,0,0]),T=nd(pY(8.6,.6,1.3,[-.22,1,r(-.1,.1)]),nd(pY(Y[2]),nd(pY(Y[3]),nd(pY(Y[4],.5,1.4),nd(pY(Y[5]),nd(pY(Y[6],.2,.5),nd(pY(Y[7],.1,.3),m2,m1),s5),s4),s3),d1),nd(pY(Y[1],.7,1.6),nd(X0(.3),f2,b2),nd(X0(.3),f1,b1))),st);
+  const TB=nd(pY(7.2),nd(pY(17.5,.4,1.1),e2,e1),nd(X0(.22,.7),nd(Z0(),Q[3],Q[1]),nd(Z0(),Q[2],Q[0]))),sb=[[[-14.9,14.9,3.66,3.99,-14.9,14.9],0,.12]];
+  // 折れた脚の口
+  const sol=[];for(const a of [-1,1])for(const b of [-1,1])for(const y of [8.6,19]){const q=W(y)-.2;sol.push([[a*q-.42,a*q+.42,y-2.4,y+2.4,b*q-.42,b*q+.42],1,.02]);}
+  const db=[];for(let i=0;i<12;i++)db.push([r(-9,9),r(4,26),r(-9,9),r(.8,2.2),r(.06,.14),r(.1,.3),r(-7,7),r(0,6),r(-7,7),_rk.setRGB(...(R()<.5?[1.0,.34,.13]:[.95,.95,.92])).clone(),6]);
+  return {C,T,TT:{b:TB},more:[[TB,sb]],J,H,sol,crumb:[],md:[-15,15,-15,15,.95],std:1,ex:2,map:[-34,38,-34,34],fb:[-14,14,-14,14,24,.9],puff:[[9,9,9],[9,9,-9],[-9,9,9],[-9,9,-9]],deb:db,lt:1.3,tm:7.4};}
+// 丸い板（床）を、平らな面で囲んだ形で返す（koSec の sol）
+function koDisc(R,y0,y1,n){const h=[[[0,1,0],y1],[[0,-1,0],-y0]];for(let i=0;i<n;i++){const a=(i+.5)/n*6.2832;h.push([[Math.cos(a),0,Math.sin(a)],R*Math.cos(3.1416/n)]);}return {h,c:[0,(y0+y1)/2,0]};}
+// ---- ホテル：下の階からつぶれて沈み、いちばん上の階が、前へ傾いて、割れて残る
+function koHotel(L){const {cx,cz,bs}=L;koUnit({ty:'hotel',x:cx,z:cz,r:32,y1:60,hp:900,kd:'rc',bx:bs,sh:bs[0].sl?[bs[0].sl]:[],src:koObs(L,o=>!o.position.y?{tk:'b'}:null),bb:[[cx-12,cx+12,0,78,cz-12,cz+12],[cx-15,cx+15,0,5,cz-15,cz+15]],hm:18,plan:(K,q,R,r)=>koAt(koHoPlan(R,r),cx,cz,koDirQ(q))});}
+function koHoPlan(R,r){const C=[],J=[],H=[],Y=[5.2,r(23,26),r(43,46),r(59,62),79],om=.045,add=(b,g,o)=>{C.push(Object.assign({b,g,v:[om*((b[2]+b[3])/2),0,0],tp:[om*(b[3]-b[2])*.5,0]},o));return C.length-1;},nd=(N,a,b)=>{N.A=a;N.B=b;return N;},P=(n,p,t,a,s)=>koPl(n,p,t,a,s,r(0,1e6)),jo=(a,b,t,v)=>koJoin(C,J,a,b,t,v),G=(a,b)=>[0,1,2,3,4,5,6,7].map(i=>i&2?-90:i&1?b:a),u=r(-.8,.8);
+  const bt=add([-10,10,Y[0],Y[1],-10,10],G(Y[0]-Y[1]+r(1.6,3),Y[0]-Y[1]+r(.3,1.2))),md=add([-10,10,Y[1],Y[2],-10,10],G(Y[1]-Y[2]+r(3.4,5),Y[1]-Y[2]+r(.6,2))),t1=add([-10,10,Y[2],Y[3],-10,10],G(Y[2]-Y[3]+r(6.5,8),Y[2]-Y[3]+r(1.5,3))),a=add([-10,10,Y[3],Y[4],-10,u],G(r(-1,.8),r(-9.4,-8))),b=add([-10,10,Y[3],Y[4],u,10],G(r(-4.6,-3),r(-6.8,-5.4)));
+  jo(bt,md,.5);jo(md,t1,1.0);jo(t1,a,r(1.25,1.4),[r(2.6,3.4),0,-r(1.6,2.2)]);jo(t1,b,r(1.45,1.6),[r(1.6,2.4),0,r(1.8,2.4)]);jo(a,b,1.5);
+  const Q=[],mx=[];for(const z of [0,1])for(const x of [0,1]){const c=add([x?0:-15.2,x?15.2:0,0,5.2,z?0:-15.2,z?15.2:0],[0,1,2,3,4,5,6,7].map(i=>i&2?-90:((i&1)===x&&(i>>2&1)===z)?-r(2.6,4.4):-r(4.2,5.2)),{d:0,v:null,tp:null});Q.push(c);const t=r(.5,.9);for(const i of [0,1,4,5])H.push([c,i,t+((i&1)===x?r(.1,.4):0)]);}
+  const pY=(y,k,s,n)=>P(n||[0,1,0],[0,y,0],[r(.2,1),0,r(-1,1)],k||0,s||1),fl=y=>Math.round((y-5)/3.1)*3.1+5,cut=(y,a,b)=>nd(pY(fl(y)+.12,.5,1.5,[r(-.05,.05),1,r(-.05,.05)]),a,b),T=cut(Y[2],cut(Y[3],nd(P([r(-.1,.1),0,1],[0,60,u],[0,1,0],.55,1.55),b,a),t1),cut(Y[1],md,bt));
+  const TB=nd(P([1,0,0],[0,0,0],[0,1,0],.2,.8),nd(P([0,0,1],[0,0,0],[0,1,0],.2,.8),Q[3],Q[1]),nd(P([0,0,1],[0,0,0],[0,1,0],.2,.8),Q[2],Q[0]));
+  const sol=[];for(let y=5;y<70;y+=3.1)sol.push([koDisc(11.9,y,y+.3,14),0,.1]);sol.push([koDisc(12.6,70.2,72.3,14),0,.1]);
+  // 割れ目から見える、部屋の仕切り壁
+  const extra=kk=>{for(const [c,s] of [[a,-1],[b,1]]){const k=kk(c);for(let y=fl(Y[3])+.3;y<69;y+=3.1)for(const x of [-8,-4,0,4,8])k.box(x-.07,x+.07,y,y+2.8,s>0?u+.6:-7,s>0?7:u-.6,3,[1.25,1.22,1.15],0);for(let y=fl(Y[3])+3.1;y<69;y+=3.1)for(let i=0;i<5;i++)k.k.R()<.6&&k.stk([r(-11,11),y+.15,u+s*.3],[r(-.5,.5),r(-.4,.1),-s],r(.4,1.2),.02,[.4,.21,.13]);}};
+  const db=[];for(let i=0;i<14;i++){const a=r(0,6.28),y=r(8,60);db.push([Math.cos(a)*12.5,y,Math.sin(a)*12.5,r(.8,2),r(.6,1.4),r(.08,.2),Math.cos(a)*r(2,7),r(-2,3),Math.sin(a)*r(2,7),_rk.setRGB(.75,.74,.7).clone(),0]);}
+  return {C,T,TT:{b:TB},more:[[TB,[[[-14.8,14.8,4.7,4.98,-14.8,14.8],0,.1]]]],J,H,sol,extra,crumb:[],md:[-13.5,13.5,-13.5,13.5,1.7],std:1,ex:3.4,fb:[-13,13,-13,13,60,.05],puff:[],deb:db,lt:2.0,tm:5.4};}
+// ---- ドーム：屋根の膜がまん中から破れて、骨といっしょに内へ落ち、壁は所々が外へ倒れる
+function koDome(L){const {cx,cz,bs}=L;koUnit({ty:'dome',x:cx,z:cz,r:30,y1:14,hp:700,kd:'rc',bx:bs,sh:bs[0].sl?[bs[0].sl]:[],src:koObs(L),bb:[[cx-17,cx+17,0,5,cz-12,cz+12],[cx-12,cx+12,0,5,cz-17,cz+17],[cx-13,cx+13,4,10,cz-13,cz+13],[cx-8,cx+8,10,14,cz-8,cz+8]],plan:(K,q,R,r)=>koAt(koDoPlan(R,r),cx,cz,koDirQ(q))});}
+function koDoPlan(R,r){const C=[],J=[],H=[],nd=(N,a,b)=>{N.A=a;N.B=b;return N;},P=(n,p,t,a,s)=>koPl(n,p,t,a,s,r(0,1e6)),Y1=4.85,Y2=r(10.4,11),N=8,wl=[],rg=[];const fix=(()=>{C.push({b:[-17,17,0,.2,-17,17],g:0,fix:true,d:0,ct:1.3});return 0;})();
+  // 0:接線の向き、1:上下、2:外・内
+  const sec=(k,y0,y1,r0,r1,th,g,o)=>{const a=(k+.5)*.7854,c=Math.cos(a),s=Math.sin(a),h=(r0*.40),p=[0,1,2,3,4,5,6,7].map(i=>{const R=(i&2?r1:r0)-(i&4?th:0),t=(i&1?1:-1)*h*(i&2?r1/r0:1);return [c*R-s*t,i&2?y1:y0,s*R+c*t];});C.push(Object.assign({b:[Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),y0,y1,Math.min(...p.map(q=>q[2])),Math.max(...p.map(q=>q[2]))],p,g},o));return [C.length-1,c,s];};
+  const ex=[0,1,2,3,4,5,6,7].map(k=>{const a=(k+.5)*.7854;return Math.cos(a)>.3?1:R()<.42?1:0;});
+  for(let k=0;k<N;k++){const o=ex[k],v=r(1.3,2.1),[w,c,s]=sec(k,0,Y1,17.2,17.2,.9,[0,0,.02,.02,0,0,.02,.02],o?{}:{fix:true,d:0,ct:1.3});if(o){C[w].tp=[c*v,s*v];for(const i of [0,1])H.push([w,i,r(1.0,1.5)]);}wl.push(w);
+    const q=r(2.2,3.2),g=r(.4,1.1),[e,c2,s2]=sec(k,Y1,Y2,16.2,11.4,.6,[g,g+r(-.3,.4),r(.2,.7),r(.2,.7),g,g,r(.2,.7),r(.2,.7)]);C[e].tp=[-c2*q,-s2*q];const hg=R()<.42,t=hg?1e9:r(.5,1.0);if(!hg){C[e].w=r(-.5,.5);C[e].v=[c2*r(-1,1),0,s2*r(-1,1)];}else{C[e].g[2]=C[e].g[3]=r(.1,.5);}for(const i of [0,1])H.push([e,i,t]);const a=(k+r(.2,.8))*.7854;rg.push(R()<.7?nd(P([-Math.sin(a),r(-.12,.12),Math.cos(a)],[Math.cos(a)*10,8,Math.sin(a)*10],[0,1,0],.3,.8),e,nd(P([-Math.sin(a+.1),0,Math.cos(a+.1)],[Math.cos(a)*11,7,Math.sin(a)*11],[0,1,0],.3,.8),-1,e)):e);}
+  const u=r(-1.5,1.5),cap=(x0,x1,f)=>{C.push({b:[x0,x1,Y2,14.2,-9,9],g:[0,1,2,3,4,5,6,7].map(i=>i&2?0:(i&1)===f?r(.2,.5):r(1.9,3.0)+(i&4?r(-.6,.6):0)),v:[0,-1,0],w:r(-.3,.3),sq:{k:[1.05,.4,1.05],o:[(x0+x1)/2,Y2,0],a:.35,f:.8}});return C.length-1;},c0=cap(-9,u,0),c1=cap(u,9,1);
+  // 45 度ずつの切り分け
+  const X=(a)=>P([1,0,0],[0,0,0],[0,1,0],a,.9),Z=a=>P([0,0,1],[0,0,0],[0,1,0],a,.9),D1=a=>P([-1,0,1],[0,0,0],[0,1,0],a,.9),D2=a=>P([1,0,1],[0,0,0],[0,1,0],a,.9),fan=(L,a)=>nd(Z(a),nd(X(a),nd(D1(a),L[1],L[0]),nd(D2(a),L[2],L[3])),nd(X(a),nd(D2(a),L[7],L[6]),nd(D1(a),L[4],L[5])));
+  const T=nd(P([0,1,0],[0,Y1,0],[1,0,0],0,1),nd(P([0,1,0],[0,Y2,0],[1,0,0],.3,1.3),nd(P([1,r(-.2,.2),r(-.2,.2)],[u,12,0],[0,0,1],.45,1.1),c1,c0),fan(rg,.28)),fan(wl,.2));
+  const extra=kk=>{const k=kk(fix),n=24,F=[];for(let i=0;i<n;i++){const a=-i/n*6.2832;F.push([Math.cos(a)*16.9,.05,Math.sin(a)*16.9]);}k.face(F,0,[.92,.90,.86],0);
+    // 壁の内側と、客席の段
+    for(let q=0;q<N;q++){const k=kk(wl[q]);for(let i=0;i<3;i++){const a=(q+i/3)*.7854,b=(q+(i+1)/3)*.7854,p=(t,y,R)=>[Math.cos(t)*R,y,Math.sin(t)*R];k.face([p(a,.05,16.75),p(b,.05,16.75),p(b,4.7,16.75),p(a,4.7,16.75)],3,[1.15,1.12,1.05],0);k.face([p(b,4.7,16.75),p(b,4.7,17.1),p(a,4.7,17.1),p(a,4.7,16.75)],1,[.9,.88,.84],0);for(let s=0;s<3;s++){const R0=15.9-s*1.1,y=1.35-s*.42,v=r(.85,1.05);kk(fix).face([p(a,y,R0),p(b,y,R0),p(b,y,R0-1.1),p(a,y,R0-1.1)].reverse(),0,[.8*v,.82*v,.86*v],0);kk(fix).face([p(a,y-.42,R0-1.1),p(a,y,R0-1.1),p(b,y,R0-1.1),p(b,y-.42,R0-1.1)].reverse(),0,[.62*v,.62*v,.63*v],0);}}}
+    // 膜の下の骨（曲がった鉄の管）
+    for(let q=0;q<N;q++){const k=kk(typeof rg[q]==='number'?rg[q]:rg[q].A);for(const e of [.2,.5,.8]){const a=(q+e)*.7854,L=[];for(let i=0;i<=4;i++){const y=Y1+(Y2-Y1)*i/4,R=16*Math.sqrt(Math.max(0,1-Math.pow((y-4.2)/9.92,2)))-.18;L.push([Math.cos(a)*R,y,Math.sin(a)*R]);}k.rod(L,.09,[.75,.76,.78],0);}}
+    for(const [c,s] of [[c0,-1],[c1,1]]){const k=kk(c);for(let i=0;i<5;i++){const a=(i-2)*.55+(s>0?0:3.1416);k.rod([[Math.cos(a)*11,Y2-.05,Math.sin(a)*11],[Math.cos(a)*6,13.2,Math.sin(a)*6],[Math.cos(a)*1.6,13.9,Math.sin(a)*1.6]],.10,[.75,.76,.78],0);}}};
+  const cr=[];for(let i=0;i<(MOB?14:26);i++){const a=r(0,6.28),d=r(2,13);cr.push([fix,Math.cos(a)*d,.05,Math.sin(a)*d,r(.4,.9)]);}
+  return {C,T,J,H,sol:[],extra,crumb:cr,md:[-9.5,9.5,-9.5,9.5,.5],ex:2,map:[-24,24,-24,24],fb:[-15,15,-15,15,12,.5],puff:[],deb:[],lt:1.2,tm:4.2};}

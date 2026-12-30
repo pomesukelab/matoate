@@ -7,7 +7,7 @@
 function KO(){return KO.o||(KO.o={L:[],F:[],Q:[],B:[],hw:null,ld:[]});}
 // L：壊れる単位の一覧（並びの順番は、同じ街ならどの端末でも同じ）、F：落ちている途中、Q：少し遅れて壊れる物 [残りの秒, K, 向き…]、B：壊す用意の途中（1 コマに 1 つずつ進める計算の列）
 function koClear(){const o=KO();o.L=[];o.F=[];o.Q=[];o.B=[];o.hw=null;o.ld=[];}
-// ---- 割れ目の面。n：向き、d：位置、t：ぎざぎざの並ぶ向き、a：ぎざぎざの深さ、s：間かく、q：種。A が n の側、B が反対の側（数字なら、かたまりの番号）
+// ---- 割れ目の面。n：向き、d：位置、t：ぎざぎざの並ぶ向き、a：ぎざぎざの深さ、s：間かく、q：種。A が n の側、B が反対の側（数字なら、かたまりの番号。-1 は、ちぎれて無くなる所）
 function koPl(n,p,t,a,s,q){const l=Math.sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]);n=[n[0]/l,n[1]/l,n[2]/l];return {n,d:n[0]*p[0]+n[1]*p[1]+n[2]*p[2],t:t||[1,0,0],a:a||0,s:s||1,q:q|0,A:0,B:0};}
 function koZ(q,k){let h=Math.imul(q^Math.imul(k+1000,374761393),668265263);h^=h>>>13;h=Math.imul(h,1274126177);return ((h^h>>>16)>>>0)/2147483648-1;}
 function koZig(N,u){const v=u/N.s,k=Math.floor(v),f=v-k;return N.a*(koZ(N.q,k)*(1-f)+koZ(N.q,k+1)*f);}
@@ -19,13 +19,13 @@ function koDot(n,v){return n[0]*v[1]+n[1]*v[2]+n[2]*v[3];}
 // 多角形を、t の向きに s ごとに切る（ぎざぎざの折れ目に合わせる）
 function koSlice(p,t,s){let lo=1e9,hi=-1e9;for(const v of p){const u=koDot(t,v);if(u<lo)lo=u;if(u>hi)hi=u;}const k0=Math.floor(lo/s+1e-4)+1,k1=Math.ceil(hi/s-1e-4)-1;if(k1<k0)return [p];const O=[];let L=[p];for(let k=k0;k<=k1;k++){const R=[];for(const q of L)koCutBy(q,q.map(v=>koDot(t,v)-k*s),R,O);L=R;}for(const q of L)O.push(q);return O;}
 // 木 N にそって割って、かたまりごとに out(番号, 多角形) へ渡す
-function koTree(p,N,out){if(typeof N==='number'){out(N,p);return;}const D=[];let lo=1e9,hi=-1e9;for(const v of p){const d=koDot(N.n,v)-N.d;D.push(d);if(d<lo)lo=d;if(d>hi)hi=d;}
+function koTree(p,N,out){if(typeof N==='number'){if(N>=0)out(N,p);return;}const D=[];let lo=1e9,hi=-1e9;for(const v of p){const d=koDot(N.n,v)-N.d;D.push(d);if(d<lo)lo=d;if(d>hi)hi=d;}
   if(lo>=N.a){koTree(p,N.A,out);return;}if(hi<=-N.a){koTree(p,N.B,out);return;}
   const A=[],B=[];if(!N.a)koCutBy(p,D,A,B);else for(const q of koSlice(p,N.t,N.s))koCutBy(q,q.map(v=>koDot(N.n,v)-N.d+koZig(N,koDot(N.t,v))),A,B);
   for(const q of A)koTree(q,N.A,out);for(const q of B)koTree(q,N.B,out);}
 // ---- 元の形。S：{g 形, m 置き方, mat 材質, cast, hole（切らずに丸ごと、置いた所のかたまりに付ける）}
-function koGeo(S,tree,nc){const M=new Map(),V=new V3(),W=new V3(),nm=new THREE.Matrix3();
-  for(const s of S){const g=s.g,A=g.attributes,I=g.index&&g.index.array,np=A.position.count,E=s.m,ex=[];if(E)nm.getNormalMatrix(E);
+function koGeo(S,T0,nc,TT){const M=new Map(),V=new V3(),W=new V3(),nm=new THREE.Matrix3();
+  for(const s of S){const tree=s.tk&&TT&&TT[s.tk]||T0,g=s.g,A=g.attributes,I=g.index&&g.index.array,np=A.position.count,E=s.m,ex=[];if(E)nm.getNormalMatrix(E);
     for(const k in A)if(k!=='position'&&k!=='normal'&&!(s.na&&k==='aux')){const a=A[k];ex.push([k,a.itemSize,!!a.normalized,a.array.constructor]);}
     const key=s.mat.uuid+(s.cast?1:0)+(s.rc===false?0:1)+(s.nm||'')+ex.map(e=>e[0]+e[1]).join('|');let o=M.get(key);if(!o)M.set(key,o={mat:s.mat,cast:!!s.cast,rc:s.rc!==false,nm:s.nm||0,ex,V:Array.from({length:nc},()=>[]),I:Array.from({length:nc},()=>[])});
     const vs=new Array(np),v0=s.v0||0,v1=s.n?v0+s.n:np,seen=Array.from({length:nc},()=>null);
@@ -49,7 +49,7 @@ function koFace(K,p,o,N,k,bump){const nor=q=>{let x=0,y=0,z=0;for(let i=0;i<q.le
     for(const e of P){const g=e.map(zg),c=[0,0,0];for(const v of g)for(let h=0;h<3;h++)c[h]+=v[h]/g.length;const m=bump*(.15+.85*K.R());for(let h=0;h<3;h++)c[h]+=o[h]*m;const cl=K.r(.86,1.08),C=[cl,cl*.985,cl*.95];for(let i=0;i<g.length;i++)f([c,g[i],g[(i+1)%g.length]],1,C);
       if(k===0&&w>.4&&K.R()<.72){const a=g[K.R()*g.length|0],x=[.72,.72,.72].map((q,h)=>c[h]*.45+a[h]*.55-o[h]*.05);K.bar(x,[o[0]+K.r(-.25,.25),o[1]+K.r(-.45,.2),o[2]+K.r(-.25,.25)],K.r(.3,1.05),.015);}}}}
 // 木 T のすべての割れ目と、K の両はし（ends：[面, 外の向き]）に、割れ口を付ける。かたまりごとの ruKit を返す
-function koCaps(T,sol,nc,ends,seed){const KT=[],kit=c=>KT[c]||(KT[c]=ruKit(seed+c*131));
+function koCaps(T,sol,nc,ends,seed,KT){KT=KT||[];const kit=c=>KT[c]||(KT[c]=ruKit(seed+c*131));
   const go=(N,L)=>{if(typeof N==='number')return;for(const [b,k,bp] of sol){const P=koSec(b,N,L);if(!P)continue;const n=N.n,m=n.map(x=>-x);koTree(P,N.A,(c,q)=>koFace(kit(c),q,m,N,k,bp));koTree(P,N.B,(c,q)=>koFace(kit(c),q,n,N,k,bp));}go(N.A,L.concat([[N,1]]));go(N.B,L.concat([[N,-1]]));};go(T,[]);
   for(const [N,o] of ends)for(const [b,k,bp] of sol){const P=koSec(b,N,[]);if(P)koTree(P,T,(c,q)=>koFace(kit(c),q,o,null,k,bp));}return KT;}
 // D.crumb：[かたまり, x, y（上の面）, z, 大きさ, 種類（'w' 木、's' 石、なし コンクリート）] の列。始めは面の下に隠し、着いたあとに面の上へ出る。返す物は [かたまり, 頂点の始まり, 終わりの場所, 終わりの向き]
@@ -74,7 +74,7 @@ function koSimRun(S,fr){const {p,q,w,g,l,J,H,ct,n}=S,m=n*8,G=KO_G/14400,P=KO_P,N
       for(const h of H)if(h[2]>=0&&t>=h[2]){h[2]=-1;const c=h[0]*8+h[1];w[c]=1;}
       for(let k=0,i=0;k<m;k++,i+=3){if(!w[k]){q[i]=p[i];q[i+1]=p[i+1];q[i+2]=p[i+2];continue;}const x=p[i],y=p[i+1],z=p[i+2];p[i]=x+(x-q[i])*dm;p[i+1]=y+(y-q[i+1])*dm-G;p[i+2]=z+(z-q[i+2])*dm;q[i]=x;q[i+1]=y;q[i+2]=z;}
       for(let it=0;it<7;it++){
-        for(const j of J){if(j[6])continue;if(j[4]>=0?t>=j[4]:koTch(ct,j,t)){j[6]=1;const v=j[5];if(v)for(let i=0;i<8;i++){const o=(j[0]*8+i)*3;q[o]-=v[0]/120;q[o+1]-=v[1]/120;q[o+2]-=v[2]/120;}continue;}const a=j[0]*8+j[1],b=j[2]*8+j[3],s=w[a]+w[b];if(!s)continue;const u=w[a]/s,v=w[b]/s,A=a*3,B=b*3;for(let h=0;h<3;h++){const d=p[B+h]-p[A+h];p[A+h]+=d*u;p[B+h]-=d*v;}}
+        for(const j of J){if(j[6])continue;if(j[4]>=0?t>=j[4]:koTch(ct,j,t)){j[6]=1;const v=j[5];if(v)for(let i=0;i<8;i++){if(v[3]&&!(i&2))continue;const o=(j[0]*8+i)*3;q[o]-=v[0]/120;q[o+1]-=v[1]/120;q[o+2]-=v[2]/120;}continue;}const a=j[0]*8+j[1],b=j[2]*8+j[3],s=w[a]+w[b];if(!s)continue;const u=w[a]/s,v=w[b]/s,A=a*3,B=b*3;for(let h=0;h<3;h++){const d=p[B+h]-p[A+h];p[A+h]+=d*u;p[B+h]-=d*v;}}
         for(let k=0;k<n;k++){const o=k*8,L=k*28;for(let e=0;e<NP;e++){const a=o+P[e][0],b=o+P[e][1],s=w[a]+w[b];if(!s)continue;const A=a*3,B=b*3,x=p[B]-p[A],y=p[B+1]-p[A+1],z=p[B+2]-p[A+2],d=Math.sqrt(x*x+y*y+z*z);if(d<1e-9)continue;const r=(d-l[L+e])/d/s,u=r*w[a],v=r*w[b];p[A]+=x*u;p[A+1]+=y*u;p[A+2]+=z*u;p[B]-=x*v;p[B+1]-=y*v;p[B+2]-=z*v;}}
         for(let k=0,i=0;k<m;k++,i+=3)if(p[i+1]<g[k]&&w[k]){const e=g[k]-p[i+1];p[i+1]+=e>.05?.006:e;if(q[i+1]<p[i+1])q[i+1]=p[i+1];p[i]=q[i]+(p[i]-q[i])*.55;p[i+2]=q[i+2]+(p[i+2]-q[i+2])*.55;if(ct[k>>3]<0)ct[k>>3]=t;}}}
     koRec(S,S.k);}return S.k>=S.N;}
@@ -103,8 +103,8 @@ function koMeshes(K,G,KT,nc,CR){K.M=[];const add=(mat,cast,n,r,I,fill,ex,nm)=>{c
 function koZero(m,v0,n){const a=m.geometry.attributes.position,P=a.array;for(let i=v0*3,e=(v0+n)*3;i<e;i+=3){P[i]=0;P[i+1]=-200;P[i+2]=0;}const u=a.updateRange;if(u.count>0){const lo=Math.min(u.offset,v0*3),hi=Math.max(u.offset+u.count,(v0+n)*3);u.offset=lo;u.count=hi-lo;}else{u.offset=v0*3;u.count=n*3;}a.needsUpdate=true;}
 function koHide(K){const L=new Set();for(const s of K.src){if(s.g)continue;if(s.im){_m.makeScale(0,0,0);s.im.setMatrixAt(s.i,_m);s.im.instanceMatrix.needsUpdate=true;}else if(s.n)koZero(s.o,s.v0,s.n);else{const g=s.o.userData.koM;if(g)koZero(g[0],g[1],g[2]);s.o.visible=false;}}if(K.hide)K.hide();}
 // koGeo に渡す形
-function koSrc(K){const S=[];for(const s of K.src){if(s.g)S.push(s);else if(s.im){const t=s.im,m=new M4();if(t.M)m.fromArray(t.M,s.i*16);else t.getMatrixAt(s.i,m);S.push({g:t.hi||t.geometry,m,mat:t.mat||t.material,cast:t.M?t.cast:t.castShadow,hole:!s.cut,na:s.na,nm:s.nm});}
-    else{s.o.updateMatrix();S.push({g:s.o.geometry,m:s.o.matrix,mat:s.o.material,cast:s.o.castShadow,rc:s.o.receiveShadow,v0:s.v0,n:s.n,nm:s.nm});}}return S;}
+function koSrc(K){const S=[];for(const s of K.src){if(s.off)continue;if(s.g)S.push(s);else if(s.im){const t=s.im,m=new M4();if(t.M)m.fromArray(t.M,s.i*16);else t.getMatrixAt(s.i,m);S.push({g:t.hi||t.geometry,m,mat:t.mat||t.material,cast:t.M?t.cast:t.castShadow,hole:!s.cut,na:s.na,nm:s.nm});}
+    else{s.o.updateMatrix();S.push({g:s.o.geometry,m:s.o.matrix,mat:s.o.material,cast:s.o.castShadow,rc:s.o.receiveShadow,v0:s.v0,n:s.n,nm:s.nm,tk:s.tk});}}return S;}
 // ---- 傷。爆発は、K の箱（bb）までのいちばん近い所で 1 回だけ数える
 function koBoom(p,R,dmg){for(const K of KO().L){if(K.st||Math.abs(p.x-K.x)>K.r+R||Math.abs(p.z-K.z)>K.r+R)continue;let m=1e9;for(const b of K.bb){const x=p.x-clamp(p.x,b[0],b[1]),y=p.y-clamp(p.y,b[2],b[3]),z=p.z-clamp(p.z,b[4],b[5]),d=x*x+y*y+z*z;if(d<m)m=d;}m=Math.sqrt(m);if(m<R)koHit(K,dmg*(1-m/R),p);}}
 function koHit(K,dmg,p){if(NET.guest||K.st)return;K.hp-=dmg;if(K.hp<=0)koBreak(K,koPar(K,p));}
@@ -113,16 +113,16 @@ function koPar(K,p){let x=0,z=0,b=0;if(p){x=K.x-p.x;z=K.z-p.z;const l=Math.hypot
 // 壊す。quiet：落ちる動きなしで、すぐに最後の姿にする（途中参加と「続きから」）。ふだんは、計算を何コマかに分けてから、見えている形と入れかえる（その間は、前の姿のまま。0.1 秒より短い）
 function koBreak(K,par,quiet){if(K.st)return;if(NET.host&&!quiet)hostEv('ko',K.i,...par);K.st=1;K.t=0;K.hp=0;K.par=par;const J=koSteps(K,par,quiet);if(quiet)for(const f of J)f();else KO().B.push(J);}
 function koSteps(K,par,quiet){let D,G,KT,CR,nc;const sd=(K.i*977+13)|0,R=mulberry32((Math.round(K.x*37)*7919^Math.round(K.z*41)*104729^K.i*31)>>>0),r=(a,z)=>a+R()*(z-a);return [
-  ()=>{D=K.D=K.plan(K,par,R,r);nc=D.C.length;G=koGeo(koSrc(K),D.T,nc);},
-  ()=>{KT=koCaps(D.T,D.sol,nc,D.ends||[],sd);if(D.extra)D.extra(koKits(KT,sd,D.at));CR=koCrumbs(D,KT,sd,R);},
+  ()=>{D=K.D=K.plan(K,par,R,r);nc=D.C.length;G=koGeo(koSrc(K),D.T,nc,D.TT);},
+  ()=>{KT=koCaps(D.T,D.sol,nc,D.ends||[],sd);for(const [t,q] of D.more||[])koCaps(t,q,nc,[],sd,KT);if(D.extra)D.extra(koKits(KT,sd,D.at));CR=koCrumbs(D,KT,sd,R);},
   ()=>{koMeshes(K,G,KT,nc,CR);for(const o of K.M)o.mesh.visible=false;K.S=koSimNew(D.C,D.J,D.H,D.tm);K.T=K.S.N/60;koSimRun(K.S,quiet?1e9:12);},
-  ()=>{K.b=koMound(K,D);if(K.b)K.b.rubble.visible=K.b.dust.visible=false;},
+  ()=>{K.b=koMound(K,D);if(K.b)K.b.rubble.visible=K.b.dust.visible=false;if(D.fb&&!quiet){const q=D.fb;K.fxb={minX:q[0],maxX:q[1],minZ:q[2],maxZ:q[3],w:q[1]-q[0],d:q[3]-q[2],h:q[4],t:-q[5]};}},
   ()=>{for(const b of K.bx||[]){b.state=2;if(b.mesh)b.mesh.visible=false;if(b.ap)for(const q of b.ap)atDel(q);if(b.body&&PHYS){PHYS.remove(b.body);b.body=null;}}for(const q of K.ap||[])atDel(q);for(const q of K.sh||[]){q.state=2;if(q.gr)q.gr.shp=q.gr.shp.filter(e=>e!==q.shp[0]);}
     for(const o of K.M)o.mesh.visible=true;koHide(K);if(K.gone)K.gone(K);if(NVB)NVB.n=-1;if(quiet){koDone(K);return;}KO().F.push(K);koStartFx(K);if(K.next&&!NET.guest)K.next(K,KO().Q);}];}
 // 道の印や交差点の板は、手前に見せる指定（polygonOffset）で描いてある。がれきの山も同じ指定にしないと、遠くで山の上に道の印が出る
 function koRum(k){const o=KO();return (o.rum||(o.rum=[0,2].map(k=>{const m=ruMat(k);m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=k?-8:-7;return m;})))[k];}
 // がれきの山：建物の がれき（part_rub.js）と同じ作り方で、低く敷く
-function koMound(K,D){const q=D.md;if(!q)return null;const b={minX:q[0],maxX:q[1],minZ:q[2],maxZ:q[3],w:q[1]-q[0],d:q[3]-q[2],h:8,ty:'ko',kd:K.kd,hm:q[4],ex:D.ex,rf:D.rf||koRf,col:new THREE.Color(.62,.61,.58),t:0,state:2};const [g,f,x,z]=ruBuild(b),m=shade(new THREE.Mesh(g,K.kd?RUM:koRum(0)),true,true),d=shade(new THREE.Mesh(f,K.kd?RUD:koRum(1)),false,true);m.position.set(x,0,z);d.position.set(x,0,z);d.renderOrder=1;m.scale.y=.02;worldGroup.add(m,d);b.rubble=m;b.dust=d;return b;}
+function koMound(K,D){const q=D.md;if(!q)return null;const b={minX:q[0],maxX:q[1],minZ:q[2],maxZ:q[3],w:q[1]-q[0],d:q[3]-q[2],h:8,ty:'ko',kd:K.kd,hm:q[4],ex:D.ex,rf:D.std?undefined:D.rf||koRf,col:new THREE.Color(.62,.61,.58),t:0,state:2};const [g,f,x,z]=ruBuild(b),m=shade(new THREE.Mesh(g,K.kd?RUM:koRum(0)),true,true),d=shade(new THREE.Mesh(f,K.kd?RUD:koRum(1)),false,true);m.position.set(x,0,z);d.position.set(x,0,z);d.renderOrder=1;m.scale.y=.02;worldGroup.add(m,d);b.rubble=m;b.dust=d;return b;}
 // 高架のがれき：床の板、柱のかけら、鉄筋、鉄板
 function koRf(o){const {scat,lumps,put,rim,H,r,R,big,A}=o,N=(d,a,z)=>clamp(Math.round(A/d),a,big?z*1.5|0:z);scat('slab',N(34,5,14),1.02,[-.02,.2],.6,.7,1.1);scat('beam',N(110,2,5),.98,[.1,.35],.35);scat('curl',N(80,2,6),1.02,[.04,.2],.4,1,1.2);lumps(N(7,16,48),3.2);
   for(let i=0,n=N(60,4,9);i<n;i++){const [x,z,nx,nz]=rim(r(-.6,1.6));put('slab',x,Math.max(0,H(x,z))+r(.02,.18),z,R()*6.283,nx,nz,r(.02,.55),r(.6,1.05));}}
@@ -140,7 +140,7 @@ function koStep(dt){const o=KO();if(!o.Q.length&&!o.F.length&&!o.B.length)return
   for(let i=o.Q.length-1;i>=0;i--){const q=o.Q[i];q[0]-=dt;if(q[0]<=0){o.Q.splice(i,1);koBreak(q[1],koPar(q[1],q[2]));}}
   for(let i=o.F.length-1;i>=0;i--){const K=o.F[i],S=K.S;K.t+=dt;if(S.k<S.N)koSimRun(S,Math.max(10,Math.ceil(K.t*60)-S.k+4));else if(!K.rm){koMove(K,K.T);koMap(K);}
     koMove(K,Math.min(K.t,K.T));if(K.b){const e=clamp((K.t-K.lt+.25)/(K.T-K.lt),0,1),k=.02+.98*e*e*(3-2*e);K.b.rubble.scale.y=k;if(K.t>K.lt-.05&&!K.b.dust.visible)K.b.rubble.visible=K.b.dust.visible=true;if(K.rm)K.rm.k=k;}else if(K.rm)K.rm.k=clamp((K.t-K.lt+.25)/(K.T-K.lt),.02,1);
-    koFx(K,dt);if(K.t>=K.T){o.F.splice(i,1);koDone(K);}}}
+    if(K.fxb&&xfOn()){const b=K.fxb;b.t+=dt;if(b.t>0&&b.t<3)xfFall(b,dt);}koFx(K,dt);if(K.t>=K.T){o.F.splice(i,1);koDone(K);}}}
 function koDone(K){const S=K.S;if(S.k<S.N)koSimRun(S,1e9);koMove(K,K.T);if(!K.rm)koMap(K);K.rm.k=1;if(K.b){K.b.rubble.scale.y=1;K.b.rubble.visible=K.b.dust.visible=true;}K.st=2;
   for(const o of K.M){o.P0=o.N0=o.P1=o.N1=null;if(o.mesh.material.transparent){worldGroup.remove(o.mesh);o.mesh.geometry.dispose();}else o.mesh.geometry.computeBoundingSphere();}
   K.S.rec=null;K.S.p=K.S.q=K.S.l=null;if(K.fin)K.fin(K);if(NVB)NVB.n=-1;if(VR.on&&VW.live0){for(const o of K.M)if(o.mesh.parent)VW.live0.push(o.mesh);if(K.b)VW.live0.push(K.b.rubble);vlHurt(K.x-K.r,K.x+K.r,K.z-K.r,K.z+K.r,12);}}
@@ -167,9 +167,9 @@ function koPart(g,v0,v1){const P=g.userData.pg||(g.userData.pg=new Map()),k=v0+'
 // 物のまん中を 0 とした座標で作った計画 D を、街の座標へ移す。q：上から見て 90 度ずつ回す（0 そのまま。計画の +x は、0 で +X、1 で -Z、2 で -X、3 で +Z を向く）
 function koAt(D,cx,cz,q){const c=[1,0,-1,0][q],n=[0,1,0,-1][q],W=(x,z)=>[cx+c*x+n*z,cz-n*x+c*z],V=v=>[c*v[0]+n*v[2],v[1],c*v[2]-n*v[0]],mp=i=>{const a=i&1,b=i>>2&1;return (c?c>0?a:1-a:n>0?b:1-b)|(i&2)|(c?c>0?b:1-b:n>0?1-a:a)<<2;},rc=(x0,x1,z0,z1)=>{const a=W(x0,z0),b=W(x1,z1);return [Math.min(a[0],b[0]),Math.max(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[1],b[1])];},bx=b=>{const e=rc(b[0],b[1],b[4],b[5]);return [e[0],e[1],b[2],b[3],e[2],e[3]];},pt=p=>{const a=W(p[0],p[2]);return [a[0],p[1],a[1]];};D.at=[cx,cz,c,n];
   for(const e of D.C){e.b=bx(e.b);if(e.p){const o=[];e.p.forEach((p,i)=>o[mp(i)]=pt(p));e.p=o;}if(typeof e.g==='number')e.g=[1,1,1,1,1,1,1,1].map((_,i)=>i&2?Math.max(-.3,e.g-.3):e.g);else if(e.g.length===4)e.g=[0,1,2,3,4,5,6,7].map(i=>i&2?-.3:e.g[(i&1)|(i&4)>>1]);{const g=[];e.g.forEach((v,i)=>g[mp(i)]=v);e.g=g;}if(e.v)e.v=V(e.v);if(e.tp)e.tp=[c*e.tp[0]+n*e.tp[1],c*e.tp[1]-n*e.tp[0]];if(e.sq){const k=e.sq.k;e.sq.o=pt(e.sq.o);if(q&1)e.sq.k=[k[2],k[1],k[0]];}}
-  for(const j of D.J){j[1]=mp(j[1]);j[3]=mp(j[3]);if(j[5])j[5]=V(j[5]);}for(const h of D.H)h[1]=mp(h[1]);const seen=new Set(),pl=N=>{if(seen.has(N))return;seen.add(N);N.n=V(N.n);N.t=V(N.t);N.d+=N.n[0]*cx+N.n[2]*cz;},go=N=>{if(typeof N==='number')return;pl(N);go(N.A);go(N.B);};go(D.T);
-  D.sol=D.sol.map(([b,k,p])=>[b.h?{h:b.h.map(([m,d])=>{const e=V(m);return [e,d+e[0]*cx+e[2]*cz];}),c:pt(b.c)}:bx(b),k,p]);for(const e of D.ends||[]){pl(e[0]);e[1]=V(e[1]);}
-  for(const e of D.crumb||[]){const a=W(e[1],e[3]);e[1]=a[0];e[3]=a[1];}for(const p of D.puff||[]){const a=W(p[0],p[2]);p[0]=a[0];p[2]=a[1];}for(const d of D.deb||[]){const a=W(d[0],d[2]),v=V([d[6],d[7],d[8]]);d[0]=a[0];d[2]=a[1];d[6]=v[0];d[8]=v[2];if(q&1){const t=d[3];d[3]=d[5];d[5]=t;}}for(const k of ['md','map']){const m=D[k];if(m)D[k]=rc(m[0],m[1],m[2],m[3]).concat(m.slice(4));}return D;}
+  for(const j of D.J){j[1]=mp(j[1]);j[3]=mp(j[3]);if(j[5]){const a=V(j[5]);a[3]=j[5][3];j[5]=a;}}for(const h of D.H)h[1]=mp(h[1]);const seen=new Set(),pl=N=>{if(seen.has(N))return;seen.add(N);N.n=V(N.n);N.t=V(N.t);N.d+=N.n[0]*cx+N.n[2]*cz;},go=N=>{if(typeof N==='number')return;pl(N);go(N.A);go(N.B);};go(D.T);
+  const sl=([b,k,p])=>[b.h?{h:b.h.map(([m,d])=>{const e=V(m);return [e,d+e[0]*cx+e[2]*cz];}),c:pt(b.c)}:bx(b),k,p];D.sol=D.sol.map(sl);for(const e of D.ends||[]){pl(e[0]);e[1]=V(e[1]);}for(const k in D.TT||{})go(D.TT[k]);if(D.more)D.more=D.more.map(([t,q])=>[t,q.map(sl)]);
+  for(const e of D.crumb||[]){const a=W(e[1],e[3]);e[1]=a[0];e[3]=a[1];}for(const p of D.puff||[]){const a=W(p[0],p[2]);p[0]=a[0];p[2]=a[1];}for(const d of D.deb||[]){const a=W(d[0],d[2]),v=V([d[6],d[7],d[8]]);d[0]=a[0];d[2]=a[1];d[6]=v[0];d[8]=v[2];if(q&1){const t=d[3];d[3]=d[5];d[5]=t;}}for(const k of ['md','map','fb']){const m=D[k];if(m)D[k]=rc(m[0],m[1],m[2],m[3]).concat(m.slice(4));}return D;}
 // 計画の座標のままで、かたまり c に形を足す道具（壁の裏の板、折れた はり、天井など）
 function koKits(KT,sd,at){const [cx,cz,cs,sn]=at||[0,0,1,0],W=p=>[cx+cs*p[0]+sn*p[2],p[1],cz-sn*p[0]+cs*p[2]];return c=>{const k=KT[c]||(KT[c]=ruKit(sd+c*131));return {k,face:(p,l,q,f,fl)=>k.face(p.map(W),l,q,f,fl),rod:(L,w,q,l)=>k.rod(L.map(W),w,q,l),box:(x0,x1,y0,y1,z0,z1,l,q,f,fl)=>{const a=W([x0,0,z0]),b=W([x1,0,z1]);k.box(Math.min(a[0],b[0]),y0,Math.min(a[2],b[2]),Math.max(a[0],b[0]),y1,Math.max(a[2],b[2]),l,q,f,fl);},
   // 折れた角材：o から d の向きへ L 伸びる、太さ w の木。先はとがる
