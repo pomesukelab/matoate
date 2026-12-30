@@ -12,7 +12,7 @@ const names=JSON.parse(await J('JSON.stringify([AS.h?Object.keys(AS.h).length:0,
 if(E.NAI)ok('音のファイルなし',names[0]===0);else ok('音を読みほどく',names[0]>90&&!names[1].length,`${names[0]} 個 ${names[1].join(' ')}`);
 // 足もとの種類
 const sf=JSON.parse(await J(`(()=>{const o=[],q=(n,x,y,z,w)=>o.push([n,asSurf(x,y,z),w]);
- if(CAVE){const p=P.pos;q('地底',p.x,p.y,p.z,'fr');return JSON.stringify(o);}
+ if(CAVE){const p=P.pos;if(!CW.D){q('地底',p.x,p.y,p.z,'fr');return JSON.stringify(o);}const v=new THREE.Vector3(),k={c13:[['大穴の底',0,20,0,0,'fs'],['坑道',0,100,0,0,'fr'],['川の橋',0,610,0,0,'fm'],['川の中',0,610,3.4,0,'fw'],['工事のトンネル',1,50,0,0,'fa'],['川ぞいの水',3,201,0,0,'fw']],c14:[['水晶の谷',0,150,0,0,'fr'],['湖のふちの水',0,334,0,0,'fw'],['きのこの森',2,100,0,0,'fs'],['卵の回廊',0,650,0,0,'fr']],c15:[['溶岩の道',0,100,0,0,'fr'],['運びこまれた街',0,484,0,0,'fa'],['車の上',0,484,0,1.4,'fm'],['駅の線路',3,90,0,0,'fg'],['駅の乗り場',3,90,0,1.1,'fa']]}[CWK[stageIdx]];for(const [n,l,m,u,h,w] of k){cwlAt(l,m,u,v);q(n,v.x,CAVE.y(v.x,v.z)+h,v.z,w);}return JSON.stringify(o);}
  if(GRIDMAP[MAPTYPE]){const x=ORG+PITCH*2+RW/2,z=ORG+PITCH*2+RW/2;q('交差点',x,groundY(x,z),z,'fa');}else{let x=20,z=20;while(vtRiv(x,z))x+=7;q('野原',x,groundY(x,z),z,'fs');}
  if(parks.length){const p=parks[0];q('公園',p[0]+16,groundY(p[0]+16,p[1]+16),p[1]+16,'fs');}
  if(MAPTYPE==='gorge'){const z=20,x=riverX(z);q('川の中',x,groundY(x,z),z,'fw');}
@@ -23,7 +23,7 @@ if(await J("GRIDMAP[MAPTYPE]&&!CAVE")){await J(`(()=>{const L=buildings.filter(b
 // 歩く、走る、着地
 const F=E.NAI?/foot_/:/^s_f[asgmwr]\d/;
 await J(`(()=>{if(VEH.cur)vehToggle();const q=GRIDMAP[MAPTYPE]&&!CAVE?[RW/2-2,BS+4]:[P.pos.x,P.pos.z];P.pos.set(q[0],floorAt(q[0],q[1]),q[1]);P.vel.set(0,0,0);P.yaw=0;joy.id=1;joy.vx=0;joy.vy=1;PL.length=0;return 1;})()`);await step(150);
-let L=JSON.parse(await J('JSON.stringify(PL)')).filter(q=>F.test(q[0]));ok('走る 2.5 秒',(E.NAI?L.length>=1:L.length>=7)&&L.length<=14,`${L.length} 歩 ${[...new Set(L.map(q=>q[0]))].join(' ')}`);
+let L=JSON.parse(await J('JSON.stringify(PL)')).filter(q=>F.test(q[0]));if(await J('!!CAVE&&!!CW.D&&CWGW.w>0'))L=L.filter(q=>!/^s_fw/.test(q[0]));ok('走る 2.5 秒',(E.NAI?L.length>=1:L.length>=7)&&L.length<=14,`${L.length} 歩 ${[...new Set(L.map(q=>q[0]))].join(' ')}`);
 if(!E.NAI)ok('左右の足',L.filter(q=>q[2]>0).length>=2&&L.filter(q=>q[2]<0).length>=2);
 await J('(()=>{joy.id=null;joy.vx=joy.vy=0;return 1;})()');await step(60);await J('(()=>{PL.length=0;return 1;})()');await step(60);L=JSON.parse(await J('JSON.stringify(PL)')).filter(q=>F.test(q[0]));ok('立ち止まると鳴らない',L.length===0,`${L.length}`);
 await J('(()=>{P.pos.y+=3;P.vel.y=0;P.onGround=false;PL.length=0;EV.nx={};return 1;})()');await step(80);L=JSON.parse(await J('JSON.stringify(PL)'));ok('着地',L.some(q=>E.NAI?/foot_/.test(q[0]):/^s_fl/.test(q[0])),[...new Set(L.map(q=>q[0]))].join(' '));

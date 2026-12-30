@@ -92,3 +92,8 @@ function cwlGo(b,x,y,z,dt){const dx=x-b.x,dy=y-b.y,dz=z-b.z,l=Math.hypot(dx,dz);
 // ---- 爆発で、天井から砂と小石が落ちる。近い所ほど早く、少しずつずれて
 const CWLD={k:0,d:[.46,.39,.31],c:[.24,.19,.14],a:.62,z:1.15,t:1.9};
 function cwlQuake(p,R){if(!CW.D||R<2.5||CWL.Q.length>10)return;const n=Math.min(MOB?3:5,1+Math.round(R*.45));for(let i=0;i<n;i++){const a=i*2.4+Math.random(),d=R*(.25+1.1*Math.random())*(i?1:.4),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(cwW(x,z)<.3)continue;const y=CAVE.y(x,z),t=cwUp(x,Math.max(y+1.5,p.y+.5),z);if(t>32)continue;const Y=Math.max(y+1.5,p.y+.5)+t;CWL.Q.push([.10+t*.012+Math.random()*.45+i*.09,x,Y-.12,z,1.1+Math.min(1.5,R*.12)+Math.random()*.6,(Math.random()-.5)*.3,(Math.random()-.5)*.3]);}}
+// ================= 足もとの種類（part_ashi.js の asSurf と asFoot が使う） =================
+// [道, はじめ, 終わり（その道の長さ m）, 床の音, 物の上に立ったときの音, 巣の床のねばり（水の音を少し足す）, 左右の幅]。表に無い所は岩。水の中は、水の地図で分かる
+var CWGR={c13:[[0,0,44,'fs','fr',0],[0,601,619,'fm','fm',0,2.3],[1,12,170,'fa','fm',0]],c14:[[0,0,60,'fr','fa',0],[0,575,740,'fr','fr',.45],[2,26,196,'fs','fr',0]],
+  c15:[[0,0,50,'fr','fr',.4],[0,310,425,'fr','fr',.5],[0,440,545,'fa','fm',0],[0,555,727,'fr','fr',.5],[2,8,264,'fr','fr',.5],[3,0,40,'fr','fr',.35],[3,49,123,'fg','fa',0],[3,134,256,'fr','fr',.4]]},CWGW={w:0};
+function cwSurf(x,y,z){CWGW.w=0;const g=CAVE.y(x,z),w=cwWat(x,z);if(w>g+.04&&y<w+.1)return 'fw';const q=CAVE.near(x,z),m=q.u-CW.D.lan[q.l][2];for(const r of CWGR[CWK[stageIdx]]||[]){if(r[0]!==q.l||m<r[1]||m>r[2]||r[6]&&Math.hypot(x-q.px,z-q.pz)>r[6])continue;CWGW.w=r[5];return r[y>g+.3?4:3];}return 'fr';}
