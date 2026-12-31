@@ -79,6 +79,7 @@ function vwCut(b,L){const FM=VW.far&&VW.far.m,near=L.some(([m])=>m!==FM&&m.visib
 // 崩れる建物を、まとめた形から切り取る（写実版の unbatchB から呼ばれる）
 function vwUnbatch(b){if(!VR.on)return;const L=[];for(const [mm,o,c] of b.bt||[]){const R=mm.userData.vwR;if(R)for(const [m,base,v0,vn] of R){const a=Math.max(o,v0),z=Math.min(o+c,v0+vn);if(z>a)L.push([m,base+a-v0,z-a]);}}
   if(b.vwR){for(const [m,a,,n] of b.vwR)L.push([m,a,n]);b.vwR=null;}const ok=vwCut(b,L);for(const [m,a,n] of L)vwEraseR(m,a,n);if(b.lod)b.lod.visible=!ok;
+  if(b.stairs){const Q=[];for(const e of VW.parts)if(!e.out&&b.stairs.ms.includes(e.m)){e.out=true;for(const [m,a,,n] of e.rec)Q.push([m,a,n]);}if(Q.length){if(b.state!==2)vwCut(b,Q);for(const [m,a,n] of Q)vwEraseR(m,a,n);}} // 区画に 1 棟だけの建物は、階段が別の形に入っている（part_stair.js の vstFall と同じで、いっしょに沈む）
   vlHurt(b.minX-6,b.maxX+6,b.minZ-6,b.maxZ+6,b.h+4);VW.aoT=.5;}
 // ---- 遠くの物を粗い形にする（meshoptimizer）
 const VSM=new Map();

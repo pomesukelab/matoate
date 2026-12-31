@@ -2190,7 +2190,7 @@ function updateBuildings(dt){
         smoke.emit(x,rand(0,3),z,rand(-3,3),rand(1,4),rand(-3,3),rand(1.4,2.4),.42,.38,.33);
       }
     }
-    if(p>=1){b.state=2;b.mesh.visible=false;addRubble(b);}
+    if(p>=1){b.state=2;b.mesh.visible=false;vstEnd(b);addRubble(b);}
     if(b.insts)syncInst(b);
     const dd=Math.hypot(P.pos.x-(b.minX+b.maxX)/2,P.pos.z-(b.minZ+b.maxZ)/2);
     if(dd<80)G.shake=Math.max(G.shake,.12*(1-dd/80));
@@ -3418,7 +3418,7 @@ function batchBuildings(){
         if(b.stairs)for(const m of b.stairs.ms)if(m.isMesh&&!m.visible&&m.geometry&&!m.geometry.userData.keep){m.geometry.dispose();m.geometry=EMPTYG;}}}
     if(MOB&&!QUEST)lod.traverse(n=>{if(n.isMesh&&n.geometry){const at=n.geometry.attributes;for(const k in at)if(k!=='position')at[k].onUpload(function(){this.array=null;});if(n.geometry.index)n.geometry.index.onUpload(function(){this.array=null;});}});}
 }
-function unbatchB(b){sgFall(b);if(VR.on&&b){vwUnbatch(b);b.bt=null;if(!CULL.live.includes(b.mesh))CULL.live.push(b.mesh);return;}if(!b||!b.bt)return;for(const [mm,o,c] of b.bt){const a=mm.geometry.attributes.position;a.array.fill(0,o*3,(o+c)*3);a.needsUpdate=true;}b.bt=null;if(b.lod)b.lod.visible=true;}
+function unbatchB(b){sgFall(b);vstFall(b);if(VR.on&&b){vwUnbatch(b);b.bt=null;if(!CULL.live.includes(b.mesh))CULL.live.push(b.mesh);return;}if(!b||!b.bt)return;for(const [mm,o,c] of b.bt){const a=mm.geometry.attributes.position;a.array.fill(0,o*3,(o+c)*3);a.needsUpdate=true;}b.bt=null;if(b.lod)b.lod.visible=true;}
 /* ---- suburb: blocks reach the back of the sidewalk; two rows of 10-13 m lots face the two streets. Each lot holds a house set back
    behind its front yard, or a small two-storey apartment, a carport with a car, a vegetable plot or a weedy vacant lot.
    Block walls / fences / hedges run along the lot fronts with a gap at every gate. ---- */
@@ -4461,10 +4461,10 @@ function stairs(x0,x1,z0,dir,H,mat,y0){ // straight flight along z from z0 (dir 
   bridges.push({mesh:m,plats,alive:true,hp:Infinity,minX:x0-1,maxX:x1+1,minZ:Math.min(z0,z0+dir*L)-1,maxZ:Math.max(z0,z0+dir*L)+1,c:new V3((x0+x1)/2,y0+H/2,z0+dir*L/2),fixed:true});
   blocked.push([x0-.5,x1+.5,Math.min(z0,z0+dir*L),Math.max(z0,z0+dir*L)]);}
 // the stair tower comes down with its building
-function dropStairs(b){const S=b.stairs;if(!S)return;b.stairs=null;
+function dropStairs(b){bdLeft(b);const S=b.stairs;if(!S)return;b.stairs=null;
   for(const br of S.br){br.alive=false;if(br.mesh)br.mesh.visible=false;}
   const sl=new Set(S.sl);SLABS=SLABS.filter(x=>!sl.has(x));
-  for(const m of S.ms)m.visible=false;
+  for(const m of S.ms){const g=m.userData.koM;if(g&&g[0])koZero(g[0],g[1],g[2]);m.visible=false;}
   for(const x of S.bx){x.state=2;if(x.mesh)x.mesh.visible=false;if(x.body&&PHYS){PHYS.remove(x.body);x.body=null;}}
   const c=new THREE.Color(.55,.54,.5);for(let k=0;k<8;k++)addDebris(b.minX+rand(-3,b.w+3),rand(2,b.h),b.minZ+rand(-3,b.d+3),rand(.5,1.6),rand(.3,.8),rand(.5,1.6),rand(-4,4),rand(0,4),rand(-4,4),c);}
 function genInfra(type){
@@ -11092,7 +11092,7 @@ function*koSteps(K,par,quiet){const sd=(K.i*977+13)|0,R=mulberry32((Math.round(K
   K.b=koMound(K,D);if(K.b)K.b.rubble.visible=K.b.dust.visible=false;if(D.fb&&!quiet){const q=D.fb;K.fxb={minX:q[0],maxX:q[1],minZ:q[2],maxZ:q[3],w:q[1]-q[0],d:q[3]-q[2],h:q[4],t:-q[5]};}yield;if(quiet){K.t=K.T;yield*koMap(K);}
   // ここで、見えている形と入れかえる
   for(const b of K.bx||[]){b.state=2;if(b.mesh)b.mesh.visible=false;if(b.ap)for(const q of b.ap)atDel(q);if(b.body&&PHYS){PHYS.remove(b.body);b.body=null;}}for(const q of K.ap||[])atDel(q);for(const q of K.sh||[]){q.state=2;if(q.gr)q.gr.shp=q.gr.shp.filter(e=>e!==q.shp[0]);}
-  for(const o of K.M)worldGroup.add(o.mesh);koHide(K);koLive();if(K.gone)K.gone(K);if(NVB)NVB.n=-1;if(quiet){koDone(K);return;}KO().F.push(K);koStartFx(K);if(K.next&&!NET.guest)K.next(K,KO().Q);}
+  for(const o of K.M)worldGroup.add(o.mesh);koHide(K);for(const q of K.bb)bdMark(q[0],q[1],q[2]-.12,q[3]+.05,q[4],q[5]);koLive();if(K.gone)K.gone(K);if(NVB)NVB.n=-1;if(quiet){koDone(K);return;}KO().F.push(K);koStartFx(K);if(K.next&&!NET.guest)K.next(K,KO().Q);}
 // 道の印や交差点の板は、手前に見せる指定（polygonOffset）で描いてある。がれきの山も同じ指定にしないと、遠くで山の上に道の印が出る
 function koRum(k){const o=KO();return (o.rum||(o.rum=[0,2].map(k=>{const m=ruMat(k);m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=k?-8:-7;return m;})))[k];}
 // がれきの山：建物の がれき（part_rub.js）と同じ作り方で、低く敷く
@@ -11160,6 +11160,17 @@ function koFar(E){const c=VR.on?P.pos:camera.position,k=VR.on?1:Math.tan(camera.
 // 止まった形の下になる木・街灯・車は、つぶれる（がれきから、立ったまま突き出さない）
 function koTrim(K,quiet){const q=K.rm;if(!q||K.trim)return;K.trim=1;const y=(x,z,t)=>{const i=Math.floor((x-q.ox)/q.s),j=Math.floor((z-q.oz)/q.s),k=j*q.nx+i;return i<0||j<0||i>=q.nx||j>=q.nz?0:(q.lo&&q.lo[k]*q.u>t?q.g0[k]:q.h[k])*q.u;},m=(x,z,t)=>Math.max(y(x,z,t),y(x+.4,z,t),y(x-.4,z,t),y(x,z+.4,t),y(x,z-.4,t)); // t：物の高さ。それより上にある鉄骨の下では、つぶれない
   bkNear(K.x,K.z,K.r+4,it=>{if(m(it.x,it.z,it.d.he[1]*1.9*it.s)>.7)quiet?breakBk(it,null):breakBk(it,rand(-1.5,1.5),rand(0,1),rand(-1.5,1.5));});for(const p of props)if(p.kind==='car'&&!p.sq&&p.body){const o=p.body.position;if(o.y<3&&Math.abs(o.x-K.x)<K.r+4&&Math.abs(o.z-K.z)<K.r+4&&m(o.x,o.z,1.5)>1.3){p.sq=1;p.hy0=p.he.y;}}}
+// ---- 壊れた物に付いていた物を、宙や がれきの中に残さない
+// 建物（dropStairs から。崩れる瞬間、相方からの合図、途中参加と「続きから」のどれでも通る）：道の細い所では、街灯や電柱の根もとが、建物の壁の中にある。壁が無くなると、柱だけが がれきの中に立って残っていたので、いっしょに倒す（道の側へ）。壁の中にあって見えなかった低い物（自転車など）は、出てこないように、動きなしで消す
+function bdLeft(b){const q=b.state===2,x0=b.minX,x1=b.maxX,z0=b.minZ,z1=b.maxZ,y0=b.y0||0,ho=ruKind(b)==='house';bdMark(x0,x1,y0,(b.top||b.h)+(ho?2.5:.3),z0,z1,ho?1.65:.16);glShopOff(b);if(y0>1)return;
+  bkNear((x0+x1)/2,(z0+z1)/2,Math.hypot(x1-x0,z1-z0)/2,it=>{const a=it.x-x0,c=x1-it.x,d=it.z-z0,e=z1-it.z,m=Math.min(a,c,d,e),h=it.d.he[1]*2*it.s;if(m<0)return;if(q||h<2.6&&m>.35){breakBk(it,null);return;}
+    const on=(x,z)=>bNear(x,z,.1).some(o=>o!==b&&o.state===0&&x>o.minX&&x<o.maxX&&z>o.minZ&&z<o.maxZ),[,ux,uz]=[[a,-1,0],[c,1,0],[d,0,-1],[e,0,1]].map(q=>[q[0]+(h<2.6?0:[1,3].filter(l=>on(it.x+q[1]*(q[0]+l),it.z+q[2]*(q[0]+l))).length*30),q[1],q[2]]).sort((p,q)=>p[0]-q[0])[0]; // いちばん近い壁の外へ。となりの建物が立っている側へは倒さない（すきまで止まる）
+    const v=h<2.6?rand(.5,1.2):h*rand(.26,.36),s=v*rand(-.2,.2),vx=ux?ux*v:s,vz=uz?uz*v:s;breakBk(it,vx,rand(0,.2),vz);
+    const p=props[props.length-1];if(h>=2.6&&p&&p.src===it.d.name&&p.body)p.body.angularVelocity.set(vz*2/h,rand(-.3,.3),-vx*2/h);});} // 高い物は、根もとを支えにして、道の側へまっすぐ倒す（breakBk のままだと、向きがばらばらで、立ったまま止まることがある）
+// 壁に付いた弾の跡、窓のひび、しみを、箱の中の分だけ消す（地面の物は残す）。e：壁から外へ何 m まで（家は、のきと玄関の屋根の分）
+function bdMark(x0,x1,y0,y1,z0,z1,e=.16){const f=(A,k)=>A[k]>x0-e&&A[k]<x1+e&&A[k+2]>z0-e&&A[k+2]<z1+e&&A[k+1]>y0+.12&&A[k+1]<y1,im=(m,n,t)=>{const A=m.instanceMatrix.array;let u=false;for(let i=0;i<n;i++)if(f(A,i*16+12)){A.fill(0,i*16,i*16+16);if(t)t[i]=0;u=true;}if(u)m.instanceMatrix.needsUpdate=true;};
+  im(DECH.m,DECH.used,DECH.t);if(VH.c){im(VH.c,VH.cn|0);const p=VH.g.geometry.attributes.ip,A=p.array;let u=false;for(let i=0,n=VH.gn|0;i<n;i++)if(f(A,i*4)){A[i*4+1]=-300;u=true;}if(u)p.needsUpdate=true;}
+  if(SB.sm)for(let i=0;i<STN;i++)if(SB.se[i]>SB.T&&f(SB.sa,i*20)){SB.se[i]=0;SB.sa[i*20+16]=.001;SB.sup=1;}}
 // ---- 音、ほこり、揺れ
 function koStartFx(K){const S=K.S,c=S.ct;if(K.crush&&!NET.guest){K.cl=buildings.filter(b=>b.obj&&b.state===0&&Math.abs((b.minX+b.maxX)/2-K.x)<K.r&&Math.abs((b.minZ+b.maxZ)/2-K.z)<K.r);for(const b of K.cl)b.maxY=b.top||b.h;}K.lt=K.D.lt||.9;K.nd=0;const b=K.b||{minX:K.x-6,maxX:K.x+6,minZ:K.z-6,maxZ:K.z+6,w:12,d:12,h:8,ty:'rc'};if(!K.sm)sfx.rumble(K.x,K.z,Object.assign({},b,{h:K.y1||10,ty:'rc',kd:K.kd||'rc',insts:null,gt:K.lt+.15}));
   const e=K.sm?.5:1;if(xfOn())for(const [x,y,z] of K.D.puff||[])for(let i=0,n=xfN(2);i<n;i++){const a=rand(0,6.28),v=rand(.5,2.5),q=rand(.30,.38);xfAdd({k:1,f0:.04,delay:rand(0,.1),x:x+rand(-1,1)*e,y:y+rand(-.6,.6)*e,z:z+rand(-1,1)*e,vx:Math.cos(a)*v*e,vy:-rand(.5,2.5)*e,vz:Math.sin(a)*v*e,drag:1.1,s0:1.6*e,s1:(VR.on?5:4.2)*e,life:rand(1.4,2.2),al:.5,roll:rand(-3,3),spin:rand(-.2,.2),r:q,g:q*.93,b:q*.82,gy:-1e4});}
@@ -11209,7 +11220,7 @@ function koHwReg(){const h=KO().hw;if(!h)return;const {xa,xb,z0,z1,H,PZ,ZS,GA,R0
   // 見えている形を、区間ごとに切り分ける。スマホと PC では、このあと twMerge が 1 つにまとめ直す（描く回数は増えない）
   const T=(a,b)=>{if(a===b)return grp(a);const m=(a+b+1)>>1,N=koPl([0,0,1],[0,0,Z[m]]);N.A=T(m,b);N.B=T(a,m-1);return N;},tr=T(0,n-1),S=[],W=worldGroup;let pn=null;
   for(const o of h.ob){if(o.parent!==W||!o.visible)continue;if(o.isInstancedMesh){if(o===h.lamp)continue;const m=new M4();for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);const q=K[seg(m.elements[14])];if(q)q.src.push({im:o,i,nm:'thin'});}continue;}
-    o.updateMatrix();const thin=o.material.transparent||o.material.metalness>=.45&&!o.material.map;S.push({g:o.geometry,m:o.matrix.clone(),mat:o.material,cast:o.castShadow,rc:o.receiveShadow,nm:thin?'thin':0});W.remove(o);}
+    o.updateMatrix();const thin=o.material.transparent||VR.st&&o.material===VST.sign||o.material.metalness>=.45&&!o.material.map;S.push({g:o.geometry,m:o.matrix.clone(),mat:o.material,cast:o.castShadow,rc:o.receiveShadow,nm:thin?'thin':0});W.remove(o);}
   {const m=koJoint(h);S.push({g:m,mat:hwMat(),cast:false});}
   for(const o of koRun(koGeo(S,tr,n))){const mk=(c0,c1)=>{let nv=0;const J=[],at=[];for(let c=c0;c<=c1;c++){at.push([c,nv,o.V[c].length]);for(const i of o.I[c])J.push(i+nv);nv+=o.V[c].length;}if(!J.length)return;const g=new THREE.BufferGeometry(),P=new Float32Array(nv*3),N=new Float32Array(nv*3),X=o.ex.map(([,z,,C])=>new C(nv*z));let v=0;for(let c=c0;c<=c1;c++)for(const a of o.V[c]){P.set([a[1],a[2],a[3]],v*3);N.set([a[4],a[5],a[6]],v*3);let e=7;o.ex.forEach(([,z],i)=>{for(let q=0;q<z;q++)X[i][v*z+q]=a[e++];});v++;}
       g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));o.ex.forEach(([k,z,nz],i)=>g.setAttribute(k,new THREE.BufferAttribute(X[i],z,nz)));g.setIndex(J);const m=new THREE.Mesh(g,o.mat);m.castShadow=o.cast;m.receiveShadow=o.rc;W.add(m);
@@ -11264,12 +11275,18 @@ function koPier(K,par,R,r){const h=K.h,{xa,xb,H,cx,R0}=h,GB=H-2.3,W0=H-2.45,Y=W0
   const up=koPl([0,1,0],[0,Y,0]),low=koPl([r(-.14,.14),1,r(-.1,.1)],[cx,y0,pz],[1,0,0],.34,.55,r(0,1e6)),zb=koPl([r(-.1,.1),0,1],[cx,0,b],[1,0,0],.36,1.05,r(0,1e6)),za=koPl([r(-.1,.1),0,1],[cx,0,a],[1,0,0],.36,1.05,r(0,1e6)),mid=koPl([1,0,r(-.1,.1)],[xs,0,pz],[0,0,1],.34,.8,r(0,1e6));
   zb.A=wing(1,b,z1);zb.B=za;za.B=wing(-1,z0,a);za.A=mid;mid.A=cr;mid.B=cl;for(const i of [0,4])J.push([cl,i|1,cr,i,.12]);up.A=zb;up.B=low;low.A=col;low.B=stub;let T=up;
   const sol=koHwSol(h,z0,z1);sol.push([[cx-1.5,cx+1.5,0,Y,pz-1.2,pz+1.2],0,.2,1],[[cx-3.4,cx+3.4,Y,W0,pz-1.3,pz+1.3],0,.16]);
+  let rest=koLean(h,C,LN);
   if(zs!==undefined){ // 上り口の階段：下と上に折れて倒れる
     const x0=R0+.2,x1=R0+3.2,zm=zs+8,pt=(P)=>[0,1,2,3,4,5,6,7].map(i=>[i&1?x1:x0,P[(i>>2)*2+(i>>1&1)],P[4+(i>>2)]]),s1=C.length;C.push({b:[x0,x1,0,5.8,zs-.2,zm],p:pt([-.3,.9,4.0,5.2,zs-.2,zm]),g:[-.3,-.3,-.3,-.3,r(-.1,.25),r(-.1,.25),-.3,-.3],v:[0,0,0]});C.push({b:[x0,x1,4,H+1,zm,zs+18.7],p:pt([4.0,5.2,H-.7,H+.5,zm,zs+18.7]),g:[r(0,.3),r(-.2,.1),-.3,-.3,r(.1,.6),r(-.2,.2),-.3,-.3],v:[-.5,0,r(-.3,.3)]});
-    const S=koPl([-1,0,0],[xa-.06,0,0]),M=koPl([0,.35,1],[0,4.6,zm],[1,0,0],.12,.6,r(0,1e6));S.A=M;S.B=up;M.A=s1+1;M.B=s1;T=S;for(const i of [0,1,2,3])J.push([s1,i|4,s1+1,i,.35]);Hd.push([s1+1,5,.12],[s1+1,7,.12]);}
+    const S=koPl([-1,0,0],[xa-.06,0,0]),M=koPl([0,.35,1],[0,4.6,zm],[1,0,0],.12,.6,r(0,1e6));S.A=M;S.B=up;M.A=s1+1;M.B=koGate(C,K,s1,x0,x1);T=S;rest=koDoor(h,C,zs,s1,rest);for(const i of [0,1,2,3])J.push([s1,i|4,s1+1,i,.35]);Hd.push([s1+1,5,.12],[s1+1,7,.12]);}
   const pf=[],db=[];for(const x of [-1.4,1.4])pf.push([cx+x,y0,pz-1.4],[cx+x,y0,pz+1.4]);for(const x of [-6,0,6])pf.push([cx+x,H-1.6,a],[cx+x,H-1.6,b]);
   for(let i=0;i<12;i++){const u=i<5;db.push([cx+r(-1.6,1.6)*(u?1:4),u?r(1,3):H-r(.5,2.5),pz+(u?r(-1.5,1.5):r(-4,4)),r(.5,1.6),r(.25,.6),r(.4,1.3),dx*r(1,5)+r(-2.5,2.5),r(-1,4),dz*r(1,4)+r(-2.5,2.5),_rk.setRGB(.60,.59,.56).clone()]);}
-  return {C,T,J,H:Hd,sol,ends:koHwEnds(K),crumb,rest:koLean(h,C,LN),md:[xa-.6,xb+.5,z0+.1,z1-.1,.8],ex:2.3,puff:pf,deb:db,lt:.85};}
+  return {C,T,J,H:Hd,sol,ends:koHwEnds(K),crumb,rest,md:[xa-.6,xb+.5,z0+.1,z1-.1,.8],ex:2.3,puff:pf,deb:db,lt:.85};}
+// 階段の看板：前は、上り口の門が立ったまま残り、道の上の入り口は、うしろの板だけがかたむいて、看板の絵が宙に残った。乱数（R・r）は使わない（前の版の相方やセーブと、がれきの形がずれないように）
+// 上り口の門：階段から離れて、人が来る側（z の小さい側）へばったり倒れる。看板の絵は下になる
+function koGate(C,K,s1,x0,x1){const z=K.zs,k=K.i%3-1;C.push({b:[x0,x1,0,3.42,z-.2,z-.03],g:[0,0,0,0,0,0,0,0],tp:[.12*k,-2.5],w:.10*k,d:0});const N=koPl([0,0,1],[0,0,z-.03]);N.A=s1;N.B=C.length-1;return N;}
+// 道の上の入り口（柱 2 本と板）：道の側へ根もとから倒れて、道の上に寝る。看板の絵（柱と板の面より外にある）は、板の中へ入って見えなくなる
+function koDoor(h,C,zs,s1,ln){const xl=h.xa+.22,y0=h.H+.1,t=1.45,k=Math.cos(t),s=Math.sin(t);return (c,P,N,i)=>{const x=P[i]-xl,z=P[i+2]-zs;if(c>=s1||x<-.2||x>.2||z<15.8||z>18.75)return ln(c,P,N,i);const u=Math.abs(x)>.105?0:x,y=P[i+1]-y0,nx=N[i],ny=N[i+1];P[i]=xl+u*k+y*s;P[i+1]=y0+y*k-u*s;N[i]=nx*k+ny*s;N[i+1]=ny*k-nx*s;};}
 // 橋脚が無くなった：両どなりの渡した区間も落ちる
 function koHwNext(K,Q){for(const k of [K.k-1,K.k+1]){const q=K.h.K[k];if(q&&!q.st)Q.push([rand(.22,.45),q,{x:K.x+rand(-3,3),z:K.pz}]);}}
 // 壊れた区間の、足場、弾をさえぎる板、残った側の切れ口を直す
@@ -12494,10 +12511,13 @@ function glPut(cx,cz,k){const S=GLS.S,R=GLS.R,n=R*2+1,K=glKern(),E=GLS.E,D=GLT.i
 function glOff(it){const p=GLS.P.get(it);if(!p||!GLP.w)return;GLS.P.delete(it);glPut(p[0],p[1],-1);GLT.needsUpdate=true;}
 function glOn(w){GLP.w=0;GLS.P.clear();if(QUEST||VR.on||!w.pools||!GRIDMAP[MAPTYPE]||!BK.lamp)return false;const S=GLS.S,W=S/2;if(!GLS.E){GLS.E=new Float32Array(S*S);GLT.image={data:new Uint8Array(S*S*4),width:S,height:S};}const D=GLT.image.data;GLS.E.fill(0);D.fill(0);
   for(const it of BK.lamp.items)if(it.alive){const p=[Math.floor(it.x+Math.sin(it.yaw)*1.55+W),Math.floor(it.z+Math.cos(it.yaw)*1.55+W)];GLS.P.set(it,p);glPut(p[0],p[1],1);}
-  // 店の前：間口の幅で、歩道へ 5m ほど
-  for(const b of buildings){if(!b.sp||b.state||b.ty==='shed'||b.ty==='house')continue;const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,hw=b.w/2,hd=b.d/2;for(const [nx,nz,L,o] of [[0,1,hw,hd],[0,-1,hw,hd],[1,0,hd,hw],[-1,0,hd,hw]]){if(b.fr?(b.fr[0]!==nx||b.fr[1]!==nz):(nx&&hd*2<=14))continue;
-    const A=Math.ceil(L+2);for(let u=-A;u<=A;u++)for(let v=0;v<7;v++){const x=Math.round(cx+W-.5+nx*(o+v+.5)+(nx?0:u)),z=Math.round(cz+W-.5+nz*(o+v+.5)+(nx?u:0));if(x<0||z<0||x>=S||z>=S)continue;const e=clamp((L+1.2-Math.abs(u))/2.4,0,1)*Math.pow(1-v/7,1.5),q=(z*S+x)*4+1;D[q]=Math.max(D[q],Math.sqrt(e)*255);}}}
+  for(const b of buildings)glShop(b);
   GLT.needsUpdate=true;const n=REALU.night.x,k=(w.night?.8:n>.4?1.3:1)*Math.PI;GLP.x=k;GLP.y=(w.night?.34:.42)*Math.PI;GLP.z=w.night?.10:n>.4?.30:.12;GLP.w=8.6;return true;}
+// 店の前の明かり：間口の幅で、歩道へ 5m ほど。R：書いてよい範囲（ます。無ければ全部）
+function glShop(b,R){if(!b.sp||b.state||b.ty==='shed'||b.ty==='house')return;const S=GLS.S,W=S/2,D=GLT.image.data;{const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,hw=b.w/2,hd=b.d/2;for(const [nx,nz,L,o] of [[0,1,hw,hd],[0,-1,hw,hd],[1,0,hd,hw],[-1,0,hd,hw]]){if(b.fr?(b.fr[0]!==nx||b.fr[1]!==nz):(nx&&hd*2<=14))continue;
+    const A=Math.ceil(L+2);for(let u=-A;u<=A;u++)for(let v=0;v<7;v++){const x=Math.round(cx+W-.5+nx*(o+v+.5)+(nx?0:u)),z=Math.round(cz+W-.5+nz*(o+v+.5)+(nx?u:0));if(x<0||z<0||x>=S||z>=S||R&&(x<R[0]||x>R[1]||z<R[2]||z>R[3]))continue;const e=clamp((L+1.2-Math.abs(u))/2.4,0,1)*Math.pow(1-v/7,1.5),q=(z*S+x)*4+1;D[q]=Math.max(D[q],Math.sqrt(e)*255);}}}}
+// 店が崩れたら、その前の道の明かりも消す（bdLeft から）。となりの店の分は書き直す
+function glShopOff(b){if(!GLP.w||!b.sp)return;const S=GLS.S,W=S/2,D=GLT.image.data,R=[b.minX-8,b.maxX+8,b.minZ-8,b.maxZ+8].map(v=>clamp(Math.round(v+W),0,S-1));for(let z=R[2];z<=R[3];z++)for(let x=R[0];x<=R[1];x++)D[(z*S+x)*4+1]=0;for(const o of buildings)if(o!==b&&o.minX<b.maxX+16&&o.maxX>b.minX-16&&o.minZ<b.maxZ+16&&o.maxZ>b.minZ-16)glShop(o,R);GLT.needsUpdate=true;}
 
 // ================= 窓の奥の部屋（スマホと PC） =================
 // 前は、部屋の絵を 1 枚ずらして見せるだけで、夜は窓が真っ白な板に見えた。部屋を箱と考えて、奥の壁・横の壁・天井の明かり・床を、見る向きから求める（VR の part_win.js と同じ考え方の、軽い形）。
@@ -14330,6 +14350,7 @@ function vwCut(b,L){const FM=VW.far&&VW.far.m,near=L.some(([m])=>m!==FM&&m.visib
 // 崩れる建物を、まとめた形から切り取る（写実版の unbatchB から呼ばれる）
 function vwUnbatch(b){if(!VR.on)return;const L=[];for(const [mm,o,c] of b.bt||[]){const R=mm.userData.vwR;if(R)for(const [m,base,v0,vn] of R){const a=Math.max(o,v0),z=Math.min(o+c,v0+vn);if(z>a)L.push([m,base+a-v0,z-a]);}}
   if(b.vwR){for(const [m,a,,n] of b.vwR)L.push([m,a,n]);b.vwR=null;}const ok=SV.quiet||vwCut(b,L);for(const [m,a,n] of L)vwEraseR(m,a,n);if(b.lod)b.lod.visible=!ok;
+  if(b.stairs){const Q=[];for(const e of VW.parts)if(!e.out&&b.stairs.ms.includes(e.m)){e.out=true;for(const [m,a,,n] of e.rec)Q.push([m,a,n]);}if(Q.length){if(b.state!==2)vwCut(b,Q);for(const [m,a,n] of Q)vwEraseR(m,a,n);}} // 区画に 1 棟だけの建物は、階段が別の形に入っている（part_stair.js の vstFall と同じで、いっしょに沈む）
   vlHurt(b.minX-6,b.maxX+6,b.minZ-6,b.maxZ+6,b.h+4);VW.aoT=.5;}
 // ---- 遠くの物を粗い形にする（meshoptimizer）
 const VSM=new Map(),VSF=typeof FinalizationRegistry==='function'?new FinalizationRegistry(k=>VSM.delete(k)):null,vsSet=(g,k,q)=>{VSM.set(k,q===g?null:q);if(VSF)VSF.register(g,k);return q;};
@@ -15977,7 +15998,17 @@ function vstBuild(p,b){vstMats();const G_=[{p:[],n:[],c:[]},{p:[],n:[],c:[]}],W=
     const t=2.70,s_=p.flip?sB-1.15:sA+.05,E=W(s_,y0,t),F=W(s_+1.1,y0,t),H=W(s_+1.1,y1,t),I=W(s_,y1,t),ux=F[0]-E[0],uz=F[2]-E[2],mx=p.ax==='x'?p.sg:0,mz=p.ax==='x'?0:p.sg;((-uz)*mx+ux*mz>0)?sg(E,F,H,I):sg(F,E,I,H);}
   // 落ちないための見えない仕切り（遊ぶ人だけに効く）
   const wl=[],WL=(s0_,s1_,t0,t1,y0,y1)=>{const a=W(s0_,0,t0),c=W(s1_,0,t1);wl.push([Math.min(a[0],c[0]),Math.max(a[0],c[0]),Math.min(a[2],c[2]),Math.max(a[2],c[2]),y0,y1]);};WL(sA-.02,sB+.02,2.60,2.68,2,p.h+1);{const f=p.flip?[sA,sA+ST_G+.6]:[sB-ST_G-.6,sB];WL(f[0],f[1],1.4,2.62,0,1.1);for(const s of p.flip?[sB-ST_G,sB-.05]:[sA+.05,sA+ST_G])WL(s-.05,s+.05,2.56,2.66,0,2);}WL(sA+ST_G+.16,sB-ST_G-.16,1.31,1.37,0,p.h-ri*.2);const far=p.flip?sA:sB,ne=p.flip?sB:sA;WL(far-.04,far+.04,0,2.64,0,p.h+1);WL(ne-.04,ne+.04,0,2.64,ri*2-.3,p.h+1);
-  const st={b,p,br,ms,walls:wl,path,gate:path[0].clone(),r};VST.list.push(st);b.stairs={br:[br],sl:[],ms,bx:[]};for(let x=Math.floor((r[0]-2)/16);x<=Math.floor((r[1]+2)/16);x++)for(let z=Math.floor((r[2]-2)/16);z<=Math.floor((r[3]+2)/16);z++){const k=x*4096+z;let L=VST.walls.get(k);if(!L)VST.walls.set(k,L=[]);L.push(st);}}
+  const st={b,p,br,ms,walls:wl,path,gate:path[0].clone(),r};VST.list.push(st);for(const m of ms)m.userData.ko=1; /* まとめて描いても、あとで消せるように（dropStairs） */ b.stairs={br:[br],sl:[],ms,bx:[],col,pl:[M,R].map(g=>Uint8Array.from({length:g.p.length/108},(_,i)=>g.c[i*108]>col[0]*1.1?1:0))};for(let x=Math.floor((r[0]-2)/16);x<=Math.floor((r[1]+2)/16);x++)for(let z=Math.floor((r[2]-2)/16);z<=Math.floor((r[3]+2)/16);z++){const k=x*4096+z;let L=VST.walls.get(k);if(!L)VST.walls.set(k,L=[]);L.push(st);}}
+// 崩れる建物の非常階段と看板を、建物といっしょに沈ませる（unbatchB から。前は、崩れ始めた瞬間に、ぱっと消えた）。スマホは、まとめたあとに元の形を捨てているので、まとめた形に残っている頂点（位置だけ）から作り直す：面の向きは 3 点から、色は箱ごとの控え pl（1 は明るい段と床）から、看板の絵の場所は決まった並びから。Quest は vwUnbatch が切り取る
+function vstFall(b){const S=b&&b.stairs;if(!S||!S.pl||VR.on||b.state===2)return;const K=[VST.mat,VST.rail,VST.sign],R=[];
+  if(b.bt){for(const q of b.bt)if(K.includes(q[0].material))R.push(q);}else for(const m of S.ms){const g=m.userData.koM;if(g&&g[0])R.push(g);else if(m.parent&&m.visible)R.push([m,0,m.geometry.attributes.position.count]);}
+  b.mesh.updateWorldMatrix(true,false);const inv=b.mesh.matrixWorld.clone().invert(),UV=[0,0,.5,0,.5,1,0,0,.5,1,0,1];b.vsq=[];
+  for(const [m,o,c] of R){m.updateWorldMatrix(true,false);const k=K.indexOf(m.material),e=m.matrixWorld.elements,A=m.geometry.attributes.position.array,z=k<2?3:2,P=new Float32Array(c*3),N=new Float32Array(c*3),X=new Float32Array(c*z);
+    for(let i=0;i<c*3;i++)P[i]=A[o*3+i]+e[12+i%3];
+    if(k>1)for(let i=0;i<c;i++){N[i*3+1]=1;X[i*2]=UV[i%6*2];X[i*2+1]=UV[i%6*2+1];}
+    else for(let i=0;i<c*3;i+=9){const ux=P[i+3]-P[i],uy=P[i+4]-P[i+1],uz=P[i+5]-P[i+2],vx=P[i+6]-P[i],vy=P[i+7]-P[i+1],vz=P[i+8]-P[i+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1,f=S.pl[k][i/108|0]?1.25:1;for(let q=i;q<i+9;q+=3){N[q]=nx/l;N[q+1]=ny/l;N[q+2]=nz/l;for(let j=0;j<3;j++)X[q+j]=S.col[j]*f;}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute(k<2?'color':'uv',new THREE.BufferAttribute(X,z));const q=new THREE.Mesh(g,K[k]);q.castShadow=k<2;q.receiveShadow=true;inv.decompose(q.position,q.quaternion,q.scale);b.mesh.add(q);b.vsq.push(q);}}
+function vstEnd(b){for(const q of b.vsq||[]){b.mesh.remove(q);q.geometry.dispose();}b.vsq=null;}
 // 高架道路の階段（patch_stair.py）の看板：上り口の横と、入り口の上の両面。1 つの形にまとめる
 function vstDeck(ZS,R0,xa,H){vstMats();const P=[],N=[],U=[],I=[],q=(x0,z0,x1,z1,y0,y1,up)=>{const k=P.length/3,l=Math.hypot(x1-x0,z1-z0),nx=-(z1-z0)/l,nz=(x1-x0)/l,v=up?.5:0;for(const [x,z,y,u,w] of [[x0,z0,y0,.5,0],[x1,z1,y0,1,0],[x1,z1,y1,1,.5],[x0,z0,y1,.5,.5]]){P.push(x,y,z);N.push(nx,0,nz);U.push(u,w+v);}I.push(k,k+1,k+2,k,k+2,k+3);};
   for(const z of ZS){const c=z+17.275;q(xa+.11,c-.9,xa+.11,c+.9,H+2.1,H+3,true);q(xa+.33,c+.9,xa+.33,c-.9,H+2.1,H+3,false);   // 入り口の上（踊り場の側＝高架道路、道路の側＝地上へ）
@@ -16325,7 +16356,7 @@ function coOut(){if(NET.role==='guest'&&NET.room)NET.room.presence({g:{nick:nick
 function coGo(){const b=$('goBtn'),g=NET.role==='guest';if(!b)return;b.disabled=g;if(g)b.textContent='ホストの出撃を待っています';else if(NET.role==='host'&&NET.matePeer&&b.className==='go')b.textContent=`二人で出撃（${DIFFS[diffIdx].name}）`;}
 function coWant(){if(NET.role!=='guest'||!NET.room)return;NET.want=1;NET.room.presence({g:{nick:nickOf(),mn:MISSIONS.length,cw:1,want:1}}).catch(()=>{});coopMsg('作戦に加わっています…');}
 // 壊れた建物を、崩れる動きなしで消す（途中参加のとき）
-function coGone(b){b.hp=0;unbatchB(b);b.state=2;if(b.mesh)b.mesh.visible=false;if(b.insts)try{b.t=9;b.mesh.position.y=-99;syncInst(b);}catch(e){}if(b.body&&PHYS){PHYS.remove(b.body);b.body=null;}dropStairs(b);try{addRubble(b);}catch(e){}}
+function coGone(b){b.hp=0;b.state=2;unbatchB(b);if(b.mesh)b.mesh.visible=false;if(b.insts)try{b.t=9;b.mesh.position.y=-99;syncInst(b);}catch(e){}if(b.body&&PHYS){PHYS.remove(b.body);b.body=null;}dropStairs(b);try{addRubble(b);}catch(e){}}
 // 部屋を作った側のスマホの画面が閉じている間（別のアプリ、電話）は、作戦が止まる。相方に知らせて、戻るまで 90 秒は作戦の中で待ってもらう（線は 12 秒で切れたとみなし、つなぎ直しをくり返す）
 document.addEventListener('visibilitychange',()=>{if(NET.role==='host'&&NET.room&&NET.on&&!VR.on)NET.room.emit('ctl',{t:'away',v:document.hidden?1:0}).catch(()=>{});});
 addEventListener('pagehide',e=>{if(!e.persisted&&NET.room&&NET.room.bye)NET.room.bye();}); // ページを閉じた・読み直したときは、戻るのを待たせず、すぐ知らせる

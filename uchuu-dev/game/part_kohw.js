@@ -14,7 +14,7 @@ function koHwReg(){const h=KO().hw;if(!h)return;const {xa,xb,z0,z1,H,PZ,ZS,GA,R0
   // 見えている形を、区間ごとに切り分ける。スマホと PC では、このあと twMerge が 1 つにまとめ直す（描く回数は増えない）
   const T=(a,b)=>{if(a===b)return grp(a);const m=(a+b+1)>>1,N=koPl([0,0,1],[0,0,Z[m]]);N.A=T(m,b);N.B=T(a,m-1);return N;},tr=T(0,n-1),S=[],W=worldGroup;let pn=null;
   for(const o of h.ob){if(o.parent!==W||!o.visible)continue;if(o.isInstancedMesh){if(o===h.lamp)continue;const m=new M4();for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);const q=K[seg(m.elements[14])];if(q)q.src.push({im:o,i,nm:'thin'});}continue;}
-    o.updateMatrix();const thin=o.material.transparent||o.material.metalness>=.45&&!o.material.map;S.push({g:o.geometry,m:o.matrix.clone(),mat:o.material,cast:o.castShadow,rc:o.receiveShadow,nm:thin?'thin':0});W.remove(o);}
+    o.updateMatrix();const thin=o.material.transparent||VR.st&&o.material===VST.sign||o.material.metalness>=.45&&!o.material.map;S.push({g:o.geometry,m:o.matrix.clone(),mat:o.material,cast:o.castShadow,rc:o.receiveShadow,nm:thin?'thin':0});W.remove(o);}
   {const m=koJoint(h);S.push({g:m,mat:hwMat(),cast:false});}
   for(const o of koRun(koGeo(S,tr,n))){const mk=(c0,c1)=>{let nv=0;const J=[],at=[];for(let c=c0;c<=c1;c++){at.push([c,nv,o.V[c].length]);for(const i of o.I[c])J.push(i+nv);nv+=o.V[c].length;}if(!J.length)return;const g=new THREE.BufferGeometry(),P=new Float32Array(nv*3),N=new Float32Array(nv*3),X=o.ex.map(([,z,,C])=>new C(nv*z));let v=0;for(let c=c0;c<=c1;c++)for(const a of o.V[c]){P.set([a[1],a[2],a[3]],v*3);N.set([a[4],a[5],a[6]],v*3);let e=7;o.ex.forEach(([,z],i)=>{for(let q=0;q<z;q++)X[i][v*z+q]=a[e++];});v++;}
       g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));o.ex.forEach(([k,z,nz],i)=>g.setAttribute(k,new THREE.BufferAttribute(X[i],z,nz)));g.setIndex(J);const m=new THREE.Mesh(g,o.mat);m.castShadow=o.cast;m.receiveShadow=o.rc;W.add(m);
@@ -69,12 +69,18 @@ function koPier(K,par,R,r){const h=K.h,{xa,xb,H,cx,R0}=h,GB=H-2.3,W0=H-2.45,Y=W0
   const up=koPl([0,1,0],[0,Y,0]),low=koPl([r(-.14,.14),1,r(-.1,.1)],[cx,y0,pz],[1,0,0],.34,.55,r(0,1e6)),zb=koPl([r(-.1,.1),0,1],[cx,0,b],[1,0,0],.36,1.05,r(0,1e6)),za=koPl([r(-.1,.1),0,1],[cx,0,a],[1,0,0],.36,1.05,r(0,1e6)),mid=koPl([1,0,r(-.1,.1)],[xs,0,pz],[0,0,1],.34,.8,r(0,1e6));
   zb.A=wing(1,b,z1);zb.B=za;za.B=wing(-1,z0,a);za.A=mid;mid.A=cr;mid.B=cl;for(const i of [0,4])J.push([cl,i|1,cr,i,.12]);up.A=zb;up.B=low;low.A=col;low.B=stub;let T=up;
   const sol=koHwSol(h,z0,z1);sol.push([[cx-1.5,cx+1.5,0,Y,pz-1.2,pz+1.2],0,.2,1],[[cx-3.4,cx+3.4,Y,W0,pz-1.3,pz+1.3],0,.16]);
+  let rest=koLean(h,C,LN);
   if(zs!==undefined){ // 上り口の階段：下と上に折れて倒れる
     const x0=R0+.2,x1=R0+3.2,zm=zs+8,pt=(P)=>[0,1,2,3,4,5,6,7].map(i=>[i&1?x1:x0,P[(i>>2)*2+(i>>1&1)],P[4+(i>>2)]]),s1=C.length;C.push({b:[x0,x1,0,5.8,zs-.2,zm],p:pt([-.3,.9,4.0,5.2,zs-.2,zm]),g:[-.3,-.3,-.3,-.3,r(-.1,.25),r(-.1,.25),-.3,-.3],v:[0,0,0]});C.push({b:[x0,x1,4,H+1,zm,zs+18.7],p:pt([4.0,5.2,H-.7,H+.5,zm,zs+18.7]),g:[r(0,.3),r(-.2,.1),-.3,-.3,r(.1,.6),r(-.2,.2),-.3,-.3],v:[-.5,0,r(-.3,.3)]});
-    const S=koPl([-1,0,0],[xa-.06,0,0]),M=koPl([0,.35,1],[0,4.6,zm],[1,0,0],.12,.6,r(0,1e6));S.A=M;S.B=up;M.A=s1+1;M.B=s1;T=S;for(const i of [0,1,2,3])J.push([s1,i|4,s1+1,i,.35]);Hd.push([s1+1,5,.12],[s1+1,7,.12]);}
+    const S=koPl([-1,0,0],[xa-.06,0,0]),M=koPl([0,.35,1],[0,4.6,zm],[1,0,0],.12,.6,r(0,1e6));S.A=M;S.B=up;M.A=s1+1;M.B=koGate(C,K,s1,x0,x1);T=S;rest=koDoor(h,C,zs,s1,rest);for(const i of [0,1,2,3])J.push([s1,i|4,s1+1,i,.35]);Hd.push([s1+1,5,.12],[s1+1,7,.12]);}
   const pf=[],db=[];for(const x of [-1.4,1.4])pf.push([cx+x,y0,pz-1.4],[cx+x,y0,pz+1.4]);for(const x of [-6,0,6])pf.push([cx+x,H-1.6,a],[cx+x,H-1.6,b]);
   for(let i=0;i<12;i++){const u=i<5;db.push([cx+r(-1.6,1.6)*(u?1:4),u?r(1,3):H-r(.5,2.5),pz+(u?r(-1.5,1.5):r(-4,4)),r(.5,1.6),r(.25,.6),r(.4,1.3),dx*r(1,5)+r(-2.5,2.5),r(-1,4),dz*r(1,4)+r(-2.5,2.5),_rk.setRGB(.60,.59,.56).clone()]);}
-  return {C,T,J,H:Hd,sol,ends:koHwEnds(K),crumb,rest:koLean(h,C,LN),md:[xa-.6,xb+.5,z0+.1,z1-.1,.8],ex:2.3,puff:pf,deb:db,lt:.85};}
+  return {C,T,J,H:Hd,sol,ends:koHwEnds(K),crumb,rest,md:[xa-.6,xb+.5,z0+.1,z1-.1,.8],ex:2.3,puff:pf,deb:db,lt:.85};}
+// 階段の看板：前は、上り口の門が立ったまま残り、道の上の入り口は、うしろの板だけがかたむいて、看板の絵が宙に残った。乱数（R・r）は使わない（前の版の相方やセーブと、がれきの形がずれないように）
+// 上り口の門：階段から離れて、人が来る側（z の小さい側）へばったり倒れる。看板の絵は下になる
+function koGate(C,K,s1,x0,x1){const z=K.zs,k=K.i%3-1;C.push({b:[x0,x1,0,3.42,z-.2,z-.03],g:[0,0,0,0,0,0,0,0],tp:[.12*k,-2.5],w:.10*k,d:0});const N=koPl([0,0,1],[0,0,z-.03]);N.A=s1;N.B=C.length-1;return N;}
+// 道の上の入り口（柱 2 本と板）：道の側へ根もとから倒れて、道の上に寝る。看板の絵（柱と板の面より外にある）は、板の中へ入って見えなくなる
+function koDoor(h,C,zs,s1,ln){const xl=h.xa+.22,y0=h.H+.1,t=1.45,k=Math.cos(t),s=Math.sin(t);return (c,P,N,i)=>{const x=P[i]-xl,z=P[i+2]-zs;if(c>=s1||x<-.2||x>.2||z<15.8||z>18.75)return ln(c,P,N,i);const u=Math.abs(x)>.105?0:x,y=P[i+1]-y0,nx=N[i],ny=N[i+1];P[i]=xl+u*k+y*s;P[i+1]=y0+y*k-u*s;N[i]=nx*k+ny*s;N[i+1]=ny*k-nx*s;};}
 // 橋脚が無くなった：両どなりの渡した区間も落ちる
 function koHwNext(K,Q){for(const k of [K.k-1,K.k+1]){const q=K.h.K[k];if(q&&!q.st)Q.push([rand(.22,.45),q,{x:K.x+rand(-3,3),z:K.pz}]);}}
 // 壊れた区間の、足場、弾をさえぎる板、残った側の切れ口を直す

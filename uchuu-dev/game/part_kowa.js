@@ -137,7 +137,7 @@ function*koSteps(K,par,quiet){const sd=(K.i*977+13)|0,R=mulberry32((Math.round(K
   K.b=koMound(K,D);if(K.b)K.b.rubble.visible=K.b.dust.visible=false;if(D.fb&&!quiet){const q=D.fb;K.fxb={minX:q[0],maxX:q[1],minZ:q[2],maxZ:q[3],w:q[1]-q[0],d:q[3]-q[2],h:q[4],t:-q[5]};}yield;if(quiet){K.t=K.T;yield*koMap(K);}
   // ここで、見えている形と入れかえる
   for(const b of K.bx||[]){b.state=2;if(b.mesh)b.mesh.visible=false;if(b.ap)for(const q of b.ap)atDel(q);if(b.body&&PHYS){PHYS.remove(b.body);b.body=null;}}for(const q of K.ap||[])atDel(q);for(const q of K.sh||[]){q.state=2;if(q.gr)q.gr.shp=q.gr.shp.filter(e=>e!==q.shp[0]);}
-  for(const o of K.M)worldGroup.add(o.mesh);koHide(K);koLive();if(K.gone)K.gone(K);if(NVB)NVB.n=-1;if(quiet){koDone(K);return;}KO().F.push(K);koStartFx(K);if(K.next&&!NET.guest)K.next(K,KO().Q);}
+  for(const o of K.M)worldGroup.add(o.mesh);koHide(K);for(const q of K.bb)bdMark(q[0],q[1],q[2]-.12,q[3]+.05,q[4],q[5]);koLive();if(K.gone)K.gone(K);if(NVB)NVB.n=-1;if(quiet){koDone(K);return;}KO().F.push(K);koStartFx(K);if(K.next&&!NET.guest)K.next(K,KO().Q);}
 // 道の印や交差点の板は、手前に見せる指定（polygonOffset）で描いてある。がれきの山も同じ指定にしないと、遠くで山の上に道の印が出る
 function koRum(k){const o=KO();return (o.rum||(o.rum=[0,2].map(k=>{const m=ruMat(k);m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=k?-8:-7;return m;})))[k];}
 // がれきの山：建物の がれき（part_rub.js）と同じ作り方で、低く敷く
@@ -205,6 +205,17 @@ function koFar(E){const c=VR.on?P.pos:camera.position,k=VR.on?1:Math.tan(camera.
 // 止まった形の下になる木・街灯・車は、つぶれる（がれきから、立ったまま突き出さない）
 function koTrim(K,quiet){const q=K.rm;if(!q||K.trim)return;K.trim=1;const y=(x,z,t)=>{const i=Math.floor((x-q.ox)/q.s),j=Math.floor((z-q.oz)/q.s),k=j*q.nx+i;return i<0||j<0||i>=q.nx||j>=q.nz?0:(q.lo&&q.lo[k]*q.u>t?q.g0[k]:q.h[k])*q.u;},m=(x,z,t)=>Math.max(y(x,z,t),y(x+.4,z,t),y(x-.4,z,t),y(x,z+.4,t),y(x,z-.4,t)); // t：物の高さ。それより上にある鉄骨の下では、つぶれない
   bkNear(K.x,K.z,K.r+4,it=>{if(m(it.x,it.z,it.d.he[1]*1.9*it.s)>.7)quiet?breakBk(it,null):breakBk(it,rand(-1.5,1.5),rand(0,1),rand(-1.5,1.5));});for(const p of props)if(p.kind==='car'&&!p.sq&&p.body){const o=p.body.position;if(o.y<3&&Math.abs(o.x-K.x)<K.r+4&&Math.abs(o.z-K.z)<K.r+4&&m(o.x,o.z,1.5)>1.3){p.sq=1;p.hy0=p.he.y;}}}
+// ---- 壊れた物に付いていた物を、宙や がれきの中に残さない
+// 建物（dropStairs から。崩れる瞬間、相方からの合図、途中参加と「続きから」のどれでも通る）：道の細い所では、街灯や電柱の根もとが、建物の壁の中にある。壁が無くなると、柱だけが がれきの中に立って残っていたので、いっしょに倒す（道の側へ）。壁の中にあって見えなかった低い物（自転車など）は、出てこないように、動きなしで消す
+function bdLeft(b){const q=b.state===2,x0=b.minX,x1=b.maxX,z0=b.minZ,z1=b.maxZ,y0=b.y0||0,ho=ruKind(b)==='house';bdMark(x0,x1,y0,(b.top||b.h)+(ho?2.5:.3),z0,z1,ho?1.65:.16);glShopOff(b);if(y0>1)return;
+  bkNear((x0+x1)/2,(z0+z1)/2,Math.hypot(x1-x0,z1-z0)/2,it=>{const a=it.x-x0,c=x1-it.x,d=it.z-z0,e=z1-it.z,m=Math.min(a,c,d,e),h=it.d.he[1]*2*it.s;if(m<0)return;if(q||h<2.6&&m>.35){breakBk(it,null);return;}
+    const on=(x,z)=>bNear(x,z,.1).some(o=>o!==b&&o.state===0&&x>o.minX&&x<o.maxX&&z>o.minZ&&z<o.maxZ),[,ux,uz]=[[a,-1,0],[c,1,0],[d,0,-1],[e,0,1]].map(q=>[q[0]+(h<2.6?0:[1,3].filter(l=>on(it.x+q[1]*(q[0]+l),it.z+q[2]*(q[0]+l))).length*30),q[1],q[2]]).sort((p,q)=>p[0]-q[0])[0]; // いちばん近い壁の外へ。となりの建物が立っている側へは倒さない（すきまで止まる）
+    const v=h<2.6?rand(.5,1.2):h*rand(.26,.36),s=v*rand(-.2,.2),vx=ux?ux*v:s,vz=uz?uz*v:s;breakBk(it,vx,rand(0,.2),vz);
+    const p=props[props.length-1];if(h>=2.6&&p&&p.src===it.d.name&&p.body)p.body.angularVelocity.set(vz*2/h,rand(-.3,.3),-vx*2/h);});} // 高い物は、根もとを支えにして、道の側へまっすぐ倒す（breakBk のままだと、向きがばらばらで、立ったまま止まることがある）
+// 壁に付いた弾の跡、窓のひび、しみを、箱の中の分だけ消す（地面の物は残す）。e：壁から外へ何 m まで（家は、のきと玄関の屋根の分）
+function bdMark(x0,x1,y0,y1,z0,z1,e=.16){const f=(A,k)=>A[k]>x0-e&&A[k]<x1+e&&A[k+2]>z0-e&&A[k+2]<z1+e&&A[k+1]>y0+.12&&A[k+1]<y1,im=(m,n,t)=>{const A=m.instanceMatrix.array;let u=false;for(let i=0;i<n;i++)if(f(A,i*16+12)){A.fill(0,i*16,i*16+16);if(t)t[i]=0;u=true;}if(u)m.instanceMatrix.needsUpdate=true;};
+  im(DECH.m,DECH.used,DECH.t);if(VH.c){im(VH.c,VH.cn|0);const p=VH.g.geometry.attributes.ip,A=p.array;let u=false;for(let i=0,n=VH.gn|0;i<n;i++)if(f(A,i*4)){A[i*4+1]=-300;u=true;}if(u)p.needsUpdate=true;}
+  if(SB.sm)for(let i=0;i<STN;i++)if(SB.se[i]>SB.T&&f(SB.sa,i*20)){SB.se[i]=0;SB.sa[i*20+16]=.001;SB.sup=1;}}
 // ---- 音、ほこり、揺れ
 function koStartFx(K){const S=K.S,c=S.ct;if(K.crush&&!NET.guest){K.cl=buildings.filter(b=>b.obj&&b.state===0&&Math.abs((b.minX+b.maxX)/2-K.x)<K.r&&Math.abs((b.minZ+b.maxZ)/2-K.z)<K.r);for(const b of K.cl)b.maxY=b.top||b.h;}K.lt=K.D.lt||.9;K.nd=0;const b=K.b||{minX:K.x-6,maxX:K.x+6,minZ:K.z-6,maxZ:K.z+6,w:12,d:12,h:8,ty:'rc'};if(!K.sm)sfx.rumble(K.x,K.z,Object.assign({},b,{h:K.y1||10,ty:'rc',kd:K.kd||'rc',insts:null,gt:K.lt+.15}));
   const e=K.sm?.5:1;if(xfOn())for(const [x,y,z] of K.D.puff||[])for(let i=0,n=xfN(2);i<n;i++){const a=rand(0,6.28),v=rand(.5,2.5),q=rand(.30,.38);xfAdd({k:1,f0:.04,delay:rand(0,.1),x:x+rand(-1,1)*e,y:y+rand(-.6,.6)*e,z:z+rand(-1,1)*e,vx:Math.cos(a)*v*e,vy:-rand(.5,2.5)*e,vz:Math.sin(a)*v*e,drag:1.1,s0:1.6*e,s1:(VR.on?5:4.2)*e,life:rand(1.4,2.2),al:.5,roll:rand(-3,3),spin:rand(-.2,.2),r:q,g:q*.93,b:q*.82,gy:-1e4});}
