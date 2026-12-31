@@ -18,6 +18,8 @@ function alOff(n){fwdFlat(_alF);rightV(_alR);const K=ALY.keep*ALY.keep,
 function alTurn(n,x,z){const e=n.wat;_alV.x=x;_alV.z=z;if(!e||e.dead||e.aggro)return _alV;let a=e.pos.x-n.pos.x,b=e.pos.z-n.pos.z;const d=Math.sqrt(a*a+b*b)||1;if(d>30)return _alV;a/=d;b/=d;
   if(x*a+z*b>0){const s=(z*a-x*b>=0?1:-1)*Math.sqrt(x*x+z*z);_alV.x=-b*s;_alV.z=a*s;}
   if(d<22){const k=Math.min(5,(22-d)*.8);_alV.x-=a*k;_alV.z-=b*k;}return _alV;}
+// ロケット弾：すぐそば（14m まで）の手すり、壁、道路の面、車に当たる向きでは撃たず、あいてから撃つ。前は、高架道路の上から下の敵をねらうと手すりで破裂して、自分の前が火と煙で見えなくなっていた。調べ方は、飛んでいるロケット弾の当たりと同じ（atClr）なので、弾が通りぬける物（木、街灯、塀）は数えない
+function alWall(o,d){AT_PR.length=0;for(const p of props){const c=propPos(p);if(Math.abs(c.x-o.x)<14+p.r&&Math.abs(c.z-o.z)<14+p.r)AT_PR.push(p);}return atClr(o,d,14)<14;}
 // ロケット弾：爆風か通り道に、気づいていない敵がいるときは撃たない
 function alHold(o,c){let u=false;for(const e of enemies){if(e.dead||e.aggro)continue;u=true;if(Math.hypot(e.pos.x-c.x,e.pos.z-c.z)<7+e.r)return true;}
   if(!u)return false;const d=_alF.copy(c).sub(o),L=d.length()||1,h=rayWorld(o,d.divideScalar(L),.3,L);return h.kind==='enemy'&&!h.obj.aggro;}

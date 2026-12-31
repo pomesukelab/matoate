@@ -276,9 +276,14 @@ function atCaveT(o,d,a,L){const C=t=>caveOut(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t);if(C
 // 照準（画面のまん中）の前を、カメラと自分の間にある岩の出っぱりや屋根のはしがふさぐときは、ふさがない所までカメラを寄せる。前は、照準には壁が見えているのに、弾はその壁の先へ飛んでいた。
 // p＝カメラが見る人の頭の上、d＝そこからカメラへの向き、f＝見ている向き、t＝壁にぶつからない長さ、L＝壁がないときの長さ。壁にはすぐに押され（めりこまない）、照準をあけるときは .15 秒ほどで寄り、もどるときは .4 秒ほどかける（前は、壁のはしを通りすぎるたびに、カメラが 1 コマで行ったり来たりしていた）
 function atCamT(p,d,f,t,L,dt){if(VR.on||VEH.cur||G.state==='title'){camOff.v=t/L;return t;}
+  t=atCamSt(p,d,t);
   const ok=q=>{const s=_mzP.copy(p).addScaledVector(d,q),n=.9*camOff.w*q/L+.25;if(n<.5)return true;atHitB(s,f,0,n);if(AH.b)return false;if(CAVE)for(let k=.2;k<n;k+=.5)if(caveOut(s.x+f.x*k,s.y+f.y*k,s.z+f.z*k))return false;return true;};
   let u=t;if(!ok(t)){let a=t-.7,b=t;while(a>.4&&!ok(a)){b=a;a-=.7;}if(a<.4)a=Math.min(.4,t);for(let i=0;i<4;i++){const m=(a+b)/2;if(ok(m))a=m;else b=m;}u=a;}
   const h=t/L,r=u/L;let v=Math.min(h,camOff.v===undefined?h:camOff.v);v+=(r-v)*Math.min(1,dt*(r<v?10:4));if(Math.abs(r-v)<.002)v=r;camOff.v=v;return L*v;}
+// 高架道路の階段と、歩道橋の階段：下りるとき、うしろのカメラが階段の下へもぐって、画面がまっ黒になっていた。足もとの段から、つながった段をうしろへたどって、その 55cm 上でカメラを止める。ビルの非常階段（vst）は、すき間から先が見えるので、前のまま
+function atCamSt(p,d,t){const x1=p.x+d.x*t,z1=p.z+d.z*t;for(const b of bridges){const S=b.plats;if(!b.alive||b.vst||S.length<8||b.maxX<Math.min(p.x,x1)||b.minX>Math.max(p.x,x1)||b.maxZ<Math.min(p.z,z1)||b.minZ>Math.max(p.z,z1))continue;
+    let g=P.floorY||0,f0=2,s0=0;for(let s=.3;s<=t+.3;s+=.3){const x=p.x+d.x*s,z=p.z+d.z*s;let m=1.1,h=g;for(const q of S)if(x>q.minX-.3&&x<q.maxX+.3&&z>=q.minZ-.01&&z<=q.maxZ+.01){const a=Math.abs(q.top-g);if(a<m){m=a;h=q.top;}}
+      if(m===1.1)continue;g=h;const k=p.y+d.y*s-h-.55;if(k<0){t=Math.min(t,Math.max(.6,s0+(s-s0)*f0/(f0-k)));break;}f0=k;s0=s;}}return t;}
 // カメラが見る点の高さ。ふだんは足から 2.6m（頭の少し上）。家ののきや玄関のひさしの下では、天井の 30cm 下（低くても、頭のすぐ上の 1.95m）まで下げる。前は、のきの板の中にカメラが入って、画面が板でうまっていた
 const AT_SKY=new V3(0,1,0);function atHead(dt){let h=2.6;if(!(VR.on||VEH.cur||G.state==='title')){const t=atHitB(_mzP.set(P.pos.x,P.pos.y+1.5,P.pos.z),AT_SKY,0,1.4);if(AH.b)h=clamp(1.2+t,1.95,2.6);if(CW&&CW.D)h=cwHead(h);}const c=camOff.h||h;return camOff.h=c+(h-c)*Math.min(1,dt*(h<c?12:5));}
 // カメラが壁に押されて自分に近づいたら、狙いの計算を始める所（camOff.dist）も近づける。前は、いつも 8.2m うしろにいるつもりで計算していたので、壁を背にすると、目の前の敵と壁を、弾が素通りしていた。

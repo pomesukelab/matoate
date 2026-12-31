@@ -3211,7 +3211,7 @@ function genStreets(){
   for(const s of sp.lamp){if(isBlocked(s.x,s.z,.6))continue;const it=bk('lamp',s.x,s.z,s.yaw);it.pool=pools.length;pools.push(new V3(s.x+Math.sin(s.yaw)*1.6,.04,s.z+Math.cos(s.yaw)*1.6));}
   const tstep=(HQ?1:2)*(MAPTYPE==='suburb'?2:1),nT=Math.floor(sp.tree.length/tstep),TK=['treeS','ginkgo','zelkova','cherry','treeS','pine'];
   for(let i=0;i<nT;i++){const s=sp.tree[i*tstep];if(isBlocked(s.x,s.z,1))continue;const v=rand(.8,1.15);const vert=Math.abs(Math.sin(s.yaw))>.5,idx=Math.round(((vert?s.x:s.z)-ORG)/PITCH);const kind=TK[(idx*5+(vert?0:3))%TK.length];{const it=bk(kind,s.x,s.z,rand(0,6),rand(.85,1.2),new THREE.Color(v,v*rand(.95,1.08),v));it.st=vert?1:2;}}
-  const poles=[];for(const s of sp.pole){if(isBlocked(s.x,s.z,.6))continue;poles.push(bk('pole',s.x,s.z,s.yaw));}
+  const poles=[];for(const s of sp.pole){if(isBlocked(s.x,s.z,.6))continue;{const u=GRIDMAP[MAPTYPE]&&Math.abs(Math.sin(s.yaw))>.5&&s.x>ORG+PITCH*2+3&&s.x<ORG+PITCH*2+RW;poles.push(bk('pole',s.x,s.z,s.yaw,u?.7:1));}}
   // (the parapets of the elevated expressway are in the blocked list as long thin strips 9 m up: they do not block a pole on the ground)
   const sigBlocked=(x,z)=>{for(const b of blocked){const w=b[1]-b[0],d=b[3]-b[2];if((w<1&&d>300)||(d<1&&w>300))continue;if(x>b[0]-.6&&x<b[1]+.6&&z>b[2]-.6&&z<b[3]+.6)return true;}return false;};
   for(const s of sp.sign)if(!sigBlocked(s.x,s.z)){bk(s.k,s.x,s.z,s.yaw);if(RND$()<.22)bk('sign',s.x-s.ox*.8+rand(-.1,.1),s.z-s.oz*.8+rand(-.1,.1),Math.atan2(s.ox,s.oz));}
@@ -3238,7 +3238,7 @@ function genStreets(){
     for(let i=0;i+1<L.length;i++){const a=L[i],b=L[i+1];const span=Math.hypot(b.x-a.x,b.z-a.z);if(span>60||VR.st&&vstCross(a.x,a.z,b.x,b.z))continue;
       const w={from:wire.length/3,to:0,cut:false};const cx=Math.cos(a.yaw),cz=-Math.sin(a.yaw);
       for(const [h,o] of [[8.95,-.8],[8.95,.8],[8.25,-.55],[8.25,.55]])for(let s=0;s<10;s++){const u0=s/10,u1=(s+1)/10;
-        wire.push(a.x+(b.x-a.x)*u0+cx*o,h-1.1*(1-(2*u0-1)**2),a.z+(b.z-a.z)*u0+cz*o,a.x+(b.x-a.x)*u1+cx*o,h-1.1*(1-(2*u1-1)**2),a.z+(b.z-a.z)*u1+cz*o);}
+        wire.push(a.x+(b.x-a.x)*u0+cx*o,h*a.s-1.1*(1-(2*u0-1)**2),a.z+(b.z-a.z)*u0+cz*o,a.x+(b.x-a.x)*u1+cx*o,h*a.s-1.1*(1-(2*u1-1)**2),a.z+(b.z-a.z)*u1+cz*o);}
       w.to=wire.length/3;wireSpans.push(w);(a.wires=a.wires||[]).push(w);(b.wires=b.wires||[]).push(w);}}
   wireGeo=new THREE.BufferGeometry();wireGeo.setAttribute('position',new THREE.Float32BufferAttribute(wire.length?wire:[0,0,0,0,0,0],3));
   const wl=new THREE.LineSegments(wireGeo,new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying float vD;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}',fragmentShader:'varying float vD;void main(){gl_FragColor=vec4(vec3(.007),clamp(10./max(vD,1.),0.,.92));}'}));wl.frustumCulled=false;worldGroup.add(wl);
@@ -7513,9 +7513,14 @@ function atCaveT(o,d,a,L){if(CW.D){const t=cwRay(_cwO.copy(o).addScaledVector(d,
 // 照準（画面のまん中）の前を、カメラと自分の間にある岩の出っぱりや屋根のはしがふさぐときは、ふさがない所までカメラを寄せる。前は、照準には壁が見えているのに、弾はその壁の先へ飛んでいた。
 // p＝カメラが見る人の頭の上、d＝そこからカメラへの向き、f＝見ている向き、t＝壁にぶつからない長さ、L＝壁がないときの長さ。壁にはすぐに押され（めりこまない）、照準をあけるときは .15 秒ほどで寄り、もどるときは .4 秒ほどかける（前は、壁のはしを通りすぎるたびに、カメラが 1 コマで行ったり来たりしていた）
 function atCamT(p,d,f,t,L,dt){if(VR.on||VEH.cur||G.state==='title'){camOff.v=t/L;return t;}
+  t=atCamSt(p,d,t);
   const ok=q=>{const s=_mzP.copy(p).addScaledVector(d,q),n=.9*camOff.w*q/L+.25;if(n<.5)return true;atHitB(s,f,0,n);if(AH.b)return false;if(CW.D)return cwHit(s,f,0,n)>=n&&cwD(s.x,s.y,s.z)>0;if(CAVE)for(let k=.2;k<n;k+=.5)if(caveOut(s.x+f.x*k,s.y+f.y*k,s.z+f.z*k))return false;return true;};
   let u=t;if(!ok(t)){let a=t-.7,b=t;while(a>.4&&!ok(a)){b=a;a-=.7;}if(a<.4)a=Math.min(.4,t);for(let i=0;i<4;i++){const m=(a+b)/2;if(ok(m))a=m;else b=m;}u=a;}
   const h=t/L,r=u/L;let v=Math.min(h,camOff.v===undefined?h:camOff.v);v+=(r-v)*Math.min(1,dt*(r<v?10:4));if(Math.abs(r-v)<.002)v=r;camOff.v=v;return L*v;}
+// 高架道路の階段と、歩道橋の階段：下りるとき、うしろのカメラが階段の下へもぐって、画面がまっ黒になっていた。足もとの段から、つながった段をうしろへたどって、その 55cm 上でカメラを止める。ビルの非常階段（vst）は、すき間から先が見えるので、前のまま
+function atCamSt(p,d,t){const x1=p.x+d.x*t,z1=p.z+d.z*t;for(const b of bridges){const S=b.plats;if(!b.alive||b.vst||S.length<8||b.maxX<Math.min(p.x,x1)||b.minX>Math.max(p.x,x1)||b.maxZ<Math.min(p.z,z1)||b.minZ>Math.max(p.z,z1))continue;
+    let g=P.floorY||0,f0=2,s0=0;for(let s=.3;s<=t+.3;s+=.3){const x=p.x+d.x*s,z=p.z+d.z*s;let m=1.1,h=g;for(const q of S)if(x>q.minX-.3&&x<q.maxX+.3&&z>=q.minZ-.01&&z<=q.maxZ+.01){const a=Math.abs(q.top-g);if(a<m){m=a;h=q.top;}}
+      if(m===1.1)continue;g=h;const k=p.y+d.y*s-h-.55;if(k<0){t=Math.min(t,Math.max(.6,s0+(s-s0)*f0/(f0-k)));break;}f0=k;s0=s;}}return t;}
 // カメラが見る点の高さ。ふだんは足から 2.6m（頭の少し上）。家ののきや玄関のひさしの下では、天井の 30cm 下（低くても、頭のすぐ上の 1.95m）まで下げる。前は、のきの板の中にカメラが入って、画面が板でうまっていた
 const AT_SKY=new V3(0,1,0);function atHead(dt){let h=2.6;if(!(VR.on||VEH.cur||G.state==='title')){const t=atHitB(_mzP.set(P.pos.x,P.pos.y+1.5,P.pos.z),AT_SKY,0,1.4);if(AH.b)h=clamp(1.2+t,1.95,2.6);if(CW&&CW.D)h=cwHead(h);}const c=camOff.h||h;return camOff.h=c+(h-c)*Math.min(1,dt*(h<c?12:5));}
 // カメラが壁に押されて自分に近づいたら、狙いの計算を始める所（camOff.dist）も近づける。前は、いつも 8.2m うしろにいるつもりで計算していたので、壁を背にすると、目の前の敵と壁を、弾が素通りしていた。
@@ -8702,7 +8707,7 @@ function makeSoldier(who){
   bg.position.set(-.43,2.32,0);fill.position.set(-.4,2.32,0);bg.renderOrder=20;fill.renderOrder=21;root.add(bg,fill);
   const sh=new THREE.Mesh(pShadow.geometry,pShadow.material);sh.rotation.x=-Math.PI/2;
   scene.add(root);scene.add(sh);
-  if(QLV>=2&&!MOB){root.traverse(o=>{if(o.isMesh)o.castShadow=true;});sh.visible=false;}
+  if(QLV>=2&&!MOB){root.traverse(o=>{if(o.isMesh&&o.material!==beamMat)o.castShadow=true;});sh.visible=false;}
   if(SKIN.ready)SKIN.attach(root,T,'squad');
   return {root,T,body:T.bd,lL:T.lL,lR:T.lR,gp:T.gp,sh,hpFill:fill,hpBg:bg};
 }
@@ -8772,7 +8777,7 @@ function npcShoot(n,e){
   if(wp==='rl'){ // rocket: only at range, and never when the target is on top of the player or the squad
     if(dist<18||dist>120){n.fireCd=.4;return;}
     const tc=sphBuf[0].c;if(tc.distanceTo(P.pos)<10||npcs.some(q=>q.alive&&q!==n&&q.pos.distanceTo(tc)<8)||alHold(o,tc)){n.fireCd=.5;return;}
-    dir.divideScalar(dist);dir.y+=.02;dir.normalize();const mesh=makeRocket();mesh.position.copy(o);mesh.scale.setScalar(.8);scene.add(mesh);
+    dir.divideScalar(dist);dir.y+=.02;dir.normalize();if(alWall(o,dir)){n.fireCd=.5;return;}const mesh=makeRocket();mesh.position.copy(o);mesh.scale.setScalar(.8);scene.add(mesh);
     rockets.push({mesh,pos:o.clone(),vel:dir.clone().multiplyScalar(72),life:1.8,R:5.5,dmg:60*DF.allyDmg,grav:0,home:false,tgt:null,spd:72,smoke:true,ally:true});
     if(NET.on&&NET.host)hostEv('rk',+o.x.toFixed(2),+o.y.toFixed(2),+o.z.toFixed(2),+(dir.x*72).toFixed(2),+(dir.y*72).toFixed(2),+(dir.z*72).toFixed(2),'rl',0,0,0,1.8);
     playAt('rl',o,{gain:.7,ref:22});n.fireCd=rand(2.8,4.5);n.burst=0;SQ.fired(n,'rl');return;}
@@ -13111,7 +13116,7 @@ if(window.visualViewport)visualViewport.addEventListener('resize',()=>fsSize());
 if(window.ResizeObserver)new ResizeObserver(()=>fsSize()).observe(gameEl);
 buildWorld(MOB?'suburb':'city');setWeather('dusk');player.visible=false;titleReset();
 if(QLV>=2){for(const pr of meshes)for(const m of pr)m.castShadow=true;for(const m of LODM)m.castShadow=true;debrisMesh.castShadow=true;rebarMesh.castShadow=true;shadowMesh.visible=false;pShadow.visible=false;
-  player.traverse(o=>{if(o.isMesh)o.castShadow=true;});}
+  player.traverse(o=>{if(o.isMesh&&o.material!==beamMat)o.castShadow=true;});}
 let lastT=performance.now(),time=0;
 function prewarmGen(){if(!GT.sub)GT.sub=makeGroundTex('suburb');houseMats();ctrMats();cliffMat();waterMat();defineSuburbBks();if(!GT.cave)GT.cave=rockTex(false);rockMat(true);rockMat(false);ensureTuft();defineBks();}
 // ---- local test transport (two tabs of the same page with #nettest): same calls as the room capability
@@ -18771,6 +18776,8 @@ function alOff(n){fwdFlat(_alF);rightV(_alR);const K=ALY.keep*ALY.keep,
 function alTurn(n,x,z){const e=n.wat;_alV.x=x;_alV.z=z;if(!e||e.dead||e.aggro)return _alV;let a=e.pos.x-n.pos.x,b=e.pos.z-n.pos.z;const d=Math.sqrt(a*a+b*b)||1;if(d>30)return _alV;a/=d;b/=d;
   if(x*a+z*b>0){const s=(z*a-x*b>=0?1:-1)*Math.sqrt(x*x+z*z);_alV.x=-b*s;_alV.z=a*s;}
   if(d<22){const k=Math.min(5,(22-d)*.8);_alV.x-=a*k;_alV.z-=b*k;}return _alV;}
+// ロケット弾：すぐそば（14m まで）の手すり、壁、道路の面、車に当たる向きでは撃たず、あいてから撃つ。前は、高架道路の上から下の敵をねらうと手すりで破裂して、自分の前が火と煙で見えなくなっていた。調べ方は、飛んでいるロケット弾の当たりと同じ（atClr）なので、弾が通りぬける物（木、街灯、塀）は数えない
+function alWall(o,d){AT_PR.length=0;for(const p of props){const c=propPos(p);if(Math.abs(c.x-o.x)<14+p.r&&Math.abs(c.z-o.z)<14+p.r)AT_PR.push(p);}return atClr(o,d,14)<14;}
 // ロケット弾：爆風か通り道に、気づいていない敵がいるときは撃たない
 function alHold(o,c){let u=false;for(const e of enemies){if(e.dead||e.aggro)continue;u=true;if(Math.hypot(e.pos.x-c.x,e.pos.z-c.z)<7+e.r)return true;}
   if(!u)return false;const d=_alF.copy(c).sub(o),L=d.length()||1,h=rayWorld(o,d.divideScalar(L),.3,L);return h.kind==='enemy'&&!h.obj.aggro;}
