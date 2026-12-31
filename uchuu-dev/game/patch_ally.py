@@ -7,6 +7,8 @@ r("wx=dx/dd*sp;wz=dz/dd*sp;}\n    n.fireCd-=dt;","wx=dx/dd*sp;wz=dz/dd*sp;}\n   
 r("    let ty;\n    if(n.tgt){","    let ty;const lk=n.tgt||alWat(n);\n    if(n.tgt){")
 r("npcShoot(n,e);}\n    else if(Math.hypot(n.vel.x,n.vel.z)>1)","npcShoot(n,e);}\n    else if(lk)ty=Math.atan2(lk.pos.x-n.pos.x,lk.pos.z-n.pos.z);\n    else if(Math.hypot(n.vel.x,n.vel.z)>1)")
 r("    if(n.tgt&&!G.song){const e=n.tgt;gpx=","    if(lk&&!G.song){const e=lk;gpx=")
+# ロケット弾：すぐそばの手すりや壁に当たる向きでは撃たない（alWall）
+r("dir.divideScalar(dist);dir.y+=.02;dir.normalize();const mesh=makeRocket();","dir.divideScalar(dist);dir.y+=.02;dir.normalize();if(alWall(o,dir)){n.fireCd=.5;return;}const mesh=makeRocket();")
 # 流れ弾：気づいていない敵に当たる向きには撃たない
 r("npcs.some(q=>q.alive&&q!==n&&q.pos.distanceTo(tc)<8)){n.fireCd=.5;return;}","npcs.some(q=>q.alive&&q!==n&&q.pos.distanceTo(tc)<8)||alHold(o,tc)){n.fireCd=.5;return;}")
 r("  const hit=rayWorld(o,d,.3,wp==='sr'?200:100);\n","  const hit=rayWorld(o,d,.3,wp==='sr'?200:100);if(hit.kind==='enemy'&&!hit.obj.aggro){if(k)continue;n.fireCd=Math.max(n.fireCd,.35);return;}\n")

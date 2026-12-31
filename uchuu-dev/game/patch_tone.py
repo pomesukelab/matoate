@@ -12,6 +12,10 @@ r("const amb=[0,1,2].map(k=>up[k]*(1-R.cover)+cAmb[k]*R.cover*1.05);","const amb
 # 4 夜のヘッドランプ：近くの白い壁や人が真っ白にとんでいたので、近いほど弱く当てる（42m で前と同じ明るさ。地下は前のまま）。decay が 1 のときだけ効く。VR は lit_chunk.js の vrGr.w
 r("headlamp.intensity=e.lamp?3.2:0;","headlamp.intensity=e.lamp?3.2:0;headlamp.decay=1.1;")
 r("headlamp.intensity=w.night?2.8:0;","headlamp.intensity=w.night?2.8:0;headlamp.decay=w.night?1:1.1;")
+# 頭の灯りの光の筋（円すいの板）は、影を落とさない。前は、夜の三人称で、自分の前の地面に黒い三角の影が出ていた（PC では、隊員の前にも）。人の形をまとめて「影を落とす」にする 2 か所で、光の筋だけを外す
+# （板に「いつも影なし」の決まりを付ける形も試したが、描く物の中身の形が 1 つだけ変わって、夜の作戦の計算が 8% 重くなった）
+r("if(QLV>=2&&!MOB){root.traverse(o=>{if(o.isMesh)o.castShadow=true;});","if(QLV>=2&&!MOB){root.traverse(o=>{if(o.isMesh&&o.material!==beamMat)o.castShadow=true;});")
+r("  player.traverse(o=>{if(o.isMesh)o.castShadow=true;});}","  player.traverse(o=>{if(o.isMesh&&o.material!==beamMat)o.castShadow=true;});}")
 r("  C.fog_pars_vertex='#ifdef USE_FOG\\n varying float fogDepth;","  C.lights_pars_begin=C.lights_pars_begin.replace('spotLight.distance, spotLight.decay );','spotLight.distance, spotLight.decay )*( spotLight.decay < 1.05 ? min( 1.0, 0.15 + lightDistance * 0.02 ) : 1.0 );');\n  C.fog_pars_vertex='#ifdef USE_FOG\\n varying float fogDepth;")
 # 5 スマホと PC の夕方の街：日の低いときは、夕日の当たった壁からはね返る暖かい光が、かげの中の壁と道にも届く（VR は 3 の vrBn）。lw は日の低さ（昼 0.05、夕方 0.74）
 r("const gnd=[0,1,2].map(k=>gAlb*(sunI*sc[k]*Math.max(0,sd.y)*.9+amb[k])*[1,.97,.92][k]);","const gnd=[0,1,2].map(k=>gAlb*(sunI*sc[k]*Math.max(0,sd.y)*.9+amb[k])*[1,.97,.92][k]+(VR.on?0:.085*lw*sunI*sc[k]));")
