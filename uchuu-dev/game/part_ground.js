@@ -35,7 +35,10 @@ function glPut(cx,cz,k){const S=GLS.S,R=GLS.R,n=R*2+1,K=glKern(),E=GLS.E,D=GLT.i
 function glOff(it){const p=GLS.P.get(it);if(!p||!GLP.w)return;GLS.P.delete(it);glPut(p[0],p[1],-1);GLT.needsUpdate=true;}
 function glOn(w){GLP.w=0;GLS.P.clear();if(QUEST||VR.on||!w.pools||!GRIDMAP[MAPTYPE]||!BK.lamp)return false;const S=GLS.S,W=S/2;if(!GLS.E){GLS.E=new Float32Array(S*S);GLT.image={data:new Uint8Array(S*S*4),width:S,height:S};}const D=GLT.image.data;GLS.E.fill(0);D.fill(0);
   for(const it of BK.lamp.items)if(it.alive){const p=[Math.floor(it.x+Math.sin(it.yaw)*1.55+W),Math.floor(it.z+Math.cos(it.yaw)*1.55+W)];GLS.P.set(it,p);glPut(p[0],p[1],1);}
-  // 店の前：間口の幅で、歩道へ 5m ほど
-  for(const b of buildings){if(!b.sp||b.state||b.ty==='shed'||b.ty==='house')continue;const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,hw=b.w/2,hd=b.d/2;for(const [nx,nz,L,o] of [[0,1,hw,hd],[0,-1,hw,hd],[1,0,hd,hw],[-1,0,hd,hw]]){if(b.fr?(b.fr[0]!==nx||b.fr[1]!==nz):(nx&&hd*2<=14))continue;
-    const A=Math.ceil(L+2);for(let u=-A;u<=A;u++)for(let v=0;v<7;v++){const x=Math.round(cx+W-.5+nx*(o+v+.5)+(nx?0:u)),z=Math.round(cz+W-.5+nz*(o+v+.5)+(nx?u:0));if(x<0||z<0||x>=S||z>=S)continue;const e=clamp((L+1.2-Math.abs(u))/2.4,0,1)*Math.pow(1-v/7,1.5),q=(z*S+x)*4+1;D[q]=Math.max(D[q],Math.sqrt(e)*255);}}}
+  for(const b of buildings)glShop(b);
   GLT.needsUpdate=true;const n=REALU.night.x,k=(w.night?.8:n>.4?1.3:1)*Math.PI;GLP.x=k;GLP.y=(w.night?.34:.42)*Math.PI;GLP.z=w.night?.10:n>.4?.30:.12;GLP.w=8.6;return true;}
+// 店の前の明かり：間口の幅で、歩道へ 5m ほど。R：書いてよい範囲（ます。無ければ全部）
+function glShop(b,R){if(!b.sp||b.state||b.ty==='shed'||b.ty==='house')return;const S=GLS.S,W=S/2,D=GLT.image.data;{const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,hw=b.w/2,hd=b.d/2;for(const [nx,nz,L,o] of [[0,1,hw,hd],[0,-1,hw,hd],[1,0,hd,hw],[-1,0,hd,hw]]){if(b.fr?(b.fr[0]!==nx||b.fr[1]!==nz):(nx&&hd*2<=14))continue;
+    const A=Math.ceil(L+2);for(let u=-A;u<=A;u++)for(let v=0;v<7;v++){const x=Math.round(cx+W-.5+nx*(o+v+.5)+(nx?0:u)),z=Math.round(cz+W-.5+nz*(o+v+.5)+(nx?u:0));if(x<0||z<0||x>=S||z>=S||R&&(x<R[0]||x>R[1]||z<R[2]||z>R[3]))continue;const e=clamp((L+1.2-Math.abs(u))/2.4,0,1)*Math.pow(1-v/7,1.5),q=(z*S+x)*4+1;D[q]=Math.max(D[q],Math.sqrt(e)*255);}}}}
+// 店が崩れたら、その前の道の明かりも消す（bdLeft から）。となりの店の分は書き直す
+function glShopOff(b){if(!GLP.w||!b.sp)return;const S=GLS.S,W=S/2,D=GLT.image.data,R=[b.minX-8,b.maxX+8,b.minZ-8,b.maxZ+8].map(v=>clamp(Math.round(v+W),0,S-1));for(let z=R[2];z<=R[3];z++)for(let x=R[0];x<=R[1];x++)D[(z*S+x)*4+1]=0;for(const o of buildings)if(o!==b&&o.minX<b.maxX+16&&o.maxX>b.minX-16&&o.minZ<b.maxZ+16&&o.maxZ>b.minZ-16)glShop(o,R);GLT.needsUpdate=true;}

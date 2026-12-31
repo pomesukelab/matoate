@@ -90,3 +90,8 @@ r("  for(let i=0;i<R.b.length;i+=3)T(()=>{const b=B(R.b[i]","  T(()=>koLoad(R.ko
 r("function addRubble(b){rubbleMound(b);ruGrow(b,1);}","function addRubble(b){rubbleMound(b);ruGrow(b,1);koMatoAdd([],b,(b.minX+b.maxX)/2,(b.minZ+b.maxZ)/2);}")   # ふつうの建物の がれきも、近くの物どうしでまとめて描く
 r("if(p>=1&&VR.on&&VW.live0&&!m.userData.ruS){m.userData.ruS=1;VW.live0.push(m);","if(p>=1&&VR.on&&VW.live0&&!m.userData.ruS){m.userData.ruS=1;koCast(m);")   # 描く一覧に 2 回入れない
 r("vwBakeW(o);CULL.live.push(o);}","vwBakeW(o);if(!CULL.live.includes(o))CULL.live.push(o);}")   # 前の版は、こわれた建物の がれきが、この一覧に 2 回入り、Quest で 2 回描いていた
+# ---- ふつうの建物が崩れたとき：付いていた物を残さない（part_kowa.js の bdLeft）。非常階段の看板と鉄は、ほかの物とまとめて描いていることがある（128m の区画に 1 棟だけ建つビル）ので、まとめた形の中の分も消す（前は、看板だけが宙に残った）
+r("function dropStairs(b){const S=b.stairs;if(!S)return;b.stairs=null;","function dropStairs(b){bdLeft(b);const S=b.stairs;if(!S)return;b.stairs=null;")
+r("  for(const m of S.ms)m.visible=false;","  for(const m of S.ms){const g=m.userData.koM;if(g&&g[0])koZero(g[0],g[1],g[2]);m.visible=false;}")
+r("function unbatchB(b){sgFall(b);","function unbatchB(b){sgFall(b);vstFall(b);")   # 非常階段も、建物といっしょに沈ませる（part_stair.js）
+r("if(p>=1){b.state=2;b.mesh.visible=false;addRubble(b);}","if(p>=1){b.state=2;b.mesh.visible=false;vstEnd(b);addRubble(b);}")
