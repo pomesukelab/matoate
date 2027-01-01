@@ -4,7 +4,7 @@
 //   save()・load(R) 途中のセーブ（途中から加わった相方にも、同じ物で伝わる）、ev(k,a) 相方への合図、gev(k,a) 相方からの合図（部屋を作った側が受ける。part_m32.js）、L 無線、gm 無線に合わせた隊員の身ぶり（part_sq.js の GMN と同じ書き方。組の番号＋1 _ 行 → 身ぶり 見る先。見る先 g は、eye(n) が返す所 {pos,s}）、bgm()、chat(kind) 隊員のおしゃべりを通すか、hit(e) 走りぬける虫に弾が当たったとき、boom(p,R)・calm 気づかれないように進む作戦（part_m29.js）、ko(K,d,o) 大きな物の傷を自分で数える（part_m30.js）、moon 森の夜の月の向き、drop 物資の箱を落とす割合（1 より小さくする）、wait() VR の用意で待つか、tiny(on) VR の用意の間に 1 回描く
 // 段階（SK.ph）は、部屋を作った側が skGo で決めて、合図 sk で相方へ伝える。目じるし、発煙筒、無線の出し方は作戦 26 と同じ（part_m26.js）
 const SKD={},SK={D:null,ph:0,t:0,k:0,T:0,v:{},ev:[],end:0,je:0,dark:0,sy:0};
-const SKN={B:'防災放送',H:'本部',O:'オペレーター',D:'葛城博士',S:'佐伯',M:'マルコ',A:'東',R:'リン',G:'助けた人'};Object.assign(SAY_NAME,SKN); // 始まりと終わりの無線（sayLines）でも、隊員全員が話せるように。G は、そばにいる人（無線ではない）
+const SKN={B:'防災放送',H:'本部',O:'オペレーター',D:'葛城博士',S:'佐伯',M:'マルコ',A:'東',R:'リン',G:'助けた人',C:'第二船の船長'};Object.assign(SAY_NAME,SKN); // 始まりと終わりの無線（sayLines）でも、隊員全員が話せるように。G は、そばにいる人（無線ではない）
 const skMoon=()=>{const D=skDef();return !!(D&&D.moon);}; // 森の夜で、月を西南西に出す作戦（part_m26.js の mo）
 const skDef=i=>{const m=MISSIONS[i==null?stageIdx:i];return m&&m.sk?SKD[m.sk]||null:null;};
 // ---- 無線。D.L の i 番目の組。[話し手, 文, 話し手が倒れているときの代わり]。声の番号は cm_<作戦>_<組>_<行>。o.cut：まだ言っていない話を捨てる、o.top：捨てずに、いちばん先に言う（危ないときの知らせ）、o.a〜o.b：その行だけ
@@ -54,6 +54,7 @@ void main(){vec3 E=uH-iA.xyz;float d=length(E);E/=max(d,.01);vec3 P;float f=iC.a
   m.frustumCulled=false;m.renderOrder=6.9;m.name=name;scene.add(m);return R;}
 function skgFrame(dt){const S=SKG;if(!S.m){if(!S.L.length)return;skgMake();}for(const q of S.L){const t=q.on?1:0;if(q.k===t)continue;if(q.w>0){q.w-=dt;continue;}q.k=t>q.k?Math.min(t,q.k+dt*3):Math.max(t,q.k-dt*7);S.d=1;}
   if(S.d){S.d=0;let n=0;for(const q of S.L){if(q.k<=0||n>=S.N)continue;S.A.array.set([q.x,q.y,q.z,q.s],n*4);S.C.array.set([q.c[0],q.c[1],q.c[2],q.a*q.k*(VR.on?.6:1)],n*4);n++;}S.m.geometry.instanceCount=n;S.A.needsUpdate=S.C.needsUpdate=true;}
+  if(!S.m.geometry.instanceCount&&VR.warm>0){S.A.array.set([0,-80,0,1],0);S.C.array.fill(0,0,4);S.m.geometry.instanceCount=1;S.A.needsUpdate=S.C.needsUpdate=true;S.d=1;} // 灯りが全部消えた所から始まる作戦でも、VR の用意の間に計算式を作る
   S.m.visible=S.m.geometry.instanceCount>0;S.m.material.uniforms.uH.value.copy(camera.position);}
 // ---- 札：物のそばに浮かぶ、名前と、残りの強さの棒。1 回で描く。{x,y,z,t 名前,v 棒（0〜1。負なら棒なし）,hot 1 なら赤く点めつ,a 濃さ}。壁ごしにも見える
 const SKT={m:null,L:[],N:8,T:[]};
@@ -76,7 +77,7 @@ function skDark(on){if(!!SK.dark===!!on)return;SK.dark=on?1:0;const n=WX==='nigh
 // 目が慣れる：灯りを消した暗い所で、だんだん見えてくる。q はふだんの何倍の明るさか（スマホ、PC、VR とも同じ値を見る）
 function skEye(q,dt){const a=SK.ey||1,k=Math.abs(q-a)<.004?q:a+(q-a)*Math.min(1,dt*(q>a?.32:1.6));if(k===a)return;REALX.grade.ex*=k/a;SK.ey=k;}
 // ---- 毎コマ
-function skFrame(dt){const S=SK,D=S.D;if(!D)return;if(G.state==='playing'&&NET.guest){S.t+=dt;S.T+=dt;}{const q=skVoice(stageIdx);if(q&&!q.ok&&S.T<9&&radioQ.length&&subT<.3)subT=.3;}m26Men(); // 声がまだ届いていないうちは、始まりの無線を待たせる
+function skFrame(dt){const S=SK,D=S.D;if(!D)return;if(VR.warm>0&&S.dark&&!S.wl){S.wl=1;setLamps(true);}else if(S.wl&&!(VR.warm>0)){S.wl=0;setLamps(!S.dark);}if(G.state==='playing'&&NET.guest){S.t+=dt;S.T+=dt;}{const q=skVoice(stageIdx);if(q&&!q.ok&&S.T<9&&radioQ.length&&subT<.3)subT=.3;}m26Men(); // 声がまだ届いていないうちは、始まりの無線を待たせる
   if(G.state==='playing'){m26Mark(1);m26VrMark(1);}else{m26Mark(0);m26VrMark(0);}
   for(let i=S.ev.length-1;i>=0;i--)if((S.ev[i][0]-=dt)<=0)S.ev.splice(i,1)[0][1]();
   const bw=VR.warm&&!M26.bp;if(bw){M26.bp=[P.pos.x,P.pos.z-6];M26B.a=9;}m26Beacon(dt,G.time);if(bw){M26.bp=null;M26B.a=0;} // 発煙筒の光は、途中で初めて出る作戦がある。Quest で一瞬止まらないように、出撃の用意の間に 1 回描いておく
@@ -107,6 +108,8 @@ function skTell(c,t){const sp=SKN[c]||c;radioQ.push({sp,t,key:'none',hq:!'SMARG'
  alOff=w(alOff,f=>function(n){if(SK.D&&SK.D.calm)return;f(n);});
  alPick=w(alPick,f=>function(n){f(n);if(SK.D&&SK.D.calm)n.wat=null;});
  aggroOn=w(aggroOn,f=>function(e){if(e.run&&SK.D)return;f(e);}); // 走りぬける虫（e.run）は、撃たれても、こちらへ来ない
+ sing=w(sing,f=>function(){if(SK.D&&SK.D.sing)SK.D.sing();else f();}); // 「歌」の操作を、作戦のスイッチに使う（33 番の港の灯り）
+ vlLamps=w(vlLamps,f=>function(D,S,W){f(D,S,W);if(SK.D&&SK.D.paint)SK.D.paint(D,2,S);}); // Quest の地面の明るさの絵に、作戦の灯りを塗る
  updateWaves=w(updateWaves,f=>function(dt){if(SK.D)skWaves(dt);else f(dt);});
  startWave=w(startWave,f=>function(i){f(i);if(SK.D)G.pending=[];});
  isWon=w(isWon,f=>function(){return SK.D?(G.state==='playing'||G.state==='paused')&&!!G.cleared:f();});

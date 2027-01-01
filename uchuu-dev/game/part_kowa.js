@@ -127,7 +127,7 @@ function koBoom(p,R,dmg){for(const K of KO().L){if(K.st||koIn(K)||Math.abs(p.x-K
 function koIn(K){return K.inb&&K.inb.every(b=>b.state===0);}
 function koHit(K,dmg,p){if(NET.guest||K.st||koIn(K))return;K.hp-=dmg;if(K.hp<=0)koBreak(K,koPar(K,p));}
 // 壊れ方を決める数（整数 4 つ。相方とセーブには、これだけを渡す）：爆発の来た向き、爆発の場所、K ごとの印
-function koPar(K,p){let x=0,z=0,b=0;if(p){x=K.x-p.x;z=K.z-p.z;const l=Math.hypot(x,z)||1;b=clamp(Math.round((p.z-K.z)/(K.len||20)*100),-50,50);x=Math.round(x/l*100);z=Math.round(z/l*100);}else{x=Math.round(rand(-100,100));z=Math.round(rand(-100,100));}return [x,z,b,K.flag?K.flag():0];}
+function koPar(K,p){let x=0,z=0,b=0;if(p){x=K.x-p.x;z=K.z-p.z;const l=Math.hypot(x,z)||1;b=clamp(Math.round((p.z-K.z)/(K.len||20)*100),-50,50);x=Math.round(x/l*100);z=Math.round(z/l*100);}else{x=Math.round(rand(-100,100));z=Math.round(rand(-100,100));}const w=SK.D&&SK.D.par&&SK.D.par(K,x,z);if(w)[x,z]=w;return [x,z,b,K.flag?K.flag():0];}
 // 壊す。quiet：落ちる動きなしで、すぐに最後の姿にする（途中参加と「続きから」）。ふだんは、計算を何コマかに分けてから、見えている形と入れかえる（その間は、前の姿のまま。0.1 秒より短い）
 function koBreak(K,par,quiet){if(K.st)return;if(NET.host&&!quiet){hostEv('ko',K.i,...par);if(K.bi!==undefined)hostEv('br',K.bi);}K.st=1;K.t=0;K.hp=0;K.par=par;const J=koSteps(K,par,quiet);if(quiet===1&&!NET.guest)koRun(J);else KO().B.push(J);}
 function*koSteps(K,par,quiet){const sd=(K.i*977+13)|0,R=mulberry32((Math.round(K.x*37)*7919^Math.round(K.z*41)*104729^K.i*31)>>>0),r=(a,z)=>a+R()*(z-a),D=K.D=K.plan(K,par,R,r),nc=D.C.length;yield;

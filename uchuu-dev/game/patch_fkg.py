@@ -1,7 +1,7 @@
 # 遠くまで届く影（part_fkg.js）の計算式。ふつうの影の絵のふちから外で、「高さ H より下が日かげ」の地図を 1 回読む
 # gHp：太陽の方角（横の向き x, z）、太陽の高さ（横に 1 m で何 m 上がるか）、地図の広さの逆数（0 なら使わない）
 r("const REALFOGU={","const GHT=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,stencilBuffer:false,generateMipmaps:false}),GHP={x:0,y:0,z:0,w:0};GHT.texture.isTexture=false; // GLT と同じ：全部の材質が同じ絵を見る\nconst REALFOGU={gHt:{value:GHT.texture},gHp:{value:GHP},")
-r("uniform sampler2D gLt;uniform vec4 gLp;uniform vec3 fogColor;","uniform sampler2D gLt,gHt;uniform vec4 gLp,gHp;uniform vec3 fogColor;")
+r("uniform sampler2D gLt;uniform vec4 gLp;uniform vec2 gLq;uniform vec3 fogColor;","uniform sampler2D gLt,gHt;uniform vec4 gLp,gHp;uniform vec2 gLq;uniform vec3 fogColor;")
 # 日の当たる壁が、自分の建物のかげに入らないように、太陽の方と面の外へ少しずらした所を見る
 r("  if(!QUEST)shLite(C);","""  if(!QUEST)shLite(C);
   {const a='vDirectionalShadowCoord[ i ] ) : 1.0;';if(C.lights_fragment_begin.split(a).length!==2)throw 'far shadow';C.lights_fragment_begin=C.lights_fragment_begin.replace(a,a+`

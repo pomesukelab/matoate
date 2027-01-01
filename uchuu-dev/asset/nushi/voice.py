@@ -8,7 +8,7 @@
      python3 voice.py 読み 28                          → 読み方の下見
      python3 voice.py index.html 作戦 28 声の場所      → <鍵>.mp3
      python3 voice.py まとめる 声の場所 ../../../uchuu/fp/nu/v28.bin
-   人: O＝オペレーター H＝司令 D＝葛城 S＝佐伯 M＝マルコ A＝東 R＝リン。P＝回収ヘリの操縦士、G＝助けた人（新しい声。学ばずに高さと太さだけで作る）"""
+   人: O＝オペレーター H＝司令 D＝葛城 S＝佐伯 M＝マルコ A＝東 R＝リン。P＝回収ヘリの操縦士、C＝船長、G＝助けた人（新しい声。学ばずに高さと太さだけで作る）"""
 import sys,re,json,base64,os,pickle,subprocess,numpy as np,pyopenjtalk,pyworld as pw
 from scipy.signal import resample_poly,butter,sosfilt
 from scipy.ndimage import gaussian_filter1d as G,uniform_filter1d as U
@@ -99,10 +99,17 @@ MOOD={'cm_25_1_0':(1.07,1.10,1.25,0,1),'cm_25_1_1':(.97,.94,1.05,.10,.9),'cm_25_
  'cm_31_9_0':(.98,.94,1.05,.08,.94),'cm_31_10_0':(.94,.86,.95,.20,.86),'cm_31_11_0':(.95,.88,1.0,.16,.88),'cm_31_11_1':(.93,.86,.95,.18,.88),'cm_31_11_2':(.92,.84,.95,.06,.95),
  'cm_31_12_0':(.90,.82,.9,.30,.82),'cm_31_13_0':(.94,.86,1.0,.32,.82),'cm_31_13_1':(.94,.90,1.0,.25,.84),'cm_31_14_0':(1.02,.96,1.15,.04,.96),
  'cm_31_15_0':(.94,.84,1.0,.42,.78),'cm_31_16_0':(1.04,1.04,1.15,.06,.98),'cm_31_17_0':(1.12,1.14,1.35,0,1),'cm_31_18_0':(1.03,.98,1.2,.04,.97),
- 'cm_31_19_0':(1.0,.84,.9,.35,.85),'cm_31_19_1':(.98,.88,1.05,.18,.88),'cl_31_0':(1.03,.94,1.2,.06,.97),'cl_31_1':(.93,.86,.95,.18,.88),'cl_31_2':(.92,.84,.95,.06,.95)}
+ 'cm_31_19_0':(1.0,.84,.9,.35,.85),'cm_31_19_1':(.98,.88,1.05,.18,.88),'cl_31_0':(1.03,.94,1.2,.06,.97),'cl_31_1':(.93,.86,.95,.18,.88),'cl_31_2':(.92,.84,.95,.06,.95),
+ # 33 番
+ 'op_32_0':(1.0,.98,1.05,.05,.96),'op_32_1':(.95,.88,.95,.06,.95),'cm_32_1_0':(1.03,1.0,1.15,.04,.98),'cm_32_2_0':(.97,.92,1.05,.12,.92),
+ 'cm_32_3_0':(.96,.92,1.0,.16,.90),'cm_32_4_0':(.98,.98,1.1,.10,.92),'cm_32_5_0':(1.09,1.10,1.3,0,1),'cm_32_6_0':(1.10,1.08,1.35,0,1),
+ 'cm_32_7_0':(1.05,1.08,1.25,.02,1),'cm_32_8_0':(.97,.84,.95,.35,.85),'cm_32_9_0':(1.05,1.0,1.2,.04,.98),'cm_32_10_0':(.98,.92,1.05,.12,.94),
+ 'cm_32_11_0':(.95,.88,1.0,.16,.92),'cm_32_12_0':(1.02,.96,1.1,.07,.96),'cm_32_13_0':(.99,.94,1.05,.10,.94),'cm_32_14_0':(.98,.92,1.05,.12,.94),
+ 'cm_32_15_0':(1.05,1.06,1.2,.02,1),'cm_32_16_0':(1.10,1.12,1.35,0,1),'cm_32_17_0':(.99,.93,1.05,.08,.95),'cl_32_0':(1.0,.95,1.0,.06,1),'cl_32_1':(.97,.86,1.0,.20,.88),'cl_32_2':(.97,.90,.95,.06,1)}
 VOI={'P':dict(f=128.,s=.19,fm=.83,spd=.86),  # 回収ヘリの操縦士（低めで早口、機内の無線）
+ 'C':dict(f=101.,s=.15,fm=.78,spd=1.0),       # 第二船の船長（低く、落ちついた声。船の無線。33 番）
  'G':dict(f=116.,s=.16,fm=.81,spd=1.04)}      # 助けた人（年をとった男の人。ぼんやりした、かすれた声。32 番）
-LEV={'O':.246,'H':.224,'D':.165,'S':.132,'M':.127,'A':.132,'R':.145,'P':.21,'G':.120}   # 声の出ている所の大きさ（前からある声を測った値）
+LEV={'O':.246,'H':.224,'D':.165,'S':.132,'M':.127,'A':.132,'R':.145,'P':.21,'C':.19,'G':.120}   # 声の出ている所の大きさ（前からある声を測った値）
 def warp(sp,fm): n=sp.shape[1]; k=np.minimum(np.arange(n)/fm,n-1); i=k.astype(int); w=k-i; j=np.minimum(i+1,n-1); L=np.log(sp+1e-16); return np.exp(L[:,i]*(1-w)+L[:,j]*w)
 def res(a,n):                                 # コマの数を n に（時間の伸び縮み）
     t=np.linspace(0,len(a)-1,n); i=t.astype(int); j=np.minimum(i+1,len(a)-1); w=(t-i).reshape((-1,)+(1,)*(a.ndim-1)); return a[i]*(1-w)+a[j]*w
@@ -117,10 +124,11 @@ def say(a):
     n=max(8,int(len(F)*spd/v)); t_=np.linspace(0,len(F)-1,n); F2=np.where(on[np.round(t_).astype(int)],np.exp(np.interp(t_,np.arange(len(F)),base+np.log(q)+(l-m)*(rng/sd)*ex)),0.); S=np.exp(res(np.log(S+1e-16),n)); A=np.clip(res(A,n),0,1); ga=np.interp(t_,np.arange(len(ga)),ga)
     y=pw.synthesize(np.ascontiguousarray(F2),np.ascontiguousarray(S),np.ascontiguousarray(A),SR,HOP); y=y[:n*int(SR*HOP/1000)]; g=np.interp(np.arange(len(y)),np.arange(n)*SR*HOP/1000,ga); y=y*g; y/=np.sqrt((y[g>.5]**2).mean())+1e-9
     # 前からある声と同じくらいに、山をつぶして大きさをそろえる
-    lo=120 if w!='P' else 340; B=butter(2,lo,'high',fs=SR,output='sos'); y=sosfilt(B,y); y=sosfilt(butter(2,3400 if w=='P' else 6400,'low',fs=SR,output='sos'),y)
+    lo=340 if w in 'PC' else 120; B=butter(2,lo,'high',fs=SR,output='sos'); y=sosfilt(B,y); y=sosfilt(butter(2,3400 if w in 'PC' else 6400,'low',fs=SR,output='sos'),y)
     y=np.tanh(y*.55); i=np.nonzero(g>.1)[0]; y=y[max(0,i[0]-480):i[-1]+2400]; r=np.random.default_rng(len(t))
     if w=='P':
         T=np.arange(len(y)+3200)/SR; y=np.concatenate([np.zeros(1600),y,np.zeros(1600)]); rot=U(r.standard_normal(len(T)),14)*(.55+.45*np.maximum(0,np.sin(2*np.pi*17.5*T))**3)*.30; y=np.tanh((y*1.3+rot)*1.4)/1.4; ed=np.minimum(1,np.minimum(np.arange(len(T)),len(T)-1-np.arange(len(T)))/700.); y=y*ed
+    elif w=='C': y=np.concatenate([np.zeros(1300),y,np.zeros(2200)]); ns=U(r.standard_normal(len(y)),5)*.055*(1+.5*U(r.standard_normal(len(y)),900)*30*.5); ed=np.minimum(1,np.minimum(np.arange(len(y)),len(y)-1-np.arange(len(y)))/260.); y=np.tanh((y*1.35+ns)*1.35)/1.35*ed   # 船の無線：せまい帯の声と、うすい雑音。話し終わると、ぷつりと切れる
     else: y=np.concatenate([y,np.zeros(400)]); y=y+r.standard_normal(len(y))*.0006
     e=np.sqrt(np.maximum(U(y*y,1600),0)); y*=LEV[w]*lv/np.sqrt((y[e>e.max()*.12]**2).mean()); y=np.where(np.abs(y)>.6,np.sign(y)*(.6+.3*np.tanh((np.abs(y)-.6)/.3)),y)
     if w=='H': y=np.concatenate([sq,y])

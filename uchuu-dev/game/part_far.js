@@ -278,13 +278,13 @@ function farFenceMat(){if(FFM)return FFM;const W=512,H=256,[c,x]=cv(W,H);x.clear
   const t=tex(c);t.repeat.set(80,1);return FFM=mkMat({map:t,roughness:.7,metalness:.3,transparent:true,side:THREE.DoubleSide,depthWrite:false});}
 // ---- 夜の星：明るさをばらつかせ、いちばん奥に描く
 {const n=starPts.geometry.attributes.position.count,a=new Float32Array(n),b=new Float32Array(n),R=mulberry32(88);for(let i=0;i<n;i++){a[i]=Math.pow(R(),5);b[i]=R();}starPts.geometry.setAttribute('mg',new THREE.BufferAttribute(a,1));starPts.geometry.setAttribute('tn',new THREE.BufferAttribute(b,1));
- starPts.material=new THREE.ShaderMaterial({uniforms:Object.assign({fPx:{value:1}},FU),vertexShader:`attribute float mg,tn;uniform float fPx,fTime;varying vec3 c;varying float s;void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p;
+ starPts.material=new THREE.ShaderMaterial({uniforms:Object.assign({fPx:{value:1},fK:{value:1}},FU),vertexShader:`attribute float mg,tn;uniform float fPx,fTime,fK;varying vec3 c;varying float s;void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p;
 #ifdef VRLIT
 gl_Position.z=p.w*.99998;
 #else
 gl_Position.z=p.w*.9999997;
 #endif
- float h=normalize(position).y;s=(1.25+1.5*mg)*fPx;gl_PointSize=s;c=mix(vec3(1.,.78,.58),vec3(.70,.82,1.),smoothstep(.15,.6,tn))*(.10+1.5*mg)*(.8+.2*sin(fTime*(1.5+tn*3.)+tn*90.))*smoothstep(.02,.3,h);}`,
+ float h=normalize(position).y;s=(1.25+1.5*mg)*fPx;gl_PointSize=s;c=mix(vec3(1.,.78,.58),vec3(.70,.82,1.),smoothstep(.15,.6,tn))*(.10+1.5*mg)*(.8+.2*sin(fTime*(1.5+tn*3.)+tn*90.))*smoothstep(.02,.3,h)*fK;}`,
  fragmentShader:'varying vec3 c;varying float s;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*(1.-smoothstep(.35,1.,r)),1.);}',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
  starPts.onBeforeRender=r=>{starPts.material.uniforms.fPx.value=Math.max(1,r.getPixelRatio()*.8);};}
 // ---- 絵（木の板絵 tr、真上から見た森 cn、斜面を横から見た森 sl）。作り方は asset/far/trees.mjs
