@@ -210,7 +210,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 | がれきや庭の物の上に立った所、がれきの上の敵を撮る | `LAZY=1 ML=1 K=rub,foe node soloph_run.mjs ./atshot.mjs`（`K=pt PT="x,z,0,0"` で好きな所。`PAGE=前の版.html O=o` で前の版。使い方はファイルの頭） |
 | 前の版で作った途中のセーブを、新しい版で再開できるか（街の作り方を変えたとき） | `ML=0,1,5,7 node sv_old.mjs 前の版.html index.html`。最後が「全部 ○」なら通過 |
 | 同じ種から、どの端末でも同じ街ができるか（街の作り方を変えたとき） | `node sv_seed.mjs`、`MAPS=city,port node sv_dev.mjs`（引き継ぎの「違い」が「なし」なら通過） |
-| 公開する一式で起動するか（`pub.sh` のあと） | Quest `node pubtest.mjs`、PC `FLAT=pc node pubtest.mjs`、iPhone `FLAT=ph node pubtest.mjs`（題字から出撃まで、ページのボタンで進む。**3 つとも動かす**。1 つずつ。`M=13` で、その作戦から始める：地下を変えたときは `M=13`〜`15` も）|
+| 公開する一式で起動するか（`pub.sh` のあと） | Quest `node pubtest.mjs`、PC `FLAT=pc node pubtest.mjs`、iPhone `FLAT=ph node pubtest.mjs`（題字から出撃まで、ページのボタンで進む。**3 つとも動かす**。1 つずつ。`M=13` で、番号付きのリンクから、その作戦を始める：地下を変えたときは `M=13`〜`15` も。**作戦を足したら、その番号でも**：先に選ばれた作戦の声や模型が、ページの残りより早く届いて、出撃で止まることがある）|
 | スマホの描画の量を前の版と比べる | `SEED=7 node wt.mjs 前の版.html index.html`（`SEED` で同じ街になる。`M=0` で作戦）|
 | スマホの計算時間の内わけ | `SEED=7 node wp.mjs 前の版.html index.html`（あとに書いた版が重く出やすいので、順番を入れかえてもう 1 回）|
 | スマホの重さの小さな差（2 つの版を交互に測る） | `M=作戦 N=5 node wab.mjs 前の版.html index.html`（計算だけ。`RIDE=tank,mlrs SEAT=b CALM=1` で、車両の機銃を撃ち続けている間。`SEAT=a` は主な武器。`ED=9` を足すと噛まれている間、`DRV=1 ED=-14` を足すと追われて走る間）。`DRAW=1` を付けると、描く側の時間（三角形と画素の重さの目安。比の誤差は ±3〜4%）|
