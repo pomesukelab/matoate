@@ -12,7 +12,7 @@ const m28X=z=>75+38*Math.sin(z/85),M28B={}; // 川のまん中（小さな曲が
 // ---- 走りぬける虫。e.run に入れると、気づいていても、こちらへは来ないで走る（隊員は撃つ）。e.ln 川からの左右のずれ（-1.25〜1.25）
 const _m28=[0,null,0,0];
 function m28Run(e,dt){const S=SK,o=M26.o,x=e.pos.x,z=e.pos.z,ph=S.ph,zt=z+30;if(z>M28C.END)e.gone26=1;
-  if((e.kt=(e.kt||0)+dt)>2.6){if(z<e.kz+5){e.ln=clamp(e.ln+(e.ln>0?-1:1)*rand(.2,.6),-1.1,1.1);if(++e.kn>3&&M26.men.every(t=>Math.hypot(t.pos.x-x,t.pos.z-z)>50))e.gone26=1;}else e.kn=0;e.kt=0;e.kz=z;} // つかえたら、ほかの筋へ。それでも進めなければ、見えない所で片づける
+  if((e.ut=(e.ut||0)+dt)>2.6){if(z<e.uz+5){e.ln=clamp(e.ln+(e.ln>0?-1:1)*rand(.2,.6),-1.1,1.1);if(++e.un>3&&M26.men.every(t=>Math.hypot(t.pos.x-x,t.pos.z-z)>50))e.gone26=1;}else e.un=0;e.ut=0;e.uz=z;} // つかえたら、ほかの筋へ。それでも進めなければ、見えない所で片づける
   // 山の主のそばほど、脚の間に集まる
   let k=0;if(o&&ph>=2&&ph<5){const a=z-o.pos.z;k=a>0?1-nuS(70,135,a):1-nuS(60,120,-a);}
   const tx=m28X(zt)+e.ln*nuL(M28C.W,21,k);let dx=tx-x,dz=30,l=Math.hypot(dx,dz);dx/=l;dz/=l;
@@ -25,7 +25,7 @@ function m28Run(e,dt){const S=SK,o=M26.o,x=e.pos.x,z=e.pos.z,ph=S.ph,zt=z+30;if(
   if(e.type==='spider'){want=0;e.jumpT-=dt;face=Math.atan2(dx,dz);if(e.onGround){const q=Math.max(0,1-dt*9);e.vel.x*=q;e.vel.z*=q;if(e.jumpT<=0){spLeap(e,dx,dz,rand(12,21),rand(.30,.42),2,9);e.jumpT=rand(.10,.4);}}}
   _m28[0]=want;_m28[1]=face;_m28[2]=dx;_m28[3]=dz;return _m28;}
 function m28One(type,ln,z){const x=m28X(z)+ln*M28C.W,e=spawnEnemy(type,clamp(x,-288,288),z);e.yaw=0;m28Set(e,ln);return e;}
-function m28Set(e,ln){e.aggro=true;e.alertT=0;e.ln=ln;e.run=m28Run;e.flee={x:e.pos.x,z:294};if(!e.rs){e.rs=1;e.spd*=rand(1.22,1.46);}e.jumpT=rand(.05,.6);e.kt=0;e.kz=e.pos.z;e.kn=0;e.gt=e.pos.z>M28C.LINE?1:0;}
+function m28Set(e,ln){e.aggro=true;e.alertT=0;e.ln=ln;e.run=m28Run;e.flee={x:e.pos.x,z:294};if(!e.rs){e.rs=1;e.spd*=rand(1.22,1.46);}e.jumpT=rand(.05,.6);e.ut=0;e.uz=e.pos.z;e.un=0;e.gt=e.pos.z>M28C.LINE?1:0;}
 // 1 つの群れ：同じ筋を、かたまって走る
 function m28Herd(n,ph){const r=RND$(),c=ph===2?rand(-.9,.9):r<.42?-.74:r<.68?.03:.80,z0=Math.max(M28C.SP,m27Lead().pos.z-M28C.AH);for(let i=0;i<n;i++){const q=RND$(),t=ph===4&&i===0&&SK.v.n%24<n?'beetle':q<.74?'ant':q<.90?'spider':'acid';m28One(t,c+rand(-.27,.27),z0+rand(-24,16));}}
 // 群れが来る前に、谷の奥の森から鳥が飛び立って、頭の上を越えていく（part_nufx.js の鳥。飛び立つ所だけを、山の主の背中から、森へ変える）
