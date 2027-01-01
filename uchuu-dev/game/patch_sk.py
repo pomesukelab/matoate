@@ -8,7 +8,9 @@ def _add(n,waves,dif):
     m={"name":d['name'],"map":d['map'],"area":d['area'],"brief":d['brief'],"obj":d['obj'],"src":i,"sk":n,"open":[list(q) for q in d['open']],"close":[list(q) for q in d['close']]}
     return m,{"name":d['name'],"dif":dif,"waves":[{"msg":a,"groups":[{"t":0,"type":k,"n":c} for k,c in g],"say":[]} for a,g in waves]},d['wx']
 _W={27:(("灯りの道",[("ant",24),("wasp",7),("spider",3),("acid",3)]),("見まわす",[("ant",1)]),("灯りで誘う",[("ant",16),("wasp",8),("spider",6),("acid",3),("beetle",1)])),
- 28:(("谷の口",[("ant",1)]),("素通り",[("ant",30),("spider",8),("acid",5)]),("足もと",[("ant",24),("spider",6),("acid",4)]),("水を飲む",[("ant",14),("spider",7),("acid",2),("beetle",1)]),("谷の出口",[("ant",20),("spider",5),("acid",3),("beetle",3)]))}
+ 28:(("谷の口",[("ant",1)]),("素通り",[("ant",30),("spider",8),("acid",5)]),("足もと",[("ant",24),("spider",6),("acid",4)]),("水を飲む",[("ant",14),("spider",7),("acid",2),("beetle",1)]),("谷の出口",[("ant",20),("spider",5),("acid",3),("beetle",3)])),
+ 29:(("近づく",[("ant",18),("acid",3),("beetle",2)]),("脇腹",[("ant",20),("acid",4),("beetle",2)]),("あごの前",[("ant",22),("acid",4),("beetle",3)])),
+ 30:(("列が入る",[("ant",27),("spider",2)]),("二か所",[("ant",36),("wasp",8),("spider",4),("acid",3),("beetle",3)]),("止まったトラック",[("ant",40),("spider",7),("wasp",5),("acid",4),("beetle",3)]),("残り五十台",[("ant",35),("spider",4),("acid",4),("beetle",2)]),("最後のバス",[("ant",12)]))}
 _N=sorted(_D)
 _L=[_add(n,_W[n],4) for n in _N]
 r('["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}];','["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}'+''.join(','+_j.dumps(a,ensure_ascii=False) for a,_,_ in _L)+'];')
@@ -16,10 +18,14 @@ _k='{"name": "山の灯り", "dif": 4, "waves": ';_i=s.index(_k);_e=s.index('];'
 r('"overcast", "night", "dusk", "night"];','"overcast", "night", "dusk", "night"'+''.join(', "%s"'%c for _,_,c in _L)+'];')
 r("if(si===25){delete w.timed;","if(si>=25){delete w.timed;")
 # クリアのあとの一行
-_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　'}
+_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　',29:'夜が明けると、森の灯りは、一つ残らず消えていた――。　',30:'北の町の体育館に、濡れた毛布が並んだ。ピアノは、廊下に置かれた――。　'}
 r("その先には、灯りの戻ったばかりの街がある――。　':''","その先には、灯りの戻ったばかりの街がある――。　':"+''.join("stageIdx===%d?'%s':"%(n-1,_E[n]) for n in _N)+"''")
 # 走りぬける虫（e.run）：気づいていても、こちらへは来ない。向きと速さは e.run が決める
 r("if(e.flee&&!e.aggro){const w=m26Flee(e,dt);","if(e.run||e.flee&&!e.aggro){const w=(e.run||m26Flee)(e,dt);")
+# e.nc：壁に触っても登らない（橋脚の根もとをかじる虫が、柱を登って道の上へ出ないように。part_m30.js）
+r("    e.climb=false;if(c.hit&&(e.kz||e.kv)","    e.climb=false;if(e.nc)c.hit=null;if(c.hit&&(e.kz||e.kv)")
+# e.nr：体の当たりを細くする割合（ビルと高架のすきまを、壁をつたって下りるあいだ。part_m30.js）。0 なら、ふつう
+r("    const c=collide(e.pos,e.r*.75,e.r*.8),rb=AT.f===c.floor;","    const c=e.nr?collide(e.pos,e.r*e.nr,e.r*e.nr):collide(e.pos,e.r*.75,e.r*.8),rb=AT.f===c.floor;")
 # 左上の「残敵」の代わりに、作戦の数（cnt() → [名前, 数]）を出す
 r("setT(H.leftN,'left',String(NET.guest?(NET.left||0):alive+pend));","{const c=SK.D&&SK.D.cnt?SK.D.cnt():null;setT($('enemyLeft').firstChild,'leftL',c?c[0]+' ':'残敵 ');setT(H.leftN,'left',c?c[1]:String(NET.guest?(NET.left||0):alive+pend));}")
 r("uT(x,'残敵 '+lf,16,126,42,UC.hz,'left',900);","{const c=SK.D&&SK.D.cnt;uT(x,(c?SK.D.cnt()[0]:'残敵')+' '+lf,16,126,c?32:42,UC.hz,'left',900);}")

@@ -73,6 +73,8 @@ function m26Beacon(dt,time){const g=M26.bp,B=M26B;if(!B.g){if(!g)return;B.g=new 
 function m26Bug(type,x,z,flee){const v=clampB(new V3(x,0,z),6),e=spawnEnemy(type,v.x,v.z);if(flee){e.aggro=false;e.flee={x:clamp(x*1.05+rand(-46,46),-282,282),z:294};e.yaw=Math.atan2(e.flee.x-x,e.flee.z-z);e.spd*=rand(1.08,1.3);e.jumpT=rand(.05,.7);}else e.aggro=true;return e;}
 function m26Herd(type,n){const S=M26C.S;for(let i=0;i<n;i++)m26Bug(type,S[0]-20+rand(-96,96),S[1]+rand(44,70),true);}
 const _mf=[0,null,0,0];
+// 虫を、倒さずに消す。だれかをくわえていたら、先に放す（放さないと、くわえられた人が、その場から動けないままになる）
+function m26Gone(i){const e=enemies[i];if(e.grab)releaseGrab(e);enemies.splice(i,1);}
 function m26Flee(e,dt){const q=e.flee;let dx=q.x-e.pos.x,dz=q.z-e.pos.z;const l=Math.hypot(dx,dz)||1;if(l<9||e.pos.z>286)e.gone26=1;dx/=l;dz/=l;
   for(const t of M26.men){const x=e.pos.x-t.pos.x,z=e.pos.z-t.pos.z,d=Math.hypot(x,z);if(d<15&&d>.1){const k=(15-d)/15*1.5,s=x*dz-z*dx>0?1:-1;dx+=x/d*k+dz*s*k*.8;dz+=z/d*k-dx*s*k*.3;}}const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
   let want=e.spd,face=null;if(e.type==='spider'){want=0;e.jumpT-=dt;face=Math.atan2(dx,dz);if(e.onGround){const k=Math.max(0,1-dt*9);e.vel.x*=k;e.vel.z*=k;if(e.jumpT<=0){spLeap(e,dx,dz,rand(12,21),rand(.30,.42),2,9);e.jumpT=rand(.12,.45);}}}
@@ -174,7 +176,7 @@ function m26Cine(on){if(M26.cine===on)return;M26.cine=on;if(!M26.cst){const s=M2
 function m26Frame(dt){const M=M26,o=M.o;if(!M.on)return;m26Cine(!!M.ride&&!VR.on&&(G.state==='playing'||G.state==='paused'||G.state==='win'));m26Men();m26SndLoad();if(G.state==='playing'){if(NET.guest)M.t+=dt;m26Mark(1);m26VrMark(1);}else{m26Mark(0);m26VrMark(0);}
   for(let i=M.ev.length-1;i>=0;i--)if((M.ev[i][0]-=dt)<=0)M.ev.splice(i,1)[0][1]();
   m26Beacon(dt,G.time);if(!(M.ride&&G.state==='playing')){m26HeliStep(dt);if(M.ride&&G.state==='win')m26Ride(dt);}m26Glow(dt);if(!o||!o.g.parent)return;
-  for(let i=enemies.length-1;i>=0;i--)if(enemies[i].gone26&&!enemies[i].dead)enemies.splice(i,1);
+  for(let i=enemies.length-1;i>=0;i--)if(enemies[i].gone26&&!enemies[i].dead)m26Gone(i);
   if(dt>0){m26Walk(dt);NU.t+=dt;nuStep(o,dt,NU.t);m26Wind(dt);nfxStep(M,o,dt);nwPx();nwStep(o,dt);}
   if(M.ph>=2&&!M.ride){if(!VEH.cur)m26Push(P.pos,.6);for(const n of npcs)if(n.alive)m26Push(n.pos,.6);for(const v of VEH.list)if(!v.dead)m26Push(v.pos,2.4);for(const e of enemies)if(!e.dead&&!e.def.fly)m26Push(e.pos,e.r*.5);}
   {const H=M.heli;if(H&&!M.ride&&H.y-groundY(H.x,H.z)<9)for(const v of VEH.list){if(Math.hypot(v.pos.x-H.x,v.pos.z-H.z)>18)continue;const q=_mg.copy(v.pos);q.y=H.y;m26Hull(q,2.6,H);const a=q.x-v.pos.x,b=q.z-v.pos.z,l=Math.hypot(a,b);if(l>.01){const k=Math.min(1,dt*4/l);v.pos.x+=a*k;v.pos.z+=b*k;}} // 下りる所にある車両は、わきへ寄せる

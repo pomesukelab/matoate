@@ -1,0 +1,13 @@
+// 山の主の頭の目を、近くから撮る（閉じた所と、開いた所）。t/ で ML=28 LAZY=1 SEED=7 SAME=1 node soloph_run.mjs ./m29me.mjs   EYE=番号（0〜7。無ければ、いちばん低い目）、ON=0,1（0 閉じる、1 開く）、D=9,24 離れ方、DY 目より下げる高さ、SD 横へずらす割合
+import fs from 'fs';const {p,ev,S,errs}=X,E=process.env,SH=E.SH||'/tmp/sh_me/';fs.mkdirSync(SH,{recursive:true});
+const J=s=>p.evaluate(s=>{const r=__vr.ev_(s);return r===undefined?null:r;},s);
+globalThis.LOG=[];p.on('console',m=>{if(m.type()==='error')LOG.push(m.text());});
+await J(`(()=>{renderer.setAnimationLoop(null);const r=REALX.render.bind(REALX);window.G26={r,draw:false};REALX.render=()=>{if(G26.draw)r();};window.STEP=n=>{for(let i=0;i<n;i++)frame(lastT+33);};return 1;})()`);
+for(let i=0;i<160&&!await J('M26.ld===2');i++)await S(400);await J('STEP(60)');
+await p.addStyleTag({content:'body>*:not(canvas):not(#c):not(#view){visibility:hidden!important}canvas:not(#radar){visibility:visible!important}#radar{visibility:hidden!important}'});
+await J(`(()=>{window.MEP_=i=>{const o=M26.o,e=o.h.eyes[i],t=new V3(),u=new V3(),b=new Uint8Array(e.slice(11,15)),w=new Uint8Array(e.slice(15,19));nfxSkin(o,e[0],e[1],e[2],b,w,0,t);nfxSkin(o,e[0]+e[3]*4,e[1]+e[4]*4,e[2]+e[5]*4,b,w,0,u);u.sub(t).normalize();return [t.x,t.y,t.z,u.x,u.y,u.z,e[9]];};return 1;})()`);
+const L=JSON.parse(await J(`JSON.stringify(M26.o.h.eyes.map((e,i)=>e[10]?[i,...window.MEP_(i)].map(x=>+x.toFixed(2)):null).filter(Boolean))`));for(const q of L)console.log('目',q.join(' '));
+const want=(E.EYE||'').split(',').filter(Boolean).map(Number),pick=want.length?want:[L.reduce((a,q)=>q[0]>=0&&(a<0||q[2]<L.find(w=>w[0]===a)[2])?q[0]:a,-1)];
+for(const k of pick)for(const on of (E.ON||'0').split(','))for(const d of (E.D||'11,28').split(',')){const r=await J(`(()=>{const o=M26.o;o.blink.forEach((b,i)=>{if(o.h.eyes[i][10]){b.on=${on};}});for(let i=0;i<40;i++)frame(lastT+33);const q=window.MEP_(${k}),h=${+d},f=camera.fov;const px=q[0]+q[3]*h+q[5]*h*${+(E.SD||.25)},pz=q[2]+q[5]*h-q[3]*h*${+(E.SD||.25)},py=Math.max(groundY(px,pz)+1.8,q[1]-${+(E.DY||6)});for(let j=0;j<3;j++){frame(lastT+1);G26.draw=true;camera.position.set(px,py,pz);camera.fov=${+(E.FOV||50)};camera.updateProjectionMatrix();camera.lookAt(q[0],q[1],q[2]);camera.updateMatrixWorld(true);enSync(G.time);try{G26.r();}finally{G26.draw=false;camera.fov=f;camera.updateProjectionMatrix();}}return q.map(x=>+x.toFixed(1)).join(' ');})()`);
+ const f=`${SH}${E.O||'me'}_${k}_${on}_${d}.jpg`;await p.screenshot({path:f,type:'jpeg',quality:92});console.log('撮った',f,r);}
+const er=[...new Set(errs)].filter(e=>!/ERR_FAILED/.test(e));if(er.length)console.log('誤り',er.slice(0,3).join('\n').slice(0,1500));fs.writeFileSync(SH+'er.txt',(globalThis.LOG||er).join('\n'));
