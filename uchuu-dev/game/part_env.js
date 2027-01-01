@@ -13,7 +13,7 @@ function vnInit(){const N=280,g=new THREE.InstancedBufferGeometry(),s=new Float3
     fragmentShader:'uniform vec3 c;varying vec2 q;void main(){float r=length(q),h=max(0.,1.-r);gl_FragColor=vec4(c*(exp(-r*r*70.)*.55+h*h*h*.30+h*h*h*h*h*h*.35),1.);}'}));s2.frustumCulled=false;s2.renderOrder=4.5;s2.visible=false;scene.add(s2);}
 function vnFrame(dt){if(!VN.m)vnInit();const u=VN.u,n=REALU.night.x,ug=MAPTYPE==='underground',rain=rainMesh.visible,nat=MAPTYPE==='forest'||MAPTYPE==='gorge',on=!VR.lobby;
   let hot=0;for(const f of XF.list)if(f.heat>0)hot+=.10;for(const p of props)if(p.fireT>0&&Math.abs(p.mesh.position.x-camera.position.x)+Math.abs(p.mesh.position.z-camera.position.z)<30)hot+=.03;VN.emb+=(Math.min(.5,hot)-VN.emb)*Math.min(1,dt*(hot>VN.emb?1.6:.22));
-  u.H.value.copy(camera.position);u.T.value=(u.T.value+dt)%5000;const C=VLU.vrSunC,m=Math.max(C.x,C.y,C.z,.001),k=rain?0:ug?.16:n>.9?.12:n>.4?.62:nat?.5:.36;u.C.value.set(.35+.65*C.x/m,.35+.65*C.y/m,.35+.65*C.z/m);u.K.value.set(k,VN.emb,nat||ug?1:.75,0);VN.m.visible=on&&(k>0||VN.emb>.004);
+  u.H.value.copy(camera.position);u.T.value=(u.T.value+dt)%5000;const C=VLU.vrSunC,m=Math.max(C.x,C.y,C.z,.001),k=rain?0:ug?.16:n>.9?.12:n>.4?.62:nat?.5:.36;u.C.value.set(.35+.65*C.x/m,.35+.65*C.y/m,.35+.65*C.z/m);u.K.value.set(k,VN.emb,nat||ug?1:.75,0);VN.m.visible=on&&(k>0||VN.emb>.004||VR.warm>0);
   // 太陽のまわりの光のにじみ。建物に隠れた所には描かない
   const G_=VN.gl,s=VLU.vrSun,st=on&&!ug&&!rain&&n<.9?clamp((m-.6)/1.6,0,1):0;G_.visible=st>.02;if(G_.visible){const R=s.y<.3?30:20;G_.position.copy(camera.position).addScaledVector(s,60);G_.scale.setScalar(R);G_.lookAt(camera.position);G_.material.uniforms.c.value.set(C.x/m*st,C.y/m*st*.94,C.z/m*st*.86);}}
 // ---- 音の立体化：頭の向きに合わせて、鳴っている場所から聞こえるようにする

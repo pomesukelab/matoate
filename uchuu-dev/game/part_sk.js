@@ -1,7 +1,7 @@
 // ================= 作戦の道具箱（27 番から先の、段階のある作戦がみんなで使う） =================
 // 作戦は SKD[番号] に、式の組として登録する（part_m27.js など）。MISSIONS の sk が、その番号
 //   on() 出撃の用意、off() 片づけ、go(ph) 段階が始まったとき、waves(dt) 進行（部屋を作った側だけ）、frame(dt) 毎コマ（両方の画面）、pre() 作戦を選んだときの読み込み
-//   save()・load(R) 途中のセーブ（途中から加わった相方にも、同じ物で伝わる）、ev(k,a) 相方への合図、L 無線、gm 無線に合わせた隊員の身ぶり（part_sq.js の GMN と同じ書き方。組_行 → 身ぶり 見る先）、bgm()、chat(kind) 隊員のおしゃべりを通すか、hit(e)・boom(p,R)・calm 気づかれないように進む作戦（part_m29.js）、moon 森の夜の月の向き、drop 物資の箱を落とす割合（1 より小さくする）、wait() VR の用意で待つか、tiny(on) VR の用意の間に 1 回描く
+//   save()・load(R) 途中のセーブ（途中から加わった相方にも、同じ物で伝わる）、ev(k,a) 相方への合図、L 無線、gm 無線に合わせた隊員の身ぶり（part_sq.js の GMN と同じ書き方。組_行 → 身ぶり 見る先）、bgm()、chat(kind) 隊員のおしゃべりを通すか、hit(e) 走りぬける虫に弾が当たったとき、boom(p,R)・calm 気づかれないように進む作戦（part_m29.js）、ko(K,d,o) 大きな物の傷を自分で数える（part_m30.js）、moon 森の夜の月の向き、drop 物資の箱を落とす割合（1 より小さくする）、wait() VR の用意で待つか、tiny(on) VR の用意の間に 1 回描く
 // 段階（SK.ph）は、部屋を作った側が skGo で決めて、合図 sk で相方へ伝える。目じるし、発煙筒、無線の出し方は作戦 26 と同じ（part_m26.js）
 const SKD={},SK={D:null,ph:0,t:0,k:0,T:0,v:{},ev:[],end:0,je:0,dark:0,sy:0};
 const SKN={H:'本部',O:'オペレーター',D:'葛城博士',S:'佐伯',M:'マルコ',A:'東',R:'リン'};Object.assign(SAY_NAME,SKN); // 始まりと終わりの無線（sayLines）でも、隊員全員が話せるように
@@ -23,11 +23,11 @@ const skQuiet=()=>!radioQ.length&&subT<=.4;
 // ---- 段階
 function skGo(ph,net){const S=SK;S.ph=ph;S.t=0;S.k=0;if(!NET.guest){if(!net)hostEv('sk','g',ph);const w=Math.min(S.D.wave?S.D.wave[ph]:ph,WAVES.length-1);if(w!==G.wave){G.wave=w;hostEv('wv',w,1);}SV.due=1.5;}S.D.go(ph,net);}
 function skOn(){const S=SK,D=skDef();if(!D)return;Object.assign(S,{D,ph:0,t:0,k:0,T:0,v:{},ev:[],end:0,je:0,jn:0,dark:0,sy:0});D.on();}
-function skOff(){const S=SK;if(!S.D)return;skVoiceOff();S.D.off();S.D=null;S.ev.length=0;skDark(0);if((S.ey||1)!==1){REALX.grade.ex/=S.ey;S.ey=1;}SKG.L=[];SKG.d=1;M26.goal=M26.bp=null;m26Mark(0);m26VrMark(0);if(M26B.g)M26B.g.visible=false;if(SKG.m)SKG.m.visible=false;}
+function skOff(){const S=SK;if(!S.D)return;skVoiceOff();S.D.off();S.D=null;S.ev.length=0;skDark(0);if((S.ey||1)!==1){REALX.grade.ex/=S.ey;S.ey=1;}SKG.L=[];SKG.d=1;SKT.L=[];if(SKT.m)SKT.m.visible=false;M26.goal=M26.bp=null;m26Mark(0);m26VrMark(0);if(M26B.g)M26B.g.visible=false;if(SKG.m)SKG.m.visible=false;}
 // 目じるし：画面の三角と地面の名前（part_m26.js の物）。b を付けると、そこに発煙筒
 function skGoal(x,z,k,h,b){M26.goal=x==null?null:{x,z,k,h};M26.bp=b||null;}
-// 終わりの無線を最後まで聞いて、作戦成功
-function skClose(){SK.end=.01;MISSIONS[stageIdx].close.forEach(([s,t],k)=>{const sp=SKN[s]||s,id=`cl_${stageIdx}_${k}`;radioQ.push({sp,t,key:id,hq:!'SMAR'.includes(s),story:true});hostEv('say',sp,t,id);});G.cleared=true;G.extDone=true;}
+// 終わりの無線を最後まで聞いて、作戦成功。i を付けると、MISSIONS の close の代わりに、その組を言う（別の終わり方）
+function skClose(i){SK.end=.01;if(i!=null){skSay(i,{cut:2});G.cleared=true;G.extDone=true;return;}MISSIONS[stageIdx].close.forEach(([s,t],k)=>{const sp=SKN[s]||s,id=`cl_${stageIdx}_${k}`;radioQ.push({sp,t,key:id,hq:!'SMAR'.includes(s),story:true});hostEv('say',sp,t,id);});G.cleared=true;G.extDone=true;}
 function skWaves(dt){const S=SK;if(NET.guest)return;svTick(dt);if(NET.host&&P.downed&&RP&&RP.down&&G.state==='playing'&&!G.cleared){endGame(false);return;}
   S.t+=dt;S.T+=dt;G.waveT+=dt;if(S.end){S.end+=dt;if(S.end>4&&skQuiet()||S.end>40)endGame(true);return;}S.D.waves(dt);}
 const skN=g=>m26N(g); // 敵の数に、難しさ・人数・端末の差をかける
@@ -39,19 +39,37 @@ function skGiantShow(q,a){const o=M26.o;if(!o)return;scene.add(o.g);o.g.visible=
 function skGiantAt(){const o=M26.o,r=x=>Math.round(x*100)/100;return o?[r(o.pos.x),r(o.pos.z),r(o.yaw),r(o.ph%1)]:null;}
 // ---- 灯り：にじむ光の点と、床に落ちる光。1 回で描く。{x,y,z,s 大きさ（負なら、床に寝かせた光）,c 色,a 強さ,on,k いまの明るさ}
 const SKG={m:null,L:[],d:0,N:192};
-function skgMake(){const N=SKG.N,g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
-  for(const k of ['A','C']){const a=SKG[k]=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('i'+k,a);}g.instanceCount=0;
-  const m=SKG.m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uH:{value:new V3()}},
+function skgMake(){const q=skgNew(SKG.N,'skg');SKG.m=q.m;SKG.A=q.A;SKG.C=q.C;}
+// 灯りの板の組を作る。A：場所と大きさ、C：色と強さ。たくさんの灯りが毎コマ動く作戦（part_m30.js）は、自分の組を持つ
+function skgNew(N,name){const R={},g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
+  for(const k of ['A','C']){const a=R[k]=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('i'+k,a);}g.instanceCount=0;
+  const m=R.m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uH:{value:new V3()}},
     vertexShader:`attribute vec4 iA,iC;uniform vec3 uH;varying vec3 vU,vC;
 void main(){vec3 E=uH-iA.xyz;float d=length(E);E/=max(d,.01);vec3 P;float f=iC.a;
  if(iA.w<0.){P=iA.xyz+vec3(position.x,0.,position.y)*-iA.w;f*=exp(-d*.006);vU=vec3(position.xy,1.);}
  else{vec3 X=normalize(vec3(E.z+.0001,0.,-E.x)),Y=cross(E,X);P=iA.xyz+E*.35+(X*position.x+Y*position.y)*iA.w*(1.+d*.010);f*=exp(-d*.0015);vU=vec3(position.xy,0.);}
  vC=iC.rgb*f;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
     fragmentShader:`varying vec3 vU,vC;void main(){float r=length(vU.xy),h=max(0.,1.-r),a=vU.z>.5?h*h*(1.4-.4*h):exp(-r*r*70.)*1.6+h*h*h*.20;if(a<.002)discard;gl_FragColor=vec4(vC*a,1.);}`}));
-  m.frustumCulled=false;m.renderOrder=6.9;m.name='skg';scene.add(m);}
+  m.frustumCulled=false;m.renderOrder=6.9;m.name=name;scene.add(m);return R;}
 function skgFrame(dt){const S=SKG;if(!S.m){if(!S.L.length)return;skgMake();}for(const q of S.L){const t=q.on?1:0;if(q.k===t)continue;if(q.w>0){q.w-=dt;continue;}q.k=t>q.k?Math.min(t,q.k+dt*3):Math.max(t,q.k-dt*7);S.d=1;}
   if(S.d){S.d=0;let n=0;for(const q of S.L){if(q.k<=0||n>=S.N)continue;S.A.array.set([q.x,q.y,q.z,q.s],n*4);S.C.array.set([q.c[0],q.c[1],q.c[2],q.a*q.k*(VR.on?.6:1)],n*4);n++;}S.m.geometry.instanceCount=n;S.A.needsUpdate=S.C.needsUpdate=true;}
   S.m.visible=S.m.geometry.instanceCount>0;S.m.material.uniforms.uH.value.copy(camera.position);}
+// ---- 札：物のそばに浮かぶ、名前と、残りの強さの棒。1 回で描く。{x,y,z,t 名前,v 棒（0〜1。負なら棒なし）,hot 1 なら赤く点めつ,a 濃さ}。壁ごしにも見える
+const SKT={m:null,L:[],N:8,T:[]};
+function sktMake(){const S=SKT,N=S.N,g=new THREE.InstancedBufferGeometry(),c=S.c=document.createElement('canvas');c.width=512;c.height=64*N;S.x=c.getContext('2d');g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
+  for(const k of ['P','V']){const a=S[k]=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('i'+k,a);}g.instanceCount=0;const t=S.t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;
+  const m=S.m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,fog:false,side:THREE.DoubleSide,uniforms:{uH:{value:new V3()},uS:{value:VR.on?.062:MOB?.105:.074},tT:{value:t}},
+    vertexShader:`attribute vec4 iP,iV;uniform vec3 uH;uniform float uS;varying vec2 vU;varying vec3 vV;
+void main(){vec3 E=iP.xyz-uH;float d=max(length(E),.01),q=min(d,14.),s=uS*q/projectionMatrix[1][1];E/=d;vec3 X=normalize(vec3(-E.z,0.,E.x)),Y=cross(X,E);vec3 P=uH+E*q+X*position.x*s*4.+Y*(position.y+1.)*s;
+ vU=vec2(position.x*.5+.5,position.y);vV=vec3(iV.xy,iV.z+iP.w*2.);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
+    fragmentShader:`uniform sampler2D tT;varying vec2 vU;varying vec3 vV;void main(){float row=floor(vV.z*.5+.01),a=vV.z-row*2.;vec3 c=mix(vec3(1.,.72,.24),vec3(1.,.16,.08),vV.y);vec4 o;
+ if(vU.y>0.){vec4 t=texture2D(tT,vec2(vU.x,1.-(row+1.-vU.y)/${N}.));o=vec4(mix(vec3(0.),c,t.r),t.a);}
+ else{if(vV.x<0.)discard;vec2 p=vec2((vU.x-.5)*8.,vU.y+.30),q=abs(p)-vec2(1.5,.17);if(max(q.x,q.y)>0.)discard;float e=step(-.05,max(q.x,q.y)),f=step(p.x,-1.45+2.9*vV.x);o=vec4(mix(mix(vec3(.05),c,f),vec3(0.),e),mix(mix(.55,1.,f),.85,e));}
+ if(o.a*a<.02)discard;gl_FragColor=vec4(o.rgb,o.a*a);}`}));
+  m.frustumCulled=false;m.renderOrder=30;m.name='skt';m.visible=false;scene.add(m);}
+function sktFrame(){const S=SKT,w=VR.warm>0;if(!S.m){if(!S.L.length&&!w)return;sktMake();}const on=(G.state==='playing'||G.state==='paused')&&!(SK.end>2);let n=0,up=0;if(on)for(const q of S.L){if(n>=S.N||!(q.a>0))continue;if(S.T[n]!==q.t){S.T[n]=q.t;up=1;const x=S.x,y=n*64;x.clearRect(0,y,512,64);x.font='700 42px '+(VR.on?VRF:'system-ui,sans-serif');x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=9;x.strokeStyle='#000';x.strokeText(q.t,256,y+33);x.fillStyle='#fff';x.fillText(q.t,256,y+33);}
+    S.P.array.set([q.x,q.y,q.z,n],n*4);S.V.array.set([q.v==null?-1:q.v,q.hot?.5+.5*Math.sin(G.time*9):0,Math.min(1,q.a),0],n*4);n++;}
+  if(w&&!n){S.P.array.set([0,-50,0,0],0);S.V.array.set([1,0,.5,0],0);n=1;}S.m.geometry.instanceCount=n;S.m.visible=n>0;if(!n)return;S.P.needsUpdate=S.V.needsUpdate=true;if(up)S.t.needsUpdate=true;S.m.material.uniforms.uH.value.copy(camera.position);}
 // ---- 消灯：自分と隊員の頭の灯り、車両の前照灯（SK.dark）
 function skDark(on){if(!!SK.dark===!!on)return;SK.dark=on?1:0;const n=WX==='night'||CAVE;if(n){headlamp.intensity=on?0:CAVE?3.2:2.8;setLamps(!on);}}
 // 目が慣れる：灯りを消した暗い所で、だんだん見えてくる。q はふだんの何倍の明るさか（スマホ、PC、VR とも同じ値を見る）
@@ -61,7 +79,7 @@ function skFrame(dt){const S=SK,D=S.D;if(!D)return;if(G.state==='playing'&&NET.g
   if(G.state==='playing'){m26Mark(1);m26VrMark(1);}else{m26Mark(0);m26VrMark(0);}
   for(let i=S.ev.length-1;i>=0;i--)if((S.ev[i][0]-=dt)<=0)S.ev.splice(i,1)[0][1]();
   const bw=VR.warm&&!M26.bp;if(bw){M26.bp=[P.pos.x,P.pos.z-6];M26B.a=9;}m26Beacon(dt,G.time);if(bw){M26.bp=null;M26B.a=0;} // 発煙筒の光は、途中で初めて出る作戦がある。Quest で一瞬止まらないように、出撃の用意の間に 1 回描いておく
-  D.frame(dt);skgFrame(dt);for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];if(e.dead)continue;if(e.gone26)enemies.splice(i,1);else if(e.hidden&&NET.guest&&performance.now()-(e.seen||0)>6000){enemies.splice(i,1);if(NET.emap&&NET.emap.get(e.nid)===e)NET.emap.delete(e.nid);}} // 相方の画面では、部屋を作った側で走り去った虫は、合図が来なくなる。見えなくなってから少しあとに片づける
+  D.frame(dt);skgFrame(dt);sktFrame();for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];if(e.dead)continue;if(e.gone26)m26Gone(i);else if(e.hidden&&NET.guest&&performance.now()-(e.seen||0)>6000){enemies.splice(i,1);if(NET.emap&&NET.emap.get(e.nid)===e)NET.emap.delete(e.nid);}} // 相方の画面では、部屋を作った側で走り去った虫は、合図が来なくなる。見えなくなってから少しあとに片づける
   if(S.jn&&NET.guest&&RP&&RP.seenAt&&RP.tp.lengthSq()>1){S.jn=0;const q=RP.tp,w=KO().hw;let x=q.x-Math.cos(RP.yaw)*1.7;if(w&&q.y>w.H-1.4&&Math.abs(q.x-w.cx)<9)x=clamp(x,w.xa+1.3,w.xb-1.3);P.pos.set(x,q.y+.12,q.z+Math.sin(RP.yaw)*1.7);P.vel.set(0,0,0);P.yaw=RP.yaw;P.invuln=Math.max(P.invuln,2.5);} // 途中から加わった相方は、部屋を作った人のすぐ横から（始まりの場所は、もう落ちているかもしれない）
   if(NET.host&&NET.startMsg&&NET.startMsg.mid&&NET.guestSeed===NET.seed&&S.je!==NET.ep){S.je=NET.ep;hostEv('sk','j',skSave());}}
 // ---- セーブと、相方への合図
@@ -77,7 +95,8 @@ function skTell(c,t){const sp=SKN[c]||c;radioQ.push({sp,t,key:'none',hq:!'SMAR'.
  setWeather=w(setWeather,f=>function(n){const D=SK.rs,W=WEATHER[n];REALU.night.y=0;if(!D||!D.dim||!W)return f(n);const e=W.em,p=W.pools;W.em=D.dim[0];W.pools=D.dim[1];try{f(n);}finally{W.em=e;W.pools=p;}REALU.night.y=1;BFU.e.value.y=-1;FU.fEm.value=0;});
  // 隊員のロケット弾で、作戦の大事な物（自分の立っている高架など）がこわれないように。D.keep(K) が真の物は、味方の爆発では傷まない
  explode=w(explode,f=>function(p,R,d,src){if(SK.D&&SK.D.boom&&d>0&&!NET.guest)SK.D.boom(p,R);if(src!=='ally'||!SK.D||!SK.D.keep)return f(p,R,d,src);SK.al=1;try{return f(p,R,d,src);}finally{SK.al=0;}});
- koHit=w(koHit,f=>function(K,d,o){if(SK.al&&SK.D&&SK.D.keep(K))return;return f(K,d,o);});
+ // D.ko(K,d,o) が真を返した傷は、作戦の方で数える（30 番の橋脚）
+ koHit=w(koHit,f=>function(K,d,o){if(SK.al&&SK.D&&SK.D.keep(K))return;if(SK.D&&SK.D.ko&&!NET.guest&&SK.D.ko(K,d,o))return;return f(K,d,o);});
  // 「全員、消灯。伏せろ」：灯りを消している間、隊員はひざをついて、山の主の方を見ている
  {const T=SQ.tick,F=SQ.face;SQ.tick=(n,dt,lk)=>{T(n,dt,lk);if(SK.dark&&n.onGround&&n.downT<=0&&Math.hypot(n.vel.x,n.vel.z)<.6)n.kn=1;};
   SQ.face=(n,dt)=>{const o=SK.dark&&M26.o;if(!o)return F(n,dt);const x=o.pos.x-n.pos.x,z=o.pos.z-n.pos.z;return Math.hypot(x,z)>45?Math.atan2(x,z):n.yaw;};}
