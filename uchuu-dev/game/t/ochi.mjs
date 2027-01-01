@@ -1,0 +1,15 @@
+// 27 番の、高架がくずれる所だけを続けて撮る。PI=0 どの爆薬か、FPS=6 SEC=9 ST=-1（爆発の何秒前から）、CAM='x,y,z:tx,ty,tz' で好きな所から（なければ自分の画面）、BACK=1 走って下がる
+import fs from 'fs';const {p,ev,S,errs}=X,E=process.env,SH=E.SH||'/tmp/ochi/';fs.rmSync(SH,{recursive:true,force:true});fs.mkdirSync(SH,{recursive:true});
+const J=s=>p.evaluate(s=>{const r=__vr.ev_(s);return r===undefined?null:r;},s),PI=+(E.PI||0),HZ=48,FPS=+(E.FPS||6),SEC=+(E.SEC||9);
+await J(`(()=>{renderer.setAnimationLoop(null);const r=REALX.render.bind(REALX);window.G26={r,draw:false};REALX.render=()=>{if(G26.draw)r();};
+ window.STEP=(n,f)=>{for(let i=0;i<n;i++){if(f)f();frame(lastT+1000/${HZ});if(frame.err){const e=frame.err;frame.err=null;throw e;}}return n;};return 1;})()`);
+for(let i=0;i<120&&!await J('M26.ld===2');i++)await S(400);
+if(E.HUD!=='1')await p.addStyleTag({content:'body>*:not(canvas):not(#c):not(#view){visibility:hidden!important}canvas{visibility:visible!important}'});
+await J(`(()=>{const H=KO().hw,K=H.K[M27C.PB[${PI}]],o=M26.o,v=SK.v;for(const n of npcs)n.hp=n.maxhp=9999;P.invuln=1e9;G.bannerT=0;SK.T=20;SK.t=20;SK.k=3;v.i=${PI};v.s0=2;nuPlace(o,H.cx,K.pz-${+(E.MZ||215)},0,0);P.pos.set(H.cx+.6,H.H+.02,K.pz+1.5);window.OBOT=()=>{P.invuln=1e9;const v=SK.v;let ty=Math.PI,s=5;P.yaw+=Math.atan2(Math.sin(ty-P.yaw),Math.cos(ty-P.yaw))*.12;P.pitch+=((SK.v.zb!=null?.03:.03)-P.pitch)*.1;joy.vx=joy.vy=0;joy.id=null;const Kn=H.K[v.ck+1],z1=v.ch>0||v.zb!=null?(Kn?Kn.z1:0)+${+(E.GAP||7)}:K.pz+${+(E.AW||60)};const d=z1-P.pos.z;if((v.bt>0||v.zb!=null)&&d>.4){joy.id=1;const b=1,a=0;joy.vx=(-a*Math.cos(P.yaw)+b*Math.sin(P.yaw));joy.vy=-(a*Math.sin(P.yaw)+b*Math.cos(P.yaw));}};return 1;})()`);
+const st=+(E.ST||-1);let g=0;for(;g<1200;g++){await ev(()=>STEP(4,()=>__vr.ev_('OBOT()')));if(await J(`SK.v.zb!=null||SK.v.bt>0&&SK.v.bt<=${-st}`))break;}
+const cam=E.CAM?E.CAM.split(':').map(q=>q.split(',').map(Number)):null;if(cam)await J(`(()=>{const r=G26.r;G26.r=()=>{const c=camera,q=c.position.clone(),u=c.quaternion.clone();c.position.set(${cam[0]});c.lookAt(${cam[1]});c.updateMatrixWorld();const h=G26.hud;r();c.position.copy(q);c.quaternion.copy(u);c.updateMatrixWorld();};return 1;})()`);
+if(+E.FROM)await p.evaluate(k=>STEP(k,()=>__vr.ev_('OBOT()')),Math.round(+E.FROM*HZ));
+if(E.JS)await J(E.JS);
+const n=Math.round(SEC*FPS),t0=await J('SK.T');for(let i=0;i<n;i++){await p.evaluate(()=>__vr.ev_('(()=>{G26.draw=true;try{for(let i=0;i<2;i++)frame(lastT+.001);}finally{G26.draw=false;}return 1;})()'));await p.screenshot({path:SH+'o_'+String(i).padStart(3,'0')+'.jpg',type:'jpeg',quality:88});
+ await p.evaluate(k=>STEP(k,()=>__vr.ev_('OBOT()')),Math.round(HZ/FPS));if(i%Math.round(FPS)===0)console.log((i/FPS+st+(+E.FROM||0)).toFixed(1),await J('JSON.stringify({ph:SK.ph,bt:+SK.v.bt.toFixed(1),ch:+(SK.v.ch||0).toFixed(1),zb:SK.v.zb,out:SK.v.out,P:P.pos.toArray().map(x=>+x.toFixed(1)),落:KO().hw.K.filter(K=>K&&K.st).map(K=>K.k).join(","),頭:+m27Head().z.toFixed(0),虫:enemies.filter(e=>!e.dead).length})'));}
+const er=[...new Set(errs)].filter(e=>!/ERR_FAILED/.test(e));if(er.length)console.log('誤り',er.slice(0,4).join('\n'));
