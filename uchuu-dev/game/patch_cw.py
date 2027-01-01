@@ -10,13 +10,14 @@ r("function vrStart(i){uiClose();","function vrStart(i){if(cwGateVr(i))return;ui
 r("  renderDetail();svUI();\n}","  renderDetail();svUI();cwPre(selMission);\n}")
 r("uSet(()=>{selMission=i;})","uSet(()=>{selMission=i;cwPre(i);})")
 r("function endGame(win){","function endGame(win){if(win)cwPre(stageIdx+1);")
-r("#title #goBtn small{font-size:.68em}","#title #goBtn small{font-size:.68em}\n.cwwait .go{opacity:.55;pointer-events:none}\n#cwMsg{position:fixed;z-index:70;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;min-width:270px;padding:15px 26px 17px;text-align:center;pointer-events:none;font:900 16px/1.4 var(--f-jp);letter-spacing:.06em;color:#dff6ff;background:rgba(3,14,26,.94);border:1px solid rgba(58,214,255,.6);box-shadow:0 0 26px rgba(58,214,255,.28);animation:cwIn .2s .3s both}\n#cwMsg[hidden]{display:none}#cwMsg i{display:block;height:4px;margin-top:11px;background:linear-gradient(90deg,#3ad6ff var(--k,0%),rgba(58,214,255,.2) var(--k,0%))}@keyframes cwIn{from{opacity:0}to{opacity:1}}")
+r("#title #goBtn small{font-size:.68em}","#title #goBtn small{font-size:.68em}\n.cwwait .go{opacity:.55;pointer-events:none}\n#cwMsg{position:fixed;z-index:70;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;min-width:270px;padding:15px 26px 17px;text-align:center;pointer-events:none;font:900 16px/1.4 var(--f-jp);letter-spacing:.06em;color:#dff6ff;background:rgba(3,14,26,.94);border:1px solid rgba(58,214,255,.6);box-shadow:0 0 26px rgba(58,214,255,.28);animation:cwIn .2s .3s both}\n#cwMsg[hidden]{display:none}#cwMsg.ng{animation:none;border-color:#ffb04a}#cwMsg.ng i{height:auto;margin-top:5px;background:none;font:700 14px/1.5 var(--f-jp);letter-spacing:.02em;opacity:.9}#cwMsg i{display:block;height:4px;margin-top:11px;background:linear-gradient(90deg,#3ad6ff var(--k,0%),rgba(58,214,255,.2) var(--k,0%))}@keyframes cwIn{from{opacity:0}to{opacity:1}}")
 # 二人プレイ：どちらの洞くつで始めたかを、出撃の合図に入れる。参加する側は、新しい地下が分かるページかどうかを知らせる
 r("NET.startMsg={t:'start',m,d:diffIdx,seed:NET.seed,ep:NET.ep};","NET.startMsg={t:'start',m,d:diffIdx,seed:NET.seed,ep:NET.ep,cw:cwUse(m)};")
 r("NET.startMsg={t:'start',m:stageIdx,d:diffIdx,seed:NET.seed,ep:NET.ep,mid:1};","NET.startMsg={t:'start',m:stageIdx,d:diffIdx,seed:NET.seed,ep:NET.ep,mid:1,cw:CW.D?1:0};")
 r("    $('title').hidden=true;startGame(clamp(d.m|0,0,MISSIONS.length-1),true);","    NET.startCw=d.cw?1:0;$('title').hidden=true;startGame(clamp(d.m|0,0,MISSIONS.length-1),true);")
 r("NET.mateMn=q.mn|0||q.p&&NET.mateMn||25;","NET.mateMn=q.mn|0||q.p&&NET.mateMn||25;NET.mateCw=q.cw?1:q.p?NET.mateCw|0:0;")
 r("mn:MISSIONS.length","mn:MISSIONS.length,cw:1",3)
+r("uiV[UI.view](x);VRui.t.needsUpdate=true;}","uiV[UI.view](x);if(CW.ng>performance.now())cwNgDraw(x);VRui.t.needsUpdate=true;}") # 形を読めなかった知らせ（VR の板）
 r("function coRejoin(){\n","function coRejoin(){\n  if(CW.D&&!NET.mateCw)return cwOldSay();\n")
 # 当たり判定
 r("function caveOut(x,y,z,pad){","function caveOut(x,y,z,pad){if(CW.D)return cwOut(x,y,z,pad);")

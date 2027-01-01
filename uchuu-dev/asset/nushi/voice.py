@@ -8,7 +8,7 @@
      python3 voice.py 読み 28                          → 読み方の下見
      python3 voice.py index.html 作戦 28 声の場所      → <鍵>.mp3
      python3 voice.py まとめる 声の場所 ../../../uchuu/fp/nu/v28.bin
-   人: O＝オペレーター H＝司令 D＝葛城 S＝佐伯 M＝マルコ A＝東 R＝リン。P＝回収ヘリの操縦士（新しい声。学ばずに高さと太さだけで作る）"""
+   人: O＝オペレーター H＝司令 D＝葛城 S＝佐伯 M＝マルコ A＝東 R＝リン。P＝回収ヘリの操縦士、G＝助けた人（新しい声。学ばずに高さと太さだけで作る）"""
 import sys,re,json,base64,os,pickle,subprocess,numpy as np,pyopenjtalk,pyworld as pw
 from scipy.signal import resample_poly,butter,sosfilt
 from scipy.ndimage import gaussian_filter1d as G,uniform_filter1d as U
@@ -91,19 +91,28 @@ MOOD={'cm_25_1_0':(1.07,1.10,1.25,0,1),'cm_25_1_1':(.97,.94,1.05,.10,.9),'cm_25_
  'cm_26_9_0':(1.10,1.12,1.3,0,1),'cm_26_10_0':(1.10,1.10,1.3,0,1),'cm_26_11_0':(1.0,.84,1.05,.34,.82),
  'cm_26_12_0':(.97,.90,1.05,.24,.86),'cm_26_12_1':(.94,.92,1.0,.16,.86),'cm_26_12_2':(.92,.84,1.0,.42,.80),'cm_26_13_0':(.94,.90,1.0,.30,.82),
  'cm_26_14_0':(.98,.80,1.0,.42,.78),'cm_26_14_1':(.95,.90,1.05,.12,.88),
- 'cl_26_0':(1.0,.93,1.05,.08,.94),'cl_26_1':(.98,.94,1.05,.08,.94),'cl_26_2':(.93,.86,1.0,.06,.96),'cm_26_15_0':(1.10,1.02,1.3,.05,1),'cm_26_16_0':(1.14,1.14,1.35,0,1)}
-PILOT=dict(f=128.,s=.19,fm=.83,spd=.86)      # 回収ヘリの操縦士（低めで早口、機内の無線）
-LEV={'O':.246,'H':.224,'D':.165,'S':.132,'M':.127,'A':.132,'R':.145,'P':.21}   # 声の出ている所の大きさ（前からある声を測った値）
+ 'cl_26_0':(1.0,.93,1.05,.08,.94),'cl_26_1':(.98,.94,1.05,.08,.94),'cl_26_2':(.93,.86,1.0,.06,.96),'cm_26_15_0':(1.10,1.02,1.3,.05,1),'cm_26_16_0':(1.14,1.14,1.35,0,1),
+ # 32 番
+ 'op_31_0':(.98,.95,1.0,.05,.94),'op_31_1':(.95,.90,1.0,.14,.90),'cm_31_1_0':(1.08,1.04,1.35,.08,1),'cm_31_1_1':(1.06,1.0,1.35,.04,1),
+ 'cm_31_2_0':(1.0,1.0,1.05,0,.96),'cm_31_3_0':(.95,.90,1.0,.25,.84),'cm_31_4_0':(.93,.84,.9,.22,.86),'cm_31_5_0':(1.06,1.04,1.25,0,1),
+ 'cm_31_6_0':(1.05,1.04,1.3,.05,1),'cm_31_6_1':(1.06,1.08,1.2,0,1),'cm_31_6_2':(1.0,.93,1.08,.06,.95),'cm_31_7_0':(1.12,1.12,1.35,0,1),'cm_31_8_0':(1.10,1.08,1.3,.04,1),
+ 'cm_31_9_0':(.98,.94,1.05,.08,.94),'cm_31_10_0':(.94,.86,.95,.20,.86),'cm_31_11_0':(.95,.88,1.0,.16,.88),'cm_31_11_1':(.93,.86,.95,.18,.88),'cm_31_11_2':(.92,.84,.95,.06,.95),
+ 'cm_31_12_0':(.90,.82,.9,.30,.82),'cm_31_13_0':(.94,.86,1.0,.32,.82),'cm_31_13_1':(.94,.90,1.0,.25,.84),'cm_31_14_0':(1.02,.96,1.15,.04,.96),
+ 'cm_31_15_0':(.94,.84,1.0,.42,.78),'cm_31_16_0':(1.04,1.04,1.15,.06,.98),'cm_31_17_0':(1.12,1.14,1.35,0,1),'cm_31_18_0':(1.03,.98,1.2,.04,.97),
+ 'cm_31_19_0':(1.0,.84,.9,.35,.85),'cm_31_19_1':(.98,.88,1.05,.18,.88),'cl_31_0':(1.03,.94,1.2,.06,.97),'cl_31_1':(.93,.86,.95,.18,.88),'cl_31_2':(.92,.84,.95,.06,.95)}
+VOI={'P':dict(f=128.,s=.19,fm=.83,spd=.86),  # 回収ヘリの操縦士（低めで早口、機内の無線）
+ 'G':dict(f=116.,s=.16,fm=.81,spd=1.04)}      # 助けた人（年をとった男の人。ぼんやりした、かすれた声。32 番）
+LEV={'O':.246,'H':.224,'D':.165,'S':.132,'M':.127,'A':.132,'R':.145,'P':.21,'G':.120}   # 声の出ている所の大きさ（前からある声を測った値）
 def warp(sp,fm): n=sp.shape[1]; k=np.minimum(np.arange(n)/fm,n-1); i=k.astype(int); w=k-i; j=np.minimum(i+1,n-1); L=np.log(sp+1e-16); return np.exp(L[:,i]*(1-w)+L[:,j]*w)
 def res(a,n):                                 # コマの数を n に（時間の伸び縮み）
     t=np.linspace(0,len(a)-1,n); i=t.astype(int); j=np.minimum(i+1,len(a)-1); w=(t-i).reshape((-1,)+(1,)*(a.ndim-1)); return a[i]*(1-w)+a[j]*w
 def say(a):
-    key,w,t,sq=a; o=pickle.load(open(WK+w+'.pkl','rb')) if w!='P' else None; q,v,ex,br,lv=MOOD.get(key,(1,1,1,0,1)); 
+    key,w,t,sq=a; o=pickle.load(open(WK+w+'.pkl','rb')) if w not in VOI else None; q,v,ex,br,lv=MOOD.get(key,(1,1,1,0,1)); 
     for x,y in READ: t=t.replace(x,y)
     x=mei(t); f0,sp,ap=ana(x,90,700); c=code(sp); l,on=lf(f0); l=G(l,1.2); m=l[on].mean(); sd=l[on].std(); act=c[:,0]>c[:,0].max()-10; ga=np.clip(G(act.astype(float),2.5)*1.6,0,1)
     if o:
         Y=o['net'].predict((ctx(c)-o['mx'])/o['sx'])*o['sy']+o['my']; mu=Y[act].mean(0); gv=np.clip(o['gv'],1,1.35); gv[0]=1.; Y=mu+(Y-mu)*gv; Y=G(Y,.7,axis=0); S=pw.decode_spectral_envelope(np.ascontiguousarray(Y),SR,(sp.shape[1]-1)*2); base,rng,spd=o['m0'],min(o['s0'],.23),o['spd']; dap=np.clip(o['ayv']-o['axv'],0,.25)
-    else: S=warp(sp,PILOT['fm']); base,rng,spd=np.log(PILOT['f']),PILOT['s'],PILOT['spd']; dap=.05
+    else: z=VOI[w]; S=warp(sp,z['fm']); base,rng,spd=np.log(z['f']),z['s'],z['spd']; dap=.05
     F=np.exp(base+np.log(q)+(l-m)*(rng/sd)*ex)*on; A=np.clip(ap+(1-ap)*(dap+br*.75),0,1)
     n=max(8,int(len(F)*spd/v)); t_=np.linspace(0,len(F)-1,n); F2=np.where(on[np.round(t_).astype(int)],np.exp(np.interp(t_,np.arange(len(F)),base+np.log(q)+(l-m)*(rng/sd)*ex)),0.); S=np.exp(res(np.log(S+1e-16),n)); A=np.clip(res(A,n),0,1); ga=np.interp(t_,np.arange(len(ga)),ga)
     y=pw.synthesize(np.ascontiguousarray(F2),np.ascontiguousarray(S),np.ascontiguousarray(A),SR,HOP); y=y[:n*int(SR*HOP/1000)]; g=np.interp(np.arange(len(y)),np.arange(n)*SR*HOP/1000,ga); y=y*g; y/=np.sqrt((y[g>.5]**2).mean())+1e-9

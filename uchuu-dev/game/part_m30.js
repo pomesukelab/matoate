@@ -255,8 +255,8 @@ SKD[30]={L:M30L,gm:{'2_1':'pt e','4_1':'- P','5_1':'go P','6_0':'- P','7_1':'pt 
  pull(dt){const k=Math.min(1,dt*.9);for(let l=0;l<2;l++)for(const c of M30B.Q[l])if(c.e){const m=c.e*k;c.z+=m;c.e-=m;if(Math.abs(c.e)<.02)c.e=0;}const b=M30B.bus;if(b&&b.e){const m=b.e*k;b.z+=m;b.e-=m;}},
  fit(A){if(Array.isArray(A))for(let l=0;l<2;l++){const L=m30List(A[l]);if(L.length||M30B.Q[l].length<4)m30Line(l,L,A[2],true);if(Array.isArray(A[3]))M30B.N[l]=A[3][l]|0;}},
  // 目じるし：バス → トラック → いちばん危ない橋脚 → なし。高さがちがえば、階段
- goal(){const S=SK,v=S.v,B=M30B,C=M30C,H=KO().hw,M=M26,up=m30Deck(P);let g=null;const st=()=>{const s=m27Stair(P);return s?up?[s[0][0],s[0][1],'階段で下へ',H.H]:[s[1][0],s[1][1],'階段で高架へ']:null;};
-  if(!S.end&&!v.dn){if(S.ph===4){const c=B.bus;if(c&&v.sb<3){if(!up)g=VEH.cur?null:st();else if(v.sb===0)g=[c.x,c.z-c.l-5,'最後のバスの前に立つ',H.H];else if(!(B.ldD<46))g=[c.x,c.z-c.l-9,'バスの前へ',H.H];else g=[H.cx,C.END-26,'北へ歩け',H.H];}}
+ goal(){const S=SK,v=S.v,B=M30B,C=M30C,H=KO().hw,M=M26,up=m30Deck(P);let g=null;const st=to=>{const s=m27Stair(P,to);return s?up?[s[0][0],s[0][1],'階段で下へ',H.H]:[s[1][0],s[1][1],'階段で高架へ']:null;};
+  if(!S.end&&!v.dn){if(S.ph===4){const c=B.bus;if(c&&v.sb<3){if(!up)g=VEH.cur?null:st(c.z);else if(m27Gap(P.pos.z,c.z))g=st(P.pos.z);else if(v.sb===0)g=[c.x,c.z-c.l-5,'最後のバスの前に立つ',H.H];else if(!(B.ldD<46))g=[c.x,c.z-c.l-9,'バスの前へ',H.H];else g=[H.cx,C.END-26,'北へ歩け',H.H];}}
    else if(B.tk&&v.ts>=1.74&&v.tp<1)g=up?[B.tk.x,B.tk.z,'トラックを押せ '+Math.min(99,v.tp*100|0)+'%',H.H]:VEH.cur?null:st();
    if(!g&&S.ph<4){let b=-1,m=1e9;for(let i=0;i<6;i++){const K=m30K(i);if(!K||K.st||!B.at[i])continue;const q=v.hp[i]-B.at[i]*3;if(q<m){m=q;b=i;}}if(b>=0)g=up?st():[H.cx,m30Z(b),'橋脚を守れ'];}}
   // 自分が車線に立っていて、すぐ後ろの車が止まっている：警笛と、路肩への目じるし

@@ -41,7 +41,10 @@ function m27Bomb(){const H=KO().hw,v=SK.v,B=M27B,on=SK.ph===0&&v.zb==null;if(!B.
   B.g.visible=on;let k=0;M27C.PB.forEach((p,i)=>{const K=H.K[p];if(on&&K&&!K.st)k|=1<<i;});if(k!==B.k||on&&B.hw!==H){B.k=k;B.hw=H;for(let i=0;i<3;i++){const K=H.K[M27C.PB[i]],s=k>>i&1?1:0;B.g.setMatrixAt(i,_m27m.makeScale(s,s,s).setPosition(H.cx,H.H+.01,K?K.pz:0));}B.g.instanceMatrix.needsUpdate=true;}
   for(let i=0;i<3;i++){const l=B.led[i],a=!(k>>i&1)?0:v.bt>0&&v.pi===i?(Math.sin(v.bt*v.bt*3)>0?3.4:0):Math.sin(G.time*5+i)>.1?2.4:.25;if(l&&l.a!==a){l.a=a;SKG.d=1;}}}
 // ---- 高架の階段。z のそばで、落ちていない所。[高架の上の入り口, 地上の上り口]
-function m27Stair(t){const H=KO().hw;let b=null,m=1e9;for(const z of H.ZS){const q=z+17.3,K=H.K.find(K=>K&&K.z0<=q&&K.z1>q);if(K&&K.st)continue;const zb=SK.v.zb,d=Math.abs(q-t.pos.z)+(zb!=null&&(q<zb)!==(t.pos.z<zb)?400:0);if(d<m){m=d;b=z;}}return b==null?null:[[H.xa+1.2,b+17.3],[H.R0+1.7,b-1.2]];}
+// 高架の a と b の間に、落ちた所があるか
+function m27Gap(a,b){const p=Math.min(a,b),q=Math.max(a,b);return KO().hw.K.some(K=>K&&K.st&&K.z1>p&&K.z0<q);}
+// いちばん近い階段。to（高架の上で行きたい所の z）があれば、そこまで道がつながっている階段を選ぶ
+function m27Stair(t,to){const H=KO().hw;let b=null,m=1e9;for(const z of H.ZS){const q=z+17.3,K=H.K.find(K=>K&&K.z0<=q&&K.z1>q);if(K&&K.st)continue;const zb=SK.v.zb,d=Math.abs(q-t.pos.z)+(zb!=null&&(q<zb)!==(t.pos.z<zb)?400:0)+(to!=null&&m27Gap(q,to)?900:0);if(d<m){m=d;b=z;}}return b==null?null:[[H.xa+1.2,b+17.3],[H.R0+1.7,b-1.2]];}
 // ---- 目じるし。自分の画面で決める（二人プレイでは、相方は別の所を示されることがある）
 function m27Goal(){const S=SK,v=S.v,H=KO().hw,o=M26.o,up=m27Up(P)||VEH.cur&&VEH.cur.pos.y>H.H-1.4;let g=null;
   if(S.ph===0&&v.zb==null){const q=v.bt>0||v.b>1.1,K=v.pb?null:H.K[M27C.PB[q?v.pi:v.i]];if(K){if(!up&&!VEH.cur&&!q){const s=m27Stair(P);if(s)g=[s[1][0],s[1][1],'階段で高架へ'];}if(!g)g=[H.cx,K.pz,v.bt>0?'離れろ あと'+Math.ceil(v.bt)+'秒':q?'爆薬をつないでいる '+Math.min(99,v.b/2.5*100|0)+'%':'爆薬で高架を落とせ',H.H];}}
