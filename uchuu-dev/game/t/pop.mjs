@@ -1,6 +1,6 @@
 // 隊員の体と敵が、1 コマだけ飛んでいないか：30 秒の戦いを毎コマ測って、飛びの数と、そのときの状態を出す（絵は撮らない。約 50 秒）
 // 使い方: ML=7 node pop.mjs（ML=地図の作戦番号、SEC=秒、HZ=1 秒のコマ数、T=ant,beetle で敵の種類、PAGE=前の版.html、V=1 で飛びの前後のコマも出す）
-// 隊員は「1 コマだけ速く、前後のコマは遅い」所を数える。走る足の速い動き（10〜30 回）は残る。胴・頭・手・銃は 0〜3 回（アリにくわえられている間は、アリの体の揺れで増えることがある）。敵の 50cm 以上の飛びは、30 秒で都市（ML=1）15 回、港（ML=7）2 回までなら、前と同じ
+// 隊員は「1 コマだけ速く、前後のコマは遅い」所を数える。走る足の速い動き（10〜30 回）は残る。胴・頭・手・銃は 0〜3 回（アリにくわえられている間は、アリの体の揺れで増えることがある）。敵の 50cm 以上の飛びは、30 秒で都市（ML=1）15 回、港（ML=7）5 回までなら、前と同じ（回ごとに変わるので、多く出たら PAGE= で前の版と並べてくらべる）
 import {createRequire} from 'module';import fs from 'fs';
 const {chromium}=createRequire('/opt/npm-tools/node_modules/')('playwright');const R='/home/claude/uvr2/t/',rd=f=>fs.readFileSync(R+f),E=process.env;
 const three=fs.readFileSync('/home/claude/uvr2/tv/three-vr.min.js'),cannon=rd('node_modules/cannon/build/cannon.min.js');

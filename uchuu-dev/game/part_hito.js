@@ -23,17 +23,17 @@ function htBody(b,gog){const k=b+gog;if(HT.B[k])return HT.B[k];const D=HT.F;D.u=
     p=HT.B['p'+b]=new THREE.BufferAttribute(o,3);}}
   const I=gog?D.I:HT.B.i0||(HT.B.i0=D.I.map(i=>{const a=i.array,A=D.a.array,o=[];for(let t=0;t<a.length;t+=3)if(!A[a[t]*4+2])o.push(a[t],a[t+1],a[t+2]);return new THREE.BufferAttribute(new Uint16Array(o),1);}));return HT.B[k]=htLods(D,p,D.N[0],D.u,I);}
 function htHead(f,t){const key=f+t;if(HT.H[key])return HT.H[key];const D=HT.K,i=D.h.names.indexOf(f),j=D.h.names.indexOf(t);let u=HT.H['u'+j];if(!u){const a=D.U,o=new Uint16Array(a.length),x=j&3,y=j>>2;for(let k=0;k<a.length;k+=2){o[k]=x*16384+(a[k]>>2);o[k+1]=y*32768+(a[k+1]>>1);}u=HT.H['u'+j]=new THREE.BufferAttribute(o,2,true);}const I=D.I;return HT.H[key]=htLods(D,D.P[i],D.N[i],u,[I[0],I[0],I[1],I[2],I[3]]);} // 顔は、体より 1 段こまかい形を使う（合わせても、前の兵士より面は少ない）
-// 絵は 1 枚の模型につき 2 枚：色と、向き（赤・緑）＋つや（青）。大きな陰と金物の所は、点ごとの値（aH）で持つ
+// 絵は 1 枚の模型につき 2 枚：色と、向き（赤・緑）＋つや（青）。大きな陰と金物の所は、点ごとの値（aH）で持つ（細い面のふちでは 0〜1 の外へ出て、真っ黒や真っ白の点になるので、はさむ：htH）
 // 顔（o=.32m）は、影を太陽の側へずらして読む：自分のヘルメットの影は、影の絵が粗いので黒いあざに見える。建物や体の影は入る
 // 裏側も描く：そで口、すそ、帯の裏から、向こうが透けて見えないように（裏は暗くする。影の作り方は前のまま）
 function htMat(t,c,o){const m=new THREE.MeshStandardMaterial({map:t[0],normalMap:t[1],roughness:1,metalness:1,skinning:true,side:THREE.DoubleSide,shadowSide:THREE.BackSide});m.onBeforeCompile=sh=>{sh.uniforms.htT={value:new THREE.Vector4(...c)};sh.uniforms.htO={value:o||0};sh.uniforms.realSunDirF={value:REALU.sunDir};
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aH;varying vec2 vH;uniform float htO;uniform vec3 realSunDirF;')
       .replace('#include <shadowmap_vertex>','#ifdef USE_SHADOWMAP\nworldPosition.xyz+=realSunDirF*htO;\n#endif\n#include <shadowmap_vertex>\n#ifdef USE_SHADOWMAP\nworldPosition.xyz-=realSunDirF*htO;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\nvH=aH.xy;');
-    sh.fragmentShader='uniform vec4 htT;varying vec2 vH;vec3 htQ;\n'+sh.fragmentShader.replace('#include <map_fragment>','{vec3 c=mapTexelToLinear(texture2D(map,vUv)).rgb;diffuseColor.rgb*=mix(vec3(dot(c,vec3(.21,.72,.07))),c,htT.a)*htT.rgb*(gl_FrontFacing?1.:.3);}')
-      .replace('#include <roughnessmap_fragment>','htQ=texture2D(normalMap,vUv).rgb;float roughnessFactor=max(.08,htQ.b);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vH.y;')
+    sh.fragmentShader='uniform vec4 htT;varying vec2 vH;vec3 htQ;vec2 htH;\n'+sh.fragmentShader.replace('#include <map_fragment>','htH=clamp(vH,0.,1.);{vec3 c=mapTexelToLinear(texture2D(map,vUv)).rgb;diffuseColor.rgb*=mix(vec3(dot(c,vec3(.21,.72,.07))),c,htT.a)*htT.rgb*(gl_FrontFacing?1.:.3);}')
+      .replace('#include <roughnessmap_fragment>','htQ=texture2D(normalMap,vUv).rgb;float roughnessFactor=max(.08,htQ.b);').replace('#include <metalnessmap_fragment>','float metalnessFactor=htH.y;')
       .replace('#include <normal_fragment_maps>','{vec3 q=vec3(htQ.rg*2.-1.004,0.);q.z=sqrt(max(.04,1.-dot(q.xy,q.xy)));normal=perturbNormal2Arb(-vViewPosition,normal,q,faceDirection);}')
-      .replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n#ifdef VRLIT\nreflectedLight.directDiffuse*=mix(1.,vH.x,.75);reflectedLight.directSpecular*=vH.x;\n#else\nreflectedLight.directDiffuse*=mix(1.,vH.x,.30);reflectedLight.directSpecular*=vH.x;\n#endif\n')
-      .replace('#include <aomap_fragment>','#include <aomap_fragment>\n#ifndef VRLIT\nreflectedLight.indirectDiffuse*=vH.x;reflectedLight.indirectSpecular*=vH.x*vH.x;\n#endif\n');};
+      .replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n#ifdef VRLIT\nreflectedLight.directDiffuse*=mix(1.,htH.x,.75);reflectedLight.directSpecular*=htH.x;\n#else\nreflectedLight.directDiffuse*=mix(1.,htH.x,.30);reflectedLight.directSpecular*=htH.x;\n#endif\n')
+      .replace('#include <aomap_fragment>','#include <aomap_fragment>\n#ifndef VRLIT\nreflectedLight.indirectDiffuse*=htH.x;reflectedLight.indirectSpecular*=htH.x*htH.x;\n#endif\n');};
   m.customProgramCacheKey=()=>'hito';return m;}
 // 読みこみ。読めないときは null（前の兵士のまま遊べる）
 function htLoad(){return HT.ld||(HT.ld=(async()=>{const B='fp/hito/',p=QUEST||!PHONE?B:B+'p/',T=async n=>{const [c,m]=await Promise.all([fpTex(p+n+'_c.jpg',8),fpTex(p+n+'_n.jpg',4)]);c.encoding=THREE.sRGBEncoding;return [c,m];};

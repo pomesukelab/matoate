@@ -1,0 +1,9 @@
+# 途中の物（作り直せる）
+cid.npy
+base.npz
+s.in
+s.out
+*.so
+*.jpg
+shimin.bin
+__pycache__/

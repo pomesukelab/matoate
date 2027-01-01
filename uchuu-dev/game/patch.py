@@ -5,6 +5,9 @@ def r(a,b,n=1):
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
 r('<title>宇宙防衛軍 写実版</title>','<title>宇宙防衛軍 VR試作</title>')
 r('<button class="go" id="enterBtn" type="button">作戦を選ぶ<i class="chev" aria-hidden="true"></i></button>','<button class="go" id="vrBtn" type="button" hidden>VRで遊ぶ</button> <button class="go" id="enterBtn" type="button">作戦を選ぶ<i class="chev" aria-hidden="true"></i></button>\n        <p class="note" id="vrNote" hidden style="white-space:pre-line;max-width:34em">VR版（試作）。Quest のコントローラーで遊びます。\n押すと作戦室に入ります。作戦、難易度、武器、設定は、VRの中で光線を当ててトリガーで選べます。操作は手元に表示されます。\n周りに物や人がいない場所で遊んでください。座ったままでも遊べます。気分が悪くなったら、すぐにやめてください。</p>')
+# 白地に赤い十字（赤十字の標章）は、法律で、許しなく使えない。回復の箱は、緑の十字にする（救急ポーチの絵は asset/hito/bake_h.py の p_cross）
+r("boxTex('#f6f3ec',x=>{x.fillStyle='#d7232a';","boxTex('#f6f3ec',x=>{x.fillStyle='#0b8a4b';")
+r('白い箱（赤十字）で回復','白い箱（緑の十字）で回復')
 r("const V3=THREE.Vector3, Q=THREE.Quaternion, M4=THREE.Matrix4;","const V3=THREE.Vector3, Q=THREE.Quaternion, M4=THREE.Matrix4;\nconst VR={on:false,aim:new V3(0,0,1)}; // VR の状態。本体は「VR」の節\nconst QUEST=/OculusBrowser|Quest/i.test(navigator.userAgent);")
 r("const PHONE=coarse||/iPhone","const PHONE=coarse||QUEST||/iPhone")
 r("antialias:QLV>=2,","antialias:QLV>=2||QUEST,")
