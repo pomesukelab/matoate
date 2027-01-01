@@ -4,6 +4,10 @@
      python3 voice.py index.html 覚える [人…]        → /tmp/story/vc/<人>.pkl（学ぶのに使わなかった文での近さを出す）
      python3 voice.py index.html 作る 出力の場所      → <鍵>.mp3 と voice.json
      python3 voice.py index.html 直す 出力の場所      → 前からある台詞の作り直し（voice/fix.json）。できた物は voice/<鍵>.mp3 に置く
+     27 番から先は、台本（game/sk_daihon.json）から：
+     python3 voice.py 読み 28                          → 読み方の下見
+     python3 voice.py index.html 作戦 28 声の場所      → <鍵>.mp3
+     python3 voice.py まとめる 声の場所 ../../../uchuu/fp/nu/v28.bin
    人: O＝オペレーター H＝司令 D＝葛城 S＝佐伯 M＝マルコ A＝東 R＝リン。P＝回収ヘリの操縦士（新しい声。学ばずに高さと太さだけで作る）"""
 import sys,re,json,base64,os,pickle,subprocess,numpy as np,pyopenjtalk,pyworld as pw
 from scipy.signal import resample_poly,butter,sosfilt
@@ -72,12 +76,22 @@ def learn(w,V,K,pool):
     o=dict(net=net,mx=mx,sx=sx,my=my,sy=sy,nf=nf,mf=mf,sf=sf,m0=m0,s0=s0,gv=gv,spd=spd,pv=float(pr.std()),ayv=float(np.median(cat(tr,'ay')[cat(tr,'fy')>0])),axv=float(np.median(cat(tr,'ax')[cat(tr,'fx')>0]))); pickle.dump(o,open(WK+w+'.pkl','wb'))
     print(w,'文 %d'%len(R),'コマ %d'%len(X),'ちがい（dB）何もしない %.2f → 覚えたあと %.2f'%(mcd(base,Ye),mcd(Pe,Ye)),'高さの動きの一致 %.2f → %.2f'%(c0,c1),'平均 %.0fHz 幅 %.2f'%(np.exp(m0),s0),'長さ %.2f'%spd,'有声の一致 %.2f'%uv.mean(),flush=True)
 # ---- 新しい台詞を作る
-READ=[('灯り','明かり'),('山が…動いてるぞ','やまが…動いてるぞ'),('嫌いだ','きらいだ'),('いちばん','一番')]
+READ=[('下に入れ', '下にはいれ'), ('並べて', 'ならべて'), ('もう空だ', 'もうカラだ'), ('灯り', '明かり'), ('山が…動いてるぞ', 'やまが…動いてるぞ'), ('嫌いだ', 'きらいだ'), ('いちばん', '一番'), ('千年分', 'せんねんぶん'), ('千年前', 'せんねんまえ'), ('開いてます', 'あいてます')]
 # 気持ち：高さ、速さ、抑揚、息の多さ（0〜1）、大きさ
 MOOD={'cm_25_1_0':(1.07,1.10,1.25,0,1),'cm_25_1_1':(.97,.94,1.05,.10,.9),'cm_25_1_2':(1.03,1.0,1.15,.12,.95),'cm_25_2_0':(.96,.92,.95,.15,.88),'cm_25_2_1':(.96,.93,1.0,.12,.88),
  'cm_25_3_0':(1.02,.86,1.1,.30,.86),'cm_25_3_1':(1.10,1.12,1.35,0,1),'cm_25_3_2':(1.12,1.05,1.4,0,1),'cm_25_4_0':(1.12,1.12,1.35,0,1),'cm_25_4_1':(1.10,1.10,1.3,0,1),'cm_25_4_2':(1.12,1.14,1.3,0,1),
  'cm_25_5_0':(1.06,1.10,1.2,0,1),'cm_25_6_0':(1.08,1.06,1.3,.08,1),'cm_25_6_1':(1.0,.95,1.15,.12,.92),'cm_25_7_1':(1.06,1.06,1.2,0,1),'cm_25_9_1':(.97,.82,.95,.42,.78),'cm_25_9_2':(1.0,.84,1.0,.40,.80),
- 'cm_25_10_0':(.95,.86,.95,.25,.84),'cm_25_11_0':(1.02,.97,1.2,.12,.95),'op_25_1':(1,.97,1.05,0,1),'cl_25_0':(.98,.92,1.0,.08,.95),'cl_25_1':(1,.94,1.05,.05,.95),'cl_25_2':(1.03,.96,1.25,0,1)}
+ 'cm_25_10_0':(.95,.86,.95,.25,.84),'cm_25_11_0':(1.02,.97,1.2,.12,.95),'op_25_1':(1,.97,1.05,0,1),'cl_25_0':(.98,.92,1.0,.08,.95),'cl_25_1':(1,.94,1.05,.05,.95),'cl_25_2':(1.03,.96,1.25,0,1),
+ # 27 番
+ 'op_26_0':(1.0,.98,1.05,0,.96),'op_26_1':(.98,.90,1.05,.18,.88),
+ 'cm_26_1_0':(1.03,1.02,1.2,.06,.95),'cm_26_1_1':(1.03,1.0,1.2,0,1),'cm_26_1_2':(1.04,1.04,1.15,0,1),
+ 'cm_26_2_0':(1.02,1.02,1.15,0,1),'cm_26_3_0':(1.08,1.10,1.25,0,1),'cm_26_4_0':(1.09,1.06,1.3,0,1),
+ 'cm_26_5_0':(.96,.90,.95,.16,.88),'cm_26_5_1':(.95,.90,1.05,.14,.88),'cm_26_6_0':(.98,.90,1.0,.16,.88),'cm_26_6_1':(1.08,1.08,1.25,0,1),
+ 'cm_26_7_0':(.98,.84,1.0,.32,.82),'cm_26_7_1':(1.0,.92,1.1,.12,.92),'cm_26_8_0':(1.05,1.02,1.2,.04,.98),'cm_26_8_1':(.99,.95,1.1,0,1),'cm_26_8_2':(.96,.92,1.05,.10,.92),
+ 'cm_26_9_0':(1.10,1.12,1.3,0,1),'cm_26_10_0':(1.10,1.10,1.3,0,1),'cm_26_11_0':(1.0,.84,1.05,.34,.82),
+ 'cm_26_12_0':(.97,.90,1.05,.24,.86),'cm_26_12_1':(.94,.92,1.0,.16,.86),'cm_26_12_2':(.92,.84,1.0,.42,.80),'cm_26_13_0':(.94,.90,1.0,.30,.82),
+ 'cm_26_14_0':(.98,.80,1.0,.42,.78),'cm_26_14_1':(.95,.90,1.05,.12,.88),
+ 'cl_26_0':(1.0,.93,1.05,.08,.94),'cl_26_1':(.98,.94,1.05,.08,.94),'cl_26_2':(.93,.86,1.0,.06,.96),'cm_26_15_0':(1.10,1.02,1.3,.05,1),'cm_26_16_0':(1.14,1.14,1.35,0,1)}
 PILOT=dict(f=128.,s=.19,fm=.83,spd=.86)      # 回収ヘリの操縦士（低めで早口、機内の無線）
 LEV={'O':.246,'H':.224,'D':.165,'S':.132,'M':.127,'A':.132,'R':.145,'P':.21}   # 声の出ている所の大きさ（前からある声を測った値）
 def warp(sp,fm): n=sp.shape[1]; k=np.minimum(np.arange(n)/fm,n-1); i=k.astype(int); w=k-i; j=np.minimum(i+1,n-1); L=np.log(sp+1e-16); return np.exp(L[:,i]*(1-w)+L[:,j]*w)
@@ -103,11 +117,29 @@ def say(a):
     if w=='H': y=np.concatenate([sq,y])
     return key,subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-codec:a','libmp3lame','-b:a','32k','-f','mp3','-'],input=np.clip(y,-1,1).astype(np.float32).tobytes(),capture_output=True).stdout,len(y)/SR
 def make(V,out,pool,only=None,src='new.json'):
-    os.makedirs(out,exist_ok=True); sq=dec(V['op_0_1'])[:int(.385*SR)]; L=[(k,w,t,sq) for k,w,t in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'voice',src),encoding='utf-8')) if not only or re.search(only,k)]; tot=0
+    os.makedirs(out,exist_ok=True); sq=dec(V['op_0_1'])[:int(.385*SR)]; L=[(k,w,t,sq) for k,w,t in (src if isinstance(src,list) else json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'voice',src),encoding='utf-8'))) if not only or re.search(only,k)]; tot=0
     for k,b,d in pool.imap(say,L): open(f'{out}/{k}.mp3','wb').write(b); tot+=len(b); print(k,'%.2f秒'%d,len(b))
     print('合計',tot)
+# ---- 27 番から先：台本（game/sk_daihon.json）から、作戦 n の無線の一覧を作る。声は、作戦ごとに 1 つのファイル v27.bin にまとめる（読むのは part_sk.js の skVoice）
+def daihon(n):
+    d=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../game/sk_daihon.json'),encoding='utf-8'))[str(n)]; m=n-1
+    return [[f'op_{m}_{k}',w,t] for k,(w,t) in enumerate(d['open'])]+[[f'cm_{m}_{i+1}_{k}',q[0],q[1]] for i,g in enumerate(d['say']) for k,q in enumerate(g)]+[[f'cl_{m}_{k}',w,t] for k,(w,t) in enumerate(d['close'])]
+def pack(d,out):
+    import struct
+    H={}; B=b''
+    for f in sorted(os.listdir(d)):
+        if f.endswith('.mp3'): b=open(os.path.join(d,f),'rb').read(); H[f[:-4]]=[len(B),len(b)]; B+=b
+    h=json.dumps(H,separators=(',',':')).encode(); open(out,'wb').write(struct.pack('<I',len(h))+h+B); print(out,len(H),'個',4+len(h)+len(B),'バイト')
+def yomi(n):         # 読み方の下見（まちがって読む字は READ で直す）
+    for k,w,t in daihon(n):
+        for x,y in READ: t=t.replace(x,y)
+        print(k,w,t,'｜',pyopenjtalk.g2p(t,kana=True))
 if __name__=='__main__':
+    if sys.argv[1]=='読み': yomi(int(sys.argv[2])); sys.exit()
+    if sys.argv[1]=='まとめる': pack(sys.argv[2],sys.argv[3]); sys.exit()
     V,K=game(sys.argv[1])
+    if sys.argv[2]=='作戦':
+        with Pool(4) as p: make(V,sys.argv[4],p,None,daihon(int(sys.argv[3])))
     if sys.argv[2]=='作る':
         with Pool(4) as p: make(V,sys.argv[3],p,sys.argv[4] if len(sys.argv)>4 else None)
     if sys.argv[2]=='直す':

@@ -1,0 +1,39 @@
+# 27 番から先の作戦（試作）。patch.py のいちばん最後の patch_post.py の前に exec する
+# 台本（出撃前の文、無線）は sk_daihon.json。もとは、プロジェクトの story/src/toukakansei/dai5sho/daihon.py（全部の作戦の筋が書いてあるので、公開のリポジトリには入れない）。
+# 作り直すのは gen_sk.py：`python3 gen_sk.py 27 28`。どの作戦を組みこむかも、この一覧で決まる
+import json as _j
+_D={int(k):v for k,v in _j.load(open('sk_daihon.json',encoding='utf-8')).items()}
+def _add(n,waves,dif):
+    d=_D[n];i=n-1
+    m={"name":d['name'],"map":d['map'],"area":d['area'],"brief":d['brief'],"obj":d['obj'],"src":i,"sk":n,"open":[list(q) for q in d['open']],"close":[list(q) for q in d['close']]}
+    return m,{"name":d['name'],"dif":dif,"waves":[{"msg":a,"groups":[{"t":0,"type":k,"n":c} for k,c in g],"say":[]} for a,g in waves]},d['wx']
+_W={27:(("灯りの道",[("ant",24),("wasp",7),("spider",3),("acid",3)]),("見まわす",[("ant",1)]),("灯りで誘う",[("ant",16),("wasp",8),("spider",6),("acid",3),("beetle",1)])),
+ 28:(("谷の口",[("ant",1)]),("素通り",[("ant",30),("spider",8),("acid",5)]),("足もと",[("ant",24),("spider",6),("acid",4)]),("水を飲む",[("ant",14),("spider",7),("acid",2),("beetle",1)]),("谷の出口",[("ant",20),("spider",5),("acid",3),("beetle",3)]))}
+_N=sorted(_D)
+_L=[_add(n,_W[n],4) for n in _N]
+r('["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}];','["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}'+''.join(','+_j.dumps(a,ensure_ascii=False) for a,_,_ in _L)+'];')
+_k='{"name": "山の灯り", "dif": 4, "waves": ';_i=s.index(_k);_e=s.index('];',_i);s=s[:_e]+''.join(','+_j.dumps(b,ensure_ascii=False) for _,b,_ in _L)+s[_e:]
+r('"overcast", "night", "dusk", "night"];','"overcast", "night", "dusk", "night"'+''.join(', "%s"'%c for _,_,c in _L)+'];')
+r("if(si===25){delete w.timed;","if(si>=25){delete w.timed;")
+# クリアのあとの一行
+_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　'}
+r("その先には、灯りの戻ったばかりの街がある――。　':''","その先には、灯りの戻ったばかりの街がある――。　':"+''.join("stageIdx===%d?'%s':"%(n-1,_E[n]) for n in _N)+"''")
+# 走りぬける虫（e.run）：気づいていても、こちらへは来ない。向きと速さは e.run が決める
+r("if(e.flee&&!e.aggro){const w=m26Flee(e,dt);","if(e.run||e.flee&&!e.aggro){const w=(e.run||m26Flee)(e,dt);")
+# 左上の「残敵」の代わりに、作戦の数（cnt() → [名前, 数]）を出す
+r("setT(H.leftN,'left',String(NET.guest?(NET.left||0):alive+pend));","{const c=SK.D&&SK.D.cnt?SK.D.cnt():null;setT($('enemyLeft').firstChild,'leftL',c?c[0]+' ':'残敵 ');setT(H.leftN,'left',c?c[1]:String(NET.guest?(NET.left||0):alive+pend));}")
+r("uT(x,'残敵 '+lf,16,126,42,UC.hz,'left',900);","{const c=SK.D&&SK.D.cnt;uT(x,(c?SK.D.cnt()[0]:'残敵')+' '+lf,16,126,c?32:42,UC.hz,'left',900);}")
+r("else if(k==='nu')m26Ev(e);","else if(k==='nu')m26Ev(e);else if(k==='sk')skEv(e);")
+_p=''.join(open(f,encoding='utf-8').read()+'\n' for f in ('part_nuop.js','part_sk.js',*('part_m%d.js'%n for n in _N)))
+for n in _N:
+    _q='const M%dL=[];/*M%dL*/'%(n,n);assert _p.count(_q)==1;_p=_p.replace(_q,'const M%dL='%n+_j.dumps(_D[n]['say'],ensure_ascii=False)+';') # 無線は台本（daihon.py）から
+r("netInit();cloudInit();\n",_p+"netInit();cloudInit();\n")
+# 停電（REALU.night.y）：窓、店、看板の明かりを消す
+r("wOn=step(r,nt<.02?.10:mix(.2,.44,nt));","wOn=step(r,nt<.02?.10:mix(.2,.44,nt))*(1.-rNight.y);")
+r(" return (c*1.9+vec3(1.,.96,.88)*lp*1.5)*mix(vec3(.80),vec3(.92,.84,.72),nt);}"," return (c*1.9+vec3(1.,.96,.88)*lp*1.5)*mix(vec3(.80),vec3(.92,.84,.72),nt)*(1.-.985*rNight.y);}")
+r("totalEmissiveRadiance+=diffuseColor.rgb*(step(vUv.y,.625)*sgNight.x*1.15);","totalEmissiveRadiance+=diffuseColor.rgb*(step(vUv.y,.625)*sgNight.x*(1.-sgNight.y)*1.15);")
+r("U.vrEm=N>.9?.34:N>.4?.62:N>.25?.4:0;","U.vrEm=(N>.9?.34:N>.4?.62:N>.25?.4:0)*(REALU.night.y?.004:1);") # Quest の窓・店・看板。0 にすると昼の部屋の明るさになるので、ごく小さい値にする
+r("const lp=VL.lamps&&N>.25?(nt?.8:N>.4?1.3:1):0;","const lp=VL.lamps&&N>.25&&!REALU.night.y?(nt?.8:N>.4?1.3:1):0;") # Quest の街灯（停電の町では点かない。高架の街灯は SKG で描く）
+# 高架の街灯：27 番だけ、両側に立てる（灯りの道）
+r("REALP.lamp(),REALP.M,Math.ceil(L/40));lm.frustumCulled=false;let li=0;","REALP.lamp(),REALP.M,Math.ceil(L/40)*2);lm.frustumCulled=false;let li=0;")
+r("  for(let z=z0+20;z<z1;z+=40){_q.setFromAxisAngle(_v1.set(0,1,0),Math.PI/2);_p.set(xa+.25,H+1,z);","  for(const sd of MISSIONS[stageIdx]&&MISSIONS[stageIdx].sk===27?[1,-1]:[1])for(let z=z0+20;z<z1;z+=40){_q.setFromAxisAngle(_v1.set(0,1,0),Math.PI/2*sd);_p.set(sd>0?xa+.25:xb-.25,H+1,z);")

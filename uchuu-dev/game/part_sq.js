@@ -149,13 +149,13 @@ const GM={start:{S:'go low circ go',M:'pump - tap here',A:'pt',R:'pt'},spot:{S:'
   clear:{S:'low tap circ ear',M:'away pump belly pump',A:'- pat see pump',R:'- - low'},final:{S:'pump go',M:'pump go'},mclear:{S:'ok ok',M:'pump pump',A:'pump',R:'ok'},phurt:{S:'- here'},despair:{S:'stop stop',M:'away away',R:'- low'},hq:{S:'ear ear',M:'away ear',A:'ear',R:'ear'},reinf:{S:'here here',M:'here',A:'here'},
   idle:{M:'- belly',A:'- - see'},cave:{S:'helm'},revive:{S:'here',M:'ok',A:'ok'},pickup:{M:'ok',A:'ok'},retreat:{S:'here here'}},GMP={ant:'ant',biter:'ant',acid:'acid',spider:'spider',wasp:'wasp',beetle:'beetle',queen:'queen',pbitten:'ant',pwebbed:'spider',spot:'',hold:'',engage:''};
 const GTX=[[/震え|すみません/,'see'],[/へいへい|損だろ|違いねえ/,'away'],[/気を抜くな|警戒/,'circ'],[/パン|腹|飯/,'belly'],[/景色|空/,'sky']];let _sp=null;
-// 作戦 26 の話の台詞（M26L の 組_行）：身ぶりと、見る先（n 山の主、e いちばん近い虫、P 自分）
+// 作戦 26 の話の台詞（M26L の 組_行）：身ぶりと、見る先（n 山の主、e いちばん近い虫、P 自分）。27 番から先は、作戦ごとの gm（part_m27.js など）
 const GMN={'1_1':'low e','1_2':'pt e','2_1':'- P','3_0':'pt n','3_2':'pt n','4_2':'go','6_0':'- n','12_0':'pt n','12_1':'- n'},GMW=[.3,.25,.95,.1,.45],_np={pos:new V3(),s:.1};
 function nuAt(){const o=M26.o;if(o&&M26.ld===2){const h=o.R.p[o.R.ix.head],a=Math.sin(o.yaw),c=Math.cos(o.yaw);_np.pos.set(o.pos.x+h.x*c+h.z*a,h.y,o.pos.z-h.x*a+h.z*c);if(M26.ph<3&&h.y<62){const u=h.y<0?0:h.y/62;_np.pos.set(mix(o.pos.x,_np.pos.x,u),62,mix(o.pos.z,_np.pos.z,u));}}else _np.pos.set(M26C.S[0],62,M26C.S[1]);return _np;} // 眠っている間は頭が低いので、山の上（鳥居と鉄塔）を見る
 const sqOf=n=>{const T=n&&n.m&&n.m.T;return T&&T.sk&&T.sk.sq||null;},gesOk=n=>{const q=n&&n.alive&&!(n.downT>0)&&!n.heldBy&&sqOf(n);return q&&q.on&&!q.rd&&q.gu<0&&!(q.hw>0)?q:null;};
 function gesOn(n,k,T,o){const q=gesOk(n);if(!q||q.ge||n.rlT>0)return false;const s=GQS[k];if(!s)return false;const e=s[s.length-1][0],x=T?Math.max(0,T-e-.3):0;q.ge={s,k,t:0,x,e:e+x,o:o||null,a:0};return true;}
 function look(q,o,t){q.gL=o;q.gLt=t;}
-function tale(n,q,m,T){const c=/^cm_25_(\d+_\d+)$/.exec(m.key||''),[g,w]=(c&&GMN[c[1]]||'- P').split(' ');let o=w==='P'?P:w==='n'?nuAt():null;if(w==='e'){let bd=2e4;for(const e of enemies){if(e.dead||e.hidden)continue;const d=(e.pos.x-n.pos.x)**2+(e.pos.z-n.pos.z)**2;if(d<bd){bd=d;o=e;}}}
+function tale(n,q,m,T){const c=/^cm_(\d+)_(\d+_\d+)$/.exec(m.key||''),L=c&&(c[1]==='25'?GMN:SK.D&&SK.D.gm),[g,w]=(L&&L[c[2]]||'- P').split(' ');let o=w==='P'?P:w==='n'?nuAt():null;if(w==='e'){let bd=2e4;for(const e of enemies){if(e.dead||e.hidden)continue;const d=(e.pos.x-n.pos.x)**2+(e.pos.z-n.pos.z)**2;if(d<bd){bd=d;o=e;}}}
   if(o&&(g==='pt'||!q.I.aim))look(q,o,T);if(g==='-'||g==='pt'&&(!o||q.sp>1&&Math.abs(wr(Math.atan2(o.pos.x-n.pos.x,o.pos.z-n.pos.z)-n.yaw))>2))return;gesOn(n,g,g==='pt'?Math.min(T,2.6):0,o);}
 // 声が出る瞬間に呼ぶ（無線の列から 1 つ取り出したとき。参加した人の画面でも同じ）
 function say(m){if(!ok||G.state!=='playing')return;const by=nm=>{for(const n of npcs)if(n.alive&&n.name===nm)return n;return null;},T=Math.min(5,Math.max(1.4,m.t.length*.13+.3));

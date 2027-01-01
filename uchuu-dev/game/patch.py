@@ -301,5 +301,6 @@ exec(open('patch_cw.py',encoding='utf-8').read()) # 地下ステージを、作�
 exec(open('patch_gare.py',encoding='utf-8').read()) # 建物が崩れる音と、瓦礫が落ちる音
 exec(open('patch_nerai.py',encoding='utf-8').read()) # ロケット弾が、狙いより上へ飛ばないように
 exec(open('patch_kowa.py',encoding='utf-8').read()) # 高架道路、神社、塔などが壊れる
+exec(open('patch_sk.py',encoding='utf-8').read()) # 27 番から先の作戦
 exec(open('patch_post.py',encoding='utf-8').read()) # 画面の仕上げを軽くする（いつもいちばん後。山の主の直しと同じ計算式を書き直すため）
 open('t/index.html','w',encoding='utf-8').write(s)
