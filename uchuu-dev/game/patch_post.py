@@ -44,7 +44,7 @@ r(":dbg<2.5?vec4(toS(texture2D(tB,uv).rgb*.5),1.):vec4(toS(texture2D(tG,uv).rgb)
 r("uniform sampler2D tC,tD,tAO,tB,tG;uniform float ex,bk,aok,grk,","uniform sampler2D tC,tD,tAO,tB;uniform float ex,bk,aok,")
 # 5 色の仕上げ：いつも 0 の色ずれとざらつきの分をやめる（同じ画素を 3 回読んでいた）。空の見分けは、すき間の影の絵の奥行きを使う。明るさをいっしょに書いておき、6 で使う
 r("vec2 uv=vUv,cc=uv-.5;vec2 o=cc*dot(cc,cc)*ca;\n vec3 col=vec3(texture2D(tC,uv-o).r,texture2D(tC,uv).g,texture2D(tC,uv+o).b);","vec2 uv=vUv,cc=uv-.5;vec3 col=texture2D(tC,uv).rgb,bl=texture2D(tB,uv).rgb;")
-r("col.b<2e5?col:texture2D(tB,uv).rgb/${","col.b<2e5?col:bl/${")
+r("min(col.g,col.b))>-.01?col:texture2D(tB,uv).rgb/${","min(col.g,col.b))>-.01?col:bl/${")
 r(" if(texture2D(tD,uv).x<.99999)col*=mix(1.,texture2D(tAO,uv).r,aok);\n col=mix(col,texture2D(tB,uv).rgb,bk);col+=texture2D(tG,uv).rgb*grk;"," vec2 av=texture2D(tAO,uv).rg;if(av.y<4e3)col*=mix(1.,av.x,aok);\n col=mix(col,bl,bk);")
 r(" float n=h12(gl_FragCoord.xy+fract(time*7.31)*917.)-.5;s+=n*grain*(.35+.65*(1.-l));\n","")
 r(" gl_FragColor=vec4(clamp(s,0.,1.),1.);\n if(dbg>.5)"," s=clamp(s,0.,1.);gl_FragColor=vec4(s,dot(s,vec3(.299,.587,.114)));\n if(dbg>.5)")

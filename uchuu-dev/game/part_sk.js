@@ -4,7 +4,7 @@
 //   save()・load(R) 途中のセーブ（途中から加わった相方にも、同じ物で伝わる）、ev(k,a) 相方への合図、L 無線、gm 無線に合わせた隊員の身ぶり（part_sq.js の GMN と同じ書き方。組_行 → 身ぶり 見る先）、bgm()、chat(kind) 隊員のおしゃべりを通すか、hit(e) 走りぬける虫に弾が当たったとき、boom(p,R)・calm 気づかれないように進む作戦（part_m29.js）、ko(K,d,o) 大きな物の傷を自分で数える（part_m30.js）、moon 森の夜の月の向き、drop 物資の箱を落とす割合（1 より小さくする）、wait() VR の用意で待つか、tiny(on) VR の用意の間に 1 回描く
 // 段階（SK.ph）は、部屋を作った側が skGo で決めて、合図 sk で相方へ伝える。目じるし、発煙筒、無線の出し方は作戦 26 と同じ（part_m26.js）
 const SKD={},SK={D:null,ph:0,t:0,k:0,T:0,v:{},ev:[],end:0,je:0,dark:0,sy:0};
-const SKN={H:'本部',O:'オペレーター',D:'葛城博士',S:'佐伯',M:'マルコ',A:'東',R:'リン'};Object.assign(SAY_NAME,SKN); // 始まりと終わりの無線（sayLines）でも、隊員全員が話せるように
+const SKN={B:'防災放送',H:'本部',O:'オペレーター',D:'葛城博士',S:'佐伯',M:'マルコ',A:'東',R:'リン'};Object.assign(SAY_NAME,SKN); // 始まりと終わりの無線（sayLines）でも、隊員全員が話せるように
 const skMoon=()=>{const D=skDef();return !!(D&&D.moon);}; // 森の夜で、月を西南西に出す作戦（part_m26.js の mo）
 const skDef=i=>{const m=MISSIONS[i==null?stageIdx:i];return m&&m.sk?SKD[m.sk]||null:null;};
 // ---- 無線。D.L の i 番目の組。[話し手, 文, 話し手が倒れているときの代わり]。声の番号は cm_<作戦>_<組>_<行>。o.cut：まだ言っていない話を捨てる、o.a〜o.b：その行だけ
@@ -22,7 +22,7 @@ const skDrop=()=>{if(!NET.guest)skCut(2);}; // まだ言っていない指示を
 const skQuiet=()=>!radioQ.length&&subT<=.4;
 // ---- 段階
 function skGo(ph,net){const S=SK;S.ph=ph;S.t=0;S.k=0;if(!NET.guest){if(!net)hostEv('sk','g',ph);const w=Math.min(S.D.wave?S.D.wave[ph]:ph,WAVES.length-1);if(w!==G.wave){G.wave=w;hostEv('wv',w,1);}SV.due=1.5;}S.D.go(ph,net);}
-function skOn(){const S=SK,D=skDef();if(!D)return;Object.assign(S,{D,ph:0,t:0,k:0,T:0,v:{},ev:[],end:0,je:0,jn:0,dark:0,sy:0});D.on();}
+function skOn(){const S=SK,D=skDef();if(!D)return;Object.assign(S,{D,ct:{},ph:0,t:0,k:0,T:0,v:{},ev:[],end:0,je:0,jn:0,dark:0,sy:0});D.on();}
 function skOff(){const S=SK;if(!S.D)return;skVoiceOff();S.D.off();S.D=null;S.ev.length=0;skDark(0);if((S.ey||1)!==1){REALX.grade.ex/=S.ey;S.ey=1;}SKG.L=[];SKG.d=1;SKT.L=[];if(SKT.m)SKT.m.visible=false;M26.goal=M26.bp=null;m26Mark(0);m26VrMark(0);if(M26B.g)M26B.g.visible=false;if(SKG.m)SKG.m.visible=false;}
 // 目じるし：画面の三角と地面の名前（part_m26.js の物）。b を付けると、そこに発煙筒
 function skGoal(x,z,k,h,b){M26.goal=x==null?null:{x,z,k,h};M26.bp=b||null;}
@@ -102,6 +102,7 @@ function skTell(c,t){const sp=SKN[c]||c;radioQ.push({sp,t,key:'none',hq:!'SMAR'.
   SQ.face=(n,dt)=>{const o=SK.dark&&M26.o;if(!o)return F(n,dt);const x=o.pos.x-n.pos.x,z=o.pos.z-n.pos.z;return Math.hypot(x,z)>45?Math.atan2(x,z):n.yaw;};}
  // 気づかれないように進む作戦：hit(e) 弾や爆発が当たった虫、boom(p,R) 爆発の音がした所、calm が真なら、隊員は気づいていない虫を避けて離れない（そばを静かについて来る）
  hurtEnemy=w(hurtEnemy,f=>function(e,dmg,dir,force,blast){if(e.run&&!NET.guest&&SK.D&&SK.D.hit&&!e.dead)SK.D.hit(e);return f(e,dmg,dir,force,blast);});
+ alHold=w(alHold,f=>function(o,c){return !!(SK.D&&SK.D.noRk&&SK.D.noRk(c))||f(o,c);}); // 隊員のロケット弾を、人のそばの虫には撃たない（31 番）
  alOff=w(alOff,f=>function(n){if(SK.D&&SK.D.calm)return;f(n);});
  alPick=w(alPick,f=>function(n){f(n);if(SK.D&&SK.D.calm)n.wat=null;});
  aggroOn=w(aggroOn,f=>function(e){if(e.run&&SK.D)return;f(e);}); // 走りぬける虫（e.run）は、撃たれても、こちらへ来ない
@@ -114,7 +115,7 @@ function skTell(c,t){const sp=SKN[c]||c;radioQ.push({sp,t,key:'none',hq:!'SMAR'.
  vwmCars=w(vwmCars,f=>function(){return !!(SK.D&&SK.D.wait&&SK.D.wait())||f();});
  vwmOn=w(vwmOn,f=>function(){f();if(SK.D&&SK.D.tiny)SK.D.tiny(1);});
  vwmOff=w(vwmOff,f=>function(){f();if(SK.D&&SK.D.tiny)SK.D.tiny(0);});
- chatter=w(chatter,f=>function(kind,who,force){if(SK.D&&SK.D.chat&&!SK.D.chat(kind))return false;return f(kind,who,force);});
+ chatter=w(chatter,f=>function(kind,who,force){if(!SK.D)return f(kind,who,force);if(SK.D.chat&&!SK.D.chat(kind))return false;const k=kind+(who||''),C=SK.ct||(SK.ct={}),t=C[k];if(t<=SK.T&&SK.T-t<70)return false;const r=f(kind,who,force);if(r)C[k]=SK.T;return r;}); // 同じ人の同じおしゃべりは、70 秒に 1 回まで
  dropFrom=w(dropFrom,f=>function(e){if(SK.D&&SK.D.drop&&RND$()>SK.D.drop)return;return f(e);});
  svSnap=w(svSnap,f=>function(){const o=f();if(SK.D)o.sk=skSave();return o;});
  svState=w(svState,f=>function(R){f(R);if(SK.D)skLoad(R.sk);});
