@@ -38,7 +38,8 @@ function unFrame(on,ph){const U=UND,B=U.B;if(!U.K)return;if(!on||!U.ok||(!ph&&VR
       for(let o=0;o<A.length&&k.c<k.n;o+=8){const dx=A[o]-cx,dz=A[o+2]-cz,d=Math.sqrt(dx*dx+dz*dz);if(d>R||(d>2.5&&dx*fx+dz*fz<d*cw-1.2))continue;const s=A[o+4]*(1-unS(R*.72,R,d)*.85),c=Math.cos(A[o+3])*s,q=Math.sin(A[o+3])*s,p=k.c*16,v=k.c*3;
         M[p]=c;M[p+1]=0;M[p+2]=-q;M[p+3]=0;M[p+4]=0;M[p+5]=fl&&vtFlat(A[o],A[o+2])?s*.2:s;M[p+6]=0;M[p+7]=0;M[p+8]=q;M[p+9]=0;M[p+10]=c;M[p+11]=0;M[p+12]=A[o];M[p+13]=A[o+1];M[p+14]=A[o+2];M[p+15]=1;C[v]=A[o+5];C[v+1]=A[o+6];C[v+2]=A[o+7];k.c++;}}}
   if(U.Q.size>420)U.Q.clear();
-  for(const k of K){const m=k.im;m.count=k.c;m.visible=k.c>0;if(k.c){m.instanceMatrix.updateRange.count=k.c*16;m.instanceMatrix.needsUpdate=true;m.instanceColor.updateRange.count=k.c*3;m.instanceColor.needsUpdate=true;}}}
+  // Quest は、出撃の用意の間に、まだ見えていない種類も 1 つ（大きさ 0 で）描いて、計算式を先に作る（下草の無い所から始まる作戦で、初めて見えた瞬間に止まった）
+  for(const k of K){const m=k.im;if(!k.c&&VR.warm>0){m.instanceMatrix.array.fill(0,0,16);k.c=1;}m.count=k.c;m.visible=k.c>0;if(k.c){m.instanceMatrix.updateRange.count=k.c*16;m.instanceMatrix.needsUpdate=true;m.instanceColor.updateRange.count=k.c*3;m.instanceColor.needsUpdate=true;}}}
 // ---- 街の歩道の植えこみ
 // 刈りこんだつつじ：まん中に、葉の絵を貼った角の丸い箱（向こうが透けないように）。まわりに葉の札、上に小枝と花
 function bdMound(fl){const G=lfNew(),rnd=mulberry32(fl?1291:877),R=(a,b)=>a+rnd()*(b-a),Y=new V3(0,1,0),A=.94,H=.42,W=.52,M=14,N=3,o=G.P.length/3;
