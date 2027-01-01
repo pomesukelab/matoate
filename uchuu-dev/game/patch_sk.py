@@ -13,7 +13,8 @@ _W={27:(("灯りの道",[("ant",24),("wasp",7),("spider",3),("acid",3)]),("見�
  30:(("列が入る",[("ant",27),("spider",2)]),("二か所",[("ant",36),("wasp",8),("spider",4),("acid",3),("beetle",3)]),("止まったトラック",[("ant",40),("spider",7),("wasp",5),("acid",4),("beetle",3)]),("残り五十台",[("ant",35),("spider",4),("acid",4),("beetle",2)]),("最後のバス",[("ant",12)])),
  31:(("三つの列",[("ant",37),("acid",1)]),("先回り",[("ant",40),("acid",8),("spider",3),("wasp",3),("beetle",1)]),("最後の列",[("ant",12),("acid",3),("beetle",2)])),
  32:(("入口",[("spider",1)]),("駅",[("spider",6)]),("トンネル",[("spider",4)]),("巣",[("spider",6)]),("地上へ",[("spider",12)])),
- 33:(("暗いまま",[("ant",1)]),("灯り",[("ant",34),("acid",5),("beetle",2)]),("最後の千人",[("ant",18),("acid",4),("beetle",2)]),("出港",[("ant",1)]))}
+ 33:(("暗いまま",[("ant",1)]),("灯り",[("ant",34),("acid",5),("beetle",2)]),("最後の千人",[("ant",18),("acid",4),("beetle",2)]),("出港",[("ant",1)])),
+ 34:(("列",[("ant",1)]),("橋の手前",[("ant",36),("acid",6),("beetle",2)]),("六時",[("ant",34),("acid",6),("wasp",6),("beetle",3)]),("最後の一人",[("ant",30),("beetle",3)]),("向こう岸",[("ant",1)]))}
 _N=sorted(_D)
 _L=[_add(n,_W[n],4) for n in _N]
 r('["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}];','["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}'+''.join(','+_j.dumps(a,ensure_ascii=False) for a,_,_ in _L)+'];')
@@ -21,7 +22,7 @@ _k='{"name": "山の灯り", "dif": 4, "waves": ';_i=s.index(_k);_e=s.index('];'
 r('"overcast", "night", "dusk", "night"];','"overcast", "night", "dusk", "night"'+''.join(', "%s"'%c for _,_,c in _L)+'];')
 r("if(si===25){delete w.timed;","if(si>=25){delete w.timed;")
 # クリアのあとの一行
-_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　',29:'夜が明けると、森の灯りは、一つ残らず消えていた――。　',30:'北の町の体育館に、濡れた毛布が並んだ。ピアノは、廊下に置かれた――。　',31:'街の出口の道に、小さな靴が、片方だけ落ちていた――。　',32:'地下の駅の時計は、三日前の時刻で止まっていた――。　',33:'朝の海に、二本の白い筋が、南へ伸びていた――。　'}
+_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　',29:'夜が明けると、森の灯りは、一つ残らず消えていた――。　',30:'北の町の体育館に、濡れた毛布が並んだ。ピアノは、廊下に置かれた――。　',31:'街の出口の道に、小さな靴が、片方だけ落ちていた――。　',32:'地下の駅の時計は、三日前の時刻で止まっていた――。　',33:'朝の海に、二本の白い筋が、南へ伸びていた――。　',34:'虫は十日のあいだ、向こう岸のふちに並んで、動かなかった――。　'}
 r("その先には、灯りの戻ったばかりの街がある――。　':''","その先には、灯りの戻ったばかりの街がある――。　':"+''.join("stageIdx===%d?'%s':"%(n-1,_E[n]) for n in _N)+"''")
 # 走りぬける虫（e.run）：気づいていても、こちらへは来ない。向きと速さは e.run が決める
 r("if(e.flee&&!e.aggro){const w=m26Flee(e,dt);","if(e.run||e.flee&&!e.aggro){const w=(e.run||m26Flee)(e,dt);")
@@ -69,3 +70,24 @@ r("  genShip(B);genRTG(B);","  if(m33Is())m33Ships(B);else genShip(B);genRTG(B);
 # Quest：作戦の灯り（SK.D.lamp）が、街灯の代わりに地面を照らす
 r("const lp=VL.lamps&&N>.25&&!REALU.night.y?(nt?.8:N>.4?1.3:1):0;U.vrLp.set(lp,lp*.74,lp*.44,lp?8.6:0);","const sl=SK.D&&SK.D.lamp,lp=sl?sl():VL.lamps&&N>.25&&!REALU.night.y?(nt?.8:N>.4?1.3:1):0;U.vrLp.set(lp,lp*.74,lp*.44,lp?sl?SK.D.lampH():8.6:0);")
 r("VL.halo.visible=lp>0&&!VR.lobby;","VL.halo.visible=lp>0&&!sl&&!VR.lobby;")
+# 34：急な斜面は歩いて上がれない（m34Steep）。橋のかたまりは、落ちていくと、谷の斜面の高さで止まる（plan の gt）
+r("if(CW.D)cwSteep(P.pos,P.onGround,dt);\n","if(CW.D)cwSteep(P.pos,P.onGround,dt);else if(M34B.up)m34Steep(P.pos,P.onGround,dt);\n")
+r("if(CW.D)st=cwSteep(n.pos,n.onGround,dt);\n","if(CW.D)st=cwSteep(n.pos,n.onGround,dt);else if(M34B.up)st=m34Steep(n.pos,n.onGround,dt);\n")
+r("||atStick(P,c.floor)&&!(CW.D&&cwGr(P.pos.x,P.pos.z)>CWSM)","||atStick(P,c.floor)&&!(CW.D?cwGr(P.pos.x,P.pos.z)>CWSM:M34B.up&&m34Kyu(P.pos))")
+r("||atStick(n,c.floor)&&!(CW.D&&cwGr(n.pos.x,n.pos.z)>CWSM)","||atStick(n,c.floor)&&!(CW.D?cwGr(n.pos.x,n.pos.z)>CWSM:M34B.up&&m34Kyu(n.pos))")
+r("for(;fr>0&&S.k<S.N;fr--){S.k++;","for(;fr>0&&S.k<S.N;fr--){S.k++;if(S.gt)S.gt(S);")
+r("const S=K.S=koSimNew(D.C,D.J,D.H,D.tm);","const S=K.S=koSimNew(D.C,D.J,D.H,D.tm);if(D.gt)S.gt=D.gt;")
+# 34：谷の形（part_m34.js の m34Y）。木・岩・しげみ・草の置き場所（m34Ok）、がけの岩肌（遠くのがけと同じ絵）。下流の赤い橋は出さない
+r("function terrRaw(type,x,z){const m=MAP,","function terrRaw(type,x,z){if(type==='gorge'&&m34Is())return m34Y(x,z);const m=MAP,")
+r("  rs(841);for(let i=0;i<14;i++){let x,z,t=0;do{x=rand(-MAP+40,MAP-40);z=rand(-MAP+40,MAP-40);t++;}while((Math.hypot(x,z)<45||Math.abs(x-riverX(z))<22)&&t<40);addPillar(","  const k34=m34Is();rs(841);for(let i=0;i<14;i++){let x,z,t=0;do{x=rand(-MAP+40,MAP-40);z=rand(-MAP+40,MAP-40);t++;}while((k34?!m34Ok(x,z,9,2):Math.hypot(x,z)<45||Math.abs(x-riverX(z))<22)&&t<40);if(k34&&t>39)continue;addPillar(")
+r("    if(RND$()<.4){x=riverX(z)+rand(-14,14);}const s=rand(1.4,4.6);addRock(","    if(RND$()<.4){x=riverX(z)+rand(-14,14);}const s=rand(1.4,4.6);if(k34&&!m34Ok(x,z,s,2))continue;addRock(")
+r("if(Math.abs(cx-riverX(cz))<26||Math.hypot(cx,cz)<22)continue;const v=rand(.72,1.08);","if(k34?!m34Ok(cx,cz,2,1):Math.abs(cx-riverX(cz))<26||Math.hypot(cx,cz)<22)continue;const v=rand(.72,1.08);")
+r("const z=rand(-MAP+4,MAP-4);let x=rand(-MAP+4,MAP-4);if(RND$()<.35)x=riverX(z)+(RND$()<.5?-1:1)*rand(10,16);x=nxOff(x,z);_p.set(x,0,z);","let z=rand(-MAP+4,MAP-4);let x=rand(-MAP+4,MAP-4);if(RND$()<.35)x=riverX(z)+(RND$()<.5?-1:1)*rand(10,16);x=nxOff(x,z);if(k34)for(let t=0;t<40&&!m34Ok(x,z,1,3);t++){z=rand(-MAP+4,MAP-4);x=nxOff(rand(-MAP+4,MAP-4),z);}_p.set(x,0,z);")
+r("grassTufts(HQ?2200:800,()=>{const z=rand(-MAP,MAP);return","grassTufts(HQ?2200:800,()=>{if(k34)return m34Tuft();const z=rand(-MAP,MAP);return")
+r("function nxGorge(){nxDefs();","function nxGorge(){if(m34Is())return m34Nx();nxDefs();")
+r("farDam();farArch();","farDam();if(!m34Is())farArch();")
+r("const go=MAPTYPE==='gorge',m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96,metalness:0,envMapIntensity:.6});","const go=MAPTYPE==='gorge',cl=go&&m34Is(),m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96,metalness:0,envMapIntensity:.6});")
+r("nRk:nxTex('rk'),nSp:NXG.s,nSk:NXG.k});\n    sh.vertexShader='varying vec3 vWg;\\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\\nvWg=(modelMatrix*vec4(transformed,1.)).xyz;');\n    sh.fragmentShader='uniform sampler2D nGa,","nRk:nxTex('rk'),nSp:NXG.s,nSk:NXG.k},cl?{nCl:FTX.cl}:null);\n    sh.vertexShader=(cl?'varying vec3 vNg;':'')+'varying vec3 vWg;\\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\\nvWg=(modelMatrix*vec4(transformed,1.)).xyz;'+(cl?'vNg=normal;':''));\n    sh.fragmentShader=(cl?'uniform sampler2D nCl;varying vec3 vNg;vec3 nG3=vec3(0.);':'')+'uniform sampler2D nGa,")
+r("c*=(1.-.62*s.b)*(.78+.42*s.a);diffuseColor.rgb*=c;nGN=(an.xy-.5)*2.*(1.-k*.75)*(1.-p*.7);}`)","c*=(1.-.62*s.b)*(.78+.42*s.a);nGN=(an.xy-.5)*2.*(1.-k*.75)*(1.-p*.7);${cl?m34Cliff():''}diffuseColor.rgb*=c;}`)")
+r("'normal=normalize(normal+(viewMatrix*vec4(nGN.x,0.,nGN.y,0.)).xyz);');};\n  m.customProgramCacheKey=()=>'nxground'+MAPTYPE;","'normal=normalize(normal+(viewMatrix*vec4(nGN.x,0.,nGN.y,0.)'+(cl?'+viewMatrix*vec4(nG3,0.)':'')+').xyz);');};\n  m.customProgramCacheKey=()=>'nxground'+MAPTYPE+(cl?34:'');")
+r("NXG.D=D;const t=NXG.s.value;if(t)t.dispose();","if(m34Is())m34Splat(D,N,S,k);NXG.D=D;const t=NXG.s.value;if(t)t.dispose();")

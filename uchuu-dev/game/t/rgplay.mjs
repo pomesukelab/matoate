@@ -8,7 +8,7 @@
 // 自分は倒れない。受けた傷を、はじめの体力（200）で割った数が「倒れた回数の目安」。人より下手なので、前の版とくらべた差だけを見る
 import {open} from './svlib.mjs';
 const E=process.env,ms=(E.ML||'0,1').split(',').map(Number),seeds=(E.SEEDS||'1').split(',').map(Number),LO=(E.LO||'HR+ST').split('/').map(x=>x.split('+')),MAX=+(E.MAX||600),D=+(E.D||1);
-const T=await open('ph',E.FX?{lite:true,ctx:{viewport:{width:1266,height:585}}}:{}),{X,ev}=T;await T.boot();
+const T=await open(E.UA==='pc'?'pc':'ph',E.FX?{lite:true,ctx:{viewport:{width:1266,height:585}}}:{}),{X,ev}=T;await T.boot();
 await X('(()=>{renderer.setAnimationLoop(null);window.RR_=REALX.render;REALX.render=()=>{};enLoad();return 1;})()');for(let i=0;i<200&&(await X('EN.ld'))<2;i++)await T.S(100);await X('(()=>{if(EN.ld===2)enOn();return 1;})()'); // 敵の模型（当たりの形）を先に読む
 await X(`(()=>{
  // 時計と乱数を、こちらで進める（計算の速さで結果が変わらないように）
