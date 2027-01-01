@@ -26,7 +26,7 @@ r("m.sh.position.set(RP.pos.x,floorAt(RP.pos.x,RP.pos.z)+.04,RP.pos.z);","m.sh.p
 r("m.sh.position.set(n.pos.x,floorAt(n.pos.x,n.pos.z)+.04,n.pos.z);","m.sh.position.set(n.pos.x,atFloor(n.pos.x,n.pos.z)+.04,n.pos.z);")
 r("const y=floorAt(who.pos.x,who.pos.z)+.08;reviveRing","const y=atFloor(who.pos.x,who.pos.z)+.08;reviveRing")
 r("p.addScaledVector(v,h);const f=floorAt(p.x,p.z);","p.addScaledVector(v,h);const f=atFloor(p.x,p.z);")
-r("floor(x,z){let f=floorAt(x,z);for(const c of TK.cr)","floor(x,z){let f=atFloor(x,z);for(const c of TK.cr)")
+r("floor(x,z){let f=floorAt(x,z);for(const c of TK.cr)","floor(x,z){let f=atFloorV(x,z,this.v.pos.y+1.3);for(const c of TK.cr)")
 r("f=st.fl===undefined?floorAt(x,z):st.fl;R.f0=f;R.gx=R.gz=0;R.fx=x;R.fz=z;","f=st.fl===undefined?atFloor(x,z):st.fl;R.f0=f;R.gx=R.gz=0;R.fx=x;R.fz=z;if(AT.R.length){const a=atRough(x,z);if(a>-1&&Math.abs(a-f)<.6){const g=(u,v)=>Math.max(groundY(u,v),atRough(u,v));R.gx=cl((g(x+.7,z)-g(x-.7,z))/1.4,-.6,.6);R.gz=cl((g(x,z+.7)-g(x,z-.7))/1.4,-.6,.6);}}")
 r("let f=groundY(x,z);for(const b of bNear(x,z,.5))if(b.state===0&&r.pos.y>b.top-.8","let f=Math.max(groundY(x,z),atRough(x,z));for(const b of bNear(x,z,.5))if(b.state===0&&r.pos.y>b.top-.8")
 # 弾、ロケット、カメラ

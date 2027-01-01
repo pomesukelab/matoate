@@ -27,14 +27,14 @@ function nrBox(b,p,v,h,y0,pad){if(p.x>b.minX-pad&&p.x<b.maxX+pad&&p.z>b.minZ-pad
   _nrD.copy(v).multiplyScalar(h/L);_nrO.copy(p).addScaledVector(_nrD,-L);const t=rayBox(_nrO,_nrD,b);return t>=0&&t<=L;}
 function nrSlab(p,v,h){for(const s of SLABS)if(nrBox(s,p,v,h,s.y0,.2))return true;return false;}
 // ---- 地面に当たる所までの長さ。a から b までに無ければ b。平らな街は式だけで出る。地下道のある街は、地下道の四角の中だけ、森と渓谷は、道すじをたどる
-// 森と渓谷は、いちばん急な斜面（NG.s）でも行きすぎない長さずつ進むので、地面から高い所では大きく進む。小さな起伏のために、短くても 30cm
+// 森と渓谷は、いちばん急な斜面（NG.s）でも行きすぎない長さずつ進むので、地面から高い所では大きく進む。小さな起伏のために、短くても 30cm（急ながけのある地形では、平らな所の低い線も、この短い歩みで 160m 先まで調べる）
 const NG={g:null,s:0,h:0};
 function nrSlope(){const g=TERR.grid,n=TERR.n;let s=0,h=-1e9;for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const o=j*n+i,a=g[o],u=g[o+1]-a,v=g[o+n]-a;if(a>h)h=a;const q=u*u+v*v;if(q>s)s=q;}NG.g=g;NG.s=Math.sqrt(s)/TERR.cell*1.15+.02;NG.h=h+.01;}
 function nrGnd(o,d,a,b){
   if(TERR.on){if(NG.g!==TERR.grid)nrSlope();const f=TERR.f,H=t=>o.y+d.y*t-f(o.x+d.x*t,o.z+d.z*t),k=NG.s*Math.hypot(d.x,d.z)-d.y;if(k<1e-4)return b;
     let t=a,e=b;if(d.y>1e-6)e=Math.min(b,(NG.h-o.y)/d.y);else if(d.y<-1e-6)t=Math.max(a,(NG.h-o.y)/d.y);if(t>=e)return b;
     let h=H(t);if(h<=0){t+=.6;h=H(t);if(h<=0)return d.y<0?Math.min(b,a+.01):b;} // 始まりが、地面のすぐ下のとき
-    for(let i=0;i<400&&t<e;i++){const n=Math.min(e,t+Math.max(h/k,.3)),q=H(n);if(q<=0){let u=t,v=n;for(let c=0;c<7;c++){const m=(u+v)/2;if(H(m)<=0)v=m;else u=m;}return v;}t=n;h=q;}
+    for(let i=0;i<900&&t<e;i++){const n=Math.min(e,t+Math.max(h/k,.3)),q=H(n);if(q<=0){let u=t,v=n;for(let c=0;c<7;c++){const m=(u+v)/2;if(H(m)<=0)v=m;else u=m;}return v;}t=n;h=q;}
     return b;}
   let t=a;if(o.y+d.y*a>0){if(d.y>-1e-4)return b;t=-o.y/d.y;if(t>=b||!DIPS.length||groundY(o.x+d.x*t,o.z+d.z*t)>-.02)return Math.min(t,b);}
   else if(!DIPS.length||groundY(o.x+d.x*a,o.z+d.z*a)>=o.y+d.y*a)return DIPS.length&&o.y+d.y*a<-.3?Math.min(b,a+.01):b; // 地下道の横の土の中から始まるときは、そこで当たる

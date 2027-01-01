@@ -256,7 +256,7 @@ function m26OldSay(){const t=`${NET.mateNick||'相方'} のページが前の版
  coRejoin=w(coRejoin,f=>function(){if(m26Old(stageIdx))return m26OldSay();return f();});
  coGo=w(coGo,f=>function(){f();const b=$('goBtn');if(b&&m26Old(selMission)){b.disabled=true;b.className='go';b.innerHTML='出撃できません<small>相方のページが前の版です。読み直してもらってください</small>';}});
  // 月は西南西。ヌシの影が、下がる道（南東）に落ちて真っ暗にならないように。体の下でも足もとが見えるよう、空の明るさも少し上げる
- const mo=k=>k?_sunAz.set(-.9,0,.436).normalize():_sunAz.set(-120,0,-60).normalize();
+ const mo=k=>m34Is()?_sunAz.set(.96,0,-.28).normalize():k?_sunAz.set(-.9,0,.436).normalize():_sunAz.set(-120,0,-60).normalize();
  buildWorld=w(buildWorld,f=>function(t){mo(t==='forest'&&(m26Is()||skMoon()));f(t);});
  setWeather=w(setWeather,f=>function(n){const k=MAPTYPE==='forest'&&n==='night'&&(m26Is()||skMoon());mo(k);f(n);if(k)hemi.intensity*=12;});
  resetGame=w(resetGame,f=>function(){m26Off();f();if(m26Is())m26On();});
