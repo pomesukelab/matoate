@@ -261,13 +261,14 @@ function atClr(s,v,L){{const t=atHitB(s,v,0,L);if(AH.b&&t<L)L=t;}for(const p of 
 // スマホと PC のカメラは右上のうしろにあるので、画面では的が見えていても、肩の筒のすぐ先に岩の出っぱりや車があることがある。前は、そこで破裂して自分だけが傷を受けていた。
 // 筒の先 9m までがふさがっているときだけ、撃つ場所を少しずつ（左右は 70cm、上は 1m まで）ずらして、的まで通る所から飛ばす。通る所がなければ、前と同じ
 const AT_PR=[],AT_SH=[[.35,0],[-.35,0],[0,.35],[.35,.35],[-.35,.35],[0,.7],[.7,0],[-.7,0],[.7,.35],[-.7,.35],[.35,.7],[-.35,.7],[0,1.05],[.35,1.05],[-.35,1.05]];
+const AT_SM=[...AT_SH,[0,1.6],[0,2.2]]; // 35 番：溝の底や、土の山の手前では、カメラからは的が見えていても、筒は土のかげにある。そこだけ、もっと上から飛ばす
 function atMz(w,o,m,d,nt){if(VR.on||w.up&&armSky(m))return m;
   const hit=rayAim(o,d,camOff.dist*.9,w.range+camOff.dist),T=_mzT.copy(o).addScaledVector(d,hit.t);
   const go=s=>{const v=_mzV.subVectors(T,s),D=v.length()||1;v.divideScalar(D);if(w.grav)v.y+=.08-6*w.grav/((w.speed||78)**2);if(w.multi&&nt)v.y+=.25;v.normalize();return D-1.2;}; // 飛び出す向き（shoot と同じ。落ちる弾は、12m 先までの弧を、まっすぐな線で近似する）と、的の手前までの長さ
   AT_PR.length=0;for(const p of props){const c=propPos(p);if(Math.abs(c.x-m.x)<14+p.r&&Math.abs(c.z-m.z)<14+p.r)AT_PR.push(p);}
   const L=Math.min(go(m),9);let bl=atClr(m,_mzV,L),best=m;if(bl>=L)return m;
   rightV(_mzR);_mzH.set(P.pos.x,P.pos.y+1.5,P.pos.z);
-  for(const [a,b] of AT_SH){const q=_mzS.copy(m).addScaledVector(_mzR,a);q.y+=b;const l=_mzV.subVectors(q,_mzH).length();_mzV.divideScalar(l);if(atClr(_mzH,_mzV,l+.25)<l+.25)continue; // 頭からそこまでに、壁がないこと
+  for(const [a,b] of M35B.up?AT_SM:AT_SH){const q=_mzS.copy(m).addScaledVector(_mzR,a);q.y+=b;const l=_mzV.subVectors(q,_mzH).length();_mzV.divideScalar(l);if(atClr(_mzH,_mzV,l+.25)<l+.25)continue; // 頭からそこまでに、壁がないこと
     const n=Math.min(go(q),12),t=atClr(q,_mzV,n);if(t>=n)return q.clone();if(t>bl+2){bl=t;best=q.clone();}}
   return best;}
 // 地底の狙い（rayWorld）：a から先で、はじめて岩に入る所まで。a がもう岩の中なら、そこで当たる。前は、始まりが岩の中だと、その先の岩を全部すり抜けて、照準に見えている壁の向こうへ飛んでいた。

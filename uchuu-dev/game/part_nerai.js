@@ -34,7 +34,8 @@ function nrGnd(o,d,a,b){
   if(TERR.on){if(NG.g!==TERR.grid)nrSlope();const f=TERR.f,H=t=>o.y+d.y*t-f(o.x+d.x*t,o.z+d.z*t),k=NG.s*Math.hypot(d.x,d.z)-d.y;if(k<1e-4)return b;
     let t=a,e=b;if(d.y>1e-6)e=Math.min(b,(NG.h-o.y)/d.y);else if(d.y<-1e-6)t=Math.max(a,(NG.h-o.y)/d.y);if(t>=e)return b;
     let h=H(t);if(h<=0){t+=.6;h=H(t);if(h<=0)return d.y<0?Math.min(b,a+.01):b;} // 始まりが、地面のすぐ下のとき
-    for(let i=0;i<900&&t<e;i++){const n=Math.min(e,t+Math.max(h/k,.3)),q=H(n);if(q<=0){let u=t,v=n;for(let c=0;c<7;c++){const m=(u+v)/2;if(H(m)<=0)v=m;else u=m;}return v;}t=n;h=q;}
+    for(let i=0;i<900&&t<e;i++){let n=Math.min(e,t+Math.max(h/k,.3)),q=H(n);if(q>0&&h+q<k*(n-t)*.98)for(let c=1;c<4;c++){const m=t+(n-t)*c/4,w=H(m);if(w<=0){n=m;q=w;break;}} // すれすれの所は、歩の間に細い高まりがあるかもしれない
+      if(q<=0){let u=t,v=n;for(let c=0;c<7;c++){const m=(u+v)/2;if(H(m)<=0)v=m;else u=m;}return v;}t=n;h=q;}
     return b;}
   let t=a;if(o.y+d.y*a>0){if(d.y>-1e-4)return b;t=-o.y/d.y;if(t>=b||!DIPS.length||groundY(o.x+d.x*t,o.z+d.z*t)>-.02)return Math.min(t,b);}
   else if(!DIPS.length||groundY(o.x+d.x*a,o.z+d.z*a)>=o.y+d.y*a)return DIPS.length&&o.y+d.y*a<-.3?Math.min(b,a+.01):b; // 地下道の横の土の中から始まるときは、そこで当たる

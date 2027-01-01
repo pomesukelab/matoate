@@ -14,7 +14,8 @@ _W={27:(("灯りの道",[("ant",24),("wasp",7),("spider",3),("acid",3)]),("見�
  31:(("三つの列",[("ant",37),("acid",1)]),("先回り",[("ant",40),("acid",8),("spider",3),("wasp",3),("beetle",1)]),("最後の列",[("ant",12),("acid",3),("beetle",2)])),
  32:(("入口",[("spider",1)]),("駅",[("spider",6)]),("トンネル",[("spider",4)]),("巣",[("spider",6)]),("地上へ",[("spider",12)])),
  33:(("暗いまま",[("ant",1)]),("灯り",[("ant",34),("acid",5),("beetle",2)]),("最後の千人",[("ant",18),("acid",4),("beetle",2)]),("出港",[("ant",1)])),
- 34:(("列",[("ant",1)]),("橋の手前",[("ant",36),("acid",6),("beetle",2)]),("六時",[("ant",34),("acid",6),("wasp",6),("beetle",3)]),("最後の一人",[("ant",30),("beetle",3)]),("向こう岸",[("ant",1)]))}
+ 34:(("列",[("ant",1)]),("橋の手前",[("ant",36),("acid",6),("beetle",2)]),("六時",[("ant",34),("acid",6),("wasp",6),("beetle",3)]),("最後の一人",[("ant",30),("beetle",3)]),("向こう岸",[("ant",1)])),
+ 35:(("無視",[("ant",40),("acid",6)]),("蜂",[("ant",40),("acid",6),("wasp",8)]),("番",[("ant",40),("acid",6),("wasp",6),("beetle",4)]),("掘り返す",[("ant",60),("acid",8),("spider",5),("beetle",4)]),("夜明け",[("ant",1)]))}
 _N=sorted(_D)
 _L=[_add(n,_W[n],4) for n in _N]
 r('["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}];','["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}'+''.join(','+_j.dumps(a,ensure_ascii=False) for a,_,_ in _L)+'];')
@@ -22,7 +23,7 @@ _k='{"name": "山の灯り", "dif": 4, "waves": ';_i=s.index(_k);_e=s.index('];'
 r('"overcast", "night", "dusk", "night"];','"overcast", "night", "dusk", "night"'+''.join(', "%s"'%c for _,_,c in _L)+'];')
 r("if(si===25){delete w.timed;","if(si>=25){delete w.timed;")
 # クリアのあとの一行
-_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　',29:'夜が明けると、森の灯りは、一つ残らず消えていた――。　',30:'北の町の体育館に、濡れた毛布が並んだ。ピアノは、廊下に置かれた――。　',31:'街の出口の道に、小さな靴が、片方だけ落ちていた――。　',32:'地下の駅の時計は、三日前の時刻で止まっていた――。　',33:'朝の海に、二本の白い筋が、南へ伸びていた――。　',34:'虫は十日のあいだ、向こう岸のふちに並んで、動かなかった――。　'}
+_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　',29:'夜が明けると、森の灯りは、一つ残らず消えていた――。　',30:'北の町の体育館に、濡れた毛布が並んだ。ピアノは、廊下に置かれた――。　',31:'街の出口の道に、小さな靴が、片方だけ落ちていた――。　',32:'地下の駅の時計は、三日前の時刻で止まっていた――。　',33:'朝の海に、二本の白い筋が、南へ伸びていた――。　',34:'虫は十日のあいだ、向こう岸のふちに並んで、動かなかった――。　',35:'朝の田んぼに、カエルの声が戻っていた――。　'}
 r("その先には、灯りの戻ったばかりの街がある――。　':''","その先には、灯りの戻ったばかりの街がある――。　':"+''.join("stageIdx===%d?'%s':"%(n-1,_E[n]) for n in _N)+"''")
 # 走りぬける虫（e.run）：気づいていても、こちらへは来ない。向きと速さは e.run が決める
 r("if(e.flee&&!e.aggro){const w=m26Flee(e,dt);","if(e.run||e.flee&&!e.aggro){const w=(e.run||m26Flee)(e,dt);")
@@ -32,7 +33,11 @@ r("    e.climb=false;if(c.hit&&(e.kz||e.kv)","    e.climb=false;if(e.nc)c.hit=nu
 r("    const c=collide(e.pos,e.r*.75,e.r*.8),rb=AT.f===c.floor;","    const c=e.nr?collide(e.pos,e.r*e.nr,e.r*e.nr):collide(e.pos,e.r*.75,e.r*.8),rb=AT.f===c.floor;")
 # 左上の「残敵」の代わりに、作戦の数（cnt() → [名前, 数]）を出す
 r("setT(H.leftN,'left',String(NET.guest?(NET.left||0):alive+pend));","{const c=SK.D&&SK.D.cnt?SK.D.cnt():null;setT($('enemyLeft').firstChild,'leftL',c?c[0]+' ':'残敵 ');setT(H.leftN,'left',c?c[1]:String(NET.guest?(NET.left||0):alive+pend));}")
-r("uT(x,'残敵 '+lf,16,126,42,UC.hz,'left',900);","{const c=SK.D&&SK.D.cnt;uT(x,(c?SK.D.cnt()[0]:'残敵')+' '+lf,16,126,c?32:42,UC.hz,'left',900);}")
+# スマホの知らせの字は、右の武器の名前と弾の数に重ねない：横向きは、その行の下（画面のまん中の照準より上）、縦向きは、手前で折り返す
+r("body.touch #toast{left:calc(max(16px, env(safe-area-inset-left,0px)) + 214px);top:calc(136px + env(safe-area-inset-top,0px))}","body.touch #toast{left:calc(max(16px, env(safe-area-inset-left,0px)) + 214px);top:calc(158px + env(safe-area-inset-top,0px));max-width:calc(100vw - var(--sl) - var(--sr) - 104*var(--u) - 236px)}")
+r("body.touch #toast{bottom:auto;top:calc(172px + env(safe-area-inset-top,0px));}","body.touch #toast{bottom:auto;top:calc(172px + env(safe-area-inset-top,0px));font-size:14px;line-height:1.25;max-width:calc(100vw - 184px);}")
+# 名前が長いとき（「　」で 2 つに分けてある物）は、VR の体力の板では 2 行に分ける：時計の行と、数の行（1 行だと、板からはみ出して、右の WAVE と重なる）
+r("uT(x,'残敵 '+lf,16,126,42,UC.hz,'left',900);uT(x,wv,368,104,27,UC.tx,'right');","{const c=SK.D&&SK.D.cnt?SK.D.cnt()[0].split('　'):null;if(c&&c[1]){const k=/[0-9]/.test(c[1])?0:1;uT(x,c[1-k],16,105,27,UC.tx,'left',700,352);uT(x,c[k]+' '+lf,16,138,31,UC.hz,'left',900,244);}else{uT(x,(c?c[0]:'残敵')+' '+lf,16,126,c?32:42,UC.hz,'left',900,c?250:0);uT(x,wv,368,104,27,UC.tx,'right');}}")
 r("else if(k==='nu')m26Ev(e);","else if(k==='nu')m26Ev(e);else if(k==='sk')skEv(e);")
 _p=''.join(open(f,encoding='utf-8').read()+'\n' for f in ('part_nuop.js','part_shimin.js','part_sk.js',*('part_m%d.js'%n for n in _N)))
 for n in _N:
@@ -91,3 +96,18 @@ r("nRk:nxTex('rk'),nSp:NXG.s,nSk:NXG.k});\n    sh.vertexShader='varying vec3 vWg
 r("c*=(1.-.62*s.b)*(.78+.42*s.a);diffuseColor.rgb*=c;nGN=(an.xy-.5)*2.*(1.-k*.75)*(1.-p*.7);}`)","c*=(1.-.62*s.b)*(.78+.42*s.a);nGN=(an.xy-.5)*2.*(1.-k*.75)*(1.-p*.7);${cl?m34Cliff():''}diffuseColor.rgb*=c;}`)")
 r("'normal=normalize(normal+(viewMatrix*vec4(nGN.x,0.,nGN.y,0.)).xyz);');};\n  m.customProgramCacheKey=()=>'nxground'+MAPTYPE;","'normal=normalize(normal+(viewMatrix*vec4(nGN.x,0.,nGN.y,0.)'+(cl?'+viewMatrix*vec4(nG3,0.)':'')+').xyz);');};\n  m.customProgramCacheKey=()=>'nxground'+MAPTYPE+(cl?34:'');")
 r("NXG.D=D;const t=NXG.s.value;if(t)t.dispose();","if(m34Is())m34Splat(D,N,S,k);NXG.D=D;const t=NXG.s.value;if(t)t.dispose();")
+
+# 35：夜の水田と溝（part_m35.js の m35Gen）。遠くの景色、地面の絵の地図
+r("function terrRaw(type,x,z){if(type==='gorge'&&m34Is())return m34Y(x,z);","function terrRaw(type,x,z){if(type==='gorge'&&m34Is())return m34Y(x,z);if(type==='forest'&&m35Is())return m35G(x,z);")
+r("function genForest(){\n","function genForest(){if(m35Is())return m35Gen();\n")
+r("function farForest(){","function farForest(){if(m35Is())return m35Far();")
+r("if(m34Is())m34Splat(D,N,S,k);","if(m34Is())m34Splat(D,N,S,k);else if(m35Is())m35Splat(D,N,S,k);")
+r("  if(type==='forest'||type==='gorge'){for(let i=0;i<(HQ?16:8);i++){","  if(type==='forest'&&m35Is())return;if(type==='forest'||type==='gorge'){for(let i=0;i<(HQ?16:8);i++){")
+r("x*x+z*z<30)continue;\n    const e=(clamp((z+S)*k|0,0,N-1)*N+clamp((x+S)*k|0,0,N-1))*4;if(D[e]>30","x*x+z*z<30)continue;if(M35B.up&&!m35Kusa(x,z,1))continue;\n    const e=(clamp((z+S)*k|0,0,N-1)*N+clamp((x+S)*k|0,0,N-1))*4;if(D[e]>30")
+r("    if(E&&E.nx){const q=gsH(i,j,3),","    if(E&&E.nx){if(M35B.up&&!m35Kusa(x,z))continue;const q=gsH(i,j,3),")
+r("  if(CW.D)cwRadar(rctx,toR,P.pos.x,P.pos.z,range+14);","  if(M35B.up)m35Radar(rctx,toR,P.pos.x,P.pos.z,range+14);\n  if(CW.D)cwRadar(rctx,toR,P.pos.x,P.pos.z,range+14);")
+r("if(rdEdge(range+3)){rctx.save();","if(rdEdge(range+3)||M35B.up){rctx.save();")
+r("return vtRiv(x,z)?'fw':evSoft(x,z)||vtSoil(x,z)?'fs':'fa';}","if(M35B.up){const k=m35Ji(x,z);if(k)return k==='w'?'fw':k==='r'?'fa':'fs';}return vtRiv(x,z)?'fw':evSoft(x,z)||vtSoil(x,z)?'fs':'fa';}")
+r("?DUC.wtr:DUC.cave;if(seaAt(x))return DUC.wtr;","?DUC.wtr:DUC.cave;if(M35B.up){const k=m35Ji(x,z);if(k)return k==='w'?DUC.wtr:k==='r'?M35N3:DUC.soil;}if(seaAt(x))return DUC.wtr;")
+r("WTU.r=MAPTYPE==='gorge'||","WTU.r=MAPTYPE==='gorge'||m35Is()||")
+r("const vtRiv=(x,z)=>MAPTYPE==='gorge'&&Math.abs(x-riverX(z))<8.8;","const vtRiv=(x,z)=>MAPTYPE==='gorge'&&Math.abs(x-riverX(z))<8.8||!!M35B.up&&m35Ji(x,z)==='w';")
