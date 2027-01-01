@@ -32,7 +32,7 @@ W('fog_fragment',`
 #endif
  gl_FragColor.rgb=vrOut(gl_FragColor.rgb);`);
 W('bsdfs','');W('lights_physical_pars_fragment','');W('lights_fragment_maps','');W('lights_fragment_end','');W('aomap_fragment','');W('shadowmap_pars_fragment','');
-W('lights_pars_begin',`uniform vec3 vrSunC,vrSkyC,vrGndC,vrBn;uniform mat4 vrShM,vrDhM;uniform vec4 vrShK,vrAOk;uniform vec4 vrPL[4];uniform vec3 vrPC[4];uniform int vrPN;uniform vec4 vrSpP,vrSpD;uniform vec3 vrSpC;uniform vec4 vrLp;uniform float envMapIntensity;float vrLm=0.;
+W('lights_pars_begin',`uniform vec3 vrSunC,vrSkyC,vrGndC,vrBn;uniform mat4 vrShM,vrDhM;uniform vec4 vrShK,vrAOk;uniform vec2 vrAOo;uniform vec4 vrPL[4];uniform vec3 vrPC[4];uniform int vrPN;uniform vec4 vrSpP,vrSpD;uniform vec3 vrSpC;uniform vec4 vrLp;uniform float envMapIntensity;float vrLm=0.;
 uniform highp sampler2DShadow vrTS,vrTD;uniform sampler2D vrTA;uniform samplerCube vrTE;
 float vrTent(highp sampler2DShadow t,vec3 c,float n){vec2 u=c.xy*n,b=floor(u+.5),s=u+.5-b;b=(b-.5)/n;float e=1./n;
  vec2 w0=3.-2.*s,w1=1.+2.*s,o0=(2.-s)/w0-1.,o1=s/w1+1.;
@@ -41,7 +41,7 @@ float vrShadow(vec3 P,vec3 N,float D){vec3 c=(vrShM*vec4(P+N*vrShK.y,1.)).xyz;fl
  if(max(e.x,e.y)<.4995&&c.z<1.)s=D<34.?vrTent(vrTS,c,vrShK.x):texture(vrTS,c);
  if(s>0.&&D<vrShK.w+20.){vec3 d=(vrDhM*vec4(P+N*.05,1.)).xyz;e=abs(d.xy-.5);float m=max(e.x,e.y);if(m<.495)s=min(s,mix(D<9.?vrTent(vrTD,d,vrShK.z):texture(vrTD,d),1.,smoothstep(.40,.495,m)));}
  return s;}
-float vrAO(vec3 P,vec3 N){vec3 h=texture2D(vrTA,(P.xz+N.xz*vrAOk.w)*vrAOk.x+.5).rgb;vrLm=h.b*h.b*1.4;h.xy*=vrAOk.y;return 1.-vrAOk.z*(.5*clamp((h.x-P.y)/9.,0.,1.)+.5*clamp((h.y-P.y)/30.,0.,1.));}
+float vrAO(vec3 P,vec3 N){vec3 h=texture2D(vrTA,(P.xz+N.xz*vrAOk.w)*vrAOk.x+vrAOo).rgb;vrLm=h.b*h.b*1.4;h.xy*=vrAOk.y;return 1.-vrAOk.z*(.5*clamp((h.x-P.y)/9.,0.,1.)+.5*clamp((h.y-P.y)/30.,0.,1.));}
 vec3 vrEnv(vec3 R,float r){vec3 e=textureLod(vrTE,R,r*(1.7-.7*r)*6.).rgb;return e*e*8.;}
 `);
 W('lights_physical_fragment','');

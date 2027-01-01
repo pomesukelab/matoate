@@ -19,6 +19,7 @@
 | `snd31.py` | 31 番だけの音（大ぜいの足音、車輪つきのかばん、しゃがんだ人たちのささやき声、街の防災放送、バス）→ `uchuu/fp/nu/snd31.bin` |
 | `snd32.py` | 32 番だけの音（まゆの中の寝息、糸を切る音、せき、助かった人の小さな声、幕が裂ける、列の足音など）→ `uchuu/fp/nu/snd32.bin` |
 | `ito32.py` | 32 番の、糸のまゆの絵 `ito.jpg` と、出入り口の糸の幕の絵 `maku.jpg` → `uchuu/fp/nu/` |
+| `snd33.py` | 33 番だけの音（灯りの開閉器を入れる音と切る音、鉄の渡し板を歩く足音、貨物船の機関、船腹のふた、船が水をかく音）→ `uchuu/fp/nu/snd33.bin`。船の壁の絵は `asset/port/fune.py` |
 | `art26.py` | 作戦を選ぶ画面の絵（`uchuu/art/m26.jpg` など。番号を選べる）と、一覧の小さな絵（`uchuu/art/thumbs2.jpg`。5 列 x 7 行。35 番まで入る） |
 | `game/part_nushi.js`（ここから下は `uchuu-dev/game/`） | 山の主の描画と動き（骨 30 本、足の置き場所、4 段の細かさ、森、苔、目、頭の鳥居） |
 | `part_heli.js` | 回収ヘリの動き |
@@ -44,7 +45,7 @@ python3 art26.py 元の絵.jpg ../../../uchuu/art 出す場所 [作戦の番号]
 python3 voice.py 読み 28                                                                         # 27 番から先の声：まず、読み方の下見
 python3 voice.py index.html 作戦 28 声の場所                                                       # 声を作る（先に「覚える」が要る）
 python3 voice.py まとめる 声の場所 ../../../uchuu/fp/nu/v28.bin                                      # 1 つのファイルにする
-python3 snd28.py ../../../uchuu/fp/nu/snd28.bin                                                  # 28 番の音（29〜32 番は snd29.py、snd30.py、snd31.py、snd32.py）
+python3 snd28.py ../../../uchuu/fp/nu/snd28.bin                                                  # 28 番の音（29〜33 番は snd29.py、snd30.py、snd31.py、snd32.py、snd33.py）
 ```
 
 `mesh.py 0` にすると、前に作った細かい面（`hi.npz`）から始める（形を変えていないとき）。`mesh.py` が最後に出す「のび」は、絵の 1 点が何 m に伸びるか。99.5% の所が 1.5 を超えたら、岩の絵が筋に見える所が出る。

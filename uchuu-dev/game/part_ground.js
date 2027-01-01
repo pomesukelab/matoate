@@ -33,7 +33,7 @@ const GLS={E:null,S:512,R:21,K:null,P:new Map()};
 function glKern(){if(GLS.K)return GLS.K;const n=GLS.R*2+1,K=GLS.K=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const d2=(i-GLS.R)**2+(j-GLS.R)**2;K[j*n+i]=Math.pow(1+d2/49,-1.35)*Math.max(0,1-Math.sqrt(d2)/GLS.R);}return K;}
 function glPut(cx,cz,k){const S=GLS.S,R=GLS.R,n=R*2+1,K=glKern(),E=GLS.E,D=GLT.image.data;for(let j=0;j<n;j++){const z=cz+j-R;if(z<0||z>=S)continue;for(let i=0;i<n;i++){const x=cx+i-R,w=K[j*n+i];if(x<0||x>=S||w===0)continue;const o=z*S+x;E[o]+=w*k;D[o*4]=Math.min(255,Math.sqrt(Math.max(0,E[o])/1.4)*255);}}}
 function glOff(it){const p=GLS.P.get(it);if(!p||!GLP.w)return;GLS.P.delete(it);glPut(p[0],p[1],-1);GLT.needsUpdate=true;}
-function glOn(w){GLP.w=0;GLS.P.clear();if(QUEST||VR.on||!w.pools||!GRIDMAP[MAPTYPE]||!BK.lamp)return false;const S=GLS.S,W=S/2;if(!GLS.E){GLS.E=new Float32Array(S*S);GLT.image={data:new Uint8Array(S*S*4),width:S,height:S};}const D=GLT.image.data;GLS.E.fill(0);D.fill(0);
+function glOn(w){GLQ.x=.5;GLP.w=0;GLS.P.clear();if(QUEST||VR.on||!w.pools||!GRIDMAP[MAPTYPE]||!BK.lamp)return false;const S=GLS.S,W=S/2;if(!GLS.E){GLS.E=new Float32Array(S*S);GLT.image={data:new Uint8Array(S*S*4),width:S,height:S};}const D=GLT.image.data;GLS.E.fill(0);D.fill(0);
   for(const it of BK.lamp.items)if(it.alive){const p=[Math.floor(it.x+Math.sin(it.yaw)*1.55+W),Math.floor(it.z+Math.cos(it.yaw)*1.55+W)];GLS.P.set(it,p);glPut(p[0],p[1],1);}
   for(const b of buildings)glShop(b);
   GLT.needsUpdate=true;const n=REALU.night.x,k=(w.night?.8:n>.4?1.3:1)*Math.PI;GLP.x=k;GLP.y=(w.night?.34:.42)*Math.PI;GLP.z=w.night?.10:n>.4?.30:.12;GLP.w=8.6;return true;}

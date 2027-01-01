@@ -1,7 +1,7 @@
 // ---- VR の光：共通の値、影の絵、奥まりの絵、映り込み
 const GLX=renderer.getContext(),VL={ok:!!(renderer.capabilities.isWebGL2&&renderer.vrObjects),on:false,dirty:null,stK:0,dynR:26,cast:[],dyn:[]};
 const VLU={vrSun:new V3(0,1,0),vrSunC:new V3(),vrSkyC:new V3(),vrGndC:new V3(),vrFogA:new THREE.Vector4(),vrFogB:new THREE.Vector4(),vrFogC:new THREE.Vector4(),vrFogN:new THREE.Vector4(),vrEx:new THREE.Vector4(1,1,1,0),vrGr:new THREE.Vector4(1,1,.0245786,0),vrBn:new V3(),
-  vrShM:new M4(),vrDhM:new M4(),vrShK:new THREE.Vector4(4096,.12,1024,0),vrAOk:new THREE.Vector4(1/512,64,0,5),vrPL:new Float32Array(16),vrPC:new Float32Array(12),vrPN:0,vrSpP:new THREE.Vector4(),vrSpD:new THREE.Vector4(0,0,1,0),vrSpC:new V3(),vrLp:new THREE.Vector4()};
+  vrShM:new M4(),vrDhM:new M4(),vrShK:new THREE.Vector4(4096,.12,1024,0),vrAOk:new THREE.Vector4(1/512,64,0,5),vrAOo:new THREE.Vector2(.5,.5),vrPL:new Float32Array(16),vrPC:new Float32Array(12),vrPN:0,vrSpP:new THREE.Vector4(),vrSpD:new THREE.Vector4(0,0,1,0),vrSpC:new V3(),vrLp:new THREE.Vector4()};
 const VLT={vrTS:12,vrTD:13,vrTA:14,vrTE:15,vrTT:11,vrTN:10};
 renderer.vrGlobals=(prog,map,gl)=>{if(!prog.vrInit){prog.vrInit=true;for(const k in VLT)if(map[k])gl.uniform1i(map[k].addr,VLT[k]);}for(const k in VLU){const u=map[k];if(u!==undefined)u.setValue(gl,VLU[k]);}};
 // 深さだけの描き込み先（比較つきの読み出しができる）
@@ -28,8 +28,8 @@ function vlInit(){if(VL.st)return;const mx=renderer.capabilities.maxTextureSize;
   VL.ao=new THREE.DataTexture(new Uint8Array(512*512*4),512,512,THREE.RGBAFormat);VL.ao.minFilter=VL.ao.magFilter=THREE.LinearFilter;VL.ao.generateMipmaps=false;
   const N=64,d=new Uint8Array(N*N*4);for(let i=0;i<N*N;i++)d[i*4]=d[i*4+1]=d[i*4+2]=Math.random()*256,d[i*4+3]=255;VL.nz=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);VL.nz.wrapS=VL.nz.wrapT=THREE.RepeatWrapping;VL.nz.magFilter=THREE.LinearFilter;VL.nz.minFilter=THREE.LinearMipmapLinearFilter;VL.nz.generateMipmaps=true;}
 // 建物の高さを上から見た絵にして、2 種類の広さでぼかす。谷間や壁ぎわほど空が見えないので暗くする
-function vlAO(){const S=512,H=new Float32Array(S*S),W=256;let any=false,n=0;
-  const put=(x0,x1,z0,z1,t,add)=>{const a=clamp(Math.round(x0+W),0,S),b=clamp(Math.round(x1+W),0,S),c=clamp(Math.round(z0+W),0,S),d=clamp(Math.round(z1+W),0,S);for(let j=c;j<d;j++)for(let i=a;i<b;i++)if(H[j*S+i]<t)H[j*S+i]=t;};
+function vlAO(){const S=512,H=new Float32Array(S*S),W=256,ox=VL.ox||0;let any=false,n=0;VLU.vrAOo.x=.5-ox/S; // ox：絵を東へずらす m（作戦 33 だけ）
+  const put=(x0,x1,z0,z1,t,add)=>{const a=clamp(Math.round(x0+W-ox),0,S),b=clamp(Math.round(x1+W-ox),0,S),c=clamp(Math.round(z0+W),0,S),d=clamp(Math.round(z1+W),0,S);for(let j=c;j<d;j++)for(let i=a;i<b;i++)if(H[j*S+i]<t)H[j*S+i]=t;};
   for(const b of buildings){if(b.state||b.h>400||b.maxX-b.minX<1.5||b.maxZ-b.minZ<1.5)continue;const y=groundY((b.minX+b.maxX)/2,(b.minZ+b.maxZ)/2);if(b.y0&&b.y0>3)continue;any=true;put(b.minX,b.maxX,b.minZ,b.maxZ,b.top);}
   for(const s of SLABS)if(s.maxX-s.minX>6||s.maxZ-s.minZ>12){any=true;put(s.minX,s.maxX,s.minZ,s.maxZ,s.top*.8);}
   if(!any){VLU.vrAOk.z=0;VL.lamps=0;return;}

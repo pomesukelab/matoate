@@ -12,7 +12,8 @@ _W={27:(("灯りの道",[("ant",24),("wasp",7),("spider",3),("acid",3)]),("見�
  29:(("近づく",[("ant",18),("acid",3),("beetle",2)]),("脇腹",[("ant",20),("acid",4),("beetle",2)]),("あごの前",[("ant",22),("acid",4),("beetle",3)])),
  30:(("列が入る",[("ant",27),("spider",2)]),("二か所",[("ant",36),("wasp",8),("spider",4),("acid",3),("beetle",3)]),("止まったトラック",[("ant",40),("spider",7),("wasp",5),("acid",4),("beetle",3)]),("残り五十台",[("ant",35),("spider",4),("acid",4),("beetle",2)]),("最後のバス",[("ant",12)])),
  31:(("三つの列",[("ant",37),("acid",1)]),("先回り",[("ant",40),("acid",8),("spider",3),("wasp",3),("beetle",1)]),("最後の列",[("ant",12),("acid",3),("beetle",2)])),
- 32:(("入口",[("spider",1)]),("駅",[("spider",6)]),("トンネル",[("spider",4)]),("巣",[("spider",6)]),("地上へ",[("spider",12)]))}
+ 32:(("入口",[("spider",1)]),("駅",[("spider",6)]),("トンネル",[("spider",4)]),("巣",[("spider",6)]),("地上へ",[("spider",12)])),
+ 33:(("暗いまま",[("ant",1)]),("灯り",[("ant",34),("acid",5),("beetle",2)]),("最後の千人",[("ant",18),("acid",4),("beetle",2)]),("出港",[("ant",1)]))}
 _N=sorted(_D)
 _L=[_add(n,_W[n],4) for n in _N]
 r('["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}];','["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}'+''.join(','+_j.dumps(a,ensure_ascii=False) for a,_,_ in _L)+'];')
@@ -20,7 +21,7 @@ _k='{"name": "山の灯り", "dif": 4, "waves": ';_i=s.index(_k);_e=s.index('];'
 r('"overcast", "night", "dusk", "night"];','"overcast", "night", "dusk", "night"'+''.join(', "%s"'%c for _,_,c in _L)+'];')
 r("if(si===25){delete w.timed;","if(si>=25){delete w.timed;")
 # クリアのあとの一行
-_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　',29:'夜が明けると、森の灯りは、一つ残らず消えていた――。　',30:'北の町の体育館に、濡れた毛布が並んだ。ピアノは、廊下に置かれた――。　',31:'街の出口の道に、小さな靴が、片方だけ落ちていた――。　',32:'地下の駅の時計は、三日前の時刻で止まっていた――。　'}
+_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　',29:'夜が明けると、森の灯りは、一つ残らず消えていた――。　',30:'北の町の体育館に、濡れた毛布が並んだ。ピアノは、廊下に置かれた――。　',31:'街の出口の道に、小さな靴が、片方だけ落ちていた――。　',32:'地下の駅の時計は、三日前の時刻で止まっていた――。　',33:'朝の海に、二本の白い筋が、南へ伸びていた――。　'}
 r("その先には、灯りの戻ったばかりの街がある――。　':''","その先には、灯りの戻ったばかりの街がある――。　':"+''.join("stageIdx===%d?'%s':"%(n-1,_E[n]) for n in _N)+"''")
 # 走りぬける虫（e.run）：気づいていても、こちらへは来ない。向きと速さは e.run が決める
 r("if(e.flee&&!e.aggro){const w=m26Flee(e,dt);","if(e.run||e.flee&&!e.aggro){const w=(e.run||m26Flee)(e,dt);")
@@ -55,3 +56,16 @@ r("{const f=edgeWall(x0,z0,x1,z1,2.2,fm,.08);f.position.y=H+1.1;f.castShadow=fal
 r("  const kerb=(x0,z0,w,d)=>{","  const kerb=(x0,z0,w,d)=>{if(gt&&(w>d||x0<0)){const l=Math.max(w,d),c=w>d?x0:z0;for(const [p,q] of [[c-l/2,2.4],[17.6,c+l/2]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w>d?q-p:w,.18,w>d?d:q-p),sw);m.position.set(w>d?(p+q)/2:x0,.09,w>d?z0:(p+q)/2);m.receiveShadow=true;worldGroup.add(m);}return;}")
 r("    if(g<.62){pp('ckhut',-6.2,2.7,0,1.3);","    if(ri===5&&(!ax||s>0)&&MAPTYPE==='suburb'&&m31Is()){pp('ckhut',-10.6,2.9,0,1.3);pp('cone3',-6.9,2.2,.2,.5);pp('cone3',6.9,2.2,-.2,.5);pp('cone3',7.1,5.1,-.4,.5);pp('sbag',10.3,3.4,0,.9);pp('sup',13.2,2.4,.2,.8);continue;}\n    if(g<.62){pp('ckhut',-6.2,2.7,0,1.3);")
 r("  for(let z=z0+20;z<z1;z+=40){_q.setFromAxisAngle(_v1.set(0,1,0),Math.PI/2);_p.set(xa+.25,H+1,z);","  for(const sd of MISSIONS[stageIdx]&&MISSIONS[stageIdx].sk===27?[1,-1]:[1])for(let z=z0+20;z<z1;z+=40){_q.setFromAxisAngle(_v1.set(0,1,0),Math.PI/2*sd);_p.set(sd>0?xa+.25:xb-.25,H+1,z);")
+# 33：貨物船を 2 隻、岸から離れて行けるように別の組に作る（part_m33.js の m33Ships）。o は、乗り口の穴をあける側。はしごと、もやい綱は無い
+r("function genShip(B){\n  rs(823);","function genShip(B,W,o,hz,ho){W=W||worldGroup;\n  rs(823);")
+r("  hg.setIndex(idx);hg.computeVertexNormals();\n  const ht=shipHullTex(","  hg.setIndex(idx);hg.computeVertexNormals();if(o)ho.push(m33Hole(hg,o,hz));\n  const ht=shipHullTex(")
+r("side:THREE.DoubleSide})),true,true);worldGroup.add(hull);","side:THREE.DoubleSide})),true,true);W.add(hull);")
+r("worldGroup.add(shade(new THREE.Mesh(dg,mkMat({color:0x4a4f4b,roughness:.85})),false,true));}","W.add(shade(new THREE.Mesh(dg,mkMat({color:0x4a4f4b,roughness:.85})),false,true));}")
+r("  {const top=new V3(B+1.75,deckY(-64)-.4,-64)","  if(!o){const top=new V3(B+1.75,deckY(-64)-.4,-64)")
+r("  for(const [zs,zq] of [[112,128],[104,118]","  if(!o)for(const [zs,zq] of [[112,128],[104,118]")
+r("  const fm=new THREE.Mesh(merge(P_),mkMat({vertexColors:true,roughness:.6,metalness:.25}));worldGroup.add(shade(fm,true,true));","  const fm=new THREE.Mesh(merge(P_),mkMat({vertexColors:true,roughness:.6,metalness:.25}));W.add(shade(fm,true,true));")
+r("    worldGroup.add(shade(im,true,true));}\n  rs(824);","    W.add(shade(im,true,true));}\n  rs(824);")
+r("  genShip(B);genRTG(B);","  if(m33Is())m33Ships(B);else genShip(B);genRTG(B);")
+# Quest：作戦の灯り（SK.D.lamp）が、街灯の代わりに地面を照らす
+r("const lp=VL.lamps&&N>.25&&!REALU.night.y?(nt?.8:N>.4?1.3:1):0;U.vrLp.set(lp,lp*.74,lp*.44,lp?8.6:0);","const sl=SK.D&&SK.D.lamp,lp=sl?sl():VL.lamps&&N>.25&&!REALU.night.y?(nt?.8:N>.4?1.3:1):0;U.vrLp.set(lp,lp*.74,lp*.44,lp?sl?SK.D.lampH():8.6:0);")
+r("VL.halo.visible=lp>0&&!VR.lobby;","VL.halo.visible=lp>0&&!sl&&!VR.lobby;")
