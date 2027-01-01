@@ -11,7 +11,8 @@ _W={27:(("灯りの道",[("ant",24),("wasp",7),("spider",3),("acid",3)]),("見�
  28:(("谷の口",[("ant",1)]),("素通り",[("ant",30),("spider",8),("acid",5)]),("足もと",[("ant",24),("spider",6),("acid",4)]),("水を飲む",[("ant",14),("spider",7),("acid",2),("beetle",1)]),("谷の出口",[("ant",20),("spider",5),("acid",3),("beetle",3)])),
  29:(("近づく",[("ant",18),("acid",3),("beetle",2)]),("脇腹",[("ant",20),("acid",4),("beetle",2)]),("あごの前",[("ant",22),("acid",4),("beetle",3)])),
  30:(("列が入る",[("ant",27),("spider",2)]),("二か所",[("ant",36),("wasp",8),("spider",4),("acid",3),("beetle",3)]),("止まったトラック",[("ant",40),("spider",7),("wasp",5),("acid",4),("beetle",3)]),("残り五十台",[("ant",35),("spider",4),("acid",4),("beetle",2)]),("最後のバス",[("ant",12)])),
- 31:(("三つの列",[("ant",37),("acid",1)]),("先回り",[("ant",40),("acid",8),("spider",3),("wasp",3),("beetle",1)]),("最後の列",[("ant",12),("acid",3),("beetle",2)]))}
+ 31:(("三つの列",[("ant",37),("acid",1)]),("先回り",[("ant",40),("acid",8),("spider",3),("wasp",3),("beetle",1)]),("最後の列",[("ant",12),("acid",3),("beetle",2)])),
+ 32:(("入口",[("spider",1)]),("駅",[("spider",6)]),("トンネル",[("spider",4)]),("巣",[("spider",6)]),("地上へ",[("spider",12)]))}
 _N=sorted(_D)
 _L=[_add(n,_W[n],4) for n in _N]
 r('["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}];','["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}'+''.join(','+_j.dumps(a,ensure_ascii=False) for a,_,_ in _L)+'];')
@@ -19,7 +20,7 @@ _k='{"name": "山の灯り", "dif": 4, "waves": ';_i=s.index(_k);_e=s.index('];'
 r('"overcast", "night", "dusk", "night"];','"overcast", "night", "dusk", "night"'+''.join(', "%s"'%c for _,_,c in _L)+'];')
 r("if(si===25){delete w.timed;","if(si>=25){delete w.timed;")
 # クリアのあとの一行
-_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　',29:'夜が明けると、森の灯りは、一つ残らず消えていた――。　',30:'北の町の体育館に、濡れた毛布が並んだ。ピアノは、廊下に置かれた――。　',31:'街の出口の道に、小さな靴が、片方だけ落ちていた――。　'}
+_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　',29:'夜が明けると、森の灯りは、一つ残らず消えていた――。　',30:'北の町の体育館に、濡れた毛布が並んだ。ピアノは、廊下に置かれた――。　',31:'街の出口の道に、小さな靴が、片方だけ落ちていた――。　',32:'地下の駅の時計は、三日前の時刻で止まっていた――。　'}
 r("その先には、灯りの戻ったばかりの街がある――。　':''","その先には、灯りの戻ったばかりの街がある――。　':"+''.join("stageIdx===%d?'%s':"%(n-1,_E[n]) for n in _N)+"''")
 # 走りぬける虫（e.run）：気づいていても、こちらへは来ない。向きと速さは e.run が決める
 r("if(e.flee&&!e.aggro){const w=m26Flee(e,dt);","if(e.run||e.flee&&!e.aggro){const w=(e.run||m26Flee)(e,dt);")
@@ -43,6 +44,11 @@ r("U.vrEm=N>.9?.34:N>.4?.62:N>.25?.4:0;","U.vrEm=(N>.9?.34:N>.4?.62:N>.25?.4:0)*
 r("const lp=VL.lamps&&N>.25?(nt?.8:N>.4?1.3:1):0;","const lp=VL.lamps&&N>.25&&!REALU.night.y?(nt?.8:N>.4?1.3:1):0;") # Quest の街灯（停電の町では点かない。高架の街灯は SKG で描く）
 # 高架の街灯：27 番だけ、両側に立てる（灯りの道）
 r("REALP.lamp(),REALP.M,Math.ceil(L/40));lm.frustumCulled=false;let li=0;","REALP.lamp(),REALP.M,Math.ceil(L/40)*2);lm.frustumCulled=false;let li=0;")
+# 32：天井をはうクモ（e.hg32）、まゆに当たった弾（kind 'mayu'。part_m32.js の m32Ray）、相方の弾の合図
+r("    if(e.frz>0&&frzStep(e,dt))continue;\n","    if(e.frz>0&&frzStep(e,dt))continue;if(e.hg32&&m32Hang(e,dt))continue;\n")
+r("  return {t:best,kind,obj,n:kind==='bld'&&obj.shp||CW.D&&(kind==='wall'||kind==='ground')?N:null};","  if(M32B.up){const t=m32Ray(o,d,tmin,best);if(M32B.hi>=0)return {t,kind:'mayu',obj:M32B.hi,n:null};}\n  return {t:best,kind,obj,n:kind==='bld'&&obj.shp||CW.D&&(kind==='wall'||kind==='ground')?N:null};")
+r("if(hit.kind==='enemy'&&!hit.obj.aggro){if(k)continue;n.fireCd=Math.max(n.fireCd,.35);return;}","if(hit.kind==='enemy'&&!hit.obj.aggro||hit.kind==='mayu'){if(k)continue;n.fireCd=Math.max(n.fireCd,.35);return;}")
+r("  else if(k==='cmd'){squadCmd();}\n","  else if(k==='cmd'){squadCmd();}\n  else if(k==='sk'){if(SK.D&&SK.D.gev)SK.D.gev(e[2],e.slice(3));}\n")
 # 31：街を囲む塀の、北・西・南の大通りの突き当たりを、開いた門にする（part_m31.js の m31Gates）
 r("edgeWall(a,a,b,a,H,mat);edgeWall(a,b,b,b,H,mat);edgeWall(a,a,a,b,H,mat);","const gt=MAPTYPE==='suburb'&&m31Is(),ew=gt?m31Edge:edgeWall;ew(a,a,b,a,H,mat);ew(a,b,b,b,H,mat);ew(a,a,a,b,H,mat);if(gt)m31Gates();")
 r("{const f=edgeWall(x0,z0,x1,z1,2.2,fm,.08);f.position.y=H+1.1;f.castShadow=false;}","{if(gt&&x0!==x1||gt&&x0===a){m31Edge(x0,z0,x1,z1,2.2,fm,.08,H+1.1);continue;}const f=edgeWall(x0,z0,x1,z1,2.2,fm,.08);f.position.y=H+1.1;f.castShadow=false;}")

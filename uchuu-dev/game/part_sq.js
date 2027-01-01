@@ -155,7 +155,7 @@ function nuAt(){const o=M26.o;if(o&&M26.ld===2){const h=o.R.p[o.R.ix.head],a=Mat
 const sqOf=n=>{const T=n&&n.m&&n.m.T;return T&&T.sk&&T.sk.sq||null;},gesOk=n=>{const q=n&&n.alive&&!(n.downT>0)&&!n.heldBy&&sqOf(n);return q&&q.on&&!q.rd&&q.gu<0&&!(q.hw>0)?q:null;};
 function gesOn(n,k,T,o){const q=gesOk(n);if(!q||q.ge||n.rlT>0)return false;const s=GQS[k];if(!s)return false;const e=s[s.length-1][0],x=T?Math.max(0,T-e-.3):0;q.ge={s,k,t:0,x,e:e+x,o:o||null,a:0};return true;}
 function look(q,o,t){q.gL=o;q.gLt=t;}
-function tale(n,q,m,T){const c=/^cm_(\d+)_(\d+_\d+)$/.exec(m.key||''),L=c&&(c[1]==='25'?GMN:SK.D&&SK.D.gm),[g,w]=(L&&L[c[2]]||'- P').split(' ');let o=w==='P'?P:w==='n'?nuAt():null;if(w==='e'){let bd=2e4;for(const e of enemies){if(e.dead||e.hidden)continue;const d=(e.pos.x-n.pos.x)**2+(e.pos.z-n.pos.z)**2;if(d<bd){bd=d;o=e;}}}
+function tale(n,q,m,T){const c=/^cm_(\d+)_(\d+_\d+)$/.exec(m.key||''),L=c&&(c[1]==='25'?GMN:SK.D&&SK.D.gm),[g,w]=(L&&L[c[2]]||'- P').split(' ');let o=w==='P'?P:w==='n'?nuAt():w==='g'&&SK.D&&SK.D.eye?SK.D.eye(n):null;if(w==='e'){let bd=2e4;for(const e of enemies){if(e.dead||e.hidden)continue;const d=(e.pos.x-n.pos.x)**2+(e.pos.z-n.pos.z)**2;if(d<bd){bd=d;o=e;}}}
   if(o&&(g==='pt'||!q.I.aim))look(q,o,T);if(g==='-'||g==='pt'&&(!o||q.sp>1&&Math.abs(wr(Math.atan2(o.pos.x-n.pos.x,o.pos.z-n.pos.z)-n.yaw))>2))return;gesOn(n,g,g==='pt'?Math.min(T,2.6):0,o);}
 // 声が出る瞬間に呼ぶ（無線の列から 1 つ取り出したとき。参加した人の画面でも同じ）
 function say(m){if(!ok||G.state!=='playing')return;const by=nm=>{for(const n of npcs)if(n.alive&&n.name===nm)return n;return null;},T=Math.min(5,Math.max(1.4,m.t.length*.13+.3));

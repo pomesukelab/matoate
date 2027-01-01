@@ -1,5 +1,5 @@
-// 地下の形が、遅い回線で届くとき：何％まで読んだかが出るか、待つ間に別の作戦を選べるか、途中で止まったら前の洞くつで始まるか。iPhone の形で、いま組み立てた t/index.html を動かす
-//   node chikaload.mjs（K=slow,pick,stop で選ぶ。M=14 で作戦。BW=390 BH=844 で縦。絵は /tmp/sh/yomi_*.png）   「全部 OK」なら通過
+// 地下の形が、遅い回線で届くとき：何％まで読んだかが出るか、待つ間に別の作戦を選べるか、途中で止まったら前の洞くつで始まるか（32 番のように、新しい地下でしか遊べない作戦は、始めずに知らせて、もう一度押すと始まるか）。iPhone の形で、いま組み立てた t/index.html を動かす
+//   node chikaload.mjs（K=slow,pick,stop で選ぶ。M=14 で作戦（M=32 も。ROOT= で、fp の入った uchuu のある所）。BW=390 BH=844 で縦。絵は /tmp/sh/yomi_*.png）   「全部 OK」なら通過
 import {createRequire} from 'module';import fs from 'fs';import http from 'http';import path from 'path';
 const {chromium}=createRequire('/opt/npm-tools/node_modules/')('playwright'),E=process.env,ROOT=E.ROOT||'/home/claude/matoate-repo',M=+(E.M||13),KS=(E.K||'slow,pick,stop').split(',');fs.mkdirSync('/tmp/sh',{recursive:true});
 const T={'.html':'text/html; charset=utf-8','.js':'text/javascript','.jpg':'image/jpeg','.webp':'image/webp','.wasm':'application/wasm','.bin':'application/octet-stream'};
@@ -16,6 +16,7 @@ for(const k of KS){go=0;sec=k==='pick'?14:9;hang=k==='stop'?.4:9;const c=await b
   if(k==='slow'){const a=parseInt(v.k);v=await till(v=>parseInt(v.k)>a+15||v.s==='playing',8000);ok('slow：割合が進む',parseInt(v.k)>a,[a,v.k]);v=await till(v=>v.s==='playing',60000);ok('slow：読み終わると、新しい地下で始まり、知らせは消える',v.s==='playing'&&!!v.on&&!v.msg&&!v.w,v);}
   if(k==='pick'){await p.evaluate(()=>document.getElementById('mis0').click());await S(400);v=await q();ok('pick：別の作戦を選ぶと、待つのをやめる',v.s==='title'&&!v.msg&&!v.w,v);await S(16000);v=await q();ok('pick：読み終わっても、勝手に始まらない',v.s==='title',v);
     await p.evaluate(()=>document.getElementById('goBtn').click());v=await till(v=>v.s==='playing',60000);ok('pick：選んだ作戦で出撃できる',v.s==='playing'&&!v.on,v);}
-  if(k==='stop'){v=await till(v=>v.s==='playing',60000);ok('stop：途中で止まったら、15 秒くらいであきらめて、前の洞くつで始まる',v.s==='playing'&&!v.on&&!v.msg&&wa.length===1,{...v,秒:Math.round((Date.now()-go)/1000),知らせ:wa});}
+  if(k==='stop'&&M>26){v=await till(v=>/読めませんでした/.test(v.msg),40000);ok('stop：形を読めないと、始めずに、題字のまま知らせる',v.s==='title'&&/読めませんでした/.test(v.msg)&&!v.w,{...v,秒:Math.round((Date.now()-go)/1000)});await p.screenshot({path:'/tmp/sh/yomi_ng.png'});hang=9;sec=2;go=Date.now();await p.evaluate(()=>document.getElementById('goBtn').click());v=await till(v=>v.s==='playing',60000);ok('stop：もう一度押すと、読み直して始まり、知らせは消える',v.s==='playing'&&!!v.on&&!v.msg&&!v.w,v);}
+  else if(k==='stop'){v=await till(v=>v.s==='playing',60000);ok('stop：途中で止まったら、15 秒くらいであきらめて、前の洞くつで始まる',v.s==='playing'&&!v.on&&!v.msg&&wa.length===1,{...v,秒:Math.round((Date.now()-go)/1000),知らせ:wa});}
   ok(k+'：誤りなし',!errs.length,errs);await c.close();}
 console.log(ng?'NG '+ng:'全部 OK');await b.close();srv.close();
