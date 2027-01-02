@@ -37,7 +37,7 @@ r("case 'wall':return DUC.cave;","case 'wall':return DUC.cave;case 'rub':return 
 # 飛び散ったかけら、倒れた木や電柱、車：止まっている間は、見えている形の高さの地図で当てる（人だけ。敵と車両は前のまま、押しのける）
 r("p.src=d.name;\n","p.src=d.name;if(!d.box)p.rr=Math.max(it.rr,.08);\n")
 r("  if(!VRB.bp)vrPhysOn();vrPhys(dt);\n","  if(!VRB.bp)vrPhysOn();vrPhys(dt);atPhys(dt);\n")
-r("PHYS=new CANNON.World();","PHYS=new CANNON.World();{const f=PHYS.addBody;PHYS.addBody=b=>{if(b.at===undefined){b.at=null;b.bu=b._q=1e-9;b._aw=0;b.mu=1e-9;}f.call(PHYS,b);};}") # 箱に覚える値は、はじめに全部作る（あとから足すと、箱ごとに形が変わって、物理の計算が遅くなる）
+r("PHYS=new CANNON.World();","PHYS=new CANNON.World();{const f=PHYS.addBody;PHYS.addBody=b=>{if(b.at===undefined){b.at=null;b.bu=b._q=1e-9;b._aw=0;b.mu=1e-9;b.mc=0;}f.call(PHYS,b);};}") # 箱に覚える値は、はじめに全部作る（あとから足すと、箱ごとに形が変わって、物理の計算が遅くなる）
 r("const reach=p.r+r+.4;\n    if(dx0*dx0+dz0*dz0>reach*reach)continue;","const reach=p.r+r+.4;\n    if(dx0*dx0+dz0*dz0>reach*reach||strength===1.5&&(p.kind==='scrap'||p.body&&p.body.at))continue;")
 r("const t=rayProp(o,d,p);if(t>tmin&&t<best){best=t;kind='prop';obj=p;}","let t=rayProp(o,d,p);if(t>=0&&p.body&&p.body.at)t=atRayQ(p.body.at,o,d,t);if(t>tmin&&t<best){best=t;kind='prop';obj=p;}")
 # 地下道のある街は、地面が平面ではなく箱なので、がれきの山を受けもつ面を足す（part_phys.js の vrRub）

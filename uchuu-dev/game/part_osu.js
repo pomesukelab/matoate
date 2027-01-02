@@ -26,8 +26,8 @@ function osuRing(x,z,R){if(!PHYS)return;let n=0;for(const e of enemies){if(!osuO
 // ちぎれた脚なども、いっしょに飛ばす
 function osuGibs(m,ux,uz,ty,R,k,rof){let n=0;for(const g of GIBS){const b=g.body,p=b.position,x=p.x-m.x,z=p.z-m.z,s=x*ux+z*uz;if(s<0||s>R)continue;const q=1+.17*s,w=(x*uz-z*ux)/q;if(w>1||w<-1||Math.abs(p.y-Math.max(m.y+ty*s,p.y-1.2))>q)continue;
     const V=b.velocity,a=46/rof*k*(1-.5*s/R)*clamp(1-(V.x*ux+V.z*uz)/13,0,1);if(b.sleepState===2)b.wakeUp();V.x+=(ux+uz*w*.5)*a;V.z+=(uz-ux*w*.5)*a;V.y+=a*.3;if(++n>=12)break;}}
-// 稲妻の銃が死がいに当たった所：電気がはじけて、体がはねる
-function osuArc(e,p,d,w){corpseHit(e,p,d,w.dmg,3.5);for(let i=0;i<7;i++)sparks.emit(p.x,p.y,p.z,rand(-7,7)-d.x*4,rand(0,9),rand(-7,7)-d.z*4,rand(.12,.34),.55,.8,1);}
+// 稲妻の銃が死がいに当たった所：電気がはじけて、体がはねる。弾と同じ押し方だけだと、重いカブトムシは起き上がりかけて元にもどることがあるので、少しすべらせる
+function osuArc(e,p,d,w){const h=Math.hypot(d.x,d.z),k=h>.05&&osuOk(e);corpseHit(e,p,d,w.dmg,k?1:3.5);if(k)osuPut(e,d.x/h,d.z/h,.4,1.1/w.rof);for(let i=0;i<7;i++)sparks.emit(p.x,p.y,p.z,rand(-7,7)-d.x*4,rand(0,9),rand(-7,7)-d.z*4,rand(.12,.34),.55,.8,1);}
 // すべっている体の下から出る土ぼこり（.2 秒に 1 つ、近くだけ）
 function osuDust(e,o,b,V,s){o.d=.12;const v=Math.hypot(V.x,V.z),p=b.position;if(v<2.4||(p.x-P.pos.x)**2+(p.z-P.pos.z)**2>3600||XF.list.length>46)return;o.d=rand(.15,.27)*(OSU.L.length>5?1.8:1);const k=Math.sqrt(s/1.65),a=rand(-1.6,1.6)*s,c=rand(-.8,.8)*s,x=p.x-V.x*.12+a*V.z/v+c*V.x/v,z=p.z-V.z*.12-a*V.x/v+c*V.z/v;evDust(x,atFloorE(x,z)+.1,z,[1,.9*k,1*k,2.9*k,Math.min(.75,.2+v*.07)],WETU.value>0);}
 // 毎コマ、物理計算の前に

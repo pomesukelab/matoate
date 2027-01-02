@@ -28,8 +28,14 @@ function bxClip(p,n,o,k,lim){ // |座標k| が lim 以下の部分だけ残す
       if((da<0&&db>0)||(da>0&&db<0)){const f=da/(da-db);o[m]=p[a]+(p[b]-p[a])*f;o[m+1]=p[a+1]+(p[b+1]-p[a+1])*f;o[m+2]=p[a+2]+(p[b+2]-p[a+2])*f;m+=3;}}
     n=m/3;for(let i=0;i<m;i++)p[i]=o[i];if(!n)return 0;}
   return n;}
-// まさつ：cannon.js の「力の上限」は、1 回の計算（1/50 秒）で消してよい勢いとして使われるので、地面に触れた箱は、すぐ止まる。箱の mu が 0 でないときは、その箱だけ、1 秒に mu m/s ずつ遅くなる（すべる）ようにする。向きは、すべっている向きにそろえる（元のままだと、縦と横に別々に効いて、ななめに押しても道にそって曲がっていく）（part_osu.js が、放射器で押している死がいに使う）
-function bxFric(N,n){N.createFrictionFromAverage(n);const F=N.frictionResult,L=F.length;if(L<2)return;const f=F[L-1],a=f.bi.mu,b=f.bj.mu;if(a>.01||b>.01){const q=a>.01&&!(b>.01&&b<a)?f.bi:f.bj,m=q.mass*q.mu*VRB.h,g=F[L-2],V=q.velocity,c=N.result[N.result.length-1].ni,u=V.x*c.x+V.y*c.y+V.z*c.z,x=V.x-c.x*u,y=V.y-c.y*u,z=V.z-c.z*u,l=Math.sqrt(x*x+y*y+z*z);if(l>.05){g.t.set(x/l,y/l,z/l);c.cross(g.t,f.t);}g.minForce=f.minForce=-m;g.maxForce=f.maxForce=m;}else if(n>1)for(let i=L-2;i<L;i++){F[i].minForce*=n;F[i].maxForce*=n;}}
+function bxFric(N,n){N.createFrictionFromAverage(n);const F=N.frictionResult,L=F.length;if(L>1&&n>1)for(let i=L-2;i<L;i++){F[i].minForce*=n;F[i].maxForce*=n;}}
+// すべる箱：cannon.js の「まさつの力の上限」は、1 回の計算（1/50 秒）で消してよい勢いとして使われるので、地面に触れた箱は、すぐ止まる。箱の mu が 0 でないときは、その箱だけ、1 秒に mu m/s ずつ遅くなる（すべる）ように、全部の当たりを調べ終わった所で書きかえる。向きは、すべっている向きにそろえる（元のままだと、縦と横に別々に効いて、ななめに押しても道にそって曲がっていく）（part_osu.js が、放射器で押している死がいに使う。箱の地面、平らな面、森や渓谷のでこぼこの地面、地底のどれでも同じ）
+const bxMu=f=>{const a=f.bi.mu,b=f.bj.mu;return a>.01&&!(b>.01&&b<a)?f.bi:b>.01?f.bj:null;};
+// 森や渓谷の地面（Heightfield）は、三角の柱のならびなので、となりの柱の横の面に、ひっかかることがある。本当の斜面には無い、ほぼ横向きの当たりは、すべる箱では数えない
+const bxSeam=(f,q,y)=>{const o=f.bi===q?f.bj:f.bi;return y<.2&&y>-.2&&o.mass===0&&o.shapes[0]&&o.shapes[0].type===CANNON.Shape.types.HEIGHTFIELD;};
+function bxSlide(R,F){const c=BX.c||(BX.c=new CANNON.Vec3());for(const e of R){const q=bxMu(e);if(q&&bxSeam(e,q,e.ni.y))e.enabled=false;}
+  for(let i=0;i+1<F.length;i+=2){const q=bxMu(F[i]);if(q)q.mc=0;}for(let i=0;i+1<F.length;i+=2){const q=bxMu(F[i]);if(q)q.mc++;}
+  for(let i=0;i+1<F.length;i+=2){const g=F[i],f=F[i+1],q=bxMu(g);if(!q)continue;g.t.cross(f.t,c);if(bxSeam(g,q,c.y)){g.enabled=f.enabled=false;continue;}const m=q.mass*q.mu*VRB.h/q.mc,V=q.velocity;const u=V.x*c.x+V.y*c.y+V.z*c.z,x=V.x-c.x*u,y=V.y-c.y*u,z=V.z-c.z*u,l=Math.sqrt(x*x+y*y+z*z);if(l>.05){g.t.set(x/l,y/l,z/l);c.cross(g.t,f.t);}g.minForce=f.minForce=-m;g.maxForce=f.maxForce=m;}}
 function vrBoxBox(si,sj,xi,xj,qi,qj,bi,bj){
   const {A,B,R,Q,a,b,t,p,o}=BX,ha=si.halfExtents,hb=sj.halfExtents;a[0]=ha.x;a[1]=ha.y;a[2]=ha.z;b[0]=hb.x;b[1]=hb.y;b[2]=hb.z;
   bxRot(qi,A);bxRot(qj,B);const dx=xj.x-xi.x,dy=xj.y-xi.y,dz=xj.z-xi.z;let best=1e9,kind=-1,d;
@@ -49,7 +55,7 @@ function vrBoxBox(si,sj,xi,xj,qi,qj,bi,bj){
   let n=bxClip(p,4,o,i1,a[i1]);if(n)n=bxClip(p,n,o,i2,a[i2]);if(!n)return;
   let m=0;for(let i=0;i<n;i++){const dp=sa*p[i*3+ia]-a[ia];if(dp<=0){o[m*4]=p[i*3];o[m*4+1]=p[i*3+1];o[m*4+2]=p[i*3+2];o[m*4+3]=dp;m++;}}if(!m)return;
   let keep=-1;if(m>4){keep=0;for(let w=0;w<4;w++){let bi_=0,bv=-1e9;for(let i=0;i<m;i++){const u=o[i*4+i1],v=o[i*4+i2],s=(w<2?u+v:u-v)*(w&1?-1:1)-o[i*4+3]*.5;if(s>bv){bv=s;bi_=i;}}keep|=1<<bi_;}}
-  const lim=bi.vk===1&&bj.vk===1?-.35:-1e9; // 死がいどうしが深く重なったとき（動いている物が多い間は、すりぬけるので）、はじけ飛ばずに、ゆっくり離れる
+  const lim=(bi.vk===1||bj.vk===1)&&bi.mass>0&&bj.mass>0?-.35:-1e9; // 死がいが、ほかの死がいや車と深く重なったとき（動いている物が多い間は、すりぬけるので）、はじけ飛ばずに、ゆっくり離れる
   const nx=sa*A[ia*3],ny=sa*A[ia*3+1],nz=sa*A[ia*3+2],ox=xi.x-bi.position.x,oy=xi.y-bi.position.y,oz=xi.z-bi.position.z,qx=xi.x-bj.position.x,qy=xi.y-bj.position.y,qz=xi.z-bj.position.z;let c=0;
   for(let i=0;i<m;i++){if(!(keep&1<<i))continue;const u=o[i*4],v=o[i*4+1],w=o[i*4+2],dp=Math.max(o[i*4+3],lim),x=u*A[0]+v*A[3]+w*A[6],y=u*A[1]+v*A[4]+w*A[7],z=u*A[2]+v*A[5]+w*A[8];
     const r=this.createContactEquation(bi,bj,si,sj);r.ni.set(-sx,-sy,-sz);r.ri.set(x-nx*dp+ox,y-ny*dp+oy,z-nz*dp+oz);r.rj.set(x+qx,y+qy,z+qz);this.result.push(r);c++;}
@@ -66,9 +72,9 @@ function vrPlaneBox(si,sj,xi,xj,qi,qj,bi,bj){ // si=平面 sj=箱
     for(let q=0;q<5;q++){const m=q===1?hi:q===2?-hi:0,n=q===3?hj:q===4?-hj:0,x=hk*B[k*3]+m*B[i*3]+n*B[j*3],y=hk*B[k*3+1]+m*B[i*3+1]+n*B[j*3+1],z=hk*B[k*3+2]+m*B[i*3+2]+n*B[j*3+2],f=atRough(xj.x+x,xj.z+z)-S;if(!(f>0))continue;const dp=Math.max(D+x*nx+y*ny+z*nz-f,-.12);if(dp>0)continue;bxPt(this,si,sj,bi,bj,xj,nx,ny,nz,x,y,z,dp);c++;}}
   if(c)bxFric(this,c);}
 function vrPhysOn(){if(!PHYS||VRB.bp)return;VRB.bp=PHYS.broadphase;VRB.cm=PHYS.collisionMatrix;VRB.cp=PHYS.collisionMatrixPrevious;VRB.sum=-1;
-  const b=new CANNON.Broadphase();b.collisionPairs=vrPairs;PHYS.broadphase=b;const N=PHYS.narrowphase,T=CANNON.Shape.types;N[T.BOX|T.BOX]=N.boxBox=vrBoxBox;N[T.PLANE|T.BOX]=N.planeBox=vrPlaneBox;
+  const b=new CANNON.Broadphase();b.collisionPairs=vrPairs;PHYS.broadphase=b;const N=PHYS.narrowphase,T=CANNON.Shape.types;N[T.BOX|T.BOX]=N.boxBox=vrBoxBox;N[T.PLANE|T.BOX]=N.planeBox=vrPlaneBox;const gc=N.getContacts;N.getContacts=function(a,b,w,r,o,F,P){gc.call(this,a,b,w,r,o,F,P);if(OSU.L.length)bxSlide(r,F);};
   PHYS.collisionMatrix=PHYS.collisionMatrixPrevious={get:()=>true,set(){},reset(){},setNumObjects(){}};} // 衝突の通知はこのゲームでは使っていない
-function vrPhysOff(){if(!VRB.bp)return;const N=PHYS.narrowphase,T=CANNON.Shape.types;delete N[T.BOX|T.BOX];delete N.boxBox;delete N[T.PLANE|T.BOX];delete N.planeBox;
+function vrPhysOff(){if(!VRB.bp)return;const N=PHYS.narrowphase,T=CANNON.Shape.types;delete N[T.BOX|T.BOX];delete N.boxBox;delete N[T.PLANE|T.BOX];delete N.planeBox;delete N.getContacts;
   PHYS.broadphase=VRB.bp;PHYS.collisionMatrix=VRB.cm;PHYS.collisionMatrixPrevious=VRB.cp;VRB.cm.setNumObjects(PHYS.bodies.length);VRB.cp.setNumObjects(PHYS.bodies.length);VRB.bp=null;}
 const vrAwake=b=>b&&b.sleepState!==2;
 function vrPhys(dt){ // スマホや PC も同じ計算を使う（元の部品は、物の数の 2 乗に比例して毎コマ重い）
