@@ -15,7 +15,8 @@ _W={27:(("灯りの道",[("ant",24),("wasp",7),("spider",3),("acid",3)]),("見�
  32:(("入口",[("spider",1)]),("駅",[("spider",6)]),("トンネル",[("spider",4)]),("巣",[("spider",6)]),("地上へ",[("spider",12)])),
  33:(("暗いまま",[("ant",1)]),("灯り",[("ant",34),("acid",5),("beetle",2)]),("最後の千人",[("ant",18),("acid",4),("beetle",2)]),("出港",[("ant",1)])),
  34:(("列",[("ant",1)]),("橋の手前",[("ant",36),("acid",6),("beetle",2)]),("六時",[("ant",34),("acid",6),("wasp",6),("beetle",3)]),("最後の一人",[("ant",30),("beetle",3)]),("向こう岸",[("ant",1)])),
- 35:(("無視",[("ant",40),("acid",6)]),("蜂",[("ant",40),("acid",6),("wasp",8)]),("番",[("ant",40),("acid",6),("wasp",6),("beetle",4)]),("掘り返す",[("ant",60),("acid",8),("spider",5),("beetle",4)]),("夜明け",[("ant",1)]))}
+ 35:(("無視",[("ant",40),("acid",6)]),("蜂",[("ant",40),("acid",6),("wasp",8)]),("番",[("ant",40),("acid",6),("wasp",6),("beetle",4)]),("掘り返す",[("ant",60),("acid",8),("spider",5),("beetle",4)]),("夜明け",[("ant",1)])),
+ 36:(("目の前の杭",[("ant",30),("drone",4),("spider",4)]),("屋上へ",[("ant",14),("spider",4)]),("四つの町",[("wasp",10),("ant",12),("drone",6),("spider",4)]),("歩行兵器",[("robot",1),("wasp",10),("drone",6),("spider",6),("ant",10)]),("残った杭",[("ant",1)]))}
 _N=sorted(_D)
 _L=[_add(n,_W[n],4) for n in _N]
 r('["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}];','["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}'+''.join(','+_j.dumps(a,ensure_ascii=False) for a,_,_ in _L)+'];')
@@ -23,7 +24,7 @@ _k='{"name": "山の灯り", "dif": 4, "waves": ';_i=s.index(_k);_e=s.index('];'
 r('"overcast", "night", "dusk", "night"];','"overcast", "night", "dusk", "night"'+''.join(', "%s"'%c for _,_,c in _L)+'];')
 r("if(si===25){delete w.timed;","if(si>=25){delete w.timed;")
 # クリアのあとの一行
-_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　',29:'夜が明けると、森の灯りは、一つ残らず消えていた――。　',30:'北の町の体育館に、濡れた毛布が並んだ。ピアノは、廊下に置かれた――。　',31:'街の出口の道に、小さな靴が、片方だけ落ちていた――。　',32:'地下の駅の時計は、三日前の時刻で止まっていた――。　',33:'朝の海に、二本の白い筋が、南へ伸びていた――。　',34:'虫は十日のあいだ、向こう岸のふちに並んで、動かなかった――。　',35:'朝の田んぼに、カエルの声が戻っていた――。　'}
+_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　',29:'夜が明けると、森の灯りは、一つ残らず消えていた――。　',30:'北の町の体育館に、濡れた毛布が並んだ。ピアノは、廊下に置かれた――。　',31:'街の出口の道に、小さな靴が、片方だけ落ちていた――。　',32:'地下の駅の時計は、三日前の時刻で止まっていた――。　',33:'朝の海に、二本の白い筋が、南へ伸びていた――。　',34:'虫は十日のあいだ、向こう岸のふちに並んで、動かなかった――。　',35:'朝の田んぼに、カエルの声が戻っていた――。　',36:'倒れた杭の根もとは、三日たっても、まだ温かかった――。　'}
 r("その先には、灯りの戻ったばかりの街がある――。　':''","その先には、灯りの戻ったばかりの街がある――。　':"+''.join("stageIdx===%d?'%s':"%(n-1,_E[n]) for n in _N)+"''")
 # 走りぬける虫（e.run）：気づいていても、こちらへは来ない。向きと速さは e.run が決める
 r("if(e.flee&&!e.aggro){const w=m26Flee(e,dt);","if(e.run||e.flee&&!e.aggro){const w=(e.run||m26Flee)(e,dt);")
@@ -36,8 +37,8 @@ r("setT(H.leftN,'left',String(NET.guest?(NET.left||0):alive+pend));","{const c=S
 # スマホの知らせの字は、右の武器の名前と弾の数に重ねない：横向きは、その行の下（画面のまん中の照準より上）、縦向きは、手前で折り返す
 r("body.touch #toast{left:calc(max(16px, env(safe-area-inset-left,0px)) + 214px);top:calc(136px + env(safe-area-inset-top,0px))}","body.touch #toast{left:calc(max(16px, env(safe-area-inset-left,0px)) + 214px);top:calc(158px + env(safe-area-inset-top,0px));max-width:calc(100vw - var(--sl) - var(--sr) - 104*var(--u) - 236px)}")
 r("body.touch #toast{bottom:auto;top:calc(172px + env(safe-area-inset-top,0px));}","body.touch #toast{bottom:auto;top:calc(172px + env(safe-area-inset-top,0px));font-size:14px;line-height:1.25;max-width:calc(100vw - 184px);}")
-# 名前が長いとき（「　」で 2 つに分けてある物）は、VR の体力の板では 2 行に分ける：時計の行と、数の行（1 行だと、板からはみ出して、右の WAVE と重なる）
-r("uT(x,'残敵 '+lf,16,126,42,UC.hz,'left',900);uT(x,wv,368,104,27,UC.tx,'right');","{const c=SK.D&&SK.D.cnt?SK.D.cnt()[0].split('　'):null;if(c&&c[1]){const k=/[0-9]/.test(c[1])?0:1;uT(x,c[1-k],16,105,27,UC.tx,'left',700,352);uT(x,c[k]+' '+lf,16,138,31,UC.hz,'left',900,244);}else{uT(x,(c?c[0]:'残敵')+' '+lf,16,126,c?32:42,UC.hz,'left',900,c?250:0);uT(x,wv,368,104,27,UC.tx,'right');}}")
+# 名前が長いとき（「　」で 2 つに分けてある物）は、VR の体力の板では 2 行に分ける：上が数の行（板の幅いっぱい）、下が時計の行（右の「隊員」と重ならない幅まで）
+r("uT(x,'残敵 '+lf,16,126,42,UC.hz,'left',900);uT(x,wv,368,104,27,UC.tx,'right');","{const c=SK.D&&SK.D.cnt?SK.D.cnt()[0].split('　'):null;if(c&&c[1]){const k=/[0-9]/.test(c[1])?0:1;uT(x,c[k]+' '+lf,16,107,31,UC.hz,'left',900,352);uT(x,c[1-k],16,138,27,UC.tx,'left',700,212);}else{uT(x,(c?c[0]:'残敵')+' '+lf,16,126,c?30:42,UC.hz,'left',900,c?212:0);uT(x,wv,368,104,27,UC.tx,'right');}}")
 r("else if(k==='nu')m26Ev(e);","else if(k==='nu')m26Ev(e);else if(k==='sk')skEv(e);")
 _p=''.join(open(f,encoding='utf-8').read()+'\n' for f in ('part_nuop.js','part_shimin.js','part_sk.js',*('part_m%d.js'%n for n in _N)))
 for n in _N:
@@ -105,9 +106,26 @@ r("if(m34Is())m34Splat(D,N,S,k);","if(m34Is())m34Splat(D,N,S,k);else if(m35Is())
 r("  if(type==='forest'||type==='gorge'){for(let i=0;i<(HQ?16:8);i++){","  if(type==='forest'&&m35Is())return;if(type==='forest'||type==='gorge'){for(let i=0;i<(HQ?16:8);i++){")
 r("x*x+z*z<30)continue;\n    const e=(clamp((z+S)*k|0,0,N-1)*N+clamp((x+S)*k|0,0,N-1))*4;if(D[e]>30","x*x+z*z<30)continue;if(M35B.up&&!m35Kusa(x,z,1))continue;\n    const e=(clamp((z+S)*k|0,0,N-1)*N+clamp((x+S)*k|0,0,N-1))*4;if(D[e]>30")
 r("    if(E&&E.nx){const q=gsH(i,j,3),","    if(E&&E.nx){if(M35B.up&&!m35Kusa(x,z))continue;const q=gsH(i,j,3),")
-r("  if(CW.D)cwRadar(rctx,toR,P.pos.x,P.pos.z,range+14);","  if(M35B.up)m35Radar(rctx,toR,P.pos.x,P.pos.z,range+14);\n  if(CW.D)cwRadar(rctx,toR,P.pos.x,P.pos.z,range+14);")
-r("if(rdEdge(range+3)){rctx.save();","if(rdEdge(range+3)||M35B.up){rctx.save();")
+r("  if(CW.D)cwRadar(rctx,toR,P.pos.x,P.pos.z,range+14);","  if(M35B.up)m35Radar(rctx,toR,P.pos.x,P.pos.z,range+14);\n  rctx.beginPath();\n  if(CW.D)cwRadar(rctx,toR,P.pos.x,P.pos.z,range+14);") # beginPath：作戦の印の最後の線が、赤いふちの線といっしょに、もう一度描かれないように
+r("if(rdEdge(range+3)){rctx.save();","if(rdEdge(range+3)||M35B.up||M36B.up){rctx.save();")
 r("return vtRiv(x,z)?'fw':evSoft(x,z)||vtSoil(x,z)?'fs':'fa';}","if(M35B.up){const k=m35Ji(x,z);if(k)return k==='w'?'fw':k==='r'?'fa':'fs';}return vtRiv(x,z)?'fw':evSoft(x,z)||vtSoil(x,z)?'fs':'fa';}")
 r("?DUC.wtr:DUC.cave;if(seaAt(x))return DUC.wtr;","?DUC.wtr:DUC.cave;if(M35B.up){const k=m35Ji(x,z);if(k)return k==='w'?DUC.wtr:k==='r'?M35N3:DUC.soil;}if(seaAt(x))return DUC.wtr;")
 r("WTU.r=MAPTYPE==='gorge'||","WTU.r=MAPTYPE==='gorge'||m35Is()||")
 r("const vtRiv=(x,z)=>MAPTYPE==='gorge'&&Math.abs(x-riverX(z))<8.8;","const vtRiv=(x,z)=>MAPTYPE==='gorge'&&Math.abs(x-riverX(z))<8.8||!!M35B.up&&m35Ji(x,z)==='w';")
+# 36：高層の街の、杭と屋上（part_m36.js）。見通しの線の上のビルを低くする、杭のまわりをあける、屋上のビルに必ず階段を付ける
+if 36 in _D:
+    r("  planLandmarks(type);\n  if(GRIDMAP[type]){setGround(type);genArterials();genBlocks(type);","  planLandmarks(type);if(m36Is())m36Land();\n  if(GRIDMAP[type]){setGround(type);genArterials();if(m36Is())m36Zone();genBlocks(type);")
+    r("genLandmarks(type);genOuterRing(type);","genLandmarks(type);if(m36Is())m36Gen();genOuterRing(type);")
+    r("function addBuilding(cx,cz,w,d,h,forceType){","function addBuilding(cx,cz,w,d,h,forceType){if(m36Is())h=m36Low(cx,cz,w,d,h);")
+    r("&&Math.hypot((vert?R0+H:a)-SPAWN.x,(vert?a:R0+H)-SPAWN.z)>=25);if(A0==null)continue;","&&Math.hypot((vert?R0+H:a)-SPAWN.x,(vert?a:R0+H)-SPAWN.z)>=25);if(A0==null||m36Is()&&m36Hashi(vert?R0+H:A0,vert?A0:R0+H))continue;")
+    r("C.push([Math.hypot((b.minX+b.maxX)/2-SPAWN.x","C.push([b.m36?-1e3:Math.hypot((b.minX+b.maxX)/2-SPAWN.x")
+    r("function farTower(b,x,z,w,d,h,f,near){","function farTower(b,x,z,w,d,h,f,near){if(m36Is())h=m36FarH(x,z,h);")
+    r("  const h=c>.05?fr(24,50)+c*Math.pow(FR(),1.5)*(hi||120):FR()<.8?fr(10,26):fr(26,56),w=","  const h=(q=>m36Is()?m36FarH(x,z,q):q)(c>.05?fr(24,50)+c*Math.pow(FR(),1.5)*(hi||120):FR()<.8?fr(10,26):fr(26,56)),w=")
+    # のぞいて照らすあいだのカメラ、視点の速さ（SK.zf：のぞく広さ）、撃てない印（SK.nf）
+    r("function updateCamera(dt){\n","function updateCamera(dt){if(SK.zf&&m36Cam(dt))return;\n")
+    r("function updatePlayer(dt){\n  const sens=inputMode==='touch'?(G.zoom?.0012:.0024):(G.zoom?.0011:.0023);","function updatePlayer(dt){\n  const sens=(inputMode==='touch'?(G.zoom?.0012:.0024):(G.zoom?.0011:.0023))*(SK.zf?SK.zf/56:1);")
+    r("  if(W.burstN>0){W.burstT-=dt;","  if(SK.nf)W.burstN=0;if(W.burstN>0){W.burstT-=dt;")
+    r("  else if(input.fire&&W.fireCd<=0&&","  else if(input.fire&&!SK.nf&&W.fireCd<=0&&")
+    r("input.fire=play&&!VR.wait&&B(R,0);if(!play)joy.vx=joy.vy=0;tossTick(raw,play,R);","input.fire=play&&!VR.wait&&!SK.nf&&B(R,0);if(!play)joy.vx=joy.vy=0;tossTick(raw,play&&!SK.nf,R);")
+    r("  if(M35B.up)m35Radar(rctx,toR,P.pos.x,P.pos.z,range+14);","  if(M35B.up)m35Radar(rctx,toR,P.pos.x,P.pos.z,range+14);if(M36B.up)m36Radar(rctx,toR,P.pos.x,P.pos.z,range+14);")
+    r("  if(b.state!==0||b.hp===Infinity)return;b.hp-=dmg;","  if(b.state!==0||b.hp===Infinity||M36B.up&&m36Mori(b,dmg))return;b.hp-=dmg;")

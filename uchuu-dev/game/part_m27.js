@@ -22,13 +22,13 @@ function m27Break(){const H=KO().hw;let z=1e9;for(const K of H.K)if(K&&K.st)z=Ma
 function m27Cut(quiet){const v=SK.v,H=KO().hw,B=M27B,z=m27Break();if(z>1e8)return;let n=0;for(const K of H.K)if(K&&K.st)n|=1<<K.k;
   // 落ちる区間の街灯：床の光はすぐ消え、灯りは道といっしょに落ちて、地面で切れる
   if(n!==B.n){if(!quiet)for(const K of H.K)if(K&&K.st&&!(B.n>>K.k&1))SK.ev.push([1.15,()=>m27Dust(K)]);B.n=n;B.t=G.time;for(const q of SKG.L)if(q.lz!==undefined&&q.on&&!q.ft){const K=H.K.find(K=>K&&K.z0<=q.lz&&K.z1>q.lz);if(K&&K.st){if(quiet||q.s<0)q.on=q.k=q.w=0;else{q.ft=1e-3;q.y0=q.y;}}}SKG.d=1;}
-  if(v.zb==null){v.zb=z;if(!quiet){skDrop();B.fk=.7;m26Snd('zap',H.cx,9,z,.7,90,1.1);}}
+  if(v.zb==null){v.zb=z;if(!quiet){skDrop();B.fk=.7;m26Snd('wire',H.cx,9,z,.7,90,1.1);}}
   if(quiet?!(v.ch>0):!NET.guest&&!(v.ch>0)&&G.time-B.t>.75&&(!v.out||z<v.zb)){v.zb=z;m27Out(quiet);if(!quiet)hostEv('sk','c',z);}}
 // 道が地面に落ちた所から、砂けむりが高架より高く上がる
 function m27Dust(K){const H=KO().hw;for(let i=0,n=VR.on?6:5;i<n;i++)nfxDust(H.cx+rand(-9,9),1.5,rand(K.z0+2,K.z1-2),rand(-3.5,3.5),rand(9,17),rand(-1.5,1.5),4.5,rand(11,16),rand(3.2,4.8),1.1);}
 // くずれ終わって、線が切れる：落ちた所に近い街灯から順に消える
 function m27Out(quiet){const v=SK.v,H=KO().hw,first=!v.out;let e=v.zb;for(const K of H.K)if(K&&K.st)e=Math.max(e,K.z1);for(const q of SKG.L){if(q.lz===undefined||q.lz<v.zb||!q.on||q.ft)continue;q.on=0;q.w=quiet?0:.35+Math.max(0,q.lz-e)*.0105;if(quiet)q.k=0;}SKG.d=1;v.out=1;
-  if(first&&!quiet){m26Snd('zap',H.cx,9,e,.9,90,.8);if(!NET.guest)SK.ev.push([2.6,()=>{if(SK.D&&SK.ph===0)skSay(3,{cut:1});}]);}}
+  if(first&&!quiet){m26Snd('wire',H.cx,9,e,.9,90,.8);if(!NET.guest)SK.ev.push([2.6,()=>{if(SK.D&&SK.ph===0)skSay(3,{cut:1});}]);}}
 // 落ちていく街灯の灯り、爆発でまたたく街灯、くずれる前の合図（足もとのゆれと、つなぎ目から上がる砂）
 function m27Fall(dt){const v=SK.v,B=M27B,H=KO().hw;let d=0;if(B.fk>0){B.fk-=dt;for(const q of SKG.L)if(q.lz!==undefined&&q.on&&!q.ft&&Math.random()<dt*8){q.k=Math.min(q.k,.1);d=1;}}
   for(const q of SKG.L)if(q.ft){q.ft+=dt;const t=Math.max(0,q.ft-.5);q.y=q.y0-4.9*t*t;q.k=Math.random()<dt*14?.2:Math.min(1,q.k+dt*9);if(q.y<2.2)q.ft=q.on=q.k=0;d=1;}if(d)SKG.d=1;

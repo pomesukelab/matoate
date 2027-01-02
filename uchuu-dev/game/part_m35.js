@@ -345,5 +345,5 @@ function m35Fuda(dt){const B=M35B,v=SK.v,L=[];if(SK.ph<4&&!SK.end){const Q=[];fo
   const m=B.mk;if(m&&(m.t+=dt)<5){const x=M35C.X0+24*(m.s+.5);L.push({x,y:5.4,z:m35Z(x)-4,t:'埋まった',v:1,hot:0,a:Math.min(1,(5-m.t)/1.2)});}SKT.L=L;}
 // ---- 音
 const M35S={ld:0,ok:0};
-function m35SndLoad(){if(M35S.ld||!AC)return;M35S.ld=1;fetch('fp/nu/snd35.bin').then(r=>{if(!r.ok)throw new Error('snd35');return r.arrayBuffer();}).then(b=>armUnpack(b,(k,q)=>{SFX.buf['a_nu_'+k]=q;})).catch(e=>{M35S.ld=0;console.warn('音35',e);});}
+function m35SndLoad(){if(M35S.ld||!AC)return;M35S.ld=1;fetch('fp/nu/snd35.bin').then(r=>{if(!r.ok)throw new Error('snd35');return r.arrayBuffer();}).then(b=>armUnpack(b,(k,q,L)=>{SFX.buf['a_'+k]=q;SFX.off['a_'+k]=0;if(L)ARM.lp[k]=L;})).catch(e=>{M35S.ld=0;console.warn('音35',e);});}
 function m35Oto(){const B=M35B,S=SK,c=VR.on?camera.position:P.pos,x=clamp(c.x,-600,600),z=m35Z(x),d=Math.abs(c.z-z);if(S.ph<4||S.t<13)aLoop('m35h','nu_horiL',Math.min(.5,.42*(S.ph>3?Math.max(0,1-S.t/3):1))*(1/(1+d/40)),1,_m31p.set(x,-1,z),22);if(S.ph>3&&S.v.n>=M35C.OK&&S.t>18){const k=Math.min(1,(S.t-18)/9);aLoop('m35k','nu_kaeL',.34*k,1,_m31p.set(c.x+14,0,Math.min(c.z-16,m35E(c.x)-14)),30);}for(const q of B.pu)if(q.a>.03&&Math.abs(q.x-c.x)<420)aLoop('m35p'+(q.d>0?0:1),'nu_hikaL',.9*q.a,1,_m31p.set(q.x,0,m35Z(q.x)),46);}
