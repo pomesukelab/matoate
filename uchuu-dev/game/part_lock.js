@@ -6,7 +6,7 @@
 // 歩くときの武器で home の付いた物は、どれもここを通る。ロックできる距離は、武器の射程（range）と同じ。飛んでいる途中で敵がたおれても、ほかの敵には移らない
 // 印は、スマホと PC では HTML の小さな絵、Quest では同じ絵を板に貼る（車両の照準 part_sight.js と同じやり方）
 // n＝同時にロックできる数、t＝1 体にかかる秒、a＝合わせる範囲の広さ（1＝照準の輪の大きさ）、k＝外れたことにする角度（rad）、cl＝撃つと消える
-const LKT={one:{n:1,t:.6,a:1,k:.26},multi:{t:.28,a:2.1,k:.75,cl:1},car:{n:1,t:.9,a:.7,k:.26,R:190}};
+// 表 LKT は patch_lock.py で、武器の一覧（ARSENAL）の前に置く。武器の説明（lkStat）は、ページを開いた瞬間に読まれる。ここに const で置くと、まだ無い物を読んで、ページ全体が「読み込み中」のまま止まる（pub57〜88 で、誘導ミサイルを装備したまま開き直すと起動しなかった）
 const LK={on:false,w:null,D:null,L:[],c:null,t:0,g:0,vs:new Map(),nb:0,H:[],hl:[],sv:null,tip:0,el:[],fx:[],v:null},LKH=.2,LKM=6,LKC=[]; // LKH＝◇を出す、照準からの角度（rad。約 11 度）、LKM＝◇の数（照準に近い順）
 const _lk0=new V3(),_lk1=new V3(),_lk2=new V3(),_lk3=new V3(),_lk4=new V3(),_lk5=new V3(),_lkq={L:0,a:0,o:0},LKB=[];
 // ---- 敵の体のまん中と大きさ（1 倍のとき。高さ、前後、半径）
@@ -80,4 +80,4 @@ function lkVr(O){const V=LK.v,Q=LK.H;if(!O.length&&!Q.length){if(V)V.g.visible=f
     m.material=LK.v.T[q[2]];m.quaternion.copy(camera.quaternion);m.scale.setScalar(h*L*2.46*(1+(1-q[1])*.9)*(q[4]?1+Math.max(0,.12-q[4].s)*2.5:1));}}
 function lkWarm(show,tiny){const g=lkMake().g;tiny(g);show(g.children[0]);show(g.children[1]);show(g.children[10]);} // 初めて出たときに止まらないよう、出撃の読み込みの終わりに 1 回描いておく
 // ---- 武器の説明の数字
-const lkStat=w=>{const q=w.multi?LKT.multi:LKT.one;return[['威力',Math.round(w.dmg)+(w.count>1?' × '+w.count:'')],['弾数',w.mag],['リロード',w.reload.toFixed(1)+' 秒'],['ロックの距離',w.range+' m'],['ロックの時間',(q.t*(1-(w.lv||0)*.004)).toFixed(1)+' 秒'],['ロックの数',(q.n||w.count)+' 体'],['爆発',w.radius+' m']];};
+function lkStat(w){const q=w.multi?LKT.multi:LKT.one;return[['威力',Math.round(w.dmg)+(w.count>1?' × '+w.count:'')],['弾数',w.mag],['リロード',w.reload.toFixed(1)+' 秒'],['ロックの距離',w.range+' m'],['ロックの時間',(q.t*(1-(w.lv||0)*.004)).toFixed(1)+' 秒'],['ロックの数',(q.n||w.count)+' 体'],['爆発',w.radius+' m']];}
