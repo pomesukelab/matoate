@@ -7,7 +7,7 @@ const FAR={g:new THREE.Group(),bg:null,mats:[],smoke:null,lights:null,type:''};F
 let FR=mulberry32(1);const fr=(a,b)=>a+(b-a)*FR(),fpick=a=>a[FR()*a.length|0];
 // かすみ：外の景色は、同じ式で、効きだけを材質ごとに変えられるようにする
 {const C=THREE.ShaderChunk,a='  float rfS = pow( max( dot( rfDir, realSunDir ), 0.0 ), 7.0 );';if(!C.fog_fragment.includes(a))console.warn('fog');C.fog_fragment=C.fog_fragment.replace(a,' #ifdef FARFOGK\n  rfF *= FARFOGK;\n #endif\n'+a);}
-const FU={fSun:{value:new V3(0,1,0)},fSunC:{value:new V3()},fSky:{value:new V3()},fGnd:{value:new V3()},fHor:{value:new V3()},fSunK:{value:1},fNight:{value:0},fEm:{value:0},fTime:{value:0},fHz:{value:1},fBz:{value:.7},fDk:{value:1},fShT:{value:null},fShP:{value:new THREE.Vector4()}};
+const FU={fSun:{value:new V3(0,1,0)},fSunC:{value:new V3()},fSky:{value:new V3()},fGnd:{value:new V3()},fHor:{value:new V3()},fSunK:{value:1},fNight:{value:0},fEm:{value:0},fNz:{value:new THREE.Vector2(-1e6,0)},fTime:{value:0},fHz:{value:1},fBz:{value:.7},fDk:{value:1},fShT:{value:null},fShP:{value:new THREE.Vector4()}};
 const FAR_LIT=`uniform vec3 fSun,fSunC,fSky,fGnd,fHor;uniform float fNight,fEm,fTime,fHz;
 #ifdef VRLIT
 uniform vec3 vrSunC,vrSkyC,vrGndC;
@@ -23,7 +23,8 @@ vec3 fLin(vec3 c){return c*(c*(c*.305306011+.682171111)+.012522878);}
 float fH(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 `;
 // 塀の外の建物の影（farShadows の絵）を読む。画素の計算だけに入れる（頂点の計算では texture2DLodEXT が使えない。FAR_LIT は、しぶきや粉じんの頂点の計算にも入る）
-const FAR_SH=`uniform sampler2D fShT;uniform vec4 fShP;
+const FAR_SH=`uniform sampler2D fShT;uniform vec4 fShP;uniform vec2 fNz;
+float fNt(vec3 w){return step(fNz.x+fract(dot(floor(w.xz*.02),vec2(.618,.414)))*fNz.y,w.z);}
 float farSh(vec3 w){vec2 u=w.xz*fShP.x;if(w.y>.45||fShP.x<=0.||max(abs(u.x),abs(u.y))>.495)return 1.;return 1.-texture2DLodEXT(fShT,u+.5,clamp(log2(length(cameraPosition-w)*.004),0.,5.)).r;}
 `;
 // 建物の壁：窓は絵を使わず、画素の大きさに合わせてならしながら計算する（遠くでちらつかない）
@@ -46,8 +47,8 @@ void main(){vec3 n=normalize(vN);float st=floor(vC.a*255.+.5),kn=floor(st/16.);s
   vec3 sk=mix(fHor*.95,F_SK*1.15,clamp(r.y*1.7+.05,0.,1.));
   if(st>2.5&&st<3.5){f=.34+.4*pow(1.-cs,3.);sk*=.72+.5*day;}
   vec3 in_=al*.05+vec3(.012,.015,.018)+(st<3.5?vec3(.10,.09,.07)*step(.72,day)*(1.-fz)*.6*F_SK:vec3(0.));
-  float pr=(.05+.40*kn/15.)*fEm,on=mix(step(1.-pr,fH(id+3.7)),pr,fz);
-  em=mix(vec3(1.,.66,.32),vec3(.82,.92,1.),step(.62,mix(fH(id+9.1),.5,fz)))*on*fEm*(st<2.5?.62:.5)*(.35+1.1*day);
+  float fE=fEm*fNt(vW),pr=(.05+.40*kn/15.)*fE,on=mix(step(1.-pr,fH(id+3.7)),pr,fz);
+  em=mix(vec3(1.,.66,.32),vec3(.82,.92,1.),step(.62,mix(fH(id+9.1),.5,fz)))*on*fE*(st<2.5?.62:.5)*(.35+1.1*day);
   vec3 g=in_*(.4+F_SK)+sk*f;al=al;lt=gl;
   ao=mix(.5,1.,smoothstep(0.,26.,vY));
   float nl=max(dot(n,fSun),0.);vec3 c=al*(F_SC*nl*mix(.45,1.,smoothstep(4.,30.,vY))+mix(F_GD,F_SK,n.y*.5+.5)*ao);
@@ -56,7 +57,7 @@ void main(){vec3 n=normalize(vN);float st=floor(vC.a*255.+.5),kn=floor(st/16.);s
   gl_FragColor=vec4(c,1.);
  }else{
   if(st>8.5){vec3 r=reflect(-V,n);vec3 c=mix(al*(F_SK*.5+F_SC*.05),mix(fHor,F_SK,clamp(r.y*1.3,0.,1.)),.12+.8*pow(1.-clamp(V.y,0.,1.),5.));gl_FragColor=vec4(c,1.);}
-  else{if(st>6.5&&st<7.5)em=al*(.25+3.*fEm);
+  else{if(st>6.5&&st<7.5)em=al*(.25+3.*fEm*fNt(vW));
   if(st>7.5){float t=fH(floor(vW.xz*.7));al*=.86+.28*mix(t,.5,smoothstep(.2,1.,max(fwidth(vW.x),fwidth(vW.z))));al*=1.+vec3(.20,.12,.10)*sin(vW.x*.29+2.*sin(vW.z*.21))*sin(vW.z*.33+1.6*sin(vW.x*.17));}
   ao=n.y>.7?1.:mix(.55,1.,smoothstep(0.,14.,vY));
   vec3 c=al*(F_SC*max(dot(n,fSun),0.)+mix(F_GD,F_SK,n.y*.5+.5)*ao)+em;
@@ -157,7 +158,7 @@ void main(){vU=uv;vW=position;vec4 mvPosition=viewMatrix*vec4(position,1.);gl_Po
 }`,`${FAR_LIT}${FAR_SH}uniform sampler2D map;varying vec2 vU;varying vec3 vW;
 #include <fog_pars_fragment>
 void main(){vec3 c=FTX_(texture2D(map,vU).rgb)*(F_SC*max(fSun.y,0.)*.92+F_SK*.92);
- c+=vec3(1.,.62,.28)*fEm*FLIT;gl_FragColor=vec4(c,1.);
+ c+=vec3(1.,.62,.28)*fEm*fNt(vW)*FLIT;gl_FragColor=vec4(c,1.);
 #include <fog_fragment>
 }`,{u:{map:{value:t}},d:Object.assign({'FTX_(c)':'(c)',FARFOGK:FKP,VRFOGK:FKV,FLIT:'step(.62,fH(floor(vW.xz*.09)))*.10'},(o&&o.d)||{}),p:(o&&o.p)||{}});FTM.set(t,m);return m;}
 // 建物の影。太陽の向きは作戦の天気で決まるので、天気が決まってから、上から見た影の絵（1400 m 四方、1.4 m 刻み）を 1 枚作り、塀の外の地面と道路の計算で読む（FAR_LIT の farSh）。
@@ -187,7 +188,7 @@ gl_Position.z=p.w*(.999986-L);
 gl_Position.z=p.w*(.9999996-L);
 #endif
 }`;
-const BGM_FS=`${FAR_LIT}uniform float fBz,fDk;varying vec4 vC;varying vec3 vD;varying vec2 vU;
+const BGM_FS=`${FAR_LIT}uniform float fBz,fDk;uniform vec2 fNz;varying vec4 vC;varying vec3 vD;varying vec2 vU;
 #ifdef VRLIT
 uniform vec3 vrSun;uniform vec4 vrFogA,vrFogB,vrFogC,vrFogN;
 #define B_B vrFogB
@@ -205,7 +206,7 @@ void main(){vec3 d=normalize(vD);float s=pow(max(dot(d,B_S),0.),7.);vec3 hz=B_B.
  vec3 c=al*(F_SC*vC.g*1.1+F_SK*.9);
  float low=1.-smoothstep(-.004,vC.a>.5?.034:.06,d.y);float k=clamp(fBz*(.52+.62*vC.r),0.,1.);k=mix(k,1.,low*low);
  c=mix(c,hz,k);
- if(vC.a>.5&&fEm>0.){vec2 g=vec2(vU.x*1.,vU.y);float o=step(.80,fH(floor(g)+.5))*step(.3,fract(g.x))*step(.35,fract(g.y));c+=vec3(1.,.7,.36)*o*fEm*.5*(1.-k*.72);}
+ if(vC.a>.5&&fEm>0.){vec2 g=vec2(vU.x*1.,vU.y);float o=step(.80,fH(floor(g)+.5))*step(.3,fract(g.x))*step(.35,fract(g.y));c+=vec3(1.,.7,.36)*o*fEm*.5*(1.-k*.72)*step(fNz.x,d.z*440.);}
  gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <encodings_fragment>
@@ -230,7 +231,7 @@ function farBackdrop(type){const P_=[],C=[],U=[],I=[];const NA=HQN?720:360,sun=_
   const m=FAR.bg=new THREE.Mesh(g,FAR.bgM);m.frustumCulled=false;m.renderOrder=3;m.matrixAutoUpdate=false;FAR.g.add(m);}
 // ---- 赤い灯り（高いビルの上の航空障害灯）
 function farRed(){const L=FAR.red;if(!L.length)return;const P_=new Float32Array(L.length*3),s=new Float32Array(L.length);L.forEach((p,i)=>{P_.set(p,i*3);s[i]=i*.37%1;});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P_,3));g.setAttribute('ph',new THREE.BufferAttribute(s,1));g.computeBoundingSphere();
-  const m=FAR.lights=new THREE.Points(g,FAR.redM||(FAR.redM=new THREE.ShaderMaterial({uniforms:FU,vertexShader:`attribute float ph;uniform float fTime,fEm;varying float a;void main(){vec4 v=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;a=(.25+.75*smoothstep(.2,1.,sin(fTime*2.6+ph*1.2)*.5+.5))*fEm;gl_PointSize=clamp(1500./-v.z,2.,7.);}`,fragmentShader:`varying float a;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.07,.03)*a*(exp(-r*r*5.)*2.2),1.);}`,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})));m.matrixAutoUpdate=false;FAR.g.add(m);}
+  const m=FAR.lights=new THREE.Points(g,FAR.redM||(FAR.redM=new THREE.ShaderMaterial({uniforms:FU,vertexShader:`attribute float ph;uniform float fTime,fEm;uniform vec2 fNz;varying float a;void main(){vec4 v=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;a=(.25+.75*smoothstep(.2,1.,sin(fTime*2.6+ph*1.2)*.5+.5))*fEm*step(fNz.x,position.z);gl_PointSize=clamp(1500./-v.z,2.,7.);}`,fragmentShader:`varying float a;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.07,.03)*a*(exp(-r*r*5.)*2.2),1.);}`,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})));m.matrixAutoUpdate=false;FAR.g.add(m);}
 // ---- 遠くで上がる煙の柱（戦いの跡）。1 つの形にまとめ、のぼる動きは頂点の計算でする
 function puffTex(){const S=128,[c,x]=cv(S*2,S),R=mulberry32(5),im=x.createImageData(S*2,S),d=im.data;for(let k=0;k<2;k++){const B=[];for(let i=0;i<46;i++){const a=R()*6.283,q=Math.pow(R(),.7)*.62;B.push([Math.cos(a)*q,Math.sin(a)*q,.13+.24*R()*(1-q*.6)]);}
   for(let y=0;y<S;y++)for(let X=0;X<S;X++){const u=(X+.5)/S*2-1,v=1-(y+.5)/S*2;let h=0,nx=0,ny=0,w=0;for(const b of B){const dx=u-b[0],dy=v-b[1],r2=(dx*dx+dy*dy)/(b[2]*b[2]);if(r2<1){const t=Math.pow(1-r2,1.5);h+=t*.6;const z=Math.sqrt(1-r2)*t;nx+=dx/b[2]*z;ny+=dy/b[2]*z;w+=z;}}
