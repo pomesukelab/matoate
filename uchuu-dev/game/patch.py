@@ -307,5 +307,6 @@ exec(open('patch_sk.py',encoding='utf-8').read()) # 27 番から先の作戦
 exec(open('patch_den.py',encoding='utf-8').read()) # 区画ごとの電気
 exec(open('patch_mem.py',encoding='utf-8').read()) # 使い終わった絵と声を返して、iPhone の記憶を減らす
 exec(open('patch_kidou.py',encoding='utf-8').read()) # 起動に失敗したときの備え
+exec(open('patch_oto.py',encoding='utf-8').read()) # 作戦を終えたあとに、戦場の音を残さない
 exec(open('patch_post.py',encoding='utf-8').read()) # 画面の仕上げを軽くする（いつもいちばん後。山の主の直しと同じ計算式を書き直すため）
 open('t/index.html','w',encoding='utf-8').write(s)
