@@ -1,7 +1,7 @@
 // ================= ほかの端末への引き継ぎ =================
 // 2 台で「データ引き継ぎ」を開くと、それぞれに 4 桁の番号が出る。片方の番号をもう片方に入れると 2 台がつながり、番号を出していた側で「合わせる」を押すと、両方の記録が同じになる。
 // つなぎ方は二人プレイと同じ（PeerJS の無料の共有サーバーは、2 台を引き合わせるだけ。記録は 2 台の間を、暗号化されて通る）。
-//   クリア、最短時間、アーマー、武器、実績 … 進んでいるほう（mergeSave）　途中のセーブ … 新しいほう　設定（画質、音、ボタン配置）… そのまま
+//   クリア、最短時間、アーマー、武器、実績、作戦ごとの記録 … 進んでいるほう（mergeSave）　途中のセーブ … 新しいほう　設定（画質、音、ボタン配置）… そのまま
 // SY.st … off 閉じている　open 番号を用意中　wait 相手待ち　join つないでいる　ask 押すのを待つ　send やりとり中　done 終わり　ng サーバーに届かない
 var SY={on:false,st:'off',n:0,code:'',peer:null,c:null,host:false,out:null,to:'',want:'',re:0,o:null,buf:null,got:0,r:null,far:false,msg:'',ng:false,tm:0,tq:0};
 const SYID='uchuu-bouei-save-',SYN={q:'Quest',i:'iPhone',p:'iPad',a:'Android',c:'PC'};
@@ -80,15 +80,16 @@ function syEnd(){clearTimeout(SY.tq);sySt('done');const p=SY.peer;setTimeout(()=
 
 // ---- 記録を合わせる ----
 function syPack(){
-  ensureOwned();recInit();const sv=[],rec={};for(const k of ['cleared','best','armor','diff','owned','loadout','armorLog','stats','ach','tot'])rec[k]=save[k];
+  ensureOwned();recInit();const sv=[],rec={};for(const k of ['cleared','best','hito','armor','diff','owned','loadout','armorLog','stats','ach','tot'])rec[k]=save[k];
   SV.L=null;const L=svList();for(const i in L)for(const k in L[i]){const s=localStorage.getItem(SV.K+k+'.'+i);if(s)sv.push([k,+i,s]);}
   return {v:1,rec,sv,x:svEnds()};}
 // 受け取った記録は、知っている形の物だけを使う（作戦、難易度、武器、実績の名前と、ふつうの大きさの数）
 function syClean(o){
   o=o&&typeof o==='object'?o:{};const n=(v,b)=>typeof v==='number'&&v>=0&&v<=b?v:null,T=q=>q&&typeof q==='object'?Object.entries(q).slice(0,500):[],I=(v,b)=>Number.isInteger(v)&&v>=0&&v<b,W=id=>ARSENAL.some(w=>w.id===id),
-    M=k=>{const q=/^(\d):(\d{1,2})$/.exec(k);return !!q&&!!DIFFS[q[1]]&&!!MISSIONS[q[2]];},r={mv:2,av:2,cleared:{},best:{},armor:n(o.armor,1e5)||0,owned:(Array.isArray(o.owned)?o.owned:[]).filter(W),armorLog:[],ach:{},tot:{},stats:{}};
+    M=k=>{const q=/^(\d):(\d{1,2})$/.exec(k);return !!q&&!!DIFFS[q[1]]&&!!MISSIONS[q[2]];},r={mv:2,av:2,cleared:{},best:{},hito:{},armor:n(o.armor,1e5)||0,owned:(Array.isArray(o.owned)?o.owned:[]).filter(W),armorLog:[],ach:{},tot:{},stats:{}};
   for(const [k,v] of T(o.cleared))if(M(k)&&v)r.cleared[k]=true;
   for(const [k,v] of T(o.best))if(M(k)&&n(v,1e6))r.best[k]=v;
+  for(const [k,v] of T(o.hito))if(/^\d{2,3}$/.test(k)&&n(v,1e6))r.hito[k]=Math.round(v);
   for(const a of (Array.isArray(o.armorLog)?o.armorLog:[]).slice(-300)){const q=a||{};if(I(q.m,MISSIONS.length)&&I(q.d,DIFFS.length)&&n(q.t,1e14)&&n(q.v,1e5))r.armorLog.push({t:q.t,m:q.m,d:q.d,v:q.v,tot:n(q.tot,1e5)||0});}
   for(const [k,v] of T(o.ach))if(n(v,1e14)&&ACH.some(a=>a[0]===k))r.ach[k]=v;
   for(const [k,v] of T(o.tot))if(/^[a-z]{1,12}$/i.test(k)&&n(v,1e9))r.tot[k]=v;
@@ -96,7 +97,7 @@ function syClean(o){
   if(Array.isArray(o.loadout)&&o.loadout.length===2&&o.loadout.every(W))r.loadout=o.loadout.slice();if(I(o.diff,DIFFS.length))r.diff=o.diff;
   return r;}
 function sySafe(v,d){ // 途中のセーブの中身：数と、記号の入らない短い文字だけ
-  if(v===null||typeof v==='boolean')return true;if(typeof v==='number')return Number.isFinite(v);if(typeof v==='string')return v.length<=40&&!/[<>&"'`\\]/.test(v);
+  if(v===null||typeof v==='boolean')return true;if(typeof v==='number')return Number.isFinite(v);if(typeof v==='string')return v.length<=40?!/[<>&"'`\\]/.test(v):v.length<=400&&/^[0-\[\]-m]+$/.test(v); // 長い文字は、作戦の様子を 1 字ずつ書いた物（32 番のまゆ 214 字、35 番の溝 144 字。空白も引用符も / も無いので、札にしても何も動かない）だけ
   if(typeof v!=='object'||d>6)return false;if(Array.isArray(v))return v.every(q=>sySafe(q,d+1));return Object.keys(v).every(k=>k!=='__proto__'&&sySafe(k,9)&&sySafe(v[k],d+1));}
 function sySave(q){ // 途中のセーブ 1 つを確かめる。よければ [見出し, 中身の文字]
   if(!Array.isArray(q)||q[0]!=='m'&&q[0]!=='a'||!Number.isInteger(q[1])||typeof q[2]!=='string'||q[2].length>5e5)return null;

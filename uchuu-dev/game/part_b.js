@@ -21,7 +21,7 @@ const uiTab={
       DIFFS.forEach((_,d)=>{x.fillStyle=save.cleared[d+':'+i]?(on?UC.ink:UC.ok):on?'rgba(20,17,14,.22)':'rgba(239,230,210,.16)';x.fillRect(472+d*22,y+30,16,16);});});
     uList(x,608,120,664,MISSIONS.length,8,UI.ms,v=>{UI.ms=v;});
     const i=selMission,{M,types,cnt,tot}=missionInfo(i);
-    uT(x,'MISSION '+String(i+1).padStart(2,'0'),700,146,27,UC.hz,'left',400,0,VRD);uT(x,M.name,700,202,46,UC.tx,'left',900,540);uT(x,MAPNAME[M.map]+'　'+M.area,700,240,24,UC.dim,'left',700,540);
+    uT(x,'MISSION '+String(i+1).padStart(2,'0'),700,146,27,UC.hz,'left',400,0,VRD);{const q=kiNow(i,'最高');if(q)uT(x,q,1240,146,22,UC.dim,'right',700,360);}uT(x,M.name,700,202,46,UC.tx,'left',900,540);uT(x,MAPNAME[M.map]+'　'+M.area,700,240,24,UC.dim,'left',700,540);
     let y=uWrap(x,M.brief,700,286,540,26,37,5,UC.tx,500);y=uWrap(x,'敵：'+types.map(t=>TYPENAME[t]).join('、'),700,y+10,540,23,33,2,UC.dim,700);
     uWrap(x,`約${Math.round(tot*COUNTMUL*VRC.count*DIFFS[diffIdx].cnt)}体　${M.map==='underground'?'地下':WEATHER[MISSION_WEATHER[i]].name}${save.best[diffIdx+':'+i]?'　最短 '+fmtTime(save.best[diffIdx+':'+i]):''}`,700,y+2,540,23,33,1,UC.dim,700);
     DIFFS.forEach((d,k)=>uB(x,700+k*109,582,104,60,d.name,{on:k===diffIdx,sz:22},uSet(()=>{diffIdx=k;DF=DIFFS[k];save.diff=k;persist();})));

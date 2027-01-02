@@ -23,7 +23,7 @@ const skDrop=()=>{if(!NET.guest)skCut(2);}; // まだ言っていない指示を
 const skQuiet=()=>!radioQ.length&&subT<=.4;
 // ---- 段階
 function skGo(ph,net){const S=SK;S.ph=ph;S.t=0;S.k=0;if(!NET.guest){if(!net)hostEv('sk','g',ph);const w=Math.min(S.D.wave?S.D.wave[ph]:ph,WAVES.length-1);if(w!==G.wave){G.wave=w;hostEv('wv',w,1);}SV.due=1.5;}S.D.go(ph,net);}
-function skOn(){const S=SK,D=skDef();if(!D)return;Object.assign(S,{D,ct:{},ph:0,t:0,k:0,T:0,v:{},ev:[],end:0,je:0,jn:0,dark:0,sy:0});D.on();}
+function skOn(){const S=SK,D=skDef();if(!D)return;Object.assign(S,{D,ct:{},ph:0,t:0,k:0,T:0,v:{},ev:[],end:0,je:0,jn:0,dark:0,sy:0,kn:null});D.on();}
 function skOff(){const S=SK;if(!S.D)return;skVoiceOff();S.D.off();S.D=null;S.ev.length=0;skDark(0);if((S.ey||1)!==1){REALX.grade.ex/=S.ey;S.ey=1;}SKG.L=[];SKG.d=1;SKT.L=[];if(SKT.m)SKT.m.visible=false;M26.goal=M26.bp=null;m26Mark(0);m26VrMark(0);if(M26B.g)M26B.g.visible=false;if(SKG.m)SKG.m.visible=false;}
 // 目じるし：画面の三角と地面の名前（part_m26.js の物）。b を付けると、そこに発煙筒
 function skGoal(x,z,k,h,b){M26.goal=x==null?null:{x,z,k,h};M26.bp=b||null;}
@@ -125,3 +125,12 @@ function skTell(c,t){const sp=SKN[c]||c;radioQ.push({sp,t,key:'none',hq:!'SMARG'
  svState=w(svState,f=>function(R){f(R);if(SK.D)skLoad(R.sk);});
  bgmChoose=w(bgmChoose,f=>function(){if(SK.D&&SK.D.bgm&&(G.state==='playing'||G.state==='paused')&&!G.cleared){const b=SK.D.bgm();if(b)return b;}return f();});
 }
+// ---- 作戦ごとの記録：通した人、埋めた所など、いちばん多かった数を残す（save.hito。鍵は作戦の番号で、難しさによらず 1 つ）。作戦成功のときだけ数える。ほかの端末への引き継ぎでは、多いほうが残る（mergeSave、part_sync.js の syClean）
+// 作戦を足したら、［見出し, 単位, 数を返す式］を足す。数の無い作戦は、足さなくてよい
+function kiOf(k){return(kiOf.t||(kiOf.t={30:['通した車','台',v=>v.p],31:['街を出た人','人',()=>SKD[31].out()],32:['外へ出た人','人',()=>SKD[32].out()],33:['乗せた人','人',v=>v.n],34:['橋を渡った人','人',v=>v.n],35:['埋めた所','か所',v=>v.n],36:['倒した杭','本',v=>v.n],37:['門を通った人','人',v=>v.n]}))[k];}
+function kiTx(K,n){return K[0]+' '+n.toLocaleString('en-US')+' '+K[1];}
+// 作戦の終わり：記録を更新して、結果の画面に出す字を返す。二人プレイの数は、部屋を作った側の数（合図 end の 3 番目、SK.kn）にそろえる
+function kiNum(){const K=kiOf(MISSIONS[stageIdx].sk);let n=0;if(K&&SK.v)try{n=Math.max(0,Math.round(+K[2](SK.v)||0));}catch(e){}return n;}
+function kiEnd(win){const k=MISSIONS[stageIdx].sk,K=kiOf(k);if(!win||!K||!SK.v)return '';const n=NET.guest&&typeof SK.kn==='number'?SK.kn:kiNum(),o=save.hito[k]|0;if(n>o)save.hito[k]=n;return '　'+kiTx(K,n)+(o>n?'（最高 '+o.toLocaleString('en-US')+'）':'');}
+// 作戦を選ぶ画面に出す字（記録が無ければ空。t は見出し：Quest の板は、場所がせまいので短い）
+function kiNow(i,t){const k=MISSIONS[i]&&MISSIONS[i].sk,K=kiOf(k),b=K?save.hito[k]|0:0;return b?(t||'いちばん多い記録')+'　'+kiTx(K,b):'';}

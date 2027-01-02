@@ -2,7 +2,7 @@
 // 半分はふつうに崩し、半分は「続きから」や途中参加と同じように静かに消す。「全部 OK」なら通過（約 40 秒）
 //   スマホ：NODRAW=1 LAZY=1 SEED=7 ML=1 node soloph_run.mjs ./nokori.mjs（ML=0・1・5・7。ML=21 で夜の街：店の前の明かりも。UA=pc で PC）　VR：NODRAW=1 SEED=7 ML=1 W=480 H=320 node test2.mjs ./nokori.mjs
 import {waitPlay} from './lib.mjs';const {ev,S,errs}=X,E=process.env,vr=!!X.btn;let ng=0;const J=s=>ev(s=>{const r=(__vr.ev_||__vr.X_)(s);return r===undefined?null:r;},s),ok=(n,b,m='')=>{if(!b)ng++;console.log(b?'OK':'NG',n,m);};
-if(vr){await ev(m=>{__vr.VRstart(m);},+(E.ML||1));await waitPlay();}await ev(()=>{window.__go=1;});await S(2500);
+if(vr){await ev(m=>{__vr.VRstart(m);},+(E.ML||1));await waitPlay();}await ev(()=>{window.__go=1;});await J('SK.D&&MISSIONS[stageIdx].sk===37?(P.pos.set(10,0,-20),1):0');await S(2500); // 37 番は街のはしの門の上から始まる。遠いビルの階段は描かないので、街のまん中へ
 await J("(()=>{P.maxhp=P.hp=1e6;P.invuln=1e9;npcShoot=()=>{};window.HOLD=setInterval(()=>{G.pending=[{type:'ant',n:1,t:99999}];for(const e of enemies)if(!e.dead){e.dead=true;e.deathT=0;}},50);return 1;})()");
 await J(`(()=>{
  const vis=o=>{for(let q=o;q&&q!==scene;q=q.parent)if(!q.visible)return false;return true;},top=o=>{let q=o;while(q.parent&&q.parent!==scene&&q.parent!==worldGroup)q=q.parent;return q;};
@@ -38,7 +38,7 @@ ok('がれきの中に、街灯や電柱が立ったまま残っていない',!(
 const st=async()=>JSON.parse(await J("JSON.stringify((()=>{const L=[],u=new V3();for(const p of props)if(p.kind==='scrap'&&p.he.y>1.3&&[...ZST.map(s=>s.b),...ZLB].some(b=>{const o=propPos(p);return o.x>b.minX-6&&o.x<b.maxX+6&&o.z>b.minZ-6&&o.z<b.maxZ+6;})){u.set(0,1,0).applyQuaternion(propQuat(p));if(u.y>.82){const o=propPos(p);L.push([p.src,o.x.toFixed(1),o.y.toFixed(1),o.z.toFixed(1),'かたむき'+Math.round(Math.acos(Math.min(1,u.y))*57.3),'速さ'+(p.body?p.body.velocity.norm().toFixed(1)+' '+p.body.angularVelocity.norm().toFixed(1)+' s'+p.body.sleepState:'-'),(G.time-p.t0).toFixed(1)+'秒'].join(' '));}}return L;})())"));
 {let n=[1];for(let i=0;i<20&&n.length;i++){n=await st();if(n.length)await S(300);}ok('折れた街灯や電柱が、倒れて寝ている',!n.length,n.slice(0,4).join(' / '));}
 // 夜・夕方・雨の作戦（スマホと PC）：道の明るさの絵が、いま立っている街灯と店だけで作り直した物と同じか
-if(await J("GLP.w>0?1:0")){const r=JSON.parse(await J("(()=>{const D=GLT.image.data.slice(),S=GLS.S,q={店の前の明るいます:0,街灯のちがい:0,店のちがい:0};glOn(WEATHER[WX]);const E=GLT.image.data;for(let i=0;i<S*S;i++){if(E[i*4+1])q.店の前の明るいます++;if(Math.abs(D[i*4]-E[i*4])>3)q.街灯のちがい++;if(D[i*4+1]!==E[i*4+1])q.店のちがい++;}return JSON.stringify(q);})()"));ok('崩れた店と、倒れた街灯の前の道が、明るいまま残っていない',!r.街灯のちがい&&!r.店のちがい,JSON.stringify(r));}
+if(await J("SK.D&&SK.D.dim?1:0"))console.log('－ 停電の作戦は、道の明るさの絵を自分で塗るので、店と街灯の明かりは見ない');else if(await J("GLP.w>0?1:0")){const r=JSON.parse(await J("(()=>{const D=GLT.image.data.slice(),S=GLS.S,q={店の前の明るいます:0,街灯のちがい:0,店のちがい:0};glOn(WEATHER[WX]);const E=GLT.image.data;for(let i=0;i<S*S;i++){if(E[i*4+1])q.店の前の明るいます++;if(Math.abs(D[i*4]-E[i*4])>3)q.街灯のちがい++;if(D[i*4+1]!==E[i*4+1])q.店のちがい++;}return JSON.stringify(q);})()"));ok('崩れた店と、倒れた街灯の前の道が、明るいまま残っていない',!r.街灯のちがい&&!r.店のちがい,JSON.stringify(r));}
 // 高架道路の階段：1 か所は壊し、ほかは静かに消す
 if(await J("KO().L.some(K=>K.zs!==undefined)")){
  await J("(()=>{window.ZH=KO().L.filter(K=>K.zs!==undefined);window.zzH=()=>{let up=0,all=0;const L=[];zzTri((k,c,y,t,o)=>{if(k||c.y<-.5)return;const K=ZH.find(K=>c.z>K.zs-5&&c.z<K.zs+20&&c.x>K.h.xa-8&&c.x<K.h.xb+8);if(!K)return;all++;if(Math.abs(y)<.6){up++;L.push(K.i);}});return [all,up,[...new Set(L)].join()];};return 1;})()");
