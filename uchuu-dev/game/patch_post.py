@@ -53,5 +53,5 @@ r("float L(vec2 p){return dot(texture2D(t,p).rgb,vec3(.299,.587,.114));}\nvoid m
 # 7 手持ちの銃のスコープをのぞいている間は、レンズの外をぼかす（黒くかくさない。part_nozo.js の NZB・NZA）。のぞいていないときは、1 つの比べ算だけ
 r("vig:{value:.32},grain:{value:0},ca:{value:0},time:{value:0},res:","nz:{value:new THREE.Vector4(.5,.5,0,0)},na:{value:1},vig:{value:.32},grain:{value:0},ca:{value:0},time:{value:0},res:")
 r("uniform vec3 wb;uniform vec2 res;varying vec2 vUv;\nuniform float toe;","uniform vec3 wb;uniform vec4 nz;uniform float na;varying vec2 vUv;\nuniform float toe;")
-r(" col=mix(col,bl,bk);\n"," col=mix(col,bl,bk);if(nz.w>0.)col=mix(col,bl/${TQ.bl.toFixed(1)},smoothstep(nz.z*1.015,nz.z*1.10,length((uv-nz.xy)*vec2(na,1.)))*nz.w);\n")
+r(" col=mix(col,bl,bk);\n"," col=mix(col,bl,bk);if(nz.w>0.){vec2 e=abs((uv-nz.xy)*vec2(na,1.));float r=abs(nz.z);col=mix(col,bl/${TQ.bl.toFixed(1)},smoothstep(r*1.015,r*1.10,nz.z>0.?length(e):max(e.x,e.y))*nz.w);}\n")
 r("  const compMat=pm(`uniform sampler2D tC,tD,tAO,tB;","  X.nz=[CU.nz,CU.na];const compMat=pm(`uniform sampler2D tC,tD,tAO,tB;")

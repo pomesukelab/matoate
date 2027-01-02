@@ -38,22 +38,22 @@ function nzLod(Q){if(VR.on)return Q.M;if(!Q.F){const g=nzRecv(Q.M[1][0]),b=nzBar
 // ---- ガラス：うっすらした色と照り返し、その中の光の印。1 枚だけ作って、のぞいている銃に付ける
 // M＝世界の向き → 銃の向き。o＝弾の行く所の向き（度）。r＝装填の進み、e＝弾切れ、h＝当たった、px＝画面の 1 点が何度か
 function nzPane(){if(NZ.gl)return NZ.gl;const w=NM.w,h=NM.h,g=new THREE.ShapeGeometry(nzArch(w,h,.0125,.004,.0008),5),P=[...g.attributes.position.array],I=[...g.index.array],n=P.length/3,x=-.0140,y=-h/2-.0125,r=.0022,z=-.0465;for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]])P.push(x+a*r,y+b*r,z);I.push(n,n+2,n+1,n,n+3,n+2);const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setIndex(I);
-  const v=q=>({value:q}),u=NZ.u={M:v(new M4()),c:v(new THREE.Color('#ffa82e')),o:v(new THREE.Vector2()),hs:v(new THREE.Vector2(w/2,h/2)),L:v(new THREE.Vector2(x,y)),px:v(.1),ta:v(.03),rf:v(1),k:v(1),r:v(1),e:v(0),h:v(0)};
+  const v=q=>({value:q}),u=NZ.u={M:v(new M4()),c:v(new THREE.Color('#ffa82e')),o:v(new THREE.Vector2()),hs:v(new THREE.Vector2(w/2,h/2)),L:v(new THREE.Vector2(x,y)),px:v(.1),ta:v(.03),rf:v(1),k:v(1),r:v(1),e:v(0),h:v(0),rg:v(1)};
   const m=NZ.gl=new THREE.Mesh(G,new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:'varying vec3 w;varying vec2 q;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;q=position.xy;gl_Position=projectionMatrix*viewMatrix*p;}',
     fragmentShader:NZR+`uniform vec2 hs,L;uniform float ta,rf;varying vec2 q;void main(){if(q.y<-hs.y-.002){float d=length(q-L)/.0011,a=1.-smoothstep(.75,1.,d);gl_FragColor=vec4(vec3(.25,1.,.42)*(.55+rf*.6),a+exp(-max(0.,d-1.)*3.)*.18);return;}
   vec4 s=nzRet();vec2 n=q/hs;float f=(smoothstep(.22,0.,abs(n.x*.8+n.y*.6-.92))*.05+smoothstep(.10,0.,abs(n.x*.8+n.y*.6-.50))*.02)*rf;gl_FragColor=vec4(mix(vec3(.55,.74,.78)+f*3.,s.rgb,s.a),max((ta+f)*(1.-s.a),s.a));}`}));
   m.renderOrder=8;m.frustumCulled=false;m.visible=false;return m;}
 // 光の印：輪と点、横と下の短い線。装填中は輪が時計まわりに満ちていく。当たると、赤い 4 本の線
-const NZR=`uniform mat4 M;uniform vec3 c;uniform vec2 o;uniform float px,k,r,e,h;varying vec3 w;float nl(float d,float t){return 1.-smoothstep(t,t+px*.62,d);}float nb(float d,float t){return 1.-smoothstep(t,t+px*1.5+.03,d);}
-vec4 nzRet(){vec3 d=(M*vec4(w-cameraPosition,0.)).xyz;if(d.z<=0.)return vec4(0.);vec2 a=vec2(atan(d.x,d.z),atan(d.y,d.z))*57.29578-o,b=abs(a);float l=length(a),R=nl(abs(l-1.25),.058),t=fract(atan(-a.x,a.y)/6.28318+1.);R*=t<r?1.:.26;
-  float m=max(b.x,b.y),T=nl(min(b.x,b.y),.045)*smoothstep(1.24,1.27,m)*(1.-smoothstep(1.67,1.71,m));if(a.y>0.&&b.x<b.y)T=0.;float bz=(r<1.||e>.5)?.34:1.,D=nl(l,.13),g=(exp(-abs(l-1.25)*5.)*.08+exp(-l*5.)*.14)*bz,s=clamp(max(max(R*(e>.5?.5:1.),T*bz),D*bz)+g*.7,0.,1.)*k;vec3 q=mix(c,vec3(.72,.68,.60),e)*1.12+vec3(.1)*D;
-  float K=max(nb(abs(l-1.25),.06),nb(l,.15))*.30*k*bz;if(h>.001){float x=(b.x+b.y)*.70711,y=abs(b.x-b.y)*.70711,H=nl(y,.055)*smoothstep(1.66,1.70,x)*(1.-smoothstep(2.42,2.46,x))*min(1.,h*14.)*k;if(H>s){q=vec3(1.,.16,.10)*1.15;s=H;}}float A=s+(1.-s)*K;return vec4(q*s/max(A,1e-4),A);}
+const NZR=`uniform mat4 M;uniform vec3 c;uniform vec2 o;uniform float px,k,r,e,h,rg;varying vec3 w;float nl(float d,float t){return 1.-smoothstep(t,t+px*.62,d);}float nb(float d,float t){return 1.-smoothstep(t,t+px*1.5+.03,d);}
+vec4 nzRet(){vec3 d=(M*vec4(w-cameraPosition,0.)).xyz;if(d.z<=0.)return vec4(0.);vec2 a=vec2(atan(d.x,d.z),atan(d.y,d.z))*57.29578-o,b=abs(a);float l=length(a),R=nl(abs(l-1.25),.058),t=fract(atan(-a.x,a.y)/6.28318+1.);R*=(t<r?1.:.26)*rg;
+  float m=max(b.x,b.y),T=nl(min(b.x,b.y),.045)*smoothstep(1.24,1.27,m)*(1.-smoothstep(1.67,1.71,m));if(a.y>0.&&b.x<b.y)T=0.;T*=rg;float bz=(r<1.||e>.5)?.34:1.,D=nl(l,.25-.12*rg),g=(exp(-abs(l-1.25)*5.)*.08*rg+exp(-l*5.)*.14)*bz,s=clamp(max(max(R*(e>.5?.5:1.),T*bz),D*bz)+g*.7,0.,1.)*k;vec3 q=mix(c,vec3(.72,.68,.60),e)*1.12+vec3(.1)*D;
+  float K=max(nb(abs(l-1.25),.06)*rg,nb(l,.15))*.30*k*bz;if(h>.001){float x=(b.x+b.y)*.70711,y=abs(b.x-b.y)*.70711,H=nl(y,.055)*smoothstep(1.66,1.70,x)*(1.-smoothstep(2.42,2.46,x))*min(1.,h*14.)*k;if(H>s){q=vec3(1.,.16,.10)*1.15;s=H;}}float A=s+(1.-s)*K;return vec4(q*s/max(A,1e-4),A);}
 `;
 // 印の向きと、状態。o＝照準器の座標の親、m＝弾の行く所（世界の場所）。毎コマ、描く直前の場所で決める
 function nzSet(g,mark){const u=NZ.u;g.updateWorldMatrix(true,false);u.M.value.copy(g.matrixWorld).invert();_n1.copy(mark).sub(camera.position).transformDirection(u.M.value);u.o.value.set(Math.atan2(_n1.x,_n1.z),Math.atan2(_n1.y,_n1.z)).multiplyScalar(57.29578);u.px.value=camera.fov/((SG.H||innerHeight)||390);}
 const nzDim=()=>WX==='night'||CAVE?.22:WX==='rain'||WX==='dusk'?.6:1;
 // 夜は、ガラスの照り返しと印の明るさを弱くし、銃の形が分かるくらいの、ほのかな灯りを足す。k＝のぞき具合
-function nzEnv(k){const u=NZ.u,q=nzDim();u.ta.value=.006+.024*Math.max(0,(q-.22)/.78);u.rf.value=q;u.c.value.set('#ffa82e').multiplyScalar(q<.5?.5:1);TKE.value=q<.5?.09*k:0;}
+function nzEnv(k){const u=NZ.u,q=nzDim();u.ta.value=.006+.024*Math.max(0,(q-.22)/.78);u.rf.value=q;u.rg.value=1;u.c.value.set('#ffa82e').multiplyScalar(q<.5?.5:1);TKE.value=q<.5?.09*k:0;}
 const nzUp=(v,me)=>me&&v.mg&&!VR.on&&CO.zk>.02; // 自分の機銃をのぞいている（銃を、いちばん細かい形で描く）
 const nzFov=a=>clamp(Math.atan(.24/a)*114.592,NM.fov,58); // 縦に持ったスマホでは、横にせまくなりすぎないように、少し広く
 // ---- 機銃：目を、銃の照準の線へ移す。k＝のぞき具合（0〜1）。coCam と coFpv の最後に呼ぶ。銃の反動の小さなゆれは、目には伝えない
@@ -64,7 +64,7 @@ function nzMgCam(T,f,k){const m=T.my;if(VR.on||!(k>.001)||!m)return;const S=m.S,
   _n2.set(0,0,1).transformDirection(_nM);if(k>.9&&G.state==='playing'){if(m.lp){const q=Math.asin(clamp(_n2.y,-1,1));if((P.pitch-q)*m.lp>0)P.pitch=q+clamp(P.pitch-q,-.06,.06);}if(m.ly){const y=Math.atan2(_n2.x,_n2.z),d=wrapPi(P.yaw-y);if(d*m.ly>0)P.yaw=y+clamp(d,-.06,.06);}}
   const c=f.dot(_n2),L=.2+2.9*(1-e);if(L<3&&c<Math.cos(L)){_n3.copy(f).addScaledVector(_n2,-c);if(_n3.lengthSq()>1e-8)f.copy(_n2).multiplyScalar(Math.cos(L)).addScaledVector(_n3.normalize(),Math.sin(L));}camera.lookAt(tmpA.copy(camera.position).add(f));}
 // 毎コマ（sgFrame から）：ガラスと印。のぞいているのが自分の機銃のときだけ出す
-function nzMgFrame(v){TKE.value=0;if(!v)CO.zk=0;const T=v&&v.mg&&VTanks.get(v),k=T&&!VR.on&&SG.on&&SG.k==='mg'?CO.zk:0,g=NZ.gl;NZ.mg=k;if(!(k>.02)){if(g)g.visible=false;return false;}
+function nzMgFrame(v){if(!v)CO.zk=0;const T=v&&v.mg&&VTanks.get(v),k=T&&!VR.on&&SG.on&&SG.k==='mg'?CO.zk:0,g=NZ.gl;NZ.mg=k;if(!(k>.02)){if(g)g.visible=false;return false;}
   const p=TK.M.meta.part.piv,o=nzPane(),u=NZ.u,m=T.my;if(!TK.lod&&m.M[1].geometry===TK.M.g[1]){const f=NZ.f||(NZ.f=[nzRecv(TK.M.g[1]),nzBarrel(TK.M.g[2])]);m.M[1].geometry=f[0];m.M[2].geometry=f[1];}if(o.parent!==m.P){m.P.add(o);o.position.set(-p[0],NM.y-p[1],NM.z+.004-p[2]);}o.visible=true;nzSet(m.P,SG.p);nzEnv(k);u.k.value=clamp((k-.25)/.5,0,1);u.r.value=SG.r;u.e.value=SG.e?1:0;u.h.value=SG.h;return k>.5;}
 // ================= 手持ちの銃をのぞく =================
 // ズームすると、目が銃の照準の線まで動き、目の前に銃を構える。窓の付いた銃は窓の中の光の印、狙撃銃などはスコープの筒の中、ロケット砲は横に付いた照準器をのぞく。
@@ -82,17 +82,19 @@ function nzPre(){if(VR.on)return;const q=new Set(W.st.map(w=>w&&w.series));for(c
 const nzGun=w=>{const a=w&&!VR.on&&NA.M.get(w.series);return a&&a.ok?a:null;},nzHas=()=>!!nzGun(W.st[W.cur]),nzHide=()=>NA.k>(FPV?.35:.6);
 function nzMake(){const g=NA.g=new THREE.Group(),p=NA.p=new THREE.Group(),u=NA.u=new THREE.Group(),x=NA.ax=new THREE.Object3D();p.rotation.order='YXZ';u.rotation.y=x.rotation.y=Math.PI;g.add(p);p.add(u);g.visible=false;camera.add(g,x);const o=nzPane();
   const m=NA.pn=new THREE.Mesh(new THREE.BufferGeometry(),o.material);m.renderOrder=8;m.frustumCulled=false;m.visible=false;u.add(m);
-  const v=q=>({value:q}),l=NA.ln=new THREE.Mesh(new THREE.CircleGeometry(1.012,56),new THREE.ShaderMaterial({uniforms:NA.U={tl:v(.3),px:v(.01),op:v(1),h:v(0),fa:v(1),nt:v(0),c:v(new THREE.Color('#ff4a1c'))},transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:'varying vec2 q;varying vec3 v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);q=position.xy;v=p.xyz;gl_Position=projectionMatrix*p;}',fragmentShader:NZLN}));l.renderOrder=8;l.frustumCulled=false;l.visible=false;u.add(l);}
-// スコープのレンズ：黒い細い十字と目もり、まん中に赤い点。印は画面のまん中（弾の行く所）から測る。ふちの暗がりは、レンズの形から
-const NZLN=`uniform float tl,px,op,h,fa,nt;uniform vec3 c;varying vec2 q;varying vec3 v;float ln(float d,float t){return 1.-smoothstep(t,t+px,d);}
-void main(){vec2 p=v.xy/max(.0001,-v.z)/tl,b=abs(p);float l=length(q),d=length(p),n=min(b.x,b.y),m=max(b.x,b.y);
- float thin=ln(n,.0016)*smoothstep(.030,.034,m),post=ln(n,.0100)*smoothstep(.56,.565,m);vec2 e=b.x<b.y?b:b.yx;float tk=ln(abs(fract(e.y/.11+.5)-.5)*.11,.0012)*step(e.x,.020)*step(.08,e.y)*step(e.y,.56);
- float L=max(max(thin,post),tk),D=ln(d,.0080),w=smoothstep(.80,1.,l),sh=smoothstep(.45,0.,abs(q.x*.8+q.y*.6-.82))*.045*(1.-nt*.8);
- vec3 o=vec3(.012,.015,.015);float A=max(w*w*.95,L*(.90-.25*nt));vec3 g=c*(1.-.45*nt);float G=max(D,nt*.55*ln(n,.0016)*smoothstep(.034,.038,m)*(1.-smoothstep(.20,.205,m)))*fa;o=mix(o,g,G);A=max(A,G);
- if(h>.001){float x=(b.x+b.y)*.70711,y=abs(b.x-b.y)*.70711,H=ln(y,.0070)*smoothstep(.085,.088,x)*(1.-smoothstep(.155,.158,x))*min(1.,h*14.);o=mix(o,vec3(1.,.13,.08),H);A=max(A,H);}
- o=mix(o,vec3(.62,.76,.82),sh*(1.-A));A=max(A,.02+sh);gl_FragColor=vec4(mix(vec3(0.),o,op),max(A,1.-op));}`;
+  const v=q=>({value:q}),l=NA.ln=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:NA.U={tl:v(.3),px:v(.01),op:v(1),h:v(0),fa:v(1),nt:v(0),ce:v(1.012),sq:v(0),ty:v(0),br:v(.3),c:v(new THREE.Color('#ff4a1c'))},transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:'varying vec2 q;varying vec3 v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);q=position.xy;v=p.xyz;gl_Position=projectionMatrix*p;}',fragmentShader:NZLN}));l.renderOrder=8;l.frustumCulled=false;l.visible=false;u.add(l);}
+// 照準器のレンズ。印は画面のまん中（弾の行く所）から測る。ふちの暗がりは、レンズの形から。sq＝角の丸い四角のレンズ、ce＝レンズのまわりの枠の内がわまでの広さ
+// ty＝印の形：0 狙撃銃（黒い細い十字と目もり、赤い点）、1 ロケット砲（赤い輪と十字）、2 ミサイル（緑のかぎ印。br＝ロックできる広さ）。1 と 2 は Quest の照準器の中の絵（adsRet）と同じ形
+const NZLN=`uniform float tl,px,op,h,fa,nt,ce,sq,ty,br;uniform vec3 c;varying vec2 q;varying vec3 v;float ln(float d,float t){return 1.-smoothstep(t,t+px,d);}float bx(vec2 b,float x0,float x1,float t){return ln(b.y,t)*smoothstep(x0-px,x0,b.x)*(1.-smoothstep(x1,x1+px,b.x));}
+void main(){vec2 p=v.xy/max(.0001,-v.z)/tl,b=abs(p),z=q*ce;float l=length(z);if(sq>.5){vec2 g=abs(z)-.77;l=.77+length(max(g,0.))+min(max(g.x,g.y),0.);}if(l>ce)discard;float d=length(p),n=min(b.x,b.y),m=max(b.x,b.y),w=smoothstep(.80,1.,l),sh=smoothstep(.45,0.,abs(q.x*.8+q.y*.6-.82))*.045*(1.-nt*.8),A=w*w*.95,G;vec3 o=vec3(.012,.015,.015),g=c*(1.-.45*nt);vec2 e=b.x<b.y?b:b.yx;
+ if(ty<.5){float thin=ln(n,.0016)*smoothstep(.030,.034,m),post=ln(n,.0100)*smoothstep(.56,.565,m),tk=ln(abs(fract(e.y/.11+.5)-.5)*.11,.0012)*step(e.x,.020)*step(.08,e.y)*step(e.y,.56),L=max(max(thin,post),tk);A=max(A,L*(.90-.25*nt));G=max(ln(d,.0080),nt*.55*ln(n,.0016)*smoothstep(.034,.038,m)*(1.-smoothstep(.20,.205,m)));}
+ else if(ty<1.5)G=max(max(ln(d,.014),ln(abs(d-.235),.0075)),max(bx(e.yx,.235,.53,.0070),bx(e.yx,.72,.84,.0055)));
+ else{vec2 k=abs(b-br);float s=max(br*.38,.06);G=max(ln(k.x,.0085)*step(b.y,br+.0085)*step(br-s,b.y),ln(k.y,.0085)*step(b.x,br+.0085)*step(br-s,b.x));G=max(G,max(ln(d,.012),b.x>b.y?bx(b,.70,.84,.0065):0.));}
+ G*=fa;{float K=ty<.5?0.:G;G=smoothstep(0.,1.,G);o=mix(o,g,G);A=max(A,G);A=max(A,K);}
+ if(h>.001){float x=(b.x+b.y)*.70711,y=abs(b.x-b.y)*.70711,r0=ty<.5?.085:ty<1.5?.285:br*1.414+.05,H=ln(y,ty<.5?.0070:.0110)*smoothstep(r0,r0+.003,x)*(1.-smoothstep(r0+.07,r0+.073,x))*min(1.,h*14.);o=mix(o,ty>1.5?vec3(1.,.30,.10):vec3(1.,.13,.08),H);A=max(A,H);}
+ o=mix(o,vec3(.62,.76,.82),sh*(1.-A));A=max(A,.02+sh);o=mix(vec3(0.),o,op);A=max(A,1.-op);if(l>1.){float t=(l-1.)/(ce-1.);o=(mix(vec3(.050,.056,.062),vec3(.012,.014,.016),smoothstep(0.,.25,t))+vec3(.060,.070,.080)*smoothstep(.1,1.,z.y/l)*smoothstep(.35,.9,t))*(1.-nt*.75);A=1.;}gl_FragColor=vec4(o,A);}`;
 // 毎コマ、目の場所を決める前に呼ぶ：のぞき具合 k（0 ふだん、1 目が照準の線の上）を進めて返す
-function nzHand(dt){TKE.value=0;NZB.value.w=0;const pl=G.state==='playing'&&!VEH.cur&&!VR.on,w=W.st[W.cur];if(pl&&(NA.t-=dt)<=0){NA.t=.5;nzPre();}const a=pl?nzGun(w):null,on=!!a&&G.zoom&&P.downT<=0&&!P.downed&&!P.heldBy&&!SK.yk;
+function nzHand(dt){TKE.value=0;NZB.value.w=0;if(NZM.length)nzMae();const pl=G.state==='playing'&&!VEH.cur&&!VR.on,w=W.st[W.cur];if(pl&&(NA.t-=dt)<=0){NA.t=.5;nzPre();}const a=pl?nzGun(w):null,on=!!a&&G.zoom&&P.downT<=0&&!P.downed&&!P.heldBy&&!SK.yk;
   NA.k+=((on?1:0)-NA.k)*Math.min(1,dt*10);if(Math.abs((on?1:0)-NA.k)<.004)NA.k=on?1:0;if(!pl)NA.k=0;const low=P.rollT>0||!on;
   if(a&&NA.key!==a.k){if(NA.a&&NA.u)for(const o of NA.a.L)NA.u.remove(o);NA.a=a;NA.key=a.k;NA.r=0;NA.rc=0;if(!NA.g)nzMake();for(const o of a.L)NA.u.add(o);}
   const t=low||!(NA.k>.3)||!a?0:1;NA.r+=(t-NA.r)*(1-Math.exp(-dt*(t?13:11)));if(Math.abs(t-NA.r)<.002)NA.r=t;const rl=w&&W.reloadT[W.cur]>0&&w.reload>0?1-W.reloadT[W.cur]/w.reload:-1,q=rl>=0&&rl<Math.max(.5,1-.28/Math.max(.3,w.reload))?1:0;NA.q+=(q-NA.q)*(1-Math.exp(-dt*(q?9:12)));if(NA.q<.002)NA.q=0;
@@ -110,11 +112,13 @@ function nzView(dt){const a=NA.a,k=NA.k,on=!!a&&a.ok&&k>(FPV?.3:.45)&&!VEH.cur,w
   Z[0]+=(NA.sx+Math.sin(P.walk*.75)*mv*.0026*s)*K;Z[1]+=(NA.sy-(.5-.5*Math.cos(P.walk*1.5))*mv*.0034*s+Math.sin(time*1.15)*.0005)*K;Z[2]-=NA.rc*(sc?.010:.013);Z[3]+=NA.rc*(sc?.35:1.1);
   const D=Math.PI/180,p=NA.p;NA.g.scale.set(NZS*f,NZS*f,NZS);if(wm){NA.g.scale.multiplyScalar(.01);NA.g.position.set(0,0,-.3);}else NA.g.position.set(0,0,0);p.position.set(Z[0],-.12+Z[1],-.10-Z[2]);p.rotation.set(Z[3]*D,Z[4]*D,Z[5]*D);NA.u.position.set(E[0],-E[1]+.12,E[2]+.10);if(a.rot)a.rot.rotation.z=H.drum&&(W.st[W.cur]||{}).spin?ARM.ang||0:(NA.dr=(NA.dr||0)+((NET.fireN%6)*Math.PI/3-(NA.dr||0))*Math.min(1,dt*18));
   if(G.hitT>0)NA.h=1;else NA.h=Math.max(0,NA.h-dt*7);const nt=nzDim(),fa=RGS.far?.35:1,rr=clamp((NA.r-.55)/.4,0,1)*(1-clamp(q*1.6,0,1));
-  if(sc){const l=NA.ln,U=NA.U;l.visible=true;l.scale.set(C.r,C.r,1);l.position.set(E[0],E[1],C.z+.0004);U.tl.value=C.r/(C.z-E[2])*f;U.px.value=1.3*2*tf/((renderer.domElement.height||800)*U.tl.value);U.op.value=rr;U.h.value=NA.h;U.fa.value=fa;U.nt.value=nt<.5?1:0;
-    NZB.value.set(.5+Z[0]/(C.z-E[2])/tg/as*.5,.5+Z[1]/(C.z-E[2])/tg*.5,C.r/(C.z-E[2])/tg*.5,rr*clamp((k-.6)/.35,0,1));NZA.value=as;}
-  else if(C.w){const m=NA.pn,u=NZ.u;if(m.userData.k!==a.k){m.userData.k=a.k;m.geometry.dispose();m.geometry=new THREE.ShapeGeometry(nzArch(C.w,C.h,.004,.002,0),3);}m.visible=true;m.position.set(E[0],C.y,C.z);camera.updateMatrixWorld(true);nzSet(NA.ax,_n3.copy(camera.position).addScaledVector(aimDir(_n2),60));nzEnv(k);u.c.value.set('#ff5a2a').multiplyScalar(nt<.5?.55:1);u.hs.value.set(C.w/2,C.h/2);u.k.value=rr*fa;u.r.value=1;u.e.value=W.ammo[W.cur]>0?0:1;u.h.value=NA.h;}
-  TKE.value=nt<.5?.09*k:0;camera.updateMatrixWorld(true);}
+  if(sc){const l=NA.ln,U=NA.U,ce=C.cell||1.012,w=W.st[W.cur]||{};l.visible=true;l.scale.set(C.r*ce,C.r*ce,1);U.ce.value=ce;U.sq.value=C.sq?1:0;U.ty.value=C.sq?w.home?2:1:0;l.position.set(E[0],E[1],C.z+.0004);U.tl.value=C.r/(C.z-E[2])*f;U.px.value=1.3*2*tf/((renderer.domElement.height||800)*U.tl.value);U.op.value=rr;U.h.value=NA.h;U.fa.value=fa;U.nt.value=nt<.5?1:0;U.c.value.set(C.sq&&w.home?'#3cff78':'#ff4a1c');if(w.home)U.br.value=clamp(Math.max(36*tf/((SG.H||innerHeight)||390),.03)*(w.multi?LKT.multi:LKT.one).a/U.tl.value,.10,.9);
+    NZB.value.set(.5+Z[0]/(C.z-E[2])/tg/as*.5,.5+Z[1]/(C.z-E[2])/tg*.5,C.r/(C.z-E[2])/tg*.5*(C.sq?-1:1),rr*clamp((k-.6)/.35,0,1));NZA.value=as;}
+  else{const m=NA.pn,u=NZ.u,bd=C.bead,cw=C.w||.066,ch=C.h||.066;if(m.userData.k!==a.k){m.userData.k=a.k;m.geometry.dispose();m.geometry=new THREE.ShapeGeometry(nzArch(cw,ch,.004,.002,0),3);}m.visible=true;m.position.set(E[0],bd?E[1]:C.y,C.z-(bd?.004:0));camera.updateMatrixWorld(true);nzSet(NA.ax,_n3.copy(camera.position).addScaledVector(aimDir(_n2),60));nzEnv(k);u.c.value.set('#ff5a2a').multiplyScalar(nt<.5?.55:1);if(bd)u.ta.value=u.rf.value=u.rg.value=0;u.hs.value.set(cw/2,ch/2);u.k.value=rr*fa;u.r.value=1;u.e.value=W.ammo[W.cur]>0?0:1;u.h.value=NA.h;}
+  TKE.value=nt<.5?.09*k:0;if(NA.on)nzMae(aimDir(_n2));camera.updateMatrixWorld(true);}
 // 銃口（世界の場所）：画面で見えている筒の先。スコープの銃は、弾の光が的をかくさないように、レンズの下のふちから出す
 function nzMz(o){const a=NA.a;if(!NA.on||!a||!a.ok||VEH.cur)return false;const z=a.h.mz,E=a.C.eye,d=z[2]-E[2],C=a.C;camera.updateMatrixWorld(true);o.set(-(z[0]-E[0])*NA.f,(C.r?-.82*C.r/(C.z-E[2])*d:z[1]-E[1])*NA.f,-d).applyMatrix4(camera.matrixWorld);return true;}
+// のぞいている先の、すぐ前（4m まで）に立った隊員は、その間だけ描かない（照準が、背中でふさがれる）。次のコマの始め（nzHand）で、もとにもどす
+const NZM=[];function nzMae(f){for(const n of NZM)if(n.m)n.m.root.visible=true;NZM.length=0;if(!f)return;const c=camera.position;for(const n of npcs){if(!n.alive||!n.m||!n.m.root.visible)continue;const x=n.pos.x-c.x,z=n.pos.z-c.z,h=Math.hypot(f.x,f.z)||1,a=(x*f.x+z*f.z)/h;if(a>-.4&&a<4&&Math.abs(x*f.z-z*f.x)/h<.9&&Math.abs(n.pos.y+1-c.y-a*f.y/h)<1.5){n.m.root.visible=false;NZM.push(n);}}}
 // 画面の十字と、黒いスコープの絵は、のぞいている間は出さない
 function nzHud(){const c=NA.on?1:0;if(last.nz!==c){last.nz=c;H.cross.style.opacity=c?0:1;}}
