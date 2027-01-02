@@ -167,7 +167,7 @@ function m26Shell(r,dt){const L=r.vel.length(),e=L*dt+.4,v=_mrk.copy(r.vel);if(L
   r.path=null;r.home=false;r.grav=r.up=0;r.vel.copy(v).multiplyScalar(.01);r.life=0;} // updateRockets が、この場所で爆発させる
 // ---- 音。1 つのファイルにまとめてある（作り方は asset/nushi/snd.py）
 const M26S={ld:0,lp:{}};
-async function m26SndLoad(){if(M26S.ld||!AC)return;M26S.ld=1;try{const b=await fetch('fp/nu/snd.bin').then(r=>{if(!r.ok)throw new Error('snd');return r.arrayBuffer();});armUnpack(b,(k,q,L)=>{SFX.buf['a_'+k]=q;SFX.off['a_'+k]=0;if(L)ARM.lp[k]=L;},(k,u)=>{if(!k.startsWith('v:'))return false;audioData().v[k.slice(2)]=u;return true;});}catch(e){console.warn('山の主の音',e);}}
+async function m26SndLoad(){if(M26S.ld||!AC)return;M26S.ld=1;nuSnd(()=>M26S.ld=0);try{const b=await fetch('fp/nu/snd.bin').then(r=>{if(!r.ok)throw new Error('snd');return r.arrayBuffer();});armUnpack(b,(k,q,L)=>{SFX.buf['a_'+k]=q;SFX.off['a_'+k]=0;if(L)ARM.lp[k]=L;},(k,u)=>{if(!k.startsWith('v:'))return false;audioData().v[k.slice(2)]=u;return true;});}catch(e){console.warn('山の主の音',e);}}
 function m26Snd(k,x,y,z,g,ref,rate){const n='a_nu_'+k;if(SFX.buf[n])playAt(n,new V3(x,y,z),{gain:g,ref,rate});else if(k==='step'){nz({f:120,f2:34,vol:.5,dur:1.1,att:.01});}else if(k==='roar')sfx.roar();}
 // ---- 毎コマ
 function m26Men(){const L=M26.men;L.length=0;if(!M26.ride){if(!P.downed)L.push(P);if(NET.on&&RP&&!RP.down)L.push(RP);for(const n of npcs)if(n.alive)L.push(n);}return L;}

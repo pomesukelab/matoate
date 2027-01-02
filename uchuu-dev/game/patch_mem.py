@@ -65,8 +65,12 @@ r("""  if(!AC)return;audioData();loadSfx();
 # 歌い出しの時刻は、前と同じ（最初のひと声が終わって .15 秒あと）。ほどき終わるのが遅れたときだけ、少しあと
 r("leadP=playClip(`q_sing_${S_}_${li}`);}\n","leadP=playClip(`q_sing_${S_}_${li}`);}\n  let leadT=AC.currentTime;leadP=leadP.then(d=>{leadT=AC.currentTime;return d;});\n")
 r("    const t0=AC.currentTime+Math.max(.1,(d||0)+.15);","    const t0=Math.max(AC.currentTime+.1,leadT+(d||0)+.15);")
-# ---- 地下の形（ほどくと 1 つ 33MB）。地下の作戦から離れて、別の作戦を始めたら返す。同じ作戦をもう一度始めるときのために、選んでいる間は持っている
-r("  clearMap();setEnv(type);defineBks();defineSuburbBks();","  clearMap();cwDrop();setEnv(type);defineBks();defineSuburbBks();")
-r("function buildWorld(type){\n","""function cwDrop(){if(!TXF||!CW||CW.keep)return;CW.J=[];CW.lt=[];CW.W=null;const q=CWK[selMission];for(const k in CW.d)if(k!==q)delete CW.d[k];for(const k in CW.b)if(k!==q&&!CW.ld[k])delete CW.b[k];}
+# ---- 別の作戦を始めたときに、前の作戦だけの物を返す（同じ作戦をもう一度始めるときは、持ったまま）
+# 地下の形（ほどくと 1 つ 33MB）と、作戦だけの音（fp/nu/snd*.bin。ほどくと 1 つ 4〜12MB。読み始めるときに nuSnd で、もう一度読めるようにもどす式を届けておく）
+r("  clearMap();setEnv(type);defineBks();defineSuburbBks();","  clearMap();if(TXF){cwDrop();nuDrop();}setEnv(type);defineBks();defineSuburbBks();")
+r("function buildWorld(type){\n","""function cwDrop(){if(!CW||CW.keep)return;CW.J=[];CW.lt=[];CW.W=null;const q=CWK[selMission];for(const k in CW.d)if(k!==q)delete CW.d[k];for(const k in CW.b)if(k!==q&&!CW.ld[k])delete CW.b[k];}
+var NUS=null;
+function nuSnd(f){(NUS||(NUS={m:stageIdx,L:[]})).L.push(f);}
+function nuDrop(){if(!NUS||NUS.m===stageIdx)return;for(const f of NUS.L)f();NUS=null;for(const k in SFX.buf)if(k.startsWith('a_nu_'))delete SFX.buf[k];}
 function buildWorld(type){
 """)

@@ -31,7 +31,7 @@ function m28Herd(n,ph){const r=RND$(),c=ph===2?rand(-.9,.9):r<.42?-.74:r<.68?.03
 // 群れが来る前に、谷の奥の森から鳥が飛び立って、頭の上を越えていく（part_nufx.js の鳥。飛び立つ所だけを、山の主の背中から、森へ変える）
 function m28Birds(n){const L=NFX.B,k=L.length;nfxBirds(M26.o,n,0,0,2.6);for(let i=k;i<L.length;i++){const b=L[i],z=rand(-168,-112),x=m28X(z)+rand(-90,70);b.on=1;b.p.set(x,groundY(x,z)+rand(7,16),z);b.v.set(rand(-3,3),rand(4,7),rand(1,5));b.yw=Math.atan2(b.v.x,b.v.z);}m26Snd('birds',m28X(-140),20,-140,.9,150,1);}
 // ---- 音（fp/nu/snd28.bin）：群れの地響き、飲む音、口から落ちる水。作り方は asset/nushi/snd28.py
-async function m28SndLoad(){if(M28B.ld||!AC)return;M28B.ld=1;try{const b=await fetch('fp/nu/snd28.bin').then(r=>{if(!r.ok)throw new Error('snd28');return r.arrayBuffer();});armUnpack(b,(k,q,L)=>{SFX.buf['a_'+k]=q;SFX.off['a_'+k]=0;if(L)ARM.lp[k]=L;});}catch(e){console.warn('通り道の音',e);}}
+async function m28SndLoad(){if(M28B.ld||!AC)return;M28B.ld=1;nuSnd(()=>M28B.ld=0);try{const b=await fetch('fp/nu/snd28.bin').then(r=>{if(!r.ok)throw new Error('snd28');return r.arrayBuffer();});armUnpack(b,(k,q,L)=>{SFX.buf['a_'+k]=q;SFX.off['a_'+k]=0;if(L)ARM.lp[k]=L;});}catch(e){console.warn('通り道の音',e);}}
 // 高い水柱（川に足が下りた所、口から落ちた水が川に当たる所）：弾が水に当たったときの絵（part_dust.js）を、山の主の大きさで使う
 const M28J={k:4,d:[.46,.50,.52],c:[.45,.52,.56],a:.92,z:1,t:1.7};
 function m28Jet(x,z,nx,nz,S,t,a){M28J.t=t;duAdd(x,.1,z,nx,1,nz,S,M28J,a);}
