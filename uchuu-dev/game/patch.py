@@ -5,10 +5,8 @@ def r(a,b,n=1):
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
 r('<title>宇宙防衛軍 写実版</title>','<title>宇宙防衛軍 VR試作</title>')
 r('<button class="go" id="enterBtn" type="button">作戦を選ぶ<i class="chev" aria-hidden="true"></i></button>','<button class="go" id="vrBtn" type="button" hidden>VRで遊ぶ</button> <button class="go" id="enterBtn" type="button">作戦を選ぶ<i class="chev" aria-hidden="true"></i></button>\n        <p class="note" id="vrNote" hidden style="white-space:pre-line;max-width:34em">VR版（試作）。Quest のコントローラーで遊びます。\n押すと作戦室に入ります。作戦、難易度、武器、設定は、VRの中で光線を当ててトリガーで選べます。操作は手元に表示されます。\n周りに物や人がいない場所で遊んでください。座ったままでも遊べます。気分が悪くなったら、すぐにやめてください。</p>')
-# 回復の箱は、赤い箱に白い十字（本人が選んだ。白地に赤い十字＝赤十字の標章は、法律で、許しなく使えない）。アーマーの箱も赤いので、回復の箱は、角を白くふちどる
-r("boxTex('#f6f3ec',x=>{x.fillStyle='#d7232a';x.fillRect(25,10,14,44);x.fillRect(10,25,44,14);})","boxTex('#c9151e',x=>{x.fillStyle='#c9151e';x.fillRect(4,27,6,10);x.fillRect(54,27,6,10);x.fillStyle=x.strokeStyle='#f6f3ec';x.lineWidth=5;x.strokeRect(2.5,2.5,59,59);x.fillRect(25.5,13,13,38);x.fillRect(13,25.5,38,13);x.strokeStyle='rgba(40,0,0,.3)';x.lineWidth=1;x.strokeRect(5.5,5.5,53,53);})")
+# 回復の箱は、写実版のままの、白い箱に赤い十字（本人の決定。緑の十字や赤い箱に変えない。差し替えを求められたら、写実版の healTex の boxTex(…) と、説明の文「白い箱（赤十字）で回復」を、ここで置き換える。隊員の救急ポーチのしるしは asset/hito/shirushi.py）
 r("draw(x);return new THREE.CanvasTexture(c);}","draw(x);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;}") # 前からあった誤り：色の直し（X.scan）が来るまでの間（Quest で 8 秒まで）、はじめて落ちた箱が白っぽく見えていた
-r('白い箱（赤十字）で回復、赤い箱「アーマー」で最大アーマーが上がる','赤い箱は2種類。白い十字（ふちも白い）で回復、白い矢印「アーマー」で最大アーマーが上がる')
 r("const V3=THREE.Vector3, Q=THREE.Quaternion, M4=THREE.Matrix4;","const V3=THREE.Vector3, Q=THREE.Quaternion, M4=THREE.Matrix4;\nconst VR={on:false,aim:new V3(0,0,1)}; // VR の状態。本体は「VR」の節\nconst QUEST=/OculusBrowser|Quest/i.test(navigator.userAgent);")
 r("const PHONE=coarse||/iPhone","const PHONE=coarse||QUEST||/iPhone")
 r("antialias:QLV>=2,","antialias:QLV>=2||QUEST,")

@@ -1,10 +1,10 @@
-# 救急ポーチの布のしるし（赤い地に白い十字）。bake_h.py が焼く絵はここの cross()
-# しるしだけを変えたとき：python3 shirushi.py   できあがった絵 uchuu/fp/hito/(p/)fuku_c.jpg の、しるしの所だけを塗り直す（約 2 秒。jpegtran が要る：apt-get install libjpeg-turbo-progs）
+# 救急ポーチの布のしるし（砂色の布に、暗い赤の十字）。bake_h.py が焼く絵はここの cross()
+# しるしだけを変えるとき：下の色（NU 布、JU 十字）か cross() を直して python3 shirushi.py   できあがった絵 uchuu/fp/hito/(p/)fuku_c.jpg の、しるしの所だけを塗り直す（約 2 秒。jpegtran が要る：apt-get install libjpeg-turbo-progs）
 #   しるしのある 8×8 の区画だけを入れかえるので、ほかの点は 1 つも変わらない。形や絵の並びを作り直したら、使わずに make.sh で焼く
 import os,subprocess,sys,tempfile,numpy as np
 from PIL import Image,ImageDraw
-RED,WHT=(150,20,26),(226,220,204) # 布なので、回復の箱の赤と白より、少し暗い
-def cross(): im=Image.new('RGB',(320,320),RED); d=ImageDraw.Draw(im); d.rectangle([125,50,195,270],fill=WHT); d.rectangle([50,125,270,195],fill=WHT); return im
+NU,JU=(150,132,98),(112,30,26) # 布、十字。服になじむように、回復の箱の白と赤より、くすんだ色
+def cross(): im=Image.new('RGB',(320,320),NU); d=ImageDraw.Draw(im); d.rectangle([125,50,195,270],fill=JU); d.rectangle([50,125,270,195],fill=JU); return im
 BOX=(1836.2,733.9,1862.7,762.5) # 2048 の絵の中の、布の四角（左、上、右、下）
 lin=lambda c:(np.asarray(c,float)/255.)**2.2; srgb=lambda c:np.clip(c,0,1)**(1/2.2)*255.
 NUNO=lin((0x8d,0x7a,0x57)) # ポーチの布の色
