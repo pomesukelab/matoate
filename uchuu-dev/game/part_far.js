@@ -178,12 +178,13 @@ function farCars(lines,n,sea){for(let k=0;k<n;k++){const i=fpick(lines),R0=ORG+P
 function farGround(kind,r0,r1,y,sea){let t=FGT[kind];if(!t){t=FGT[kind]=farAerial(kind);t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;}const S=512,P_=[],U=[],I=[];const q=(x0,x1,z0,z1)=>{if(sea!=null)x1=Math.min(x1,sea);if(x1<=x0)return;const i=P_.length/3;P_.push(x0,y,z1,x1,y,z1,x1,y,z0,x0,y,z0);U.push(x0/S,-z1/S,x1/S,-z1/S,x1/S,-z0/S,x0/S,-z0/S);I.push(i,i+1,i+2,i,i+2,i+3);};
   q(-r1,r1,r0,r1);q(-r1,r1,-r1,-r0);q(-r1,-r0,-r0,r0);q(r0,r1,-r0,r0);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P_,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();g.computeBoundingSphere();
   const m=new THREE.Mesh(g,farTexMat(t));m.matrixAutoUpdate=false;FAR.g.add(m);return m;}
-// ---- ずっと遠く：山並みと街の影。空と同じで、見る人に付いて動く。描く深さは「いちばん奥」にする
-const BGM_VS=`attribute vec4 col;varying vec4 vC;varying vec3 vD;varying vec2 vU;void main(){vC=col;vD=position;vU=uv;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=p;
+// ---- ずっと遠く：山並みと街の影。空と同じで、見る人に付いて動く。描く深さは「いちばん奥」にする。山並み 3 つと街の影は、少しずつ手前にずらす
+// （同じ深さだと、どちらが手前か決まらず、三角形の半分だけが消えて、とがった影が宙に浮いて見えた）
+const BGM_VS=`attribute vec4 col;varying vec4 vC;varying vec3 vD;varying vec2 vU;void main(){vC=col;vD=position;vU=uv;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=p;float L=(col.a>.5?3.+col.b:col.r>.9?0.:col.r>.5?1.:2.)*6e-7;
 #ifdef VRLIT
-gl_Position.z=p.w*.999986;
+gl_Position.z=p.w*(.999986-L);
 #else
-gl_Position.z=p.w*.9999996;
+gl_Position.z=p.w*(.9999996-L);
 #endif
 }`;
 const BGM_FS=`${FAR_LIT}uniform float fBz,fDk;varying vec4 vC;varying vec3 vD;varying vec2 vU;
@@ -223,7 +224,7 @@ function farBackdrop(type){const P_=[],C=[],U=[],I=[];const NA=HQN?720:360,sun=_
   ridge(460,.24,a=>sea(a)*(B[0]*(.3+.95*Math.pow(rg(a,4.6,21.7),2))+.005*N(a,26,9)));
   const G={city:1,highrise:1,port:1}[type];
   if(G){FR=mulberry32(4242);const R=440;let a=0;while(a<Math.PI*2){const w=fr(.004,.016),cl=Math.max(dir(a,-.7,.5),dir(a,1.9,.35),dir(a,3.6,.4)*.8),sm=sea(a);let h=(.007+.012*FR()+cl*.05*Math.pow(FR(),2.2))*(sm<.5?0:1);if(h>0){const i=P_.length/3,x0=Math.cos(a)*R,z0=Math.sin(a)*R,x1=Math.cos(a+w)*R,z1=Math.sin(a+w)*R,lit=fr(.25,.7);
-        P_.push(x0,-.05*R,z0,x1,-.05*R,z1,x1,h*R,z1,x0,h*R,z0);const n=Math.round(w*420),m=Math.round((h+.05)*340),u0=FR()*99|0;for(const [u,v] of [[0,0],[n,0],[n,m],[0,m]]){C.push(.02+.2*FR(),lit,0,1);U.push(u0+u,v);}I.push(i,i+2,i+1,i,i+3,i+2);}a+=w*fr(.7,1.5);}}
+        P_.push(x0,-.05*R,z0,x1,-.05*R,z1,x1,h*R,z1,x0,h*R,z0);const n=Math.round(w*420),m=Math.round((h+.05)*340),u0=FR()*99|0;for(const [u,v] of [[0,0],[n,0],[n,m],[0,m]]){C.push(.02+.2*FR(),lit,i>>2&1,1);U.push(u0+u,v);}I.push(i,i+2,i+1,i,i+3,i+2);}a+=w*fr(.7,1.5);}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P_,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('col',new THREE.BufferAttribute(new Uint8Array(C.map(v=>clamp(v,0,1)*255)),4,true));g.setIndex(I);
   if(!FAR.bgM){FAR.bgM=new THREE.ShaderMaterial({uniforms:Object.assign({},REALFOGU,FU),vertexShader:BGM_VS,fragmentShader:BGM_FS,side:THREE.DoubleSide,fog:false});}
   const m=FAR.bg=new THREE.Mesh(g,FAR.bgM);m.frustumCulled=false;m.renderOrder=3;m.matrixAutoUpdate=false;FAR.g.add(m);}

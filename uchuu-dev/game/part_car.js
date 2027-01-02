@@ -8,7 +8,7 @@
       const a=cv(S,T);a.drawImage(i,0,0);const g=(sx,f)=>{const x=cv(h,g_);x.drawImage(i,sx,T,h,g_,0,0,h,g_);x.globalCompositeOperation='multiply';x.fillStyle=f;x.fillRect(0,0,h,g_);return x;},k=g(0,'#f00');k.globalCompositeOperation='lighter';k.drawImage(g(h,'#0f0').canvas,0,0);set(A,a.canvas);set(B,k.canvas);i.close&&i.close();}).catch(()=>{});
     const m=CBM[e]=new THREE.MeshStandardMaterial({map:A,vertexColors:true}),U=m.userData.K={value:B};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{cbK:U,cbS:CBS,rpNight:RPN});
       sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform sampler2D cbK;uniform float cbS,rpNight;\nvoid main() {vec2 cbM=texture2D(cbK,vUv).rg;float cbG=min(cbM.g*1.3334,1.),cbL=smoothstep(.81,.94,cbM.g),cbN=cbG*(1.-cbM.r);\n')
-        .replace('#include <color_fragment>','diffuseColor.rgb+=srgbL(vColor)*cbM.r;')
+        .replace('#include <color_fragment>','diffuseColor.rgb+=srgbL(vColor.rgb)*cbM.r;')
         .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.86,.24,cbG)-.1*cbN;')
         .replace('#include <metalnessmap_fragment>','float metalnessFactor=cbN*smoothstep(.16,.42,dot(diffuseColor.rgb,vec3(.3333)))*(1.-cbL)*.85;')
         .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=texelColor.rgb*cbL*max(0.,rpNight-.12)*'+(QUEST?'1.1':'5.')+';')
