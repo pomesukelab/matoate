@@ -129,7 +129,7 @@ function mineAdd(id,x,y,z,nx,ny,nz,w,own){const g=armItem('MN',3.4);g.position.s
 function mineOff(m){scene.remove(m.g);const i=ARM.mines.indexOf(m);if(i>=0)ARM.mines.splice(i,1);}
 function mineStep(m,dt){m.t+=dt;const on=m.t>.8,b=(m.t%(on?1.1:.22))<.09;if(b){const s=on?.20:.12;_am1.set(m.x,m.y,m.z).addScaledVector(m.n,.13);adLine(_am2.copy(_am1).addScaledVector(_amY,-s),_am3.copy(_am1).addScaledVector(_amY,s),s*2,s*2,1,on?.12:.6,.08,2.2,2.2);}
   if(!m.own||!on)return;if((m.c-=dt)<=0){m.c=.1;for(const e of enemies){if(e.dead||e.hidden)continue;const dx=e.pos.x-m.x,dy=e.pos.y+1.2*e.s-m.y,dz=e.pos.z-m.z,R=4.2+e.r*.5;if(dx*dx+dy*dy+dz*dz<R*R){mineBoom(m);return;}}}if(m.t>90){airEv('mx',m.id);mineOff(m);}}
-function mineBoom(m){airEv('mx',m.id);mineOff(m);explode(new V3(m.x,m.y,m.z).addScaledVector(m.n,.35),m.w.radius,m.w.dmg);}
+function mineBoom(m){airEv('mx',m.id);mineOff(m);explode(new V3(m.x,m.y,m.z).addScaledVector(m.n,.35),m.w.radius,m.w.dmg,m.sr);}
 // ---- セントリーガン：置くと立ち上がり、近くの敵を自動で撃つ
 const TURS=1.3; // 大きさ
 function turAdd(x,y,z,yaw,w,own){const T={x,y,z,yaw,hy:yaw,hp:0,w,own,t:w.life,k:0,cd:.6,rt:0,tgt:null,fl:0,kk:0,g:new THREE.Group(),h:null};T.g.position.set(x,y,z);T.g.rotation.y=yaw;T.g.visible=false;scene.add(T.g);ARM.turs.push(T);const L=ARM.turs.filter(q=>q.own===own);if(L.length>w.mag)turOff(L[0]);

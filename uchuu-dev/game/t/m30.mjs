@@ -13,10 +13,10 @@ await J(`(()=>{renderer.setAnimationLoop(null);const r=REALX.render.bind(REALX);
   if(KT>.5/k){const c=enemies.filter(ok);if(c.length){c.sort((a,b)=>D(a)-D(b));KT=0;const e=c[0],q=e.run;hurtEnemy(e,e.maxhp*.51,new V3(0,0,1),4);if(q&&e.run&&!e.dead)window.NOHIT=(window.NOHIT||0)+1;}}
   let g=null,r=1.2;const t=B.tk&&v.ts>=1.74&&v.tp<1;let pier=-1,m=1e9;for(let i=0;i<6;i++){const K=m30K(i);if(!K||K.st||!B.at[i])continue;const q=v.hp[i]-B.at[i]*3;if(q<m){m=q;pier=i;}}if(pier>=0){WK.p=pier;WK.pt=3;}else if((WK.pt-=dt)>0&&!m30K(WK.p).st)pier=WK.p;
   const need=SK.ph===4&&v.sb<3||t?1:pier>=0&&!lazy?-1:0,Y=P.pos.y,sx=P.pos.x<H.xa+.2&&P.pos.x>H.R0-1.2,mid=!up&&sx&&Y>.12&&H.ZS.some(z=>P.pos.z>z-3.5&&P.pos.z<z+18.5);
-  if(need===1&&!up||need===-1&&(up||mid)){const s=m27Stair(P);if(s){const Z=s[0][1],X0=H.R0+1.7;r=.35;if(need<0)g=up?(Math.abs(P.pos.z-Z)>.9?{x:H.xa+1.6,z:Z}:{x:X0,z:Z}):{x:X0,z:s[1][1]-2.4};
+  if(need===1&&!up||need===-1&&(up||mid)){const s=m27Stair(P,need===1&&SK.ph===4&&B.bus?B.bus.z:null);if(s){const Z=s[0][1],X0=H.R0+1.7;r=.35;if(need<0)g=up?(Math.abs(P.pos.z-Z)>.9?{x:H.xa+1.6,z:Z}:{x:X0,z:Z}):{x:X0,z:s[1][1]-2.4};
     else{const zb=s[1][1],on=sx&&P.pos.z>zb-1&&Math.abs(Y-clamp((P.pos.z-zb)/(Z-zb),0,1)*H.H)<1.6;g=!on?(P.pos.z>zb-1.4?{x:P.pos.x>X0?H.xa+1.5:H.R0-3.4,z:P.pos.z>zb+1&&Math.abs(P.pos.x-X0)<1.9?P.pos.z-1:zb-3}:{x:X0,z:zb-1.6}):P.pos.z<Z-.8?{x:X0,z:Z}:{x:H.xa+2,z:Z};if(!on&&Math.hypot(X0-P.pos.x,zb-1.6-P.pos.z)<1.1)g={x:X0,z:Z};}}}
   else if(SK.ph===4&&v.sb<4&&B.bus){const c=B.bus;g=v.sb===0?{x:c.x-1,z:c.z-c.l-6}:v.sb<3?{x:H.cx,z:Math.max(c.z-c.l-11,M30C.END-30)}:{x:H.xa+2,z:P.pos.z};r=1;}
-  else if(t){g={x:B.tk.x-.6,z:B.tk.z-3};if(m30Box(B.tk,P.pos,[0,0])<1.4)g=null;}
+  else if(t){g={x:B.tk.x-.6,z:B.tk.z-3};r=.3;if(m30Box(B.tk,P.pos,[0,0])<1.4)g=null;}
   else if(pier>=0&&!lazy){g={x:H.cx-7.5,z:m30Z(pier)};r=5;if(P.pos.x<H.xa+.9&&H.ZS.some(z=>P.pos.z>z-4&&P.pos.z<z+21)){g={x:H.xa+2.2,z:P.pos.z-.6};r=.2;}}
   joy.vx=joy.vy=0;const q=WK;if(g){const dx=g.x-P.pos.x,dz=g.z-P.pos.z,l=Math.hypot(dx,dz);if(l>r){if(q.gx===undefined||Math.hypot(g.x-q.gx,g.z-q.gz)>2.5){q.gx=g.x;q.gz=g.z;q.l=l;q.t=0;q.a=0;}if(l<q.l-.6){q.l=l;q.t=0;}else if((q.t+=dt)>.9){q.t=0;q.l=l;q.a=.7;q.n++;if(P.onGround)jump();}q.a-=dt;const A=q.a>0?(q.n&1?1.1:-1.1):0;P.yaw=Math.atan2(dx,dz);joy.vx=-Math.sin(A);joy.vy=-Math.cos(A);}}return true;};return 1;})()`);
 const wait=async(s,n=120)=>{for(let i=0;i<n;i++){if(await J(s))return true;await S(500);}return false;};
