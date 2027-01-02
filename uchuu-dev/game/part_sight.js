@@ -77,8 +77,8 @@ function sgMake(){if(SG.ring)return;const g=new THREE.PlaneGeometry(2.3,2.3);g.r
   m.renderOrder=49;m.frustumCulled=false;m.visible=false;m.layers.mask=7;scene.add(m);}
 function sgZone(pr){const on=SG.on&&SG.k==='mlrs';if(!on){if(SG.ring)SG.ring.visible=false;return;}sgMake();const r=SG.ring,U=r.material.uniforms;r.visible=true;r.position.copy(SG.p);r.position.y+=.12;r.scale.setScalar(sgR(SG.d));U.c.value.set(SG.e?SGN:SGC);U.a.value=(SG.r<1||SG.e||SG.w?.5:1)*(pr?1:.7);U.s.value=SG.w?1:0;}
 // ---- スマホと PC：視点を決めたあとに、画面の上の場所を求めて絵を動かす
-function sgFrame(dt){if(VR.on)return;const v=VEH.cur,T=!!v&&VTanks.has(v);if(T!==COx){COx=T;H.cross.style.visibility=T?'hidden':'';}const on=T&&sgState(dt);if(!T)SG.on=false;const e=SG.cv,tn=Math.tan(camera.fov*Math.PI/360),pr=on&&sgPeer(v);sgZone(pr);gnrFrame(v,pr&&gnrOn(v));
-  if(!on){if(e&&!e.hidden){e.hidden=true;SG.key='';}return;}
+function sgFrame(dt){if(VR.on)return;const v=VEH.cur,T=!!v&&VTanks.has(v);if(T!==COx){COx=T;H.cross.style.visibility=T?'hidden':'';}const on=T&&sgState(dt);if(!T)SG.on=false;const e=SG.cv,tn=Math.tan(camera.fov*Math.PI/360),pr=on&&sgPeer(v);sgZone(pr);gnrFrame(v,pr&&gnrOn(v));const nz=nzMgFrame(v);
+  if(!on||nz){if(e&&!e.hidden){e.hidden=true;SG.key='';}return;}
   if(!e){const c=SG.cv=document.createElement('canvas');c.className='hud';c.id='vsight';c.style.cssText='left:0;top:0;will-change:transform';H.cross.parentNode.insertBefore(c,H.cross);}
   if(!SG.W){const z=viewSize();SG.W=z[0];SG.H=z[1];}camera.updateMatrixWorld();const W=SG.W,Hh=SG.H,gs=pr&&gnrOn(v),q=_g1.copy(SG.p).applyMatrix4(camera.matrixWorldInverse),bk=q.z>-.1;let x=q.x/Math.max(.1,-q.z)/(tn*camera.aspect),y=q.y/Math.max(.1,-q.z)/tn,k=gs?'pip':pr?SG.k:SG.k==='mg'?'tmg':'tgn',a=0;const tp=!gs&&!pr;
   if(bk){const m=Math.hypot(q.x,q.y)||1;x=q.x/m*9;y=q.y/m*9;}if(gs)GNR.w=SG.k==='mlrs'?SG.w:bk||Math.hypot(x*W,y*Hh)/2/GNR.R>.045;const px=x*W/2,py=y*Hh/2,m=gs?Math.hypot(px/Math.min(GNR.R*1.16,W/2-16),py/Math.min(GNR.R*1.16,Hh/2-16)):Math.max(Math.abs(x)/.94,Math.abs(y)/.90);if(bk||m>1){x/=m;y/=m;a=Math.atan2(-y*Hh,x*W);k='edge';}

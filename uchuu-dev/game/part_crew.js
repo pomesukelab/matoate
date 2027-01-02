@@ -2,7 +2,7 @@
 // 席は 1＝運転と主な武器、2＝機銃。先に乗った人が 1、あとの人が 2（先の人が機銃を使っていれば逆）。その車両に一人だけのときは 1 で、機銃も使える。
 // 席を決めるのは部屋を作った側。動きは運転している側が決めて 1 秒に 20 回送り、もう一方は少し遅らせてなめらかにつなぐ。装甲は部屋を作った側が数える。
 // h,g＝部屋を作った側と参加した側の席、hv,gv＝乗っている車両の番号（VEH.list の順）。車両ごとの受け取りの記録は v.co
-var CO={h:0,g:0,hv:0,gv:0,mg:{y:0,p:.1,r:0,a:200,on:0,t:0},id:0,nf:0,rq:0,sink:[0,0],lt:0};
+var CO={h:0,g:0,hv:0,gv:0,mg:{y:0,p:.1,r:0,a:200,on:0,t:0},id:0,nf:0,rq:0,sink:[0,0],lt:0,zk:0};
 const coIsG=()=>NET.role==='guest',coMe=()=>NET.on?(coIsG()?CO.g:CO.h):0,coMyI=()=>coIsG()?CO.gv:CO.hv,coMaI=()=>coIsG()?CO.hv:CO.gv;
 const coMaR=()=>NET.on?(coIsG()?CO.h:CO.g):0,coMaV=()=>coMaR()?VEH.list[coMaI()]||null:null; // 相方の席と車両（別の車両でも）
 const coMate=()=>coMaR()&&coMe()&&coMyI()===coMaI()?coMaR():0; // 同じ車両にいる相方の席
@@ -83,15 +83,16 @@ function coCrew(dt){const u=coMaV(),T=u&&VTanks.get(u);
 function coFrame(dt){if(!VTanks.size&&TK.ld!==2)return;tkFrame(dt);coCrew(dt);}
 // ---- スマホの視点：機銃では、撃つ人のすぐ後ろ。ズームで銃の照準をのぞく
 // 一人称（「視点：一人称」のとき）：ハッチから上半身を出した人の目。揺れは車体といっしょ、向きは狙いのまま
-function coFpv(dt,T,v,S,f){const eye=S.y+(v.mg?.70:.76);CO.zk=(CO.zk||0)+((G.zoom?1:0)-(CO.zk||0))*Math.min(1,dt*10);const k=CO.zk,z=v.mg?k:0,sn=v.kind==='tank'?CO.sink[mgMe()]:0;camOff.dist=.3;if(k>.35)player.visible=false;
+const coZk=dt=>{const g=G.zoom?1:0;CO.zk+=(g-CO.zk)*Math.min(1,dt*10);if(Math.abs(g-CO.zk)<.004)CO.zk=g;return CO.zk;}; // のぞき具合：0 ふだん、1 のぞいている
+function coFpv(dt,T,v,S,f){const eye=S.y+(v.mg?.70:.76),k=coZk(dt),z=v.mg?k:0,sn=v.kind==='tank'?CO.sink[mgMe()]:0;camOff.dist=.3;if(k>.35)player.visible=false;
   camera.position.copy(_k1.set(S.x,eye-sn*.62-.10*z,S.z).applyMatrix4(S.par.matrixWorld)).addScaledVector(f,S.sit?0:.03-.13*z);
-  const sh=reduceMotion?G.shake*.2:G.shake*.4;if(sh>0){camera.position.x+=rand(-sh,sh)*.3;camera.position.y+=rand(-sh,sh)*.3;camera.position.z+=rand(-sh,sh)*.3;}camera.lookAt(tmpA.copy(camera.position).add(f));
-  const asp=camera.aspect||1,minV=2*Math.atan(Math.tan(84*Math.PI/360)/asp)*180/Math.PI,fov=G.zoom?(v.mg?38:24):clamp(Math.max(70,minV),70,96);if(Math.abs(camera.fov-fov)>.1){camera.fov+=(fov-camera.fov)*Math.min(1,dt*12);camera.updateProjectionMatrix();}return true;}
+  const sh=reduceMotion?G.shake*.2:G.shake*.4;if(sh>0){camera.position.x+=rand(-sh,sh)*.3;camera.position.y+=rand(-sh,sh)*.3;camera.position.z+=rand(-sh,sh)*.3;}camera.lookAt(tmpA.copy(camera.position).add(f));if(v.mg)nzMgCam(T,f,k);
+  const asp=camera.aspect||1,minV=2*Math.atan(Math.tan(84*Math.PI/360)/asp)*180/Math.PI,fov=G.zoom?(v.mg?nzFov(asp):24):clamp(Math.max(70,minV),70,96);if(Math.abs(camera.fov-fov)>.1){camera.fov+=(fov-camera.fov)*Math.min(1,dt*12);camera.updateProjectionMatrix();}return true;}
 function coCam(dt){const v=VEH.cur,T=v&&VTanks.get(v);if(!T)return false;if(gnrCam(dt,T,v))return true;if(!v.mg&&!FPV)return false;const S=vkMine(T),f=aimDir(tmpF);rightV(tmpR);S.par.updateWorldMatrix(true,false);if(FPV)return coFpv(dt,T,v,S,f);const e=_k1.set(S.x,S.y,S.z).applyMatrix4(S.par.matrixWorld);
-  CO.zk=(CO.zk||0)+((G.zoom?1:0)-(CO.zk||0))*Math.min(1,dt*10);const k=CO.zk;camOff.dist=2.9*(1-k)+.3;if(k>.35)player.visible=false; // のぞいている間は、自分の体を描かない
+  const k=coZk(dt);camOff.dist=2.9*(1-k)+.3;if(k>.35)player.visible=false; // のぞいている間は、自分の体を描かない
   const ck=1-k,cb=vkD(v).cb||[2.22,1.48,.40];camera.position.set(e.x,e.y+.60+(cb[1]-.60)*ck,e.z).addScaledVector(f,-.13-cb[0]*ck).addScaledVector(tmpR,cb[2]*ck);{const gy=groundY(camera.position.x,camera.position.z)+.4;if(camera.position.y<gy)camera.position.y=gy;}
-  const sh=reduceMotion?G.shake*.3:G.shake*.6;if(sh>0){camera.position.x+=rand(-sh,sh)*.3;camera.position.y+=rand(-sh,sh)*.3;camera.position.z+=rand(-sh,sh)*.3;}camera.lookAt(tmpA.copy(camera.position).add(f));
-  const asp=camera.aspect||1,minV=2*Math.atan(Math.tan(84*Math.PI/360)/asp)*180/Math.PI,fov=G.zoom?38:clamp(Math.max(66,minV),66,96);if(Math.abs(camera.fov-fov)>.1){camera.fov+=(fov-camera.fov)*Math.min(1,dt*12);camera.updateProjectionMatrix();}return true;}
+  const sh=reduceMotion?G.shake*.3:G.shake*.6;if(sh>0){camera.position.x+=rand(-sh,sh)*.3;camera.position.y+=rand(-sh,sh)*.3;camera.position.z+=rand(-sh,sh)*.3;}camera.lookAt(tmpA.copy(camera.position).add(f));nzMgCam(T,f,k);
+  const asp=camera.aspect||1,minV=2*Math.atan(Math.tan(84*Math.PI/360)/asp)*180/Math.PI,fov=G.zoom?nzFov(asp):clamp(Math.max(66,minV),66,96);if(Math.abs(camera.fov-fov)>.1){camera.fov+=(fov-camera.fov)*Math.min(1,dt*12);camera.updateProjectionMatrix();}return true;}
 let COx=false; // 車両に乗っている間はクロスヘアを隠す。砲や機銃が今向いている所の印は part_sight.js
 // ---- スマホの表示：武器の名前とボタン
 function coHud(){if(VR.on)return;const v=VEH.cur,t=!!v&&VTanks.has(v),b=$('bSwap');if(b.dataset.w===undefined)b.dataset.w=b.textContent;const D=t&&vkD(v),s=!t?b.dataset.w:coMate()?'席替え':v.mg?{'機関砲':'砲塔','運転席':'運転','ロケット':'砲撃'}[D.gun]||D.gun:'機銃';if(b.textContent!==s)b.textContent=s;

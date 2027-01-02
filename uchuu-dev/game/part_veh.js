@@ -74,7 +74,7 @@ class VCar{constructor(v){const D=this.D=VKD[v.kind];this.v=v;const R=this.root=
     if(D.pm)sgHold(this,v,me,D.pm[0],D.pm[1]);if(D.tur){this.tur.rotation.y=v.turYaw-v.yaw;if(this.raise)this.raise(v.pitch);else this.gun.rotation.x=-v.pitch;if(this.brl){const e=this.rec;this.brl.position.z=this.bz0-.17*(e>.7?(1-e)/.3:Math.pow(e/.7,1.5));}
       if(this.rk){const n=v.mag===undefined?12:v.rl>0?Math.floor(12*clamp(1-v.rl/D.rl,0,1)):v.mag,f=12-clamp(n,0,12);if(f!==this.fired){this.fired=f;const g=this.rk.geometry,o=g.userData.off;this.rk.visible=f<12&&!this.pk;for(const q of new Set([g,this.rk.userData.shG]))if(q.userData.off)q.setDrawRange(q.userData.off[f],q.userData.off[12]-q.userData.off[f]);}}}
     if(this.whl)this.whl.rotation.z=-(v.st||0)*3.2;if(this.man){if(this.mw>0){if(!--this.mw){this.man.scale.setScalar(1);this.man.frustumCulled=true;}}else this.man.visible=!v.dead&&on&&!vkDriver(v);}if(!v.dead)mgPose(this,dt,me);
-    const c=camera.position,dx=v.pos.x-c.x,dz=v.pos.z-c.z,d=Math.hypot(dx,dz);R.visible=d<300;if(!R.visible)return;const near=PH.on&&!VR.on?me&&FPV:me&&(VR.on||FPV);const ph=PH.on&&!VR.on,q=VR.on?VW.lq||1:1,l=near||d<(ph?4.5:6)?0:d<(ph?9:13)*q?1:d<(ph?20:30)*q?2:3;this.detail(l,d>9);this.mgLod(near&&v.mg?0:ph?(d<9?1:2):near||d<7?0:d<14*q?1:2);this.park(l);
+    const c=camera.position,dx=v.pos.x-c.x,dz=v.pos.z-c.z,d=Math.hypot(dx,dz);R.visible=d<300;if(!R.visible)return;const near=PH.on&&!VR.on?me&&FPV:me&&(VR.on||FPV);const ph=PH.on&&!VR.on,q=VR.on?VW.lq||1:1,l=near||d<(ph?4.5:6)?0:d<(ph?9:13)*q?1:d<(ph?20:30)*q?2:3;this.detail(l,d>9);this.mgLod(near&&v.mg||nzUp(v,me)?0:ph?(d<9?1:2):near||d<7?0:d<14*q?1:2);this.park(l);
     if(this.gl)this.gl.material.opacity=me&&!v.mg&&(VR.on||FPV)?.13:.26;
     if(mv||this.st0!==v.st||!this.set){this.set=true;this.st0=v.st;this.sp+=v.spd*dt/W.r;let j=0;const tt=Math.tan(this.tp),rr=Math.tan(this.tr);for(const z of W.z)for(const s of [1,-1]){const f=v.dead?0:F(z,s*W.x)-(v.pos.y+tt*z+rr*s*W.x),t=clamp(f,-.13,.15)+(sp>1?Math.sin(this.sp*2.3+z*3+s)*.010:0);this.dy[j]+=((v.dead?-.05:t)-this.dy[j])*Math.min(1,dt*18);j++;}this.wheels(!this.sset);this.sset=1;}}
   // 止まっていて、だれも乗っていない間：砲塔まわり（偵察車は車体とハンドル）を、1 つにまとめた形で描く
@@ -85,7 +85,7 @@ class VCar{constructor(v){const D=this.D=VKD[v.kind];this.v=v;const R=this.root=
       if(!this.pm){const m=this.pm=this.mk(g,this.pl[0].material,B);m.castShadow=true;m.receiveShadow=!VR.on;m.userData.tk=true;m.userData.shG=VKA.pk.get(v.kind+3);}this.pm.geometry=g;if(!this.pk){this.pk=true;this.pm.visible=true;for(const o of this.pl)o.visible=false;}}
     else this.unpark();}
   unpark(){if(!this.pk)return;this.pk=false;this.pm.visible=false;for(const o of this.pl)o.visible=true;this.fired=-1;}
-  mgLod(l){const Q=tkLods();if(!Q||l===this.lmg&&this.nmg===this.G.length)return;this.lmg=l;this.nmg=this.G.length;const s=!PH.on||VR.on||l<2;for(const m of this.G)m.M.forEach((o,i)=>{o.userData.shG=Q.M[i][2];o.geometry=Q.M[i][l];o.castShadow=s||!i;});}}
+  mgLod(l){const Q=tkLods();if(!Q||l===this.lmg&&this.nmg===this.G.length&&this.nv===VR.on)return;this.lmg=l;this.nmg=this.G.length;this.nv=VR.on;const F=nzLod(Q);const s=!PH.on||VR.on||l<2;for(const m of this.G)m.M.forEach((o,i)=>{o.userData.shG=F[i][2];o.geometry=F[i][l];o.castShadow=s||!i;});}}
 // 運転席に人が座っているか（座っていれば、動かない隊員は出さない）
 function vkDriver(v){const me=VEH.cur===v&&!v.mg,ma=NET.on&&coMaV()===v&&(coMate()?coMaR()===1:!CO.mg.on);return me||ma;}
 // ---- 席：場所と、いっしょに動く部品。mine＝自分、role＝1 運転と主な武器・2 機銃、mg＝機銃についているか
@@ -177,8 +177,8 @@ function vkJoin(L){let n=0,m=0;const S=L.map(([g,M])=>{const I=g.index.array,mp=
   const h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.BufferAttribute(P,3));h.setAttribute('normal',new THREE.BufferAttribute(N,4,true));h.setAttribute('tg',new THREE.BufferAttribute(T,4,true));h.setAttribute('uv',new THREE.BufferAttribute(U,2,true));h.setIndex(new THREE.BufferAttribute(X,1));h.computeBoundingSphere();h.userData.keep=true;return h;}
 // ---- 使っていない機銃（5 部品 × 台数）は、休んでいる姿勢のまま、まとめて 1 回で描く
 let VKM=null;
-function vkRest(){const Q=TK.ld===2&&tkLods();if(!Q)return;if(!VKM){const p=TK.M.meta.part.piv,A=new M4(),B=new M4().makeTranslation(p[0],p[1],p[2]).multiply(_wm.makeRotationX(-.10)).multiply(_wm2.makeTranslation(-p[0],-p[1],-p[2])),g=[1,2].map(l=>vkJoin(Q.M.map((x,i)=>[x[l],i?B:A])));
-    VKM=g.map(h=>{const o=new THREE.InstancedMesh(h,TK.M.mat,8);o.frustumCulled=false;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);o.castShadow=VR.on;o.receiveShadow=!VR.on;o.userData.tk=true;o.userData.shG=g[1];o.count=0;o.visible=false;scene.add(o);return o;});}
+function vkRest(){const Q=TK.ld===2&&tkLods();if(!Q)return;if(VKM&&VKM.vr!==VR.on){for(const o of VKM){scene.remove(o);o.geometry.dispose();}VKM=null;}if(!VKM){const p=TK.M.meta.part.piv,A=new M4(),B=new M4().makeTranslation(p[0],p[1],p[2]).multiply(_wm.makeRotationX(-.10)).multiply(_wm2.makeTranslation(-p[0],-p[1],-p[2])),g=[1,2].map(l=>vkJoin(nzLod(Q).map((x,i)=>[x[l],i?B:A])));
+    VKM=g.map(h=>{const o=new THREE.InstancedMesh(h,TK.M.mat,8);o.frustumCulled=false;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);o.castShadow=VR.on;o.receiveShadow=!VR.on;o.userData.tk=true;o.userData.shG=g[1];o.count=0;o.visible=false;scene.add(o);return o;});VKM.vr=VR.on;}
   const n=[0,0];for(const [v,T] of VTanks)for(const m of T.G){const r=!v.dead&&T.root.visible&&T.lmg>0&&!m.use&&Math.abs(wrapPi(m.y-m.S.s))<.004&&Math.abs(m.p-.10)<.004&&m.rc<.01;if(m.Y.visible===r)m.Y.visible=!r;if(r){const k=T.lmg-1;m.Y.updateWorldMatrix(true,false);if(n[k]<8)VKM[k].setMatrixAt(n[k]++,m.Y.matrixWorld);}}
   VKM.forEach((o,k)=>{o.count=n[k];o.visible=n[k]>0;if(n[k])o.instanceMatrix.needsUpdate=true;});}
 // ---- 毎コマ：ロケット弾の絵、隊員の押し出し、絵を 1 枚ずつ GPU へ送る
