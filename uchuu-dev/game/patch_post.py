@@ -50,3 +50,8 @@ r(" float n=h12(gl_FragCoord.xy+fract(time*7.31)*917.)-.5;s+=n*grain*(.35+.65*(1
 r(" gl_FragColor=vec4(clamp(s,0.,1.),1.);\n if(dbg>.5)"," s=clamp(s,0.,1.);gl_FragColor=vec4(s,dot(s,vec3(.299,.587,.114)));\n if(dbg>.5)")
 # 6 ふちのなめらかさ：明るさは 5 で書いた物を読む
 r("float L(vec2 p){return dot(texture2D(t,p).rgb,vec3(.299,.587,.114));}\nvoid main(){vec2 uv=vUv;vec3 rgbM=texture2D(t,uv).rgb;float lM=dot(rgbM,vec3(.299,.587,.114));","float L(vec2 p){return texture2D(t,p).a;}\nvoid main(){vec2 uv=vUv;vec4 cM=texture2D(t,uv);vec3 rgbM=cM.rgb;float lM=cM.a;")
+# 7 手持ちの銃のスコープをのぞいている間は、レンズの外をぼかす（黒くかくさない。part_nozo.js の NZB・NZA）。のぞいていないときは、1 つの比べ算だけ
+r("vig:{value:.32},grain:{value:0},ca:{value:0},time:{value:0},res:","nz:{value:new THREE.Vector4(.5,.5,0,0)},na:{value:1},vig:{value:.32},grain:{value:0},ca:{value:0},time:{value:0},res:")
+r("uniform vec3 wb;uniform vec2 res;varying vec2 vUv;\nuniform float toe;","uniform vec3 wb;uniform vec4 nz;uniform float na;varying vec2 vUv;\nuniform float toe;")
+r(" col=mix(col,bl,bk);\n"," col=mix(col,bl,bk);if(nz.w>0.)col=mix(col,bl/${TQ.bl.toFixed(1)},smoothstep(nz.z*1.015,nz.z*1.10,length((uv-nz.xy)*vec2(na,1.)))*nz.w);\n")
+r("  const compMat=pm(`uniform sampler2D tC,tD,tAO,tB;","  X.nz=[CU.nz,CU.na];const compMat=pm(`uniform sampler2D tC,tD,tAO,tB;")

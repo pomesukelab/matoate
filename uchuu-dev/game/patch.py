@@ -305,6 +305,7 @@ exec(open('patch_nerai.py',encoding='utf-8').read()) # ロケット弾が、狙�
 exec(open('patch_kowa.py',encoding='utf-8').read()) # 高架道路、神社、塔などが壊れる
 exec(open('patch_sk.py',encoding='utf-8').read()) # 27 番から先の作戦
 exec(open('patch_den.py',encoding='utf-8').read()) # 区画ごとの電気
+exec(open('patch_nozo.py',encoding='utf-8').read()) # ズームで、武器に付いた照準器をのぞく
 exec(open('patch_mem.py',encoding='utf-8').read()) # 使い終わった絵と声を返して、iPhone の記憶を減らす
 exec(open('patch_kidou.py',encoding='utf-8').read()) # 起動に失敗したときの備え
 exec(open('patch_oto.py',encoding='utf-8').read()) # 作戦を終えたあとに、戦場の音を残さない

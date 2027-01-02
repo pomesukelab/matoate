@@ -66,3 +66,55 @@ function nzMgCam(T,f,k){const m=T.my;if(VR.on||!(k>.001)||!m)return;const S=m.S,
 // 毎コマ（sgFrame から）：ガラスと印。のぞいているのが自分の機銃のときだけ出す
 function nzMgFrame(v){TKE.value=0;if(!v)CO.zk=0;const T=v&&v.mg&&VTanks.get(v),k=T&&!VR.on&&SG.on&&SG.k==='mg'?CO.zk:0,g=NZ.gl;NZ.mg=k;if(!(k>.02)){if(g)g.visible=false;return false;}
   const p=TK.M.meta.part.piv,o=nzPane(),u=NZ.u,m=T.my;if(!TK.lod&&m.M[1].geometry===TK.M.g[1]){const f=NZ.f||(NZ.f=[nzRecv(TK.M.g[1]),nzBarrel(TK.M.g[2])]);m.M[1].geometry=f[0];m.M[2].geometry=f[1];}if(o.parent!==m.P){m.P.add(o);o.position.set(-p[0],NM.y-p[1],NM.z+.004-p[2]);}o.visible=true;nzSet(m.P,SG.p);nzEnv(k);u.k.value=clamp((k-.25)/.5,0,1);u.r.value=SG.r;u.e.value=SG.e?1:0;u.h.value=SG.h;return k>.5;}
+// ================= 手持ちの銃をのぞく =================
+// ズームすると、目が銃の照準の線まで動き、目の前に銃を構える。窓の付いた銃は窓の中の光の印、狙撃銃などはスコープの筒の中、ロケット砲は横に付いた照準器をのぞく。
+// 銃は目の前に置いた別の形（fp/nz。見える所だけの軽い形。作り方は asset/work/nozo.mjs）。弾の計算は「一人称」と同じ（目のまん中から、まっすぐ）なので、印はいつも画面のまん中＝弾の行く所。銃がゆれても、印はずれない
+// 投げる物、火炎放射器、無線機などは、付いている照準器がないので、前からのズームのまま。形を読み終わるまでと、読めなかったときも、前からのズームのまま
+const NZK=new Set('HR HN TD PL BW XR VC AS SL DB LG LZ GL CB LS QS SP HV RG FC ST RP GG CS NP HM MX BS WH'.split(' '));
+const NA={k:0,r:0,q:0,rc:0,f:1,h:0,on:false,a:null,key:'',M:new Map(),g:null,p:null,u:null,ax:null,pn:null,ln:null,sx:0,sy:0,yw:0,pt:0,sh:-1,eye:1.52,t:0,wm:0},NZS=.5; // NZS：銃を目のほうへ縮めて描く割合（見え方は同じ。壁ぎわで、銃の先が壁にささらない）
+const [NZB,NZA]=REALX.nz||[{value:new THREE.Vector4()},{value:1}]; // スコープの外をぼかす：まん中（画面の割合）、半径（縦の割合）、強さ。画面の縦横の比
+const NZL=[.048,-.100,.010,-7,4,8],NZR_=[.016,-.075,0,-5,3,-16],NZP=[0,0,0,0,0,0]; // 構える前の姿勢と、弾を入れかえている間の姿勢：右へ、上へ、奥へ（m）、上向き、左向き、傾き（度）。asset/work/nozo.mjs の POSES は、この間の姿勢で見える面を残している
+function nzLoad(k){let a=NA.M.get(k);if(a||!NZK.has(k))return a;a={ok:0,k,T:[],L:[]};NA.M.set(k,a);(async()=>{const u='fp/nz/'+k,[b,c,n,m]=await Promise.all([fetch(u+'.bin').then(r=>{if(!r.ok)throw new Error(k);return r.arrayBuffer();}),fpTex(u+'_c.jpg',8),fpTex(u+'_n.jpg',4),fpTex(u+'_m.jpg',2)]),o=vkGeo(b);a.T=[c,n,m];if(NA.M.get(k)!==a){nzFree(a);return;}
+    for(const t of a.T){await new Promise(f=>requestAnimationFrame(f));renderer.initTexture(t);}a.h=o.h.meta;a.C=a.h.nz;a.mat=tkMat({c,n,m},6);for(const [id,L] of o.parts){const q=new THREE.Mesh(L[0],a.mat);q.frustumCulled=false;q.receiveShadow=true;q.renderOrder=-1;if(id===5&&a.h.drum){const g=a.rot=new THREE.Group();g.position.set(a.h.drum[0],a.h.drum[1],0);q.position.set(-a.h.drum[0],-a.h.drum[1],0);g.add(q);a.L.push(g);}else a.L.push(q);a.G=(a.G||[]).concat(L[0]);}a.ok=1;NA.wm=2;})().catch(e=>{console.warn('照準器の形',k,e);a.ng=1;setTimeout(()=>{if(NA.M.get(k)===a)NA.M.delete(k);},15000);});return a;}
+function nzFree(a){for(const t of a.T)t.dispose();if(a.mat)a.mat.dispose();for(const g of a.G||[])g.dispose();}
+// 持っている 2 つの銃の形だけを読んでおき、替えたら前の物を返す
+function nzPre(){if(VR.on)return;const q=new Set(W.st.map(w=>w&&w.series));for(const [k,a] of NA.M)if(!q.has(k)){if(NA.a===a){NA.a=null;NA.key='';if(NA.u)for(const o of a.L)NA.u.remove(o);}NA.M.delete(k);nzFree(a);}for(const k of q)if(NZK.has(k))nzLoad(k);}
+const nzGun=w=>{const a=w&&!VR.on&&NA.M.get(w.series);return a&&a.ok?a:null;},nzHas=()=>!!nzGun(W.st[W.cur]),nzHide=()=>NA.k>(FPV?.35:.6);
+function nzMake(){const g=NA.g=new THREE.Group(),p=NA.p=new THREE.Group(),u=NA.u=new THREE.Group(),x=NA.ax=new THREE.Object3D();p.rotation.order='YXZ';u.rotation.y=x.rotation.y=Math.PI;g.add(p);p.add(u);g.visible=false;camera.add(g,x);const o=nzPane();
+  const m=NA.pn=new THREE.Mesh(new THREE.BufferGeometry(),o.material);m.renderOrder=8;m.frustumCulled=false;m.visible=false;u.add(m);
+  const v=q=>({value:q}),l=NA.ln=new THREE.Mesh(new THREE.CircleGeometry(1.012,56),new THREE.ShaderMaterial({uniforms:NA.U={tl:v(.3),px:v(.01),op:v(1),h:v(0),fa:v(1),nt:v(0),c:v(new THREE.Color('#ff4a1c'))},transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:'varying vec2 q;varying vec3 v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);q=position.xy;v=p.xyz;gl_Position=projectionMatrix*p;}',fragmentShader:NZLN}));l.renderOrder=8;l.frustumCulled=false;l.visible=false;u.add(l);}
+// スコープのレンズ：黒い細い十字と目もり、まん中に赤い点。印は画面のまん中（弾の行く所）から測る。ふちの暗がりは、レンズの形から
+const NZLN=`uniform float tl,px,op,h,fa,nt;uniform vec3 c;varying vec2 q;varying vec3 v;float ln(float d,float t){return 1.-smoothstep(t,t+px,d);}
+void main(){vec2 p=v.xy/max(.0001,-v.z)/tl,b=abs(p);float l=length(q),d=length(p),n=min(b.x,b.y),m=max(b.x,b.y);
+ float thin=ln(n,.0016)*smoothstep(.030,.034,m),post=ln(n,.0100)*smoothstep(.56,.565,m);vec2 e=b.x<b.y?b:b.yx;float tk=ln(abs(fract(e.y/.11+.5)-.5)*.11,.0012)*step(e.x,.020)*step(.08,e.y)*step(e.y,.56);
+ float L=max(max(thin,post),tk),D=ln(d,.0080),w=smoothstep(.80,1.,l),sh=smoothstep(.45,0.,abs(q.x*.8+q.y*.6-.82))*.045*(1.-nt*.8);
+ vec3 o=vec3(.012,.015,.015);float A=max(w*w*.95,L*(.90-.25*nt));vec3 g=c*(1.-.45*nt);float G=max(D,nt*.55*ln(n,.0016)*smoothstep(.034,.038,m)*(1.-smoothstep(.20,.205,m)))*fa;o=mix(o,g,G);A=max(A,G);
+ if(h>.001){float x=(b.x+b.y)*.70711,y=abs(b.x-b.y)*.70711,H=ln(y,.0070)*smoothstep(.085,.088,x)*(1.-smoothstep(.155,.158,x))*min(1.,h*14.);o=mix(o,vec3(1.,.13,.08),H);A=max(A,H);}
+ o=mix(o,vec3(.62,.76,.82),sh*(1.-A));A=max(A,.02+sh);gl_FragColor=vec4(mix(vec3(0.),o,op),max(A,1.-op));}`;
+// 毎コマ、目の場所を決める前に呼ぶ：のぞき具合 k（0 ふだん、1 目が照準の線の上）を進めて返す
+function nzHand(dt){TKE.value=0;NZB.value.w=0;const pl=G.state==='playing'&&!VEH.cur&&!VR.on,w=W.st[W.cur];if(pl&&(NA.t-=dt)<=0){NA.t=.5;nzPre();}const a=pl?nzGun(w):null,on=!!a&&G.zoom&&P.downT<=0&&!P.downed&&!P.heldBy&&!SK.yk;
+  NA.k+=((on?1:0)-NA.k)*Math.min(1,dt*10);if(Math.abs((on?1:0)-NA.k)<.004)NA.k=on?1:0;if(!pl)NA.k=0;const low=P.rollT>0||!on;
+  if(a&&NA.key!==a.k){if(NA.a&&NA.u)for(const o of NA.a.L)NA.u.remove(o);NA.a=a;NA.key=a.k;NA.r=0;NA.rc=0;if(!NA.g)nzMake();for(const o of a.L)NA.u.add(o);}
+  const t=low||!(NA.k>.3)||!a?0:1;NA.r+=(t-NA.r)*(1-Math.exp(-dt*(t?13:11)));if(Math.abs(t-NA.r)<.002)NA.r=t;const rl=w&&W.reloadT[W.cur]>0&&w.reload>0?1-W.reloadT[W.cur]/w.reload:-1,q=rl>=0&&rl<Math.max(.5,1-.28/Math.max(.3,w.reload))?1:0;NA.q+=(q-NA.q)*(1-Math.exp(-dt*(q?9:12)));if(NA.q<.002)NA.q=0;
+  const e=P.rollT>0?.85:1.52;NA.eye+=(e-NA.eye)*Math.min(1,dt*(P.rollT>0?14:8));return NA.k;}
+// 三人称の目の場所から、銃をのぞく目の場所へ移す
+function nzEye(k){const e=k*k*(3-2*k),hs=Math.hypot(P.vel.x,P.vel.z);_n1.set(P.pos.x,P.pos.y+NA.eye+fpBob(P.walk,hs)+SQ.step(0),P.pos.z).addScaledVector(fwdFlat(_n2),.02);camera.position.lerp(_n1,e);camOff.a=camOff.dist=camOff.dist+(.25-camOff.dist)*e;}
+const nzWin=(C,a)=>{const t=Math.tan((C.g||40)*Math.PI/360);return C.r?Math.max(t,C.r/(C.z-C.eye[2])/(.94*a)):t*clamp(.62/a,1,1.35);}; // 銃を描く縦の広さ（tan）。縦に持ったスマホでは、画面の幅をふさがないように、少し小さく描く
+// 毎コマ、目の場所と向きが決まったあとに呼ぶ：銃の姿勢、印、スコープの外のぼかし
+function nzView(dt){const a=NA.a,k=NA.k,on=!!a&&a.ok&&k>(FPV?.3:.45)&&!VEH.cur,wm=NA.wm>0&&!!a&&!on;NA.on=on&&k>.5;if(!NA.g)return;if(wm)NA.wm--;NA.g.visible=on||wm;if(NA.pn)NA.pn.visible=NA.ln.visible=false;if(!on&&!wm)return;
+  const C=a.C,E=C.eye,H=a.h,as=camera.aspect||1,sc=!!C.r,tf=Math.tan(camera.fov*Math.PI/360),tg=nzWin(C,as),f=NA.f=tf/tg,hs=Math.hypot(P.vel.x,P.vel.z),mv=P.onGround&&P.rollT<=0?Math.min(1,hs/8):0,K=sc?.3:1;
+  // 撃ったときの反動：銃だけが下がって、すぐもどる。向きを変えると、銃が少し遅れてついて来る。どちらも、印の場所は変えない
+  if(NA.sh!==NET.fireN){if(NA.sh>=0&&NA.on){const w=W.st[W.cur],b=!(w&&w.kind==='gun'&&w.rof>4);NA.rc=Math.min(1.5,NA.rc*.6+(b?1.2:.42));}NA.sh=NET.fireN;}NA.rc*=Math.exp(-dt*13);
+  const id=1/Math.max(.004,dt),vy=clamp(wrapPi(P.yaw-NA.yw)*id,-6,6),vp=clamp((P.pitch-NA.pt)*id,-6,6);NA.yw=P.yaw;NA.pt=P.pitch;NA.sx+=(vy*.0022-NA.sx)*Math.min(1,dt*11);NA.sy+=(-vp*.0018-NA.sy)*Math.min(1,dt*11);
+  const r=1-NA.r,q=NA.q,r2=r*r*(3-2*r),Z=NZP;for(let i=0;i<6;i++)Z[i]=NZL[i]*r2+NZR_[i]*q*(1-r2);const s=reduceMotion?.3:1;
+  Z[0]+=(NA.sx+Math.sin(P.walk*.75)*mv*.0026*s)*K;Z[1]+=(NA.sy-(.5-.5*Math.cos(P.walk*1.5))*mv*.0034*s+Math.sin(time*1.15)*.0005)*K;Z[2]-=NA.rc*(sc?.010:.013);Z[3]+=NA.rc*(sc?.35:1.1);
+  const D=Math.PI/180,p=NA.p;NA.g.scale.set(NZS*f,NZS*f,NZS);if(wm){NA.g.scale.multiplyScalar(.01);NA.g.position.set(0,0,-.3);}else NA.g.position.set(0,0,0);p.position.set(Z[0],-.12+Z[1],-.10-Z[2]);p.rotation.set(Z[3]*D,Z[4]*D,Z[5]*D);NA.u.position.set(E[0],-E[1]+.12,E[2]+.10);if(a.rot)a.rot.rotation.z=H.drum&&(W.st[W.cur]||{}).spin?ARM.ang||0:(NA.dr=(NA.dr||0)+((NET.fireN%6)*Math.PI/3-(NA.dr||0))*Math.min(1,dt*18));
+  if(G.hitT>0)NA.h=1;else NA.h=Math.max(0,NA.h-dt*7);const nt=nzDim(),fa=RGS.far?.35:1,rr=clamp((NA.r-.55)/.4,0,1)*(1-clamp(q*1.6,0,1));
+  if(sc){const l=NA.ln,U=NA.U;l.visible=true;l.scale.set(C.r,C.r,1);l.position.set(E[0],E[1],C.z+.0004);U.tl.value=C.r/(C.z-E[2])*f;U.px.value=1.3*2*tf/((renderer.domElement.height||800)*U.tl.value);U.op.value=rr;U.h.value=NA.h;U.fa.value=fa;U.nt.value=nt<.5?1:0;
+    NZB.value.set(.5+Z[0]/(C.z-E[2])/tg/as*.5,.5+Z[1]/(C.z-E[2])/tg*.5,C.r/(C.z-E[2])/tg*.5,rr*clamp((k-.6)/.35,0,1));NZA.value=as;}
+  else if(C.w){const m=NA.pn,u=NZ.u;if(m.userData.k!==a.k){m.userData.k=a.k;m.geometry.dispose();m.geometry=new THREE.ShapeGeometry(nzArch(C.w,C.h,.004,.002,0),3);}m.visible=true;m.position.set(E[0],C.y,C.z);camera.updateMatrixWorld(true);nzSet(NA.ax,_n3.copy(camera.position).addScaledVector(aimDir(_n2),60));nzEnv(k);u.c.value.set('#ff5a2a').multiplyScalar(nt<.5?.55:1);u.hs.value.set(C.w/2,C.h/2);u.k.value=rr*fa;u.r.value=1;u.e.value=W.ammo[W.cur]>0?0:1;u.h.value=NA.h;}
+  TKE.value=nt<.5?.09*k:0;camera.updateMatrixWorld(true);}
+// 銃口（世界の場所）：画面で見えている筒の先。スコープの銃は、弾の光が的をかくさないように、レンズの下のふちから出す
+function nzMz(o){const a=NA.a;if(!NA.on||!a||!a.ok||VEH.cur)return false;const z=a.h.mz,E=a.C.eye,d=z[2]-E[2],C=a.C;camera.updateMatrixWorld(true);o.set(-(z[0]-E[0])*NA.f,(C.r?-.82*C.r/(C.z-E[2])*d:z[1]-E[1])*NA.f,-d).applyMatrix4(camera.matrixWorld);return true;}
+// 画面の十字と、黒いスコープの絵は、のぞいている間は出さない
+function nzHud(){const c=NA.on?1:0;if(last.nz!==c){last.nz=c;H.cross.style.opacity=c?0:1;}}
