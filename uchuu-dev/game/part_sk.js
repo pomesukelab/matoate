@@ -127,7 +127,7 @@ function skTell(c,t){const sp=SKN[c]||c;radioQ.push({sp,t,key:'none',hq:!'SMARG'
 }
 // ---- 作戦ごとの記録：通した人、埋めた所など、いちばん多かった数を残す（save.hito。鍵は作戦の番号で、難しさによらず 1 つ）。作戦成功のときだけ数える。ほかの端末への引き継ぎでは、多いほうが残る（mergeSave、part_sync.js の syClean）
 // 作戦を足したら、［見出し, 単位, 数を返す式］を足す。数の無い作戦は、足さなくてよい
-function kiOf(k){return(kiOf.t||(kiOf.t={30:['通した車','台',v=>v.p],31:['街を出た人','人',()=>SKD[31].out()],32:['外へ出た人','人',()=>SKD[32].out()],33:['乗せた人','人',v=>v.n],34:['橋を渡った人','人',v=>v.n],35:['埋めた所','か所',v=>v.n],36:['倒した杭','本',v=>v.n],37:['門を通った人','人',v=>v.n]}))[k];}
+function kiOf(k){return(kiOf.t||(kiOf.t={30:['通した車','台',v=>v.p],31:['街を出た人','人',()=>SKD[31].out()],32:['外へ出た人','人',()=>SKD[32].out()],33:['乗せた人','人',v=>v.n],34:['橋を渡った人','人',v=>v.n],35:['埋めた所','か所',v=>v.n],36:['倒した杭','本',v=>v.n],37:['門を通った人','人',v=>v.n],38:['着いた車','台',v=>v.n]}))[k];}
 function kiTx(K,n){return K[0]+' '+n.toLocaleString('en-US')+' '+K[1];}
 // 作戦の終わり：記録を更新して、結果の画面に出す字を返す。二人プレイの数は、部屋を作った側の数（合図 end の 3 番目、SK.kn）にそろえる
 function kiNum(){const K=kiOf(MISSIONS[stageIdx].sk);let n=0;if(K&&SK.v)try{n=Math.max(0,Math.round(+K[2](SK.v)||0));}catch(e){}return n;}
