@@ -3,7 +3,7 @@
 // 絵は fp/x/gd.webp（作り方は asset/town/ground.py）。4 枚を 1 枚の RGBA に詰めるので、読むのは 1 回だけ。Quest は vwGround が同じ役目をする
 const GDS={t:null};
 function gdTex(){if(GDS.t)return GDS.t;const t=GDS.t=new THREE.DataTexture(new Uint8Array([128,128,128,128]),1,1,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(MOB?2:4,MAXANI);t.needsUpdate=true;
-  const im=new Image();im.onload=()=>{try{const n=im.width>>1,[c,x]=cv(n*2,n*2);x.drawImage(im,0,0);const s=x.getImageData(0,0,n*2,n*2).data,d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let i=0;i<n;i++){const o=(y*n+i)*4,a=(y*n*2+i)*4,b=a+n*n*8;d[o]=s[a];d[o+1]=s[a+n*4];d[o+2]=s[b];d[o+3]=s[b+n*4];}t.image={data:d,width:n,height:n};t.needsUpdate=true;}catch(e){}c0(im);};const c0=i=>{i.onload=i.onerror=null;};im.src='fp/x/gd.webp';return t;}
+  const im=new Image();im.onload=()=>{try{const n=im.width>>1,[c,x]=cv(n*2,n*2);x.drawImage(im,0,0);const s=x.getImageData(0,0,n*2,n*2).data,d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let i=0;i<n;i++){const o=(y*n+i)*4,a=(y*n*2+i)*4,b=a+n*n*8;d[o]=s[a];d[o+1]=s[a+n*4];d[o+2]=s[b];d[o+3]=s[b+n*4];}cvx(c);t.image={data:d,width:n,height:n};t.needsUpdate=true;if(TXF)t.onUpdate=()=>{t.onUpdate=null;t.image={data:null,width:n,height:n};};}catch(e){}c0(im);};const c0=i=>{i.onload=i.onerror=null;cvx(i);};im.src='fp/x/gd.webp';return t;}
 const GDF=`#include <map_fragment>
 #ifndef VRLIT
 {vec3 al=diffuseColor.rgb;vec4 dt=texture2D(gDt,vGd);float l=dot(al,vec3(.333)),g=smoothstep(.0,.022,al.g*1.02-max(al.r,al.b)+(dt.g-.5)*.016),p=PAINT,a=1.-smoothstep(.115,.16,l+(dt.r-.5)*.05),s=smoothstep(1.45,1.8,al.r/max(al.b,.004))*(1.-p);

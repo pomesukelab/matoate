@@ -35,7 +35,7 @@ void main(){vec3 F=xH-iA.xyz;F/=max(length(F),.001);vec3 X=normalize(vec3(F.z+.0
 #endif
 }`;
 // スマホと PC 用。絵は 2 枚（すけ具合も色の成分に入れてある）：xa＝右・上・左からの光、xb＝火・すけ具合・手前からの光。向こう側からの光は、うすい所ほど明るいとみなす
-function xpLoad(){if(XP.t||QUEST)return;XP.t=1;const L=async u=>{const q=await fetch(u);if(!q.ok)throw 0;const t=new THREE.Texture(await createImageBitmap(await q.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}));t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;};
+function xpLoad(){if(XP.t||QUEST)return;XP.t=1;const L=async u=>{const q=await fetch(u);if(!q.ok)throw 0;const t=new THREE.Texture(await createImageBitmap(await q.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}));t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return txFree(t,1);};
   Promise.all([L('fp/x/fxp_a.webp'),L('fp/x/fxp_b.webp')]).then(([a,b])=>{const m=new THREE.ShaderMaterial({uniforms:Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog,REALFOGU]),{xa:{value:a},xb:{value:b},xG:{value:3},xD:{value:null},xS:{value:new THREE.Vector2()},xH:{value:new V3()},fxSun:{value:REALU.sunDir},fxA:{value:REALU.fxA},fxS:{value:REALU.fxS}}),transparent:true,depthWrite:false,fog:true,vertexShader:XF_VS,
     fragmentShader:`uniform sampler2D xa,xb;uniform highp sampler2D xD;uniform vec3 fxA,fxS;uniform vec2 xS;uniform float xG;varying vec2 vU;varying vec4 vB;varying vec3 vT,vLl;varying float vG,vD;varying vec4 vF,vC;
 void main(){float b=vB.y;vec2 u=vec2(vU.x,1.-vU.y),K=vec2(.125,.1666667),p0=(vC.xy+u)*K,p1=(vC.zw+u)*K;

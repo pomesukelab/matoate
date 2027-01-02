@@ -3,7 +3,7 @@
 const NU={ld:0,on:false,t:0,ev:[],E:new Float32Array(96),K:{glow:{value:1},eye:{value:1},sun:{value:new THREE.Vector3(0,1,0)},time:{value:0},sway:{value:new THREE.Vector4()},gaze:{value:new THREE.Vector4(0,0,0,0)},halo:{value:1},sky:{value:new THREE.Vector4(0,0,0,0)}}}; // sky：夜に、体の形が空から浮かぶための光（色と、ふちの強さ）
 const nuS=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x);},nuL=(a,b,t)=>a+(b-a)*t,nuC=(x,a,b)=>x<a?a:x>b?b:x,nuVec=(x,y,z)=>new THREE.Vector3(x,y,z);
 // ---- 読み込み
-async function nuTexA(u){const r=await fetch(u);if(!r.ok)throw new Error(u);const i=await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),t=new THREE.Texture(i);t.flipY=false;t.premultiplyAlpha=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true;return t;}
+async function nuTexA(u){const r=await fetch(u);if(!r.ok)throw new Error(u);const i=await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),t=new THREE.Texture(i);t.flipY=false;t.premultiplyAlpha=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true;return txFree(t);}
 function nuGeo(buf){const n=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),v=h.v;let o=4+n;const S=h.s/32767,ar=(T,k)=>{const a=new T(buf,o,v*k);o+=a.byteLength;return a;};
   const Q=ar(Int16Array,4),N=ar(Int8Array,4),T=ar(Int8Array,4),U=ar(Uint16Array,2),A=ar(Uint8Array,4),C=ar(Int8Array,4),BI=ar(Uint8Array,4),BW=ar(Uint8Array,4),I=new Uint32Array(buf,o,h.i),P=new Float32Array(v*3);
   for(let i=0;i<v;i++)for(let c=0;c<3;c++)P[i*3+c]=Q[i*4+c]*S+h.c[c];

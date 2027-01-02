@@ -7,7 +7,7 @@ function bfTex(){const W=1024,H=512,N=8,p=new Uint8Array(4*4*N*4);for(let i=0;i<
   const t=new THREE.DataTexture2DArray(p,4,4,N);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;BFU.t.value=t;
   fetch('fp/x/fac.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(im=>{const o=new Uint8Array(W*H*4*N),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});let k=0;
     const go=()=>{x.drawImage(im,(k&1)*W,(k>>1)*H,W,H,0,0,W,H);const a=x.getImageData(0,0,W,H).data,q=k*W*H*4;x.drawImage(im,(k&3)*W/2,H*4+(k>>2)*H/2,W/2,H/2,0,0,W,H);const m=x.getImageData(0,0,W,H).data;for(let i=0;i<a.length;i+=4){o[q+i]=a[i];o[q+i+1]=a[i+1];o[q+i+2]=a[i+2];o[q+i+3]=m[i];}
-      if(++k<N){setTimeout(go,0);return;}c.width=c.height=1;t.dispose();t.image={data:o,width:W,height:H,depth:N};t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=MOB?4:8;t.needsUpdate=true;t.onUpdate=()=>{t.onUpdate=null;if(MOB)t.image={data:null,width:W,height:H,depth:N};};};go();}).catch(()=>{});}
+      if(++k<N){setTimeout(go,0);return;}cvx(im,c);t.dispose();t.image={data:o,width:W,height:H,depth:N};t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=MOB?4:8;t.needsUpdate=true;t.onUpdate=()=>{t.onUpdate=null;if(MOB)t.image={data:null,width:W,height:H,depth:N};};};go();}).catch(()=>{});}
 const BFM=(()=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,metalness:0,envMapIntensity:1.15});m.userData.vrPlain=false;m.userData.vwAux=true;
   m.onBeforeCompile=sh=>{if(!BFU.t.value)bfTex();sh.uniforms.bfT=BFU.t;sh.uniforms.bfE=BFU.e;
     sh.vertexShader='attribute vec4 aux;varying vec4 vF;varying vec2 vFu;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvF=aux;vFu=uv;');
@@ -20,7 +20,7 @@ const BFM=(()=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,roughn
  else if(vF.y<-.5)totalEmissiveRadiance+=bf.rgb*(bfE.x*.55*step(bf.g*.3+bf.b*.3,2.));`);};
   m.customProgramCacheKey=()=>'bfm';return m;})();
 // 壁の絵の平均の色（遠くの壁を、近くの壁と同じ色にする）
-const BFW=new Map();function bfWall(m){let r=BFW.get(m);if(r)return r;r=[.45,.44,.42];const im=m&&m.map&&m.map.image;if(im&&im.width){const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,8,8);const d=x.getImageData(0,0,8,8).data;r=[0,0,0];for(let i=0;i<256;i+=4)for(let k=0;k<3;k++)r[k]+=Math.pow(d[i+k]/255,2.2)/64;}BFW.set(m,r);return r;}
+const BFW=new Map();function bfWall(m){let r=BFW.get(m);if(r)return r;r=[.45,.44,.42];const t=m&&m.map,im=t&&t.image;if(t&&t.av)r=t.av;else if(im&&im.width)r=txAv(im);else if(t&&t.fr)console.error('壁の平均の色がない（txFree の 2 を付ける）');BFW.set(m,r);return r;}
 // 階の高さ：前は 3.9m か 3.1m のままで、いちばん上の階の窓が屋上の手すりの壁で切れていた。残りの高さが階の数で割り切れるようにする
 const bdFH=(H,off)=>H/Math.max(1,Math.round(H/(off?3.9:3.1)));
 // 建物ごとの形の決め方

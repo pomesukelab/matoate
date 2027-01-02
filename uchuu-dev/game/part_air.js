@@ -6,7 +6,7 @@ const SUP={kb:{n:'砲撃',c:[2.6,.34,.14],s:[.80,.10,.06],v:['kb0','kb1']},bk:{n
   gs:{n:'ガンシップ',c:[.4,1.7,2.6],v:['gs0','gs1'],m:['GUNSHIP']},ms:{n:'巡航ミサイル',c:[2.6,.8,.2],v:['ms0'],m:['CRUISE']},el:{n:'衛星レーザー',c:[2.6,.5,.35],v:['el0','el1']}};
 const AIR={on:[],pl:[],gun:[],no:0,say:-9,vl:0,tg:null,pt:null,bm:null,bn:0,bw:0,rdy:[1,1]};
 const airF=yaw=>[Math.sin(yaw),Math.cos(yaw)],aSm=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
-async function airVoice(){if(AIR.vl||!AC)return;AIR.vl=1;try{const b=await fetch('fp/air/voice.bin').then(r=>{if(!r.ok)throw new Error('voice');return r.arrayBuffer();});armUnpack(b,(k,q)=>{AUD.buf['v:sup_'+k]=q;});}catch(e){AIR.vl=0;console.warn('支援の声',e);}}
+async function airVoice(){if(AIR.vl||!AC)return;AIR.vl=1;try{const b=await fetch('fp/air/voice.bin').then(r=>{if(!r.ok)throw new Error('voice');return r.arrayBuffer();});armUnpack(b,null,(k,u)=>{audioData().v['sup_'+k]=u;return true;});}catch(e){AIR.vl=0;console.warn('支援の声',e);}}
 function airSay(L,f){const now=G.time;if(!f&&now<AIR.say)return;AIR.say=now+6;radioQ.unshift({sp:'本部',t:'',key:'sup_'+L[RND$()*L.length|0],hq:true,story:true});}
 function airLoad(k){for(const m of SUP[k].m||[]){const a=armModel(m,'air/');if(m==='BOMB')a.then(bombInit);}armSnd();airVoice();}
 // ---- 出撃の用意：持っていく武器と支援の模型、絵、音を先に読む。途中で初めて使うときに読むと、出るのが遅れたり、画面が止まったりする

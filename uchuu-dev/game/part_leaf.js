@@ -7,8 +7,8 @@ const LFT={A:null,B:null,ok:0,n:2};
 function lfTex(k,cols){const w=cols*8,h=16,d=new Uint8Array(w*h*4);for(let i=0;i<w*h;i++){d[i*4]=84;d[i*4+1]=104;d[i*4+2]=58;d[i*4+3]=0;}
   const t=new THREE.DataTexture(d,w,h,THREE.RGBAFormat);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.anisotropy=MOB?2:4;t.needsUpdate=true;
   fetch('fp/x/lf'+k+'.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(im=>{
-    const W=im.width,H=im.height/2,[c,x]=lfCv(W,H*2);x.drawImage(im,0,0);const C=x.getImageData(0,0,W,H).data,A=x.getImageData(0,H,W,H).data,D=new Uint8Array(C.buffer);for(let i=0;i<W*H;i++)D[i*4+3]=A[i*4];c.width=c.height=1;
-    t.dispose();t.mipmaps=lfMips(D,W,H,cols);t.image=t.mipmaps[0];t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;LFT.ok++;}).catch(()=>{});
+    const W=im.width,H=im.height/2,[c,x]=lfCv(W,H*2);x.drawImage(im,0,0);const C=x.getImageData(0,0,W,H).data,A=x.getImageData(0,H,W,H).data,D=new Uint8Array(C.buffer);for(let i=0;i<W*H;i++)D[i*4+3]=A[i*4];cvx(im,c);
+    t.dispose();t.mipmaps=lfMips(D,W,H,cols);t.image=t.mipmaps[0];t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;if(TXF)t.onUpdate=()=>{t.onUpdate=null;t.mipmaps=[];t.image={data:null,width:W,height:H};};LFT.ok++;}).catch(()=>{});
   return LFT[k.toUpperCase()]=t;}
 function lfCv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d',{willReadFrequently:true})];}
 function lfMips(d,w,h,cols){const L=[{data:d,width:w,height:h}],T=107,N=cols*2,q=new Float32Array(N); // T: 透けるかどうかの境（alphaTest .42）
