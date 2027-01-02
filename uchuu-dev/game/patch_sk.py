@@ -16,7 +16,8 @@ _W={27:(("灯りの道",[("ant",24),("wasp",7),("spider",3),("acid",3)]),("見�
  33:(("暗いまま",[("ant",1)]),("灯り",[("ant",34),("acid",5),("beetle",2)]),("最後の千人",[("ant",18),("acid",4),("beetle",2)]),("出港",[("ant",1)])),
  34:(("列",[("ant",1)]),("橋の手前",[("ant",36),("acid",6),("beetle",2)]),("六時",[("ant",34),("acid",6),("wasp",6),("beetle",3)]),("最後の一人",[("ant",30),("beetle",3)]),("向こう岸",[("ant",1)])),
  35:(("無視",[("ant",40),("acid",6)]),("蜂",[("ant",40),("acid",6),("wasp",8)]),("番",[("ant",40),("acid",6),("wasp",6),("beetle",4)]),("掘り返す",[("ant",60),("acid",8),("spider",5),("beetle",4)]),("夜明け",[("ant",1)])),
- 36:(("目の前の杭",[("ant",30),("drone",4),("spider",4)]),("屋上へ",[("ant",14),("spider",4)]),("四つの町",[("wasp",10),("ant",12),("drone",6),("spider",4)]),("歩行兵器",[("robot",1),("wasp",10),("drone",6),("spider",6),("ant",10)]),("残った杭",[("ant",1)]))}
+ 36:(("目の前の杭",[("ant",30),("drone",4),("spider",4)]),("屋上へ",[("ant",14),("spider",4)]),("四つの町",[("wasp",10),("ant",12),("drone",6),("spider",4)]),("歩行兵器",[("robot",1),("wasp",10),("drone",6),("spider",6),("ant",10)]),("残った杭",[("ant",1)])),
+ 37:(("二十三時半",[("ant",26)]),("零時",[("ant",36),("acid",5),("spider",3)]),("一時",[("ant",38),("acid",5),("robot",1),("wasp",6),("beetle",2)]),("弾が尽きる",[("ant",38),("acid",6),("robot",1),("beetle",3)]),("夜明け",[("ant",40),("acid",6),("beetle",4)]))}
 _N=sorted(_D)
 _L=[_add(n,_W[n],4) for n in _N]
 r('["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}];','["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}'+''.join(','+_j.dumps(a,ensure_ascii=False) for a,_,_ in _L)+'];')
@@ -24,7 +25,7 @@ _k='{"name": "山の灯り", "dif": 4, "waves": ';_i=s.index(_k);_e=s.index('];'
 r('"overcast", "night", "dusk", "night"];','"overcast", "night", "dusk", "night"'+''.join(', "%s"'%c for _,_,c in _L)+'];')
 r("if(si===25){delete w.timed;","if(si>=25){delete w.timed;")
 # クリアのあとの一行
-_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　',29:'夜が明けると、森の灯りは、一つ残らず消えていた――。　',30:'北の町の体育館に、濡れた毛布が並んだ。ピアノは、廊下に置かれた――。　',31:'街の出口の道に、小さな靴が、片方だけ落ちていた――。　',32:'地下の駅の時計は、三日前の時刻で止まっていた――。　',33:'朝の海に、二本の白い筋が、南へ伸びていた――。　',34:'虫は十日のあいだ、向こう岸のふちに並んで、動かなかった――。　',35:'朝の田んぼに、カエルの声が戻っていた――。　',36:'倒れた杭の根もとは、三日たっても、まだ温かかった――。　'}
+_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　',29:'夜が明けると、森の灯りは、一つ残らず消えていた――。　',30:'北の町の体育館に、濡れた毛布が並んだ。ピアノは、廊下に置かれた――。　',31:'街の出口の道に、小さな靴が、片方だけ落ちていた――。　',32:'地下の駅の時計は、三日前の時刻で止まっていた――。　',33:'朝の海に、二本の白い筋が、南へ伸びていた――。　',34:'虫は十日のあいだ、向こう岸のふちに並んで、動かなかった――。　',35:'朝の田んぼに、カエルの声が戻っていた――。　',36:'倒れた杭の根もとは、三日たっても、まだ温かかった――。　',37:'朝の道に、消えた灯りが、点々と、北へ続いていた――。　'}
 r("その先には、灯りの戻ったばかりの街がある――。　':''","その先には、灯りの戻ったばかりの街がある――。　':"+''.join("stageIdx===%d?'%s':"%(n-1,_E[n]) for n in _N)+"''")
 # 走りぬける虫（e.run）：気づいていても、こちらへは来ない。向きと速さは e.run が決める
 r("if(e.flee&&!e.aggro){const w=m26Flee(e,dt);","if(e.run||e.flee&&!e.aggro){const w=(e.run||m26Flee)(e,dt);")
@@ -40,6 +41,21 @@ r("body.touch #toast{bottom:auto;top:calc(172px + env(safe-area-inset-top,0px));
 # 名前が長いとき（「　」で 2 つに分けてある物）は、VR の体力の板では 2 行に分ける：上が数の行（板の幅いっぱい）、下が時計の行（右の「隊員」と重ならない幅まで）
 r("uT(x,'残敵 '+lf,16,126,42,UC.hz,'left',900);uT(x,wv,368,104,27,UC.tx,'right');","{const c=SK.D&&SK.D.cnt?SK.D.cnt()[0].split('　'):null;if(c&&c[1]){const k=/[0-9]/.test(c[1])?0:1;uT(x,c[k]+' '+lf,16,107,31,UC.hz,'left',900,352);uT(x,c[1-k],16,138,27,UC.tx,'left',700,212);}else{uT(x,(c?c[0]:'残敵')+' '+lf,16,126,c?30:42,UC.hz,'left',900,c?212:0);uT(x,wv,368,104,27,UC.tx,'right');}}")
 r("else if(k==='nu')m26Ev(e);","else if(k==='nu')m26Ev(e);else if(k==='sk')skEv(e);")
+# 縦に持ったスマホでは、左上の字（時刻と、通った人の数など）が長いと、数を次の行へ送る（前は、レーダーの下にかくれた）
+r("#enemyLeft b{font-size:20px;}","#enemyLeft b{font-size:20px;}\n@media (orientation:portrait){body.touch #enemyLeft{max-width:calc(100vw - 172px)}#enemyLeft b{display:inline-block;white-space:nowrap}}")
+# 街灯や自動販売機の光る面を、まったく光らせない（REALP.night(-1)。停電の 37 番。0 は、昼と同じ、うすい光）
+r("RP.night=v=>{RPN.value=v>.3?1:.12;};","RP.night=v=>{RPN.value=v<0?.003:v>.3?1:.12;};")
+# 作戦ごとの記録（part_sk.js の kiOf）：読みこみ、2 つの記録を合わせる（多いほう）、消す、結果の画面、作戦を選ぶ画面
+r("let save={mv:2,av:2,cleared:{},best:{},","let save={mv:2,av:2,cleared:{},best:{},hito:{},")
+r("save.cleared=o.cleared||{};save.best=o.best||{};","save.cleared=o.cleared||{};save.best=o.best||{};save.hito=o.hito&&typeof o.hito==='object'?o.hito:{};")
+r("{save={mv:2,av:2,cleared:{},best:{},armor:0,diff:diffIdx,","{save={mv:2,av:2,cleared:{},best:{},hito:{},armor:0,diff:diffIdx,")
+r("  if(o.av!==2){o=Object.assign({},o,{armorLog:[]});ch=true;}","  for(const k in (o.hito||{})){const v=Math.round(+o.hito[k]||0);if(v>0&&v<1e6&&v>(save.hito[k]|0)){save.hito[k]=v;ch=true;}}\n  if(o.av!==2){o=Object.assign({},o,{armorLog:[]});ch=true;}")
+r("  recordMission(win);persist();\n","  recordMission(win);const kir=kiEnd(win);persist();\n")
+r("svEnd(win);hostEv('end',win?1:0);","svEnd(win);hostEv('end',win?1:0,kiNum());") # 二人プレイでは、部屋を作った側の数にそろえる（前の版の相方は、3 番目を読まない）
+r("else if(k==='end'){NET.endWin=!!e[2];","else if(k==='end'){NET.endWin=!!e[2];SK.kn=e[3];")
+r("+(win?'クリア':'隊員の生命反応が途絶えた');","+(win?'クリア'+kir:'隊員の生命反応が途絶えた');")
+r('<div class="mrec" id="dRec"></div>','<div class="mrec" id="dRec"></div><p class="note" id="dHito" hidden></p>')
+r("  $('dRec').innerHTML=DIFFS.map(","  {const q=kiNow(i);$('dHito').hidden=!q;$('dHito').textContent=q;}\n  $('dRec').innerHTML=DIFFS.map(")
 _p=''.join(open(f,encoding='utf-8').read()+'\n' for f in ('part_nuop.js','part_shimin.js','part_sk.js',*('part_m%d.js'%n for n in _N)))
 for n in _N:
     _q='const M%dL=[];/*M%dL*/'%(n,n);assert _p.count(_q)==1;_p=_p.replace(_q,'const M%dL='%n+_j.dumps(_D[n]['say'],ensure_ascii=False)+';') # 無線は台本（daihon.py）から
@@ -107,7 +123,7 @@ r("  if(type==='forest'||type==='gorge'){for(let i=0;i<(HQ?16:8);i++){","  if(ty
 r("x*x+z*z<30)continue;\n    const e=(clamp((z+S)*k|0,0,N-1)*N+clamp((x+S)*k|0,0,N-1))*4;if(D[e]>30","x*x+z*z<30)continue;if(M35B.up&&!m35Kusa(x,z,1))continue;\n    const e=(clamp((z+S)*k|0,0,N-1)*N+clamp((x+S)*k|0,0,N-1))*4;if(D[e]>30")
 r("    if(E&&E.nx){const q=gsH(i,j,3),","    if(E&&E.nx){if(M35B.up&&!m35Kusa(x,z))continue;const q=gsH(i,j,3),")
 r("  if(CW.D)cwRadar(rctx,toR,P.pos.x,P.pos.z,range+14);","  if(M35B.up)m35Radar(rctx,toR,P.pos.x,P.pos.z,range+14);\n  rctx.beginPath();\n  if(CW.D)cwRadar(rctx,toR,P.pos.x,P.pos.z,range+14);") # beginPath：作戦の印の最後の線が、赤いふちの線といっしょに、もう一度描かれないように
-r("if(rdEdge(range+3)){rctx.save();","if(rdEdge(range+3)||M35B.up||M36B.up){rctx.save();")
+r("if(rdEdge(range+3)){rctx.save();","if(rdEdge(range+3)||M35B.up||M36B.up||M37B.up){rctx.save();")
 r("return vtRiv(x,z)?'fw':evSoft(x,z)||vtSoil(x,z)?'fs':'fa';}","if(M35B.up){const k=m35Ji(x,z);if(k)return k==='w'?'fw':k==='r'?'fa':'fs';}return vtRiv(x,z)?'fw':evSoft(x,z)||vtSoil(x,z)?'fs':'fa';}")
 r("?DUC.wtr:DUC.cave;if(seaAt(x))return DUC.wtr;","?DUC.wtr:DUC.cave;if(M35B.up){const k=m35Ji(x,z);if(k)return k==='w'?DUC.wtr:k==='r'?M35N3:DUC.soil;}if(seaAt(x))return DUC.wtr;")
 r("WTU.r=MAPTYPE==='gorge'||","WTU.r=MAPTYPE==='gorge'||m35Is()||")
@@ -129,3 +145,22 @@ if 36 in _D:
     r("input.fire=play&&!VR.wait&&B(R,0);if(!play)joy.vx=joy.vy=0;tossTick(raw,play,R);","input.fire=play&&!VR.wait&&!SK.nf&&B(R,0);if(!play)joy.vx=joy.vy=0;tossTick(raw,play&&!SK.nf,R);")
     r("  if(M35B.up)m35Radar(rctx,toR,P.pos.x,P.pos.z,range+14);","  if(M35B.up)m35Radar(rctx,toR,P.pos.x,P.pos.z,range+14);if(M36B.up)m36Radar(rctx,toR,P.pos.x,P.pos.z,range+14);")
     r("  if(b.state!==0||b.hp===Infinity)return;b.hp-=dmg;","  if(b.state!==0||b.hp===Infinity||M36B.up&&m36Mori(b,dmg))return;b.hp-=dmg;")
+# 37：夜の市街地の、北の門（part_m37.js）。塀に口をあける、列の出口の区画を空ける、弾の入れかえ、地面の明るさの絵を北へずらす
+if 37 in _D:
+    r("planLandmarks(type);","planLandmarks(type);if(m37Is())m37Land();")
+    r("genBlocks(type);","if(m37Is())m37Zone();genBlocks(type);")
+    r("genOuterRing(type);","if(m37Is())m37Gen();genOuterRing(type);")
+    r("ew=gt?m31Edge:edgeWall;ew(a,a,b,a,H,mat);","ew=gt?m31Edge:edgeWall,g7=m37Is();(g7?m31Edge:ew)(a,a,b,a,H,mat);")
+    r("if(gt&&x0!==x1||gt&&x0===a){m31Edge(","if(gt&&x0!==x1||gt&&x0===a||g7&&z0===a&&z1===a){m31Edge(")
+    r("const kerb=(x0,z0,w,d)=>{if(gt&&(w>d||x0<0)){","const kerb=(x0,z0,w,d)=>{if(gt&&(w>d||x0<0)||g7&&w>d&&z0<0){")
+    r("    if(ri===5&&(!ax||s>0)&&MAPTYPE==='suburb'&&m31Is()){","    if(ri===5&&!ax&&s>0&&m37Is()){m37Mono(pp);continue;}\n    if(ri===5&&(!ax||s>0)&&MAPTYPE==='suburb'&&m31Is()){")
+    r("if(W.reloadT[W.cur]>0||W.ammo[W.cur]>=w.mag)return;W.reloadT[W.cur]=w.reload;","if(W.reloadT[W.cur]>0||W.ammo[W.cur]>=w.mag||M37B.up&&m37Tama(w))return;W.reloadT[W.cur]=w.reload;")
+    r("setT(H.mag,'mag','/ '+w.mag);","setT(H.mag,'mag','/ '+w.mag+m37Mag());")
+    r("mg=A?A.b:w.mag,","mg=A?A.b:w.mag+m37Mag(),")
+    r("else clampB(e.pos);","else if(!e.o37)clampB(e.pos);")
+    r("  if(M35B.up)m35Radar(rctx,toR,P.pos.x,P.pos.z,range+14);","  if(M35B.up)m35Radar(rctx,toR,P.pos.x,P.pos.z,range+14);if(M37B.up)m37Radar(rctx,toR,P.pos.x,P.pos.z,range+14);")
+    r("if(x>ORG&&x<BX_&&z>ORG&&z<BX_)continue;const c=fpick(","if(x>ORG&&x<BX_&&z>ORG&&z<BX_||ns&&i===5&&z<0&&m37Is())continue;const c=fpick(")
+    # 門の上では、うしろのカメラを、塀の外まで下げてよい（前は塀の内側に押されて、自分のまうしろ 3.6m の頭の上になり、自分が画面の下へ出てしまった）
+    r("  if(G.state!=='title'&&!CW.D)clampB(camera.position,BOUNDS.path?.5:BOUNDS.circle?-5:-1.1);","  if(G.state!=='title'&&!CW.D)clampB(camera.position,BOUNDS.path?.5:BOUNDS.circle?-5:M37B.up&&P.pos.z<-268?-1.1-4.9*nuS(4,8,P.pos.y):-1.1);")
+    r("VLU.vrAOo.x=.5-ox/S;","VLU.vrAOo.x=.5-ox/S;const oz=VL.oz||0;VLU.vrAOo.y=.5-oz/S;")
+    r("c=clamp(Math.round(z0+W),0,S),d=clamp(Math.round(z1+W),0,S);for(let j=c;j<d;j++)for(let i=a;i<b;i++)if(H[j*S+i]<t)","c=clamp(Math.round(z0+W-oz),0,S),d=clamp(Math.round(z1+W-oz),0,S);for(let j=c;j<d;j++)for(let i=a;i<b;i++)if(H[j*S+i]<t)")
