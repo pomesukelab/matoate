@@ -1,4 +1,5 @@
 # 支援に来る隊の無線の声を作る：python3 shien_voice.py 出力.bin
+#   **いまのゲームの声は、これではなく `asset/nushi/koe/make_sup.py` で作る**（pub94。前からの声を音の単位に切ってつなぐので、はっきり聞こえる）。台詞の表 L は、そちらもここから読む
 #   Open JTalk と HTS voice「Mei」（名古屋工業大学 / CC BY 3.0）で読み上げ、WORLD で高さと声の太さを変える（クレジットはゲームの中に前からある）
 #   入れる物：pip install --only-binary :all: pyopenjtalk-plus pyworld-prebuilt（ゲームを動かすのには要らない）
 import numpy as np,sys,json,struct,subprocess,pyopenjtalk,pyworld as pw
