@@ -23,7 +23,7 @@ function vtPress(v,e,hx,hz){const h=VKD[v.kind].hw,n0=VTF.n;if(!VTF.a)VTF.a=new 
 function vtSoil(x,z){if(!GRIDMAP[MAPTYPE])return 1;if(MAPTYPE!=='suburb')return 0;const f=q=>{const i=Math.floor((q-ORG)/PITCH),u=q-ORG-i*PITCH;return u>=RW?1:art(i)||u>=RES.a&&u<=RES.b?0:1;};return f(x)&&f(z);}
 const vtRiv=(x,z)=>MAPTYPE==='gorge'&&Math.abs(x-riverX(z))<8.8; // 渓谷の川の中
 function vtPut(A,B,D,v,k){const i=VTK.i,P=VTK.P,U=VTK.U,K=VTK.K,g=VTK.m.geometry,c=D.c+vtSoil((A[0]+B[0])/2,(A[2]+B[2])/2),u0=(c*64+6)/256,u1=(c*64+58)/256,v1=v+VTK.step/VTK.len;
-  P.set(A,i*12);P.set(B,i*12+6);U.set([u0,v,u1,v,u0,v1,u1,v1],i*8);for(let j=0;j<4;j++){K.fill(1,(i*4+j)*4,(i*4+j)*4+3);K[(i*4+j)*4+3]=Math.min(1,(k+(j>>1))/4);} // 付きはじめは、だんだん濃く
+  P.set(A,i*12);P.set(B,i*12+6);U.set([u0,v,u1,v,u0,v1,u1,v1],i*8);const q=REALU.night.x>.9?SK.dark?.22:.45:1;for(let j=0;j<4;j++){K.fill(q,(i*4+j)*4,(i*4+j)*4+3);K[(i*4+j)*4+3]=Math.min(1,(k+(j>>1))/4);} // 付きはじめは、だんだん濃く。光の当たらない材質なので、夜は暗くする（しないと、暗い道の上で、だいだい色の線に光って見える）
   VTK.i=(i+1)%VTK.n;VTK.used=Math.max(VTK.used,i+1);g.setDrawRange(0,VTK.used*6);for(const [a,o,n] of [[g.attributes.position,i*12,12],[g.attributes.uv,i*8,8],[g.attributes.color,i*16,16]]){const r=a.updateRange;if(r.count<0){r.offset=o;r.count=n;}else{const e=Math.max(r.offset+r.count,o+n);r.offset=Math.min(r.offset,o);r.count=e-r.offset;}a.needsUpdate=true;}}
 function vtTick(v){if(!VTK.m)vtMake();const D=VTKD[v.kind];if(!D||v.dead)return;const cx=v.pos.x-camera.position.x,cz=v.pos.z-camera.position.z;if(cx*cx+cz*cz>14400){VTK.L.delete(v);return;}
   let S=VTK.L.get(v);if(!S)VTK.L.set(v,S=[{},{}]);if(Math.abs(v.spd)<.05&&Math.abs(v.wy||0)<.02&&S[0].x!==undefined)return;const hx=Math.sin(v.yaw),hz=Math.cos(v.yaw),hl=VKD[v.kind].hl;

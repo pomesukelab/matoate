@@ -17,7 +17,8 @@ _W={27:(("灯りの道",[("ant",24),("wasp",7),("spider",3),("acid",3)]),("見�
  34:(("列",[("ant",1)]),("橋の手前",[("ant",36),("acid",6),("beetle",2)]),("六時",[("ant",34),("acid",6),("wasp",6),("beetle",3)]),("最後の一人",[("ant",30),("beetle",3)]),("向こう岸",[("ant",1)])),
  35:(("無視",[("ant",40),("acid",6)]),("蜂",[("ant",40),("acid",6),("wasp",8)]),("番",[("ant",40),("acid",6),("wasp",6),("beetle",4)]),("掘り返す",[("ant",60),("acid",8),("spider",5),("beetle",4)]),("夜明け",[("ant",1)])),
  36:(("目の前の杭",[("ant",30),("drone",4),("spider",4)]),("屋上へ",[("ant",14),("spider",4)]),("四つの町",[("wasp",10),("ant",12),("drone",6),("spider",4)]),("歩行兵器",[("robot",1),("wasp",10),("drone",6),("spider",6),("ant",10)]),("残った杭",[("ant",1)])),
- 37:(("二十三時半",[("ant",26)]),("零時",[("ant",36),("acid",5),("spider",3)]),("一時",[("ant",38),("acid",5),("robot",1),("wasp",6),("beetle",2)]),("弾が尽きる",[("ant",38),("acid",6),("robot",1),("beetle",3)]),("夜明け",[("ant",40),("acid",6),("beetle",4)]))}
+ 37:(("二十三時半",[("ant",26)]),("零時",[("ant",36),("acid",5),("spider",3)]),("一時",[("ant",38),("acid",5),("robot",1),("wasp",6),("beetle",2)]),("弾が尽きる",[("ant",38),("acid",6),("robot",1),("beetle",3)]),("夜明け",[("ant",40),("acid",6),("beetle",4)])),
+ 38:(("消灯",[("ant",6)]),("印だけ",[("ant",8),("spider",6),("beetle",3)]),("止まった車",[("ant",20),("acid",3),("spider",3)]),("森の出口",[("ant",16),("acid",4),("spider",4),("wasp",4)]),("別れ",[("ant",1)]))}
 _N=sorted(_D)
 _L=[_add(n,_W[n],4) for n in _N]
 r('["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}];','["H", "全部隊に告ぐ。あれを、街に入れるな。"]]}'+''.join(','+_j.dumps(a,ensure_ascii=False) for a,_,_ in _L)+'];')
@@ -25,7 +26,7 @@ _k='{"name": "山の灯り", "dif": 4, "waves": ';_i=s.index(_k);_e=s.index('];'
 r('"overcast", "night", "dusk", "night"];','"overcast", "night", "dusk", "night"'+''.join(', "%s"'%c for _,_,c in _L)+'];')
 r("if(si===25){delete w.timed;","if(si>=25){delete w.timed;")
 # クリアのあとの一行
-_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　',29:'夜が明けると、森の灯りは、一つ残らず消えていた――。　',30:'北の町の体育館に、濡れた毛布が並んだ。ピアノは、廊下に置かれた――。　',31:'街の出口の道に、小さな靴が、片方だけ落ちていた――。　',32:'地下の駅の時計は、三日前の時刻で止まっていた――。　',33:'朝の海に、二本の白い筋が、南へ伸びていた――。　',34:'虫は十日のあいだ、向こう岸のふちに並んで、動かなかった――。　',35:'朝の田んぼに、カエルの声が戻っていた――。　',36:'倒れた杭の根もとは、三日たっても、まだ温かかった――。　',37:'朝の道に、消えた灯りが、点々と、北へ続いていた――。　'}
+_E={27:'西の外れの町には、深い足あとだけが残った。街の灯りは、まだ、ついている――。　',28:'谷の底を、けものの道が、まっすぐ南へ続いている――。　',29:'夜が明けると、森の灯りは、一つ残らず消えていた――。　',30:'北の町の体育館に、濡れた毛布が並んだ。ピアノは、廊下に置かれた――。　',31:'街の出口の道に、小さな靴が、片方だけ落ちていた――。　',32:'地下の駅の時計は、三日前の時刻で止まっていた――。　',33:'朝の海に、二本の白い筋が、南へ伸びていた――。　',34:'虫は十日のあいだ、向こう岸のふちに並んで、動かなかった――。　',35:'朝の田んぼに、カエルの声が戻っていた――。　',36:'倒れた杭の根もとは、三日たっても、まだ温かかった――。　',37:'朝の道に、消えた灯りが、点々と、北へ続いていた――。　',38:'その夜から、無線の本部の声は、少しだけ遠くなった――。　'}
 r("その先には、灯りの戻ったばかりの街がある――。　':''","その先には、灯りの戻ったばかりの街がある――。　':"+''.join("stageIdx===%d?'%s':"%(n-1,_E[n]) for n in _N)+"''")
 # 走りぬける虫（e.run）：気づいていても、こちらへは来ない。向きと速さは e.run が決める
 r("if(e.flee&&!e.aggro){const w=m26Flee(e,dt);","if(e.run||e.flee&&!e.aggro){const w=(e.run||m26Flee)(e,dt);")
@@ -115,9 +116,9 @@ r("'normal=normalize(normal+(viewMatrix*vec4(nGN.x,0.,nGN.y,0.)).xyz);');};\n  m
 r("NXG.D=D;const t=NXG.s.value;if(t)t.dispose();","if(m34Is())m34Splat(D,N,S,k);NXG.D=D;const t=NXG.s.value;if(t)t.dispose();")
 
 # 35：夜の水田と溝（part_m35.js の m35Gen）。遠くの景色、地面の絵の地図
-r("function terrRaw(type,x,z){if(type==='gorge'&&m34Is())return m34Y(x,z);","function terrRaw(type,x,z){if(type==='gorge'&&m34Is())return m34Y(x,z);if(type==='forest'&&m35Is())return m35G(x,z);")
-r("function genForest(){\n","function genForest(){if(m35Is())return m35Gen();\n")
-r("function farForest(){","function farForest(){if(m35Is())return m35Far();")
+r("function terrRaw(type,x,z){if(type==='gorge'&&m34Is())return m34Y(x,z);","function terrRaw(type,x,z){if(type==='gorge'&&m34Is())return m34Y(x,z);if(type==='forest'&&m35Is())return m35G(x,z);if(type==='forest'&&m38Is())return m38G(x,z);")
+r("function genForest(){\n","function genForest(){if(m35Is())return m35Gen();if(m38Is())return m38Gen();\n")
+r("function farForest(){","function farForest(){if(m35Is())return m35Far();if(m38Is())return m38Far();")
 r("if(m34Is())m34Splat(D,N,S,k);","if(m34Is())m34Splat(D,N,S,k);else if(m35Is())m35Splat(D,N,S,k);")
 r("  if(type==='forest'||type==='gorge'){for(let i=0;i<(HQ?16:8);i++){","  if(type==='forest'&&m35Is())return;if(type==='forest'||type==='gorge'){for(let i=0;i<(HQ?16:8);i++){")
 r("x*x+z*z<30)continue;\n    const e=(clamp((z+S)*k|0,0,N-1)*N+clamp((x+S)*k|0,0,N-1))*4;if(D[e]>30","x*x+z*z<30)continue;if(M35B.up&&!m35Kusa(x,z,1))continue;\n    const e=(clamp((z+S)*k|0,0,N-1)*N+clamp((x+S)*k|0,0,N-1))*4;if(D[e]>30")
@@ -164,3 +165,12 @@ if 37 in _D:
     r("  if(G.state!=='title'&&!CW.D)clampB(camera.position,BOUNDS.path?.5:BOUNDS.circle?-5:-1.1);","  if(G.state!=='title'&&!CW.D)clampB(camera.position,BOUNDS.path?.5:BOUNDS.circle?-5:M37B.up&&P.pos.z<-268?-1.1-4.9*nuS(4,8,P.pos.y):-1.1);")
     r("VLU.vrAOo.x=.5-ox/S;","VLU.vrAOo.x=.5-ox/S;const oz=VL.oz||0;VLU.vrAOo.y=.5-oz/S;")
     r("c=clamp(Math.round(z0+W),0,S),d=clamp(Math.round(z1+W),0,S);for(let j=c;j<d;j++)for(let i=a;i<b;i++)if(H[j*S+i]<t)","c=clamp(Math.round(z0+W-oz),0,S),d=clamp(Math.round(z1+W-oz),0,S);for(let j=c;j<d;j++)for(let i=a;i<b;i++)if(H[j*S+i]<t)")
+# 38：夜の森の林道（part_m38.js）。先頭の偵察車には乗れない（運転席の人を見せる）、レーダーには、印の出ている虫だけ
+if 38 in _D:
+    r("if(rdEdge(range+3)||M35B.up||M36B.up||M37B.up){","if(rdEdge(range+3)||M35B.up||M36B.up||M37B.up||M38B.up){")
+    r("  if(M35B.up)m35Radar(rctx,toR,P.pos.x,P.pos.z,range+14);","  if(M35B.up)m35Radar(rctx,toR,P.pos.x,P.pos.z,range+14);if(M38B.up)m38Radar(rctx,toR,P.pos.x,P.pos.z,range+14);")
+    r("for(const v of VEH.list){if(v.dead||Math.abs(v.pos.y-P.pos.y)>3||","for(const v of VEH.list){if(v.dead||v.k38||Math.abs(v.pos.y-P.pos.y)>3||")
+    r("this.man.visible=!v.dead&&on&&!vkDriver(v);","this.man.visible=!v.dead&&(on||!!v.k38)&&!vkDriver(v);")
+    r("  for(const e of enemies)if(!e.dead){const q=e.type==='queen';rdDot(","  for(const e of enemies)if(!e.dead){if(M38B.up){m38Rd(e);continue;}const q=e.type==='queen';rdDot(")
+    r("if(w&&w.pools&&!CAVE)for(const [v,T] of VTanks){","if(w&&w.pools&&!CAVE&&!(M38B.up&&SK.dark))for(const [v,T] of VTanks){") # 灯りを消している間は、乗った車両の前照灯も点かない
+    r("sea=type==='port'?a=>1-.86*dir(a,0,.95):()=>1;","sea=type==='port'?a=>1-.86*dir(a,0,.95):m38Is()?a=>1-.86*fsm(.2,.75,Math.sin(a)):()=>1;") # 街の灯りが見える南だけ、いちばん奥の山並みを低くする（手前の山が無いので、縦のすじの幕に見えた）
