@@ -36,7 +36,7 @@ const bxSeam=(f,q,y)=>{const o=f.bi===q?f.bj:f.bi;return y<.2&&y>-.2&&o.mass===0
 function bxSlide(R,F){const c=BX.c||(BX.c=new CANNON.Vec3());for(const e of R){const q=bxMu(e);if(q&&bxSeam(e,q,e.ni.y))e.enabled=false;}
   for(let i=0;i+1<F.length;i+=2){const q=bxMu(F[i]);if(q)q.mc=0;}for(let i=0;i+1<F.length;i+=2){const q=bxMu(F[i]);if(q)q.mc++;}
   for(let i=0;i+1<F.length;i+=2){const g=F[i],f=F[i+1],q=bxMu(g);if(!q)continue;g.t.cross(f.t,c);if(bxSeam(g,q,c.y)){g.enabled=f.enabled=false;continue;}const m=q.mass*q.mu*VRB.h/q.mc,V=q.velocity;const u=V.x*c.x+V.y*c.y+V.z*c.z,x=V.x-c.x*u,y=V.y-c.y*u,z=V.z-c.z*u,l=Math.sqrt(x*x+y*y+z*z);if(l>.05){g.t.set(x/l,y/l,z/l);c.cross(g.t,f.t);}g.minForce=f.minForce=-m;g.maxForce=f.maxForce=m;}}
-// 放射器で押している死がい（箱の gt が 1。触れた死がいにも移り、眠るともどる）が、ほかの死がいや車と深く重なっているとき（動いている物が多い間は、すりぬけるので、重なることがある）：元のままだと、秒速 20〜30m ではじけ飛んで、押しているように見えない。.5m より浅ければ、ゆっくり離し、それより深ければ、重なったまま押していく。銃や爆発で倒したときの飛び方は、前のまま
+// 放射器で押した死がい（箱の gt が 1。触れた死がいにも移る。消えるまでそのまま：押したあとの山は重なったまま眠るので、もどすと、次に何かが当たったときに、はじけ飛ぶ）が、ほかの死がいや車と深く重なっているとき（動いている物が多い間は、すりぬけるので、重なることがある）：元のままだと、秒速 20〜30m ではじけ飛んで、押しているように見えない。.5m より浅ければ、ゆっくり離し、それより深ければ、重なったまま押していく。銃や爆発で倒したときの飛び方は、前のまま
 const BXD=[.5,.8,.15]; // 重なりの m：ここまでは離す、ここから先は離さない、1 回の計算で離すときの深さの上限
 function vrBoxBox(si,sj,xi,xj,qi,qj,bi,bj){
   const {A,B,R,Q,a,b,t,p,o}=BX,ha=si.halfExtents,hb=sj.halfExtents;a[0]=ha.x;a[1]=ha.y;a[2]=ha.z;b[0]=hb.x;b[1]=hb.y;b[2]=hb.z;
@@ -84,4 +84,4 @@ function vrPhys(dt){ // スマホや PC も同じ計算を使う（元の部品�
   if(!debris.some(d=>vrAwake(d.body))&&!GIBS.some(g=>vrAwake(g.body))&&!props.some(p=>vrAwake(p.body))&&!enemies.some(e=>vrAwake(e.body))){VRB.t=0;return;}
   VRB.t=(VRB.t||0)+dt;if(VRB.t<1/50)return;const h=VRB.h=Math.min(VRB.t,1/30);AT.st=1;PHYS.step(h);VRB.t=0;
   // ほとんど止まっているのに揺れ続けて眠らない物は、少し待って眠らせる
-  const lim=VRB.busy>14?.4:.16,wt=VRB.busy>14?.35:.8;for(const b of PHYS.bodies){if(b.type!==CANNON.Body.DYNAMIC)continue;if(b.sleepState===2){b._aw=0;b.gt=0;continue;}const v=b.velocity,w=b.angularVelocity;if(v.x*v.x+v.y*v.y+v.z*v.z+(w.x*w.x+w.y*w.y+w.z*w.z)*.15<lim){b._q=(b._q||0)+h;if(b._q>wt){b._q=0;b._aw=0;b.sleep();}}else b._q=0;}}
+  const lim=VRB.busy>14?.4:.16,wt=VRB.busy>14?.35:.8;for(const b of PHYS.bodies){if(b.type!==CANNON.Body.DYNAMIC)continue;if(b.sleepState===2){b._aw=0;continue;}const v=b.velocity,w=b.angularVelocity;if(v.x*v.x+v.y*v.y+v.z*v.z+(w.x*w.x+w.y*w.y+w.z*w.z)*.15<lim){b._q=(b._q||0)+h;if(b._q>wt){b._q=0;b._aw=0;b.sleep();}}else b._q=0;}}
