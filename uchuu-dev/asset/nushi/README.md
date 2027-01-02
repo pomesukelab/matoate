@@ -10,7 +10,7 @@
 | `kit.py`、`body.py`、`sculpt.py`、`mesh.py`、`bake.py`、`dress.py`、`art.py` | 模型を作る道具。距離の関数で体の形を決め、面にして、岩と苔の肌を焼き付け、木・苔・目を植える |
 | `face.py`、`view.py` | 形の下見（粘土の色、焼いた絵） |
 | `heli.py`、`bake_heli.py`、`heli.sh` | 回収ヘリの模型 |
-| `voice.py`、`voice/*.json` | 無線の声 30 個（前からいる 7 人の声にそろえる）。`voice/new.json` が新しい台詞、`voice/lines.json` が覚えるのに使う前からの台詞、`voice/fix.json` が前からの台詞の言いかえ。27 番から先の台詞は、台本 `game/sk_daihon.json` から読む（読み方の直しは `READ`、調子は `MOOD`）。できた声は、作戦ごとに 1 つのファイル `uchuu/fp/nu/v27.bin` などにまとめる（`index.html` には埋めこまない。作戦を選んだときに、`part_sk.js` の `skVoice` が読む） |
+| `koe/`、`voice.py`、`voice/*.json` | 無線の声（26 番から先と、支援要請）。**作るのは `koe/`**：前からの声 830 個（7 人）を音の単位に切り、その人の声の中から、いちばん合う物を選んでつなぐ（高さと長さの付け方も、前からの声から覚える）。つないだ所が別の音に聞こえないかを、聞き分けの計算で調べて、だめな物は選び直す。前からの声に無い人（ヘリの操縦士、戸田、船長、助けた人、支援の隊）は、7 人のだれかの声を、太さ・高さ・速さだけ変えて使う（`koe3.py` の `DON`）。台詞は、26 番が `voice/new.json`、27 番から先が `game/sk_daihon.json`、支援要請が `asset/snd/shien_voice.py`、前からの台詞の言いかえが `voice/fix.json`。**`voice.py` は、台詞の一覧と、読み方の直し `READ`（字の読みちがい）、行ごとの調子 `MOOD` の置き場所**（`koe/make3.py` が読む）。`voice.py` で声まで作る前の作り方は、高い音が無く、こもるので使わない。できた声は、作戦ごとに 1 つのファイル `uchuu/fp/nu/v27.bin` などにまとめる（`index.html` には埋めこまない。作戦を選んだときに、`part_sk.js` の `skVoice` が読む） |
 | `game/op_8_1.mp3` | 9 番の「航空部隊は全滅した」を言いかえた声（空爆を呼べるいまと合わないため）。`patch_nushi.py` が、埋め込んである前の声と差しかえる |
 | `snd.py` | 足音、ほえる声、息、地鳴り、ヘリ、鳥、電線の音。声もまとめて `snd.bin` にする。**新しい音は表の後ろに足す**（乱数の順番が変わると、前の音も変わる） |
 | `snd28.py` | 28 番だけの音（大群の地響き、水を飲む音、落ちる水）→ `uchuu/fp/nu/snd28.bin` |
@@ -45,15 +45,26 @@ python3 art.py && python3 mesh.py && python3 bake.py 2048 && python3 dress.py   
 python3 mesh.py && python3 bake.py 2048 && python3 dress.py 前のnushi.bin                          # 形を少し直すとき（木と垂れ苔の場所を引き継ぐ）
 python3 face.py 絵.jpg .6 fqs                                                                    # 顔の形だけを、粘土の色で下見する（10 秒）
 bash heli.sh 作業の場所 出力の場所                                                                # ヘリ（Blender 入りの Python）
-python3 voice.py index.html 覚える && python3 voice.py index.html 作る 声の場所                      # 声（Open JTalk と WORLD）
-python3 voice.py index.html 直す ../../game                                                        # 前からの台詞の言いかえ（voice/fix.json）
-python3 snd.py snd.bin 声の場所                                                                   # 音をまとめる
+python3 snd.py snd.bin 声の場所                                                                   # 音をまとめる（26 番の声だけを入れかえるときは、下の「声」の matome.py）
 python3 art26.py 元の絵.jpg ../../../uchuu/art 出す場所 [作戦の番号] [明るさ]                       # 作戦の絵（できた物を uchuu/art へ置く）
-python3 voice.py 読み 28                                                                         # 27 番から先の声：まず、読み方の下見
-python3 voice.py index.html 作戦 28 声の場所                                                       # 声を作る（先に「覚える」が要る）
-python3 voice.py まとめる 声の場所 ../../../uchuu/fp/nu/v28.bin                                      # 1 つのファイルにする
 python3 snd28.py ../../../uchuu/fp/nu/snd28.bin                                                  # 28 番の音（29〜37 番は snd29.py〜snd38.py）
 ```
+
+### 声
+
+`pip install --only-binary :all: pyopenjtalk-plus pyworld-prebuilt scikit-learn scipy` の入った Python で、`asset/nushi/koe/` から動かす（作業の場所は `/tmp/koe`。組み立てたゲーム `game/t/index.html` の中の声を読む。`OMP_NUM_THREADS=1` にしてから）。
+
+```bash
+python3 data.py && python3 prep.py OHDSMAR && python3 prep3.py OHDSMAR && python3 align.py OHDSMAR   # 前からの声を、音の単位に切る（1 回だけ）
+python3 nin.py 覚える && python3 teki.py && python3 pros.py OHDSMAR                                  # 聞き分け、断片の良し悪し、高さと長さの付け方を覚える（1 回だけ）
+python3 ../voice.py 読み 28                                                                        # まず、読み方の下見（まちがいは voice.py の READ に足す）
+python3 make3.py 声の場所 28 29                                                                    # 作戦の声を作る（1 つの作戦で 1〜3 分。-k 'cm_27_3' で、決めた行だけ）
+python3 make26.py 声の場所 26 ／ python3 make_sup.py 声の場所                                        # 26 番と言いかえ ／ 支援要請（voice.bin まで）
+python3 nin.py くらべる 声の場所 28                                                                 # いま公開中の声と、正しい音に聞こえる割合をくらべる
+python3 matome.py 声の場所 出す場所 28 29 -26 26番の声の場所                                          # ゲームが読む形にまとめる（-26 は、26 番も入れかえるとき）
+```
+
+「まちがい」は、作った声の音が、別の音に聞こえそうな所の数（計算の目安。耳で聞いた物ではない）。隊員の名前「東」は「あずま」と読む。
 
 `mesh.py 0` にすると、前に作った細かい面（`hi.npz`）から始める（形を変えていないとき）。`mesh.py` が最後に出す「のび」は、絵の 1 点が何 m に伸びるか。99.5% の所が 1.5 を超えたら、岩の絵が筋に見える所が出る。
 
