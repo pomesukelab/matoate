@@ -1,5 +1,5 @@
 // ---- がれきの物理計算を軽くする：動いている物がないコマは計算しない。あるときも、周りの建物だけを調べる
-const VRB={sum:-1,cells:new Map(),big:[],dyn:[],bp:null,cm:null,cp:null,busy:0,f:new Float32Array(4096)};
+const VRB={sum:-1,cells:new Map(),big:[],dyn:[],h:.02,bp:null,cm:null,cp:null,busy:0,f:new Float32Array(4096)};
 const vrHit=(a,b)=>a.lowerBound.x<=b.upperBound.x&&a.upperBound.x>=b.lowerBound.x&&a.lowerBound.y<=b.upperBound.y&&a.upperBound.y>=b.lowerBound.y&&a.lowerBound.z<=b.upperBound.z&&a.upperBound.z>=b.lowerBound.z;
 // 地下道のある街（都市、高層、港）では、地面が平面ではなく箱なので、がれきの山を受けもつ面を別に置く。倒れた敵(vk=1)と、ちぎれた体(vk=3)だけが乗る（ほかの物は前のまま、山の中の地面に落ちる）
 var RUBP;function vrRub(){RUBP=new CANNON.Body({mass:0});RUBP.addShape(new CANNON.Plane());RUBP.quaternion.setFromAxisAngle(CV(1,0,0),-Math.PI/2);PHYS.addBody(RUBP);worldBodies.push(RUBP);}
@@ -28,7 +28,8 @@ function bxClip(p,n,o,k,lim){ // |座標k| が lim 以下の部分だけ残す
       if((da<0&&db>0)||(da>0&&db<0)){const f=da/(da-db);o[m]=p[a]+(p[b]-p[a])*f;o[m+1]=p[a+1]+(p[b+1]-p[a+1])*f;o[m+2]=p[a+2]+(p[b+2]-p[a+2])*f;m+=3;}}
     n=m/3;for(let i=0;i<m;i++)p[i]=o[i];if(!n)return 0;}
   return n;}
-function bxFric(N,n){N.createFrictionFromAverage(n);const F=N.frictionResult,L=F.length;if(L>1&&n>1)for(let i=L-2;i<L;i++){F[i].minForce*=n;F[i].maxForce*=n;}}
+// まさつ：cannon.js の「力の上限」は、1 回の計算（1/50 秒）で消してよい勢いとして使われるので、地面に触れた箱は、すぐ止まる。箱の mu が 0 でないときは、その箱だけ、1 秒に mu m/s ずつ遅くなる（すべる）ようにする。向きは、すべっている向きにそろえる（元のままだと、縦と横に別々に効いて、ななめに押しても道にそって曲がっていく）（part_osu.js が、放射器で押している死がいに使う）
+function bxFric(N,n){N.createFrictionFromAverage(n);const F=N.frictionResult,L=F.length;if(L<2)return;const f=F[L-1],a=f.bi.mu,b=f.bj.mu;if(a>.01||b>.01){const q=a>.01&&!(b>.01&&b<a)?f.bi:f.bj,m=q.mass*q.mu*VRB.h,g=F[L-2],V=q.velocity,c=N.result[N.result.length-1].ni,u=V.x*c.x+V.y*c.y+V.z*c.z,x=V.x-c.x*u,y=V.y-c.y*u,z=V.z-c.z*u,l=Math.sqrt(x*x+y*y+z*z);if(l>.05){g.t.set(x/l,y/l,z/l);c.cross(g.t,f.t);}g.minForce=f.minForce=-m;g.maxForce=f.maxForce=m;}else if(n>1)for(let i=L-2;i<L;i++){F[i].minForce*=n;F[i].maxForce*=n;}}
 function vrBoxBox(si,sj,xi,xj,qi,qj,bi,bj){
   const {A,B,R,Q,a,b,t,p,o}=BX,ha=si.halfExtents,hb=sj.halfExtents;a[0]=ha.x;a[1]=ha.y;a[2]=ha.z;b[0]=hb.x;b[1]=hb.y;b[2]=hb.z;
   bxRot(qi,A);bxRot(qj,B);const dx=xj.x-xi.x,dy=xj.y-xi.y,dz=xj.z-xi.z;let best=1e9,kind=-1,d;
@@ -72,6 +73,6 @@ const vrAwake=b=>b&&b.sleepState!==2;
 function vrPhys(dt){ // スマホや PC も同じ計算を使う（元の部品は、物の数の 2 乗に比例して毎コマ重い）
   if(VR.on)vwPropPos();
   if(!debris.some(d=>vrAwake(d.body))&&!GIBS.some(g=>vrAwake(g.body))&&!props.some(p=>vrAwake(p.body))&&!enemies.some(e=>vrAwake(e.body))){VRB.t=0;return;}
-  VRB.t=(VRB.t||0)+dt;if(VRB.t<1/50)return;const h=Math.min(VRB.t,1/30);AT.st=1;PHYS.step(h);VRB.t=0;
+  VRB.t=(VRB.t||0)+dt;if(VRB.t<1/50)return;const h=VRB.h=Math.min(VRB.t,1/30);AT.st=1;PHYS.step(h);VRB.t=0;
   // ほとんど止まっているのに揺れ続けて眠らない物は、少し待って眠らせる
   const lim=VRB.busy>14?.4:.16,wt=VRB.busy>14?.35:.8;for(const b of PHYS.bodies){if(b.type!==CANNON.Body.DYNAMIC)continue;if(b.sleepState===2){b._aw=0;continue;}const v=b.velocity,w=b.angularVelocity;if(v.x*v.x+v.y*v.y+v.z*v.z+(w.x*w.x+w.y*w.y+w.z*w.z)*.15<lim){b._q=(b._q||0)+h;if(b._q>wt){b._q=0;b._aw=0;b.sleep();}}else b._q=0;}}

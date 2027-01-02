@@ -1,5 +1,5 @@
 import re
-s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','rad','radar','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','nerai','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','nav','mon','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','fire','save','sync','ally','sq','hito','evo','ashi','gare','full','range','mech','d'))
+s=open('index.html',encoding='utf-8').read(); vr=''.join(open(f'part_{k}.js',encoding='utf-8').read() for k in ('a','rad','radar','fp','fpg','aim','toss','b','cull','lit','world','win','grass','under','fkg','hole','fx','env','enemy','en','act','hm','nerai','tank','veh','rut','vlamp','hangar','stair','phys','c','warm','net','crew','tumble','phone','arms','air','sky','road','trc','sight','gnr','lock','nav','mon','hit','amb','bird','sig','cld','sea','refl','spl','dust','acid','rkt','flame','fire','save','sync','ally','sq','hito','evo','ashi','gare','full','range','mech','osu','d'))
 def r(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
@@ -305,6 +305,7 @@ exec(open('patch_gare.py',encoding='utf-8').read()) # 建物が崩れる音と�
 exec(open('patch_nerai.py',encoding='utf-8').read()) # ロケット弾が、狙いより上へ飛ばないように
 exec(open('patch_kowa.py',encoding='utf-8').read()) # 高架道路、神社、塔などが壊れる
 exec(open('patch_sk.py',encoding='utf-8').read()) # 27 番から先の作戦
+exec(open('patch_osu.py',encoding='utf-8').read()) # 放射器などの武器で、死がいを押す
 exec(open('patch_mem.py',encoding='utf-8').read()) # 使い終わった絵と声を返して、iPhone の記憶を減らす
 exec(open('patch_kidou.py',encoding='utf-8').read()) # 起動に失敗したときの備え
 exec(open('patch_post.py',encoding='utf-8').read()) # 画面の仕上げを軽くする（いつもいちばん後。山の主の直しと同じ計算式を書き直すため）

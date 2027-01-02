@@ -77,7 +77,7 @@ function beamDraw(a,b,c,k,hit){_acol.setHex(c);const f=1+Math.sin(G.time*71)*.10
 function frostShot(w,m,d,vis){
   for(let i=0;i<(HQN?4:3);i++){const s=rand(19,30),c=rand(.82,1);smoke.emit(m.x+d.x*.5,m.y+d.y*.5,m.z+d.z*.5,d.x*s+rand(-2.2,2.2),d.y*s+rand(-1.4,1.8),d.z*s+rand(-2.2,2.2),rand(.45,.7),.74*c,.90*c,c);}
   for(let i=0;i<2;i++){const s=rand(20,34);sparks.emit(m.x+d.x*.6,m.y+d.y*.6,m.z+d.z*.6,d.x*s+rand(-3,3),d.y*s+rand(-1,4),d.z*s+rand(-3,3),rand(.3,.6),.45,.75,1);}
-  if(vis)return;muzzleLight.position.copy(m);muzzleLight.color.setRGB(.55,.8,1);muzzleLight.intensity=1.8;const cosA=Math.cos(.26);
+  if(vis)return;osuJet(m,d,w.range,.9,w.rof);muzzleLight.position.copy(m);muzzleLight.color.setRGB(.55,.8,1);muzzleLight.intensity=1.8;const cosA=Math.cos(.26);
   for(const e of enemies){if(e.dead)continue;const c=_am1.set(e.pos.x,e.pos.y+1.2*e.s,e.pos.z).sub(m),L=c.length();if(L>w.range+e.r)continue;const q=c.dot(d)/(L||1);if(q<cosA&&L*Math.sqrt(Math.max(0,1-q*q))>e.r*.7+1)continue;
     c.divideScalar(L||1);let bl=false;for(const b of bNear((m.x+e.pos.x)/2,(m.z+e.pos.z)/2,L/2+2)){if(b.state!==0)continue;const t=rayBox(m,c,b);if(t>=0&&t<L-e.r){bl=true;break;}}if(bl)continue;hurtEnemy(e,w.dmg*(e.frz>0?1.6:1),d,1);G.hitT=.05;armFrost(e);}}
 // ---- 凍る：冷気を浴び続けた敵は、しばらく動けなくなる。女王とロボットは凍らず、少しのあいだ遅くなる
