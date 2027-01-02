@@ -146,6 +146,7 @@ python3 patch.py && node chk.js  # 組み立て → t/index.html、構文の確�
 |---|---|
 | **起動するか（公開の前に毎回）**：全部の系統の武器の装備 × 全部の作戦の記録、設定、部屋の番号、番号付きのリンク、こわれた記録。起動に失敗したときの板とボタン | `node kidou.mjs`（約 4 分、ほかの試験と並べない）、`UA=pc N=6 node kidou.mjs`（PC）。「全部 OK」なら通過。名前でしぼるのは `ONLY=HM`、板だけは `ONLY=備え`（`SHOT=1` で絵） |
 | **iPhone の記憶の量（公開の前に毎回）**：題字と作戦の中で使う量、作戦を続けたときに残る量、返した控えをまちがって使っていないか | `node kioku.mjs`（約 1 分半。`ML=` で作戦（0 から）、`PAGE=前の版.html` で前の版、`V=1` で大きい絵の一覧。「全部 OK」なら通過）。二人プレイを長く続けたときは `HOST=ph DRAW=none DSF=3 ML=1 SEC=150 KI=kioku_in.js node coop.mjs ./kiokunet.mjs`（約 3 分半。終わりの行の「増え」を見る） |
+| 声、歌、作戦だけの音が、鳴らしたときにちゃんと鳴り始めるか。別の作戦を始めたら作戦だけの音が返り、もどったら読み直すか（声と歌の鳴らし方、音の読み方を変えたとき） | `ML=1 NODRAW=1 LAZY=1 SEED=7 node soloph_run.mjs ./koe.mjs`（約 40 秒。`PAGE=前の版.html` で前の版とくらべる。「全部 OK」なら通過） |
 | VR の入る・出撃・一時停止・終わる・入り直す | `node test2.mjs ./u7.mjs` |
 | VR の戦車と機銃 | `node test2.mjs ./mg.mjs` |
 | VR のレーダー、体力と弾数の板、案内の文字が、両目とも重ならないか。敵のいる向きに点が出るか、設定で大きさが変わるか、印の大きさ・場所・向き（VR の頭に付く表示、レーダーの印を変えたとき） | `NODRAW=1 SEED=7 W=480 H=320 node test2.mjs ./radar.mjs`（約 50 秒。「全部 OK」なら通過）。撮るのは `SHOT=1 K=stand,msg,toast,size,ads,lefty,tanka,mlrsa SEED=7 W=480 H=320 node test2.mjs ./radar.mjs`（`PAGE=前の版.html O=前` で前の版。左半分が左目） |
