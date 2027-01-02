@@ -5,7 +5,7 @@
 const OSU={K:{ant:[36,10],acid:[36,10],spider:[36,10],wasp:[40,11],drone:[36,10],beetle:[28,7.5],robot:[20,2.8],queen:[17,2]},f:5,L:[],C:[],M:[],N:[],nt:0};
 const osuO=e=>e.os||(e.os={on:0,t:0,h:0,f:0,n:0,d:0,a1:0,a2:0,x:0,z:0,a:0,v:1,y:0}); // 死がいごとの覚え書き。t：押す残りの秒、h：相方に押されて、すべっている残りの秒
 // 1 匹を、T 秒の間、水平の向き（x,z。長さ 1）へ押す。f：流れの強さ（0〜1）、y：流れが当たっている所の、体のまん中からの横のずれ m（はしに当たると、体が回る）
-function osuPut(e,x,z,f,T,y){const K=OSU.K[e.type]||OSU.K.ant,o=osuO(e),b=e.body;o.x=x;o.z=z;o.f=f;o.a=K[0]*f;o.v=K[1]*Math.sqrt(f);o.y=y||0;o.t=T;if(!o.on){o.on=1;OSU.L.push(e);}if(b.sleepState===2)b.wakeUp();b._q=0;osuMark(e);}
+function osuPut(e,x,z,f,T,y){const K=OSU.K[e.type]||OSU.K.ant,o=osuO(e),b=e.body;o.x=x;o.z=z;o.f=f;o.a=K[0]*f;o.v=K[1]*Math.sqrt(f);o.y=y||0;o.t=T;if(!o.on){o.on=1;OSU.L.push(e);}if(b.sleepState===2)b.wakeUp();b._q=0;b.gt=1;osuMark(e);}
 // 大きな敵は、くずれ落ちる（爆発する）まで動かさない
 const osuOk=e=>e.dead&&e.body&&e.deathT>1&&!((e.type==='queen'||e.type==='robot')&&e.A&&e.A.td<2.4);
 // 箱の、向き（x,z）での半分の長さ
@@ -57,4 +57,4 @@ function osuSync(dt){const M=OSU.M,N=OSU.N;
 const _osq=new Q(),_osr=new Q();
 function osuNet(A){for(const d of A){if(!Array.isArray(d)||d.length<14||!d.every(Number.isFinite))continue;const e=NET.guest?NET.emap&&NET.emap.get(d[0]):enemies.find(x=>x.nid===d[0]);if(!e||!e.dead||!e.body)continue;
     if(NET.host){if(G.time-(e.osm===undefined?-9:e.osm)<.35&&G.time>=e.osm)continue;const i=OSU.M.indexOf(e);if(i>=0)OSU.M.splice(i,1);}
-    if(e.sl)e.sl.t=99;e.body.wakeUp();e.osn={d,t:0,g:9};if(d[8]||d[10]){const o=osuO(e);o.h=.32;e.body.mu=OSU.f;if(!o.on){o.on=1;OSU.L.push(e);}}if(!OSU.N.includes(e))OSU.N.push(e);}}
+    if(e.sl)e.sl.t=99;e.body.wakeUp();e.osn={d,t:0,g:9};if(d[8]||d[10]){const o=osuO(e);o.h=.32;e.body.mu=OSU.f;e.body.gt=1;if(!o.on){o.on=1;OSU.L.push(e);}}if(!OSU.N.includes(e))OSU.N.push(e);}}

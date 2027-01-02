@@ -36,6 +36,8 @@ const bxSeam=(f,q,y)=>{const o=f.bi===q?f.bj:f.bi;return y<.2&&y>-.2&&o.mass===0
 function bxSlide(R,F){const c=BX.c||(BX.c=new CANNON.Vec3());for(const e of R){const q=bxMu(e);if(q&&bxSeam(e,q,e.ni.y))e.enabled=false;}
   for(let i=0;i+1<F.length;i+=2){const q=bxMu(F[i]);if(q)q.mc=0;}for(let i=0;i+1<F.length;i+=2){const q=bxMu(F[i]);if(q)q.mc++;}
   for(let i=0;i+1<F.length;i+=2){const g=F[i],f=F[i+1],q=bxMu(g);if(!q)continue;g.t.cross(f.t,c);if(bxSeam(g,q,c.y)){g.enabled=f.enabled=false;continue;}const m=q.mass*q.mu*VRB.h/q.mc,V=q.velocity;const u=V.x*c.x+V.y*c.y+V.z*c.z,x=V.x-c.x*u,y=V.y-c.y*u,z=V.z-c.z*u,l=Math.sqrt(x*x+y*y+z*z);if(l>.05){g.t.set(x/l,y/l,z/l);c.cross(g.t,f.t);}g.minForce=f.minForce=-m;g.maxForce=f.maxForce=m;}}
+// 放射器で押している死がい（箱の gt が 1。触れた死がいにも移り、眠るともどる）が、ほかの死がいや車と深く重なっているとき（動いている物が多い間は、すりぬけるので、重なることがある）：元のままだと、秒速 20〜30m ではじけ飛んで、押しているように見えない。.5m より浅ければ、ゆっくり離し、それより深ければ、重なったまま押していく。銃や爆発で倒したときの飛び方は、前のまま
+const BXD=[.5,.8,.15]; // 重なりの m：ここまでは離す、ここから先は離さない、1 回の計算で離すときの深さの上限
 function vrBoxBox(si,sj,xi,xj,qi,qj,bi,bj){
   const {A,B,R,Q,a,b,t,p,o}=BX,ha=si.halfExtents,hb=sj.halfExtents;a[0]=ha.x;a[1]=ha.y;a[2]=ha.z;b[0]=hb.x;b[1]=hb.y;b[2]=hb.z;
   bxRot(qi,A);bxRot(qj,B);const dx=xj.x-xi.x,dy=xj.y-xi.y,dz=xj.z-xi.z;let best=1e9,kind=-1,d;
@@ -45,6 +47,7 @@ function vrBoxBox(si,sj,xi,xj,qi,qj,bi,bj){
   for(let j=0;j<3;j++){d=b[j]+a[0]*Q[j]+a[1]*Q[3+j]+a[2]*Q[6+j]-Math.abs(t[0]*R[j]+t[1]*R[3+j]+t[2]*R[6+j]);if(d<0)return;if(d<best-1e-9){best=d;kind=3+j;}}
   for(let i=0;i<3;i++){const i1=(i+1)%3,i2=(i+2)%3;for(let j=0;j<3;j++){const r=R[i*3+j],l2=1-r*r;if(l2<1e-4)continue;const j1=(j+1)%3,j2=(j+2)%3;
     d=a[i1]*Q[i2*3+j]+a[i2]*Q[i1*3+j]+b[j1]*Q[i*3+j2]+b[j2]*Q[i*3+j1]-Math.abs(t[i2]*R[i1*3+j]-t[i1]*R[i2*3+j]);if(d<0)return;d/=Math.sqrt(l2);if(d*1.03+.004<best){best=d;kind=6+i*3+j;}}}
+  let lim=-1e9;if((bi.gt||bj.gt)&&bi.mass>0&&bj.mass>0){if(bi.vk===1)bi.gt=1;if(bj.vk===1)bj.gt=1;if(best>BXD[1])return;lim=-BXD[2]*Math.min(1,(BXD[1]-best)/(BXD[1]-BXD[0]));}
   // 離す向き s（j から i へ）
   let sx,sy,sz;if(kind<3){const k=kind*3;sx=A[k];sy=A[k+1];sz=A[k+2];}else if(kind<6){const k=kind*3-9;sx=B[k];sy=B[k+1];sz=B[k+2];}
   else{const u=((kind-6)/3|0)*3,v=(kind%3)*3;sx=A[u+1]*B[v+2]-A[u+2]*B[v+1];sy=A[u+2]*B[v]-A[u]*B[v+2];sz=A[u]*B[v+1]-A[u+1]*B[v];const l=1/Math.sqrt(sx*sx+sy*sy+sz*sz);sx*=l;sy*=l;sz*=l;}
@@ -55,7 +58,6 @@ function vrBoxBox(si,sj,xi,xj,qi,qj,bi,bj){
   let n=bxClip(p,4,o,i1,a[i1]);if(n)n=bxClip(p,n,o,i2,a[i2]);if(!n)return;
   let m=0;for(let i=0;i<n;i++){const dp=sa*p[i*3+ia]-a[ia];if(dp<=0){o[m*4]=p[i*3];o[m*4+1]=p[i*3+1];o[m*4+2]=p[i*3+2];o[m*4+3]=dp;m++;}}if(!m)return;
   let keep=-1;if(m>4){keep=0;for(let w=0;w<4;w++){let bi_=0,bv=-1e9;for(let i=0;i<m;i++){const u=o[i*4+i1],v=o[i*4+i2],s=(w<2?u+v:u-v)*(w&1?-1:1)-o[i*4+3]*.5;if(s>bv){bv=s;bi_=i;}}keep|=1<<bi_;}}
-  const lim=(bi.vk===1||bj.vk===1)&&bi.mass>0&&bj.mass>0?-.35:-1e9; // 死がいが、ほかの死がいや車と深く重なったとき（動いている物が多い間は、すりぬけるので）、はじけ飛ばずに、ゆっくり離れる
   const nx=sa*A[ia*3],ny=sa*A[ia*3+1],nz=sa*A[ia*3+2],ox=xi.x-bi.position.x,oy=xi.y-bi.position.y,oz=xi.z-bi.position.z,qx=xi.x-bj.position.x,qy=xi.y-bj.position.y,qz=xi.z-bj.position.z;let c=0;
   for(let i=0;i<m;i++){if(!(keep&1<<i))continue;const u=o[i*4],v=o[i*4+1],w=o[i*4+2],dp=Math.max(o[i*4+3],lim),x=u*A[0]+v*A[3]+w*A[6],y=u*A[1]+v*A[4]+w*A[7],z=u*A[2]+v*A[5]+w*A[8];
     const r=this.createContactEquation(bi,bj,si,sj);r.ni.set(-sx,-sy,-sz);r.ri.set(x-nx*dp+ox,y-ny*dp+oy,z-nz*dp+oz);r.rj.set(x+qx,y+qy,z+qz);this.result.push(r);c++;}
@@ -82,4 +84,4 @@ function vrPhys(dt){ // スマホや PC も同じ計算を使う（元の部品�
   if(!debris.some(d=>vrAwake(d.body))&&!GIBS.some(g=>vrAwake(g.body))&&!props.some(p=>vrAwake(p.body))&&!enemies.some(e=>vrAwake(e.body))){VRB.t=0;return;}
   VRB.t=(VRB.t||0)+dt;if(VRB.t<1/50)return;const h=VRB.h=Math.min(VRB.t,1/30);AT.st=1;PHYS.step(h);VRB.t=0;
   // ほとんど止まっているのに揺れ続けて眠らない物は、少し待って眠らせる
-  const lim=VRB.busy>14?.4:.16,wt=VRB.busy>14?.35:.8;for(const b of PHYS.bodies){if(b.type!==CANNON.Body.DYNAMIC)continue;if(b.sleepState===2){b._aw=0;continue;}const v=b.velocity,w=b.angularVelocity;if(v.x*v.x+v.y*v.y+v.z*v.z+(w.x*w.x+w.y*w.y+w.z*w.z)*.15<lim){b._q=(b._q||0)+h;if(b._q>wt){b._q=0;b._aw=0;b.sleep();}}else b._q=0;}}
+  const lim=VRB.busy>14?.4:.16,wt=VRB.busy>14?.35:.8;for(const b of PHYS.bodies){if(b.type!==CANNON.Body.DYNAMIC)continue;if(b.sleepState===2){b._aw=0;b.gt=0;continue;}const v=b.velocity,w=b.angularVelocity;if(v.x*v.x+v.y*v.y+v.z*v.z+(w.x*w.x+w.y*w.y+w.z*w.z)*.15<lim){b._q=(b._q||0)+h;if(b._q>wt){b._q=0;b._aw=0;b.sleep();}}else b._q=0;}}

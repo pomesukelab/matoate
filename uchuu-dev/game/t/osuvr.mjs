@@ -1,0 +1,12 @@
+// Quest で、放射器などの武器が、倒れた敵（死がい）を押せるか：NODRAW=1 W=480 H=320 SEED=7 ML=1 node test2.mjs ./osuvr.mjs　（約 1 分。スマホと PC は osu.mjs）。「全部 OK」なら通過
+// 手（コントローラー）を前へ向けて、トリガーを引く。1.5 秒で前へ動き、離すと止まること。WP=FL0,LG0 で武器、T=ant,queen で種類、V=1 で数字。女王が倒れたときの 4 つの爆発は、ゲームの時計ではなく本当の秒で起きるので、済むまで待つ
+import {J,vready,vinit,vstep,trig,aim} from './vlib.mjs';import {AT_J,PREP} from './osulib.mjs';const E=process.env,{ev}=X;let bad=0;const ok=(n,c,t)=>{if(!c)bad++;console.log(c?'OK':'NG',n,t||'');};
+await ev(m=>{__vr.VRstart(m);},+(E.ML||1));await vready();await vinit();await J(`(()=>{window.STEP=()=>{};VRS.help=false;P.invuln=1e9;return 1;})()`);const AT=JSON.parse(await J(AT_J));console.log('場所',AT.join(' '));await J(PREP(AT));await J('CLR()');
+const HV={robot:1,queen:1};
+for(const w of (E.WP||'FL0,FZ0,LG0').split(',')){await J(`(()=>{const id='${w}';if(!save.owned.includes(id))save.owned.push(id);save.loadout[0]=id;W.slots[0]=id;W.st[0]=wstat(id);W.ammo[0]=W.st[0].mag;W.reloadT[0]=0;W.cur=0;W.fireCd=0;ARM.ld=0;showWeaponModel(W.st[0]);return 1;})()`);await aim(-.05);await vstep(60);await X.S(600);
+ const B=[],L=(E.T||(w==='FL0'?'ant,spider,wasp,beetle,robot,queen':'ant,beetle')).split(',');
+ for(const T of L){await J(`(()=>{CLR();P.pos.set(${AT[0]},groundY(${AT[0]},${AT[1]}),${AT[1]});P.vel.set(0,0,0);VR.yaw=${AT[2]}+Math.PI;window.TE=KILL('${T}',1,8.5,0);return 1;})()`);await vstep(230);if(HV[T]){await X.S(1600);await vstep(230);}await J(`(()=>{TE.deathT=26;P.pos.set(${AT[0]},groundY(${AT[0]},${AT[1]}),${AT[1]});if(TE.body)VR.yaw=Math.atan2(TE.body.position.x-P.pos.x,TE.body.position.z-P.pos.z)+Math.PI;W.ammo[0]=W.st[0].mag;W.reloadT[0]=0;return 1;})()`);
+  const at=()=>J(`JSON.stringify(TE.body?[TE.body.position.x,TE.body.position.y,TE.body.position.z,Math.hypot(TE.body.velocity.x,TE.body.velocity.z),TE.body.mu,W.ammo[0]]:0)`).then(JSON.parse),a=await at();await trig(1);await vstep(90);const c=await at();await trig(0);await vstep(100);const b=await at();
+  if(!a||!b){B.push(T+' 体が無い');continue;}const g=Math.atan2(a[0]-AT[0],a[2]-AT[1]),f=[Math.sin(g),Math.cos(g)],fw=(b[0]-a[0])*f[0]+(b[2]-a[2])*f[1],sd=(b[0]-a[0])*f[1]-(b[2]-a[2])*f[0],s=`${T} 前へ ${fw.toFixed(1)}m 横 ${sd.toFixed(1)}m 押している間の速さ ${c[3].toFixed(1)} あと ${b[3].toFixed(1)} 弾 ${a[5]}→${c[5]}`;if(E.V)console.log(' ',w,s);if(!(fw>(HV[T]?.5:3)&&fw<(w[0]==='L'?45:20)&&b[3]<.5&&b[4]<.01))B.push(s);}
+ ok(`${w} で押す ${L.join(',')}`,!B.length,B.join('\n'));}
+const er=await J('frame.err?String(frame.err.stack).slice(0,300):null');ok('誤りなし',!er,er||'');console.log(bad?`NG ${bad} 件`:'全部 OK');
