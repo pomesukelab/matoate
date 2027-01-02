@@ -34,8 +34,6 @@ function sgLand(v){const o=_g1,d=_g2;if(VR.on){VR.R.getWorldPosition(o);d.copy(V
   if(h.t<340){const w=h.b&&o.y+d.y*h.t<(h.b.top===undefined?1e9:h.b.top)-.3?2/c:0;x=o.x+d.x*(h.t-w)-v.pos.x;z=o.z+d.z*(h.t-w)-v.pos.z;}else{x=d.x/c*190;z=d.z/c*190;}
   v.wd=clamp(Math.hypot(x,z),17,190);v.wya=Math.atan2(x,z);}
 const sgR=d=>(1.2+d*.018)*1.7+3.4; // 落ちる範囲の半径：散らばる広さ＋爆発の強い所
-// 武器をのぞいているか：機銃の席でズームしたときと、一人称でズームしたとき。車両を後ろから見ているときと、Quest の席からの眺めは、のぞいていない
-const sgPeer=v=>gnrOn(v)||!VR.on&&G.zoom&&v.mg&&CO.zk>.5;
 // ---- いまの印：武器、場所、装填の進み、当たったか
 function sgState(dt){const v=VEH.cur,T=v&&VTanks.get(v),k=!T||v.dead||P.downT>0||G.state!=='playing'?'':v.mg?'mg':v.kind==='scout'?'':v.kind;SG.on=false;SG.h=G.hitT>0?.14:Math.max(0,SG.h-dt);if(!k){SG.k='';return false;}
   const A=vkAmmo(v),nw=SG.k!==k,rr=A.r?clamp(A.p,0,1):1;SG.kk=nw?0:A.a<SG.a?Math.min(1,SG.kk+(k==='mg'?.3:1)):SG.r<1&&rr===1?-.55:SG.kk*Math.exp(-dt*11);SG.a=A.a;SG.k=k;SG.r=rr;SG.e=!A.r&&A.a<=0;SG.w=false;
@@ -55,20 +53,13 @@ function sgMark(x,S,k,o){const u=S/40,h=o.h,c=h?SGH:o.e?SGN:SGMC,g=k==='tank'||k
   for(const [q,s] of [[2.3,SGK0],[1.6,h?SGH:o.e?SGN:SGC]]){x.fillStyle=s;x.beginPath();x.arc(0,0,q,0,7);x.fill();}
   if(o.r<1){const W=g?13:11.5,Y=g?13.2:11.8;x.fillStyle=SGK0;x.fillRect(-W-.6,Y-.6,W*2+1.2,3.2);x.fillStyle=SGC;x.fillRect(-W,Y,W*2*o.r,2);}}
 // ---- のぞいたときの絵：S＝一辺（点）を 100 に分けた単位。まん中が狙う所。o＝{c 色, r 装填の進み, e 弾切れ, w 向きを合わせている途中, h 当たった}
-function sgPaint(x,S,k,o){const u=S/100,w=2.7;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,x.canvas.width,x.canvas.height);x.setTransform(u,0,0,u,x.canvas.width/2,x.canvas.height/2);x.lineCap='butt';x.lineJoin='miter';const M=(a,b)=>x.moveTo(a,b),L=(a,b)=>x.lineTo(a,b),bz=o.r<1||o.e,A=bz?.5:1;
+function sgPaint(x,S,k,o){const u=S/100,w=2.7;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,x.canvas.width,x.canvas.height);x.setTransform(u,0,0,u,x.canvas.width/2,x.canvas.height/2);x.lineCap='butt';x.lineJoin='miter';const M=(a,b)=>x.moveTo(a,b),L=(a,b)=>x.lineTo(a,b),bz=o.r<1||o.e;
   const ln=(f,a,q)=>{q=(q||1)*w;x.globalAlpha=a;x.strokeStyle='rgba(6,8,6,.62)';x.lineWidth=q+2.7;x.beginPath();f();x.stroke();x.strokeStyle=o.c;x.lineWidth=q;x.beginPath();f();x.stroke();x.globalAlpha=1;};
-  const dot=(r,a)=>{x.globalAlpha=a;x.fillStyle='rgba(6,8,6,.62)';x.beginPath();x.arc(0,0,r+1.4,0,7);x.fill();x.fillStyle=o.c;x.beginPath();x.arc(0,0,r,0,7);x.fill();x.globalAlpha=1;};
-  const arc=(r,a,b)=>{M(Math.cos(a)*r,Math.sin(a)*r);x.arc(0,0,r,a,b);},H=Math.PI/2;
   if(k==='pip'){ // 照準器の中：砲が今向いている所。装填中と弾切れは、中のあいた輪。当たると赤い 4 本の線が開く
     const c=o.h?SGH:'#ffb43c',C=q=>{x.beginPath();x.arc(0,0,q,0,7);};if(bz||o.w){C(8.5);x.lineWidth=7;x.strokeStyle='rgba(6,8,6,.6)';x.stroke();x.lineWidth=3.6;x.strokeStyle=c;x.stroke();}else{C(8.4);x.fillStyle='rgba(6,8,6,.62)';x.fill();C(5.6);x.fillStyle=c;x.fill();}
     if(o.h)ln(()=>{for(const a of [-1,1])for(const b of [-1,1]){M(a*17,b*17);L(a*30,b*30);}},1,1.3);return;}
-  if(k==='mg'){ // 機銃：銃に付いている鉄の輪の照準（対空用）。まん中の点は、弾の当たる所
-    const ir=(w,f)=>{x.lineWidth=w+1.4;x.strokeStyle='rgba(0,0,0,.35)';x.beginPath();f();x.stroke();x.lineWidth=w;x.strokeStyle='#15181a';x.beginPath();f();x.stroke();x.save();x.translate(-w*.16,-w*.2);x.lineWidth=w*.26;x.strokeStyle='rgba(150,160,165,.55)';x.beginPath();f();x.stroke();x.restore();};
-    ir(2.1,()=>{for(let i=0;i<4;i++){const c=Math.round(Math.cos(i*H)),n=Math.round(Math.sin(i*H));M(c*12,n*12);L(c*38,n*38);}});ir(2.1,()=>arc(12,0,6.2832));ir(3.6,()=>arc(38,0,6.2832));dot(2.1,1);}
-  else{ // 画面の外：砲がまだ向いている側を指す矢
-    x.rotate(o.a);ln(()=>{M(-9,-13);L(5,0);L(-9,13);},.9,1.5);x.rotate(-o.a);return;}
-  if(o.r<1){const r=45;{x.globalAlpha=.35;x.strokeStyle='#000';x.lineWidth=4.6;x.beginPath();x.arc(0,0,r,0,7);x.stroke();x.globalAlpha=1;x.strokeStyle=o.c;x.lineWidth=2.8;x.beginPath();x.arc(0,0,r,-H,-H+6.2832*o.r);x.stroke();}} // 装填の進み
-  if(o.h){const c=o.c;o.c=SGH;ln(()=>{for(const a of [-1,1])for(const b of [-1,1]){M(a*28,b*28);L(a*38,b*38);}},1,1.5);o.c=c;}}
+  // 画面の外：砲がまだ向いている側を指す矢
+  x.rotate(o.a);ln(()=>{M(-9,-13);L(5,0);L(-9,13);},.9,1.5);}
 const sgLook=()=>({c:SG.e?SGN:SGC,r:SG.r,e:SG.e,w:SG.w,h:SG.h>0});
 // ---- ロケット弾が落ちる範囲：地面に置いた輪。線の太さは、遠くでも画面の上で同じ。筒がまだ向いている途中は、とぎれた輪
 function sgMake(){if(SG.ring)return;const g=new THREE.PlaneGeometry(2.3,2.3);g.rotateX(-Math.PI/2);const m=SG.ring=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{c:{value:new THREE.Color(SGC)},a:{value:1},s:{value:0}},transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,extensions:{derivatives:true},
@@ -77,10 +68,11 @@ function sgMake(){if(SG.ring)return;const g=new THREE.PlaneGeometry(2.3,2.3);g.r
   m.renderOrder=49;m.frustumCulled=false;m.visible=false;m.layers.mask=7;scene.add(m);}
 function sgZone(pr){const on=SG.on&&SG.k==='mlrs';if(!on){if(SG.ring)SG.ring.visible=false;return;}sgMake();const r=SG.ring,U=r.material.uniforms;r.visible=true;r.position.copy(SG.p);r.position.y+=.12;r.scale.setScalar(sgR(SG.d));U.c.value.set(SG.e?SGN:SGC);U.a.value=(SG.r<1||SG.e||SG.w?.5:1)*(pr?1:.7);U.s.value=SG.w?1:0;}
 // ---- スマホと PC：視点を決めたあとに、画面の上の場所を求めて絵を動かす
-function sgFrame(dt){if(VR.on)return;const v=VEH.cur,T=!!v&&VTanks.has(v);if(T!==COx){COx=T;H.cross.style.visibility=T?'hidden':'';}const on=T&&sgState(dt);if(!T)SG.on=false;const e=SG.cv,tn=Math.tan(camera.fov*Math.PI/360),pr=on&&sgPeer(v);sgZone(pr);gnrFrame(v,pr&&gnrOn(v));const nz=nzMgFrame(v);
+function sgFrame(dt){if(VR.on)return;const v=VEH.cur,T=!!v&&VTanks.has(v);if(T!==COx){COx=T;H.cross.style.visibility=T?'hidden':'';}const on=T&&sgState(dt);if(!T)SG.on=false;const e=SG.cv,tn=Math.tan(camera.fov*Math.PI/360),gs=on&&gnrOn(v);sgZone(gs);gnrFrame(v,gs);const nz=nzMgFrame(v); // 機銃をのぞいている間は、銃に付いた照準器の中の印（part_nozo.js）だけにする
+ 
   if(!on||nz){if(e&&!e.hidden){e.hidden=true;SG.key='';}return;}
   if(!e){const c=SG.cv=document.createElement('canvas');c.className='hud';c.id='vsight';c.style.cssText='left:0;top:0;will-change:transform';H.cross.parentNode.insertBefore(c,H.cross);}
-  if(!SG.W){const z=viewSize();SG.W=z[0];SG.H=z[1];}camera.updateMatrixWorld();const W=SG.W,Hh=SG.H,gs=pr&&gnrOn(v),q=_g1.copy(SG.p).applyMatrix4(camera.matrixWorldInverse),bk=q.z>-.1;let x=q.x/Math.max(.1,-q.z)/(tn*camera.aspect),y=q.y/Math.max(.1,-q.z)/tn,k=gs?'pip':pr?SG.k:SG.k==='mg'?'tmg':'tgn',a=0;const tp=!gs&&!pr;
+  if(!SG.W){const z=viewSize();SG.W=z[0];SG.H=z[1];}camera.updateMatrixWorld();const W=SG.W,Hh=SG.H,q=_g1.copy(SG.p).applyMatrix4(camera.matrixWorldInverse),bk=q.z>-.1;let x=q.x/Math.max(.1,-q.z)/(tn*camera.aspect),y=q.y/Math.max(.1,-q.z)/tn,k=gs?'pip':SG.k==='mg'?'tmg':'tgn',a=0;const tp=!gs;
   if(bk){const m=Math.hypot(q.x,q.y)||1;x=q.x/m*9;y=q.y/m*9;}if(gs)GNR.w=SG.k==='mlrs'?SG.w:bk||Math.hypot(x*W,y*Hh)/2/GNR.R>.045;const px=x*W/2,py=y*Hh/2,m=gs?Math.hypot(px/Math.min(GNR.R*1.16,W/2-16),py/Math.min(GNR.R*1.16,Hh/2-16)):Math.max(Math.abs(x)/.94,Math.abs(y)/.90);if(bk||m>1){x/=m;y/=m;a=Math.atan2(-y*Hh,x*W);k='edge';}
   const mn=Math.min(W,Hh),S=Math.round(k==='edge'?clamp(mn*.14,50,84):tp?clamp(mn*.105,40,60):k==='pip'?clamp(mn*.105,38,64):clamp(mn*.34,120,250)),dp=Math.min(3,window.devicePixelRatio||1),o=sgLook(),key=[k,S,dp,o.c,Math.round(o.r*40),o.e|0,o.w|0,o.h|0,k==='edge'?Math.round(a*12):''].join();
   if(key!==SG.key){SG.key=key;const c=SG.cv,s=Math.round(S*dp);if(c.width!==s){c.width=c.height=s;c.style.width=c.style.height=S+'px';}SG.S=S;o.a=a;if(tp&&k!=='edge')sgMark(c.getContext('2d'),s,SG.k,o);else sgPaint(c.getContext('2d'),s,k,o);}
@@ -97,6 +89,6 @@ function sgvMake(){if(SG.v)return SG.v;const V=SG.v={m:{},g:new THREE.Group()},a
 function sgVr(dt){const on=VEH.cur?sgState(dt):(SG.k='',SG.on=false),V=SG.v;if(!on){sgZone();if(V)V.g.visible=false;return;}sgvMake();sgZone();const g=SG.v.g,o=sgLook(),d=Math.max(.5,SG.p.distanceTo(camera.position)),M=SG.v.m,h=SG.h>0;g.visible=true;
   const n=SG.k==='mlrs'?h?'hmg':'mlrs':(h?'h':'')+(SG.k==='mg'?'mg':'tank');for(const k in M)M[k][0].visible=M[k][1].visible=k===n;M[n][1].material.color.set(o.e?'#8f8a80':'#ffffff');g.position.copy(SG.p);g.quaternion.copy(camera.quaternion);g.scale.setScalar(d*.027*(1+.18*SG.kk));
   const b=o.r<1;SG.v.b0.visible=SG.v.b1.visible=b;if(b){SG.v.b0.scale.x=1.3;SG.v.b1.scale.x=Math.max(.001,1.3*o.r);}}
-function sgOff(){SG.on=false;gnrFrame(null,false);SG.k='';if(SG.ring)SG.ring.visible=false;if(SG.v)SG.v.g.visible=false;if(SG.cv)SG.cv.hidden=true;SG.key='';}
+function sgOff(){SG.on=false;gnrFrame(null,false);SG.k='';if(SG.ring)SG.ring.visible=false;if(SG.v)SG.v.g.visible=false;if(SG.cv)SG.cv.hidden=true;SG.key='';nzOff();}
 function sgWarm(show,tiny){sgMake();const g=sgvMake().g;tiny(SG.ring);tiny(g);for(const o of g.children)show(o);}
 const _sb={};function sgBox(b){_sb.minX=b.minX-.4;_sb.maxX=b.maxX+.4;_sb.minZ=b.minZ-.4;_sb.maxZ=b.maxZ+.4;_sb.top=b.top+2.4;_sb.y0=b.y0;return _sb;} // 視点が通る道を調べるときの、建物の大きさ
