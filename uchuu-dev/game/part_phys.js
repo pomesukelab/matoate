@@ -49,8 +49,9 @@ function vrBoxBox(si,sj,xi,xj,qi,qj,bi,bj){
   let n=bxClip(p,4,o,i1,a[i1]);if(n)n=bxClip(p,n,o,i2,a[i2]);if(!n)return;
   let m=0;for(let i=0;i<n;i++){const dp=sa*p[i*3+ia]-a[ia];if(dp<=0){o[m*4]=p[i*3];o[m*4+1]=p[i*3+1];o[m*4+2]=p[i*3+2];o[m*4+3]=dp;m++;}}if(!m)return;
   let keep=-1;if(m>4){keep=0;for(let w=0;w<4;w++){let bi_=0,bv=-1e9;for(let i=0;i<m;i++){const u=o[i*4+i1],v=o[i*4+i2],s=(w<2?u+v:u-v)*(w&1?-1:1)-o[i*4+3]*.5;if(s>bv){bv=s;bi_=i;}}keep|=1<<bi_;}}
+  const lim=bi.vk===1&&bj.vk===1?-.35:-1e9; // 死がいどうしが深く重なったとき（動いている物が多い間は、すりぬけるので）、はじけ飛ばずに、ゆっくり離れる
   const nx=sa*A[ia*3],ny=sa*A[ia*3+1],nz=sa*A[ia*3+2],ox=xi.x-bi.position.x,oy=xi.y-bi.position.y,oz=xi.z-bi.position.z,qx=xi.x-bj.position.x,qy=xi.y-bj.position.y,qz=xi.z-bj.position.z;let c=0;
-  for(let i=0;i<m;i++){if(!(keep&1<<i))continue;const u=o[i*4],v=o[i*4+1],w=o[i*4+2],dp=o[i*4+3],x=u*A[0]+v*A[3]+w*A[6],y=u*A[1]+v*A[4]+w*A[7],z=u*A[2]+v*A[5]+w*A[8];
+  for(let i=0;i<m;i++){if(!(keep&1<<i))continue;const u=o[i*4],v=o[i*4+1],w=o[i*4+2],dp=Math.max(o[i*4+3],lim),x=u*A[0]+v*A[3]+w*A[6],y=u*A[1]+v*A[4]+w*A[7],z=u*A[2]+v*A[5]+w*A[8];
     const r=this.createContactEquation(bi,bj,si,sj);r.ni.set(-sx,-sy,-sz);r.ri.set(x-nx*dp+ox,y-ny*dp+oy,z-nz*dp+oz);r.rj.set(x+qx,y+qy,z+qz);this.result.push(r);c++;}
   if(c)bxFric(this,c);}
 function bxPt(N,si,sj,bi,bj,xj,nx,ny,nz,x,y,z,dp){const r=N.createContactEquation(bi,bj,si,sj),p=bi.position,q=bj.position;r.ni.set(nx,ny,nz);r.ri.set(xj.x+x-nx*dp-p.x,xj.y+y-ny*dp-p.y,xj.z+z-nz*dp-p.z);r.rj.set(xj.x+x-q.x,xj.y+y-q.y,xj.z+z-q.z);N.result.push(r);}

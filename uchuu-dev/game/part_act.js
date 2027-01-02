@@ -75,7 +75,7 @@ function actBeat(e,A,c,t,dt,near){const at=aAt,dust=aDust;_bT=t;_b0=t-dt;_bE=e;_
 function actShot(e,A){switch(e.type){case 'wasp':actKick(A,0,2.7);actKick(A,5,-2.6);actKick(A,4,1.2);A.pl=1;break;case 'drone':actKick(A,5,-3.4);actKick(A,0,-2.2);actKick(A,2,(RND$()*2-1)*1.2);break;case 'robot':actKick(A,6,-1.25);actKick(A,7,1.05);actKick(A,5,-.9);actKick(A,4,-.5);A.rc=1;break;}}
 const actNear=e=>{if(!RP||RP.down)return P;const a=RP.pos.x-e.pos.x,b=RP.pos.z-e.pos.z,c=P.pos.x-e.pos.x,d=P.pos.z-e.pos.z;return a*a+b*b<c*c+d*d?RP:P;}; // 相方の画面では、近い方のプレイヤーを見る
 const ASHOT={wasp:[.17,.17],drone:[.16,.16],robot:[.22,.22]};
-function actStep(e,A,dt,time,near){const D=ACT.d[e.type],Hd=ACT.h[e.type],K=ACT.k[A.k],g=A.g,S=A.S,V=A.V,H=A.H,W=A.W,o=A.o,air=e.tum>0||e.climb||!e.onGround&&!e.def.fly;if(e.dead){A.td+=dt;if(A.td>4)return;}
+function actStep(e,A,dt,time,near){const D=ACT.d[e.type],Hd=ACT.h[e.type],K=ACT.k[A.k],g=A.g,S=A.S,V=A.V,H=A.H,W=A.W,o=A.o,air=e.tum>0||e.climb||!e.onGround&&!e.def.fly;if(e.dead){A.td+=dt;if(A.td>4&&!(A.ht>0))return;}
   let c=e.dead?0:e.remote?(e.nac|0):actNow(e),U=e.remote?-1:_aU;const c0=A.c;
   if(!e.remote&&c===0&&!(e.stag>.1)&&!e.dead){if(e.type==='robot'&&c0===3&&A.u>.9)c=4;else if(e.type==='beetle'&&c0===2)c=3;}
   if(c!==c0&&(c||e.dead||e.remote||!Hd||A.t>=(Hd[c0]||0))){A.c=c;A.t=e.remote?(e.nau||0)*(D[c]||0):0;A.n=0;A.hs=0;}else A.t+=dt;
