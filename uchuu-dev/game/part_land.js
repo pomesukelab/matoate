@@ -3,7 +3,7 @@
 // 街の乱数は使わない（使うと、あとに続く木の場所がずれる）
 let LDM=null;
 function ldMat(){if(LDM)return LDM;const [c,x]=cv(4,4);x.fillStyle='#22262a';x.fillRect(0,0,4,4);const t=new THREE.Texture(c);t.flipY=false;t.encoding=THREE.sRGBEncoding;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true;
-  fetch('fp/x/land.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{t.dispose();t.image=i;t.needsUpdate=true;}).catch(()=>{});
+  fetch('fp/x/land.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{t.dispose();t.image=i;t.needsUpdate=true;txFree(t);}).catch(()=>{});
   LDM=sgMat();LDM.map=t;return LDM;} // 絵の上の 6 割（看板）は、夜に光る（sgMat と同じ決まり）
 const LDU=(x,y,w,h)=>[(x+1)/1024,(y+1)/512,(x+w-1)/1024,(y+h-1)/512],LDP=i=>LDU(i*128,320,128,192),LDL=i=>LDU(768+(i%2)*64,320+(i>>1)*96,64,96);
 // 面の道具：f は壁 1 面（o 左下、t 横、n 外向き、L 長さ）。円く並ぶ壁にも使える

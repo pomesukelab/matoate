@@ -97,7 +97,7 @@ function schTex(){if(SCHT)return SCHT;const W=1024,H=614,k=W/30,[c,x]=cv(W,H),R=
   L(.07,.85);for(const m of [.7,1.7,2.7])oval(m);x.beginPath();x.moveTo(15*k,.7*k);x.lineTo(15*k,2.7*k);x.stroke();L(.07,.6);x.beginPath();x.moveTo(15*k,3.4*k);x.lineTo(15*k,14.6*k);x.stroke();x.beginPath();x.arc(15*k,9*k,2.6*k,0,7);x.stroke();for(const X of [2.2,24.6])x.strokeRect(X*k,5.6*k,3.2*k,6.8*k);
   for(let i=0;i<14000;i++){const v=R()<.5?70:190;x.fillStyle=`rgba(${v},${v*.95|0},${v*.84|0},${.05+R()*.10})`;x.fillRect(R()*W,R()*H,1+R()*2,1+R()*2);}
   for(let i=0;i<5;i++){let X=R()*W,Y=R()*H,a=R()*6;x.lineWidth=.10*k;x.strokeStyle='rgba(92,82,64,.16)';for(const o of [0,1.1*k]){let u=X+o,v=Y,b=a;x.beginPath();x.moveTo(u,v);for(let j=0;j<16;j++){b+=(j%5-2)*.05;u+=Math.cos(b)*k;v+=Math.sin(b)*k;x.lineTo(u,v);}x.stroke();}}
-  return SCHT=tex(c);}
+  return SCHT=txFree(tex(c));}
 function schAdd(cx,z0){const Y=gyNew(501),B=(x0,x1,v0,v1,y0,y1,c,m)=>Y.box(x0,x1,v0,v1,y0,y1,c,m),wh='#f2f2ee',st='#a9b0b3';// v は手前（+z）へ増える向きに使う：v=-(z-(z0+22))
   for(const s of [-1,1]){const X=s*13.2,b=s*1.5;for(const v of [-2.6,2.6]){B(X-.05,X+.05,v-.05,v+.05,0,2.2,wh,51);B(Math.min(X,X+b),Math.max(X,X+b),v-.03,v+.03,0,.06,wh,52);const a=[X,2.16,-v],d=[X+b,.05,-v];Y.H.bar(a,d,.05,.05,hsC(wh));}B(X-.05,X+.05,-2.65,2.65,2.12,2.22,wh,63);B(X+b-.03,X+b+.03,-2.6,2.6,0,.06,wh,63);
     const n=hsC('#d9dcda');for(let i=1;i<9;i++){const v=-2.6+i*5.2/9;Y.H.bar([X,2.16,-v],[X+b,.05,-v],.018,.018,n);}for(let i=1;i<6;i++){const t=i/6;Y.H.bar([X+b*t,2.16*(1-t)+.05*t,2.6],[X+b*t,2.16*(1-t)+.05*t,-2.6],.018,.018,n);}}

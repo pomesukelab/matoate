@@ -46,7 +46,7 @@ function m29Feed(dt){const v=SK.v,C=M29C,ph=SK.ph,on=[ph<2||ph===3,ph>0&&ph<3,1,
 // 始まりの列：道の a から b（m）まで、同じかたまりで並べておく
 function m29Fill(ln,a,b){let s=b,n=m29Gn(ln);while(s>a){m29One(ln,s/2);s-=--n>0?rand(5.2,6.6):(n=m29Gn(ln),m29Gap()*rand(.92,1.12)*(ln>1?1.6:1));}}
 // ---- 音（fp/nu/snd29.bin）：虫のざわめき、息を吸う音、かみつく音、のみこむ音、測定器の合図。作り方は asset/nushi/snd29.py
-async function m29SndLoad(){if(M29B.ld||!AC)return;M29B.ld=1;try{const b=await fetch('fp/nu/snd29.bin').then(r=>{if(!r.ok)throw new Error('snd29');return r.arrayBuffer();});armUnpack(b,(k,q,L)=>{SFX.buf['a_'+k]=q;SFX.off['a_'+k]=0;if(L)ARM.lp[k]=L;});}catch(e){console.warn('灯りの下の音',e);}}
+async function m29SndLoad(){if(M29B.ld||!AC)return;M29B.ld=1;nuSnd(()=>M29B.ld=0);try{const b=await fetch('fp/nu/snd29.bin').then(r=>{if(!r.ok)throw new Error('snd29');return r.arrayBuffer();});armUnpack(b,(k,q,L)=>{SFX.buf['a_'+k]=q;SFX.off['a_'+k]=0;if(L)ARM.lp[k]=L;});}catch(e){console.warn('灯りの下の音',e);}}
 // 虫のざわめき：近くを歩いている虫の数で大きくなる。灯りが消えると、いっせいに止まる
 function m29Buzz(dt){const B=M29B,c=camera.position;let w=0,sx=0,sz=0;for(const e of enemies)if(!e.dead&&!e.def.fly&&Math.abs(e.vel.x)+Math.abs(e.vel.z)>1){const d=Math.hypot(e.pos.x-c.x,e.pos.z-c.z),k=1/(1+d*d/900);w+=k;sx+=e.pos.x*k;sz+=e.pos.z*k;}
   B.bz=(B.bz||0)+((w>0?Math.min(1,w*.17):0)-(B.bz||0))*Math.min(1,dt*(B.dark?7:2));if(B.bz<.015)return;if(w>0){B.bx=sx/w;B.bzz=sz/w;}aLoop('m29','nu_zawaL',B.bz*.8,1,new V3(B.bx,1,B.bzz),34);}

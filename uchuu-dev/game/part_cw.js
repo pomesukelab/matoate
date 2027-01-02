@@ -53,7 +53,7 @@ function cwRead(b){const U=new Uint8Array(b),dv=new DataView(b),n0=dv.getUint32(
   const two=n=>{const a=sec(n),b=sec(n),r=new Int16Array(n);for(let i=0;i<n;i++){const v=a[i]|b[i]<<8;r[i]=v>>1^-(v&1);}return r;},un=(r,w,h)=>{for(let i=1;i<w;i++)r[i]+=r[i-1];for(let j=1;j<h;j++){let o=j*w;r[o]+=r[o-w];for(let i=1;i<w;i++){o++;r[o]+=r[o-1]+r[o-w]-r[o-w-1];}}return r;},s8=n=>new Int8Array(sec(n));
   h.H=un(two(h.hg[0]*h.hg[1]),h.hg[0],h.hg[1]);const [w,g]=h.wg;h.W=un(s8(w*g),w,g);h.E=un(s8(w*g),w,g);for(let i=0;i<w*g;i++)h.E[i]+=h.W[i];
   {const [T,,,,,,n]=h.dm;h.dI=Uint16Array.from(i16(n));h.dH=[];for(let i=0;i<n;i++)h.dH.push(un(new Uint8Array(sec(T*T)),T,T));}
-  {const n=h.wm;h.vP=[0,1,2].map(()=>i16(n));h.vR=sec(n+(n&1));}
+  {const n=h.wm;h.vP=[0,1,2].map(()=>i16(n));h.vR=sec(n+(n&1)).slice();}
   {const [x,y,z,n]=h.bg,q=sec(x*y*z),t=sec(729*n),B=h.B=new Int16Array(x*y*z),D=h.T=new Int8Array(729*n);let k=0;for(let i=0;i<q.length;i++)B[i]=q[i]?-q[i]:k++;if(k!==n)throw new Error('距離の箱の数が合いません');const de=v=>{const a=Math.abs(v),d=a<=10?a*.1:a<=20?1+(a-10)*.2:3+(a-20)*.4;return Math.round((v<0?-d:d)*20);},w=new Int8Array(1000);
     for(let b=0;b<n;b++)for(let c=0,i=0;c<9;c++)for(let e=0;e<9;e++)for(let a=0;a<9;a++,i++){const s=a+1+10*(e+1+10*(c+1)),v=w[s-1]+w[s-10]+w[s-100]-w[s-11]-w[s-101]-w[s-110]+w[s-111]+(t[i*n+b]<<24>>24);w[s]=v;D[b*729+i]=de(v);}}
   if(o!==U.length)throw new Error('地下の形の長さが合いません '+o+' / '+U.length);return h;}
@@ -268,7 +268,8 @@ function cwMake(D){CW.W=null;if(!CW.keep)for(const k in CW.d)if(CW.d[k]!==D)dele
   const halo=[];for(const [x,y,z,r,g,b,I,R] of D.lit){const q=clamp(Math.sqrt(I)/2.6,1.5,12);UG.src.push({x,y,z,c:[r,g,b],k:I/(q*q),r:q,r2:q*q});const k=Math.min(.09,.010+.0011*I);if(I>8&&R<2.6)halo.push([x,y,z,Math.min(7,1+R*2.2+Math.sqrt(I)*.12),[r*k,g*k,b*k]]);}
   const H=cvHalo(halo);if(H)worldGroup.add(H);UG.sp=null;worldGroup.add(CW.sp=cwDust(MOB?170:320));for(let k=0;k<2;k++){const L=new THREE.PointLight(0xffffff,0,30.5,1.7);L.userData.realLin=true;worldGroup.add(L);UG.F.push({L,s:null,k:0});}
   CW.wt=D.mats.some(q=>q.m===6&&q.nv>0);if(CW.wt)WTU.r=1;if(D.fall&&D.fall.length)cwFalls(D.fall,[.30,.42,.52]);if(D.sun&&D.sun.length)cwBeams(D.sun);
-  cwWorms(D);cwSetup(D);cwlMake(D);CW.c=-1;CW.r=null;CW.n0=3;scene.onBeforeRender=(_,__,cam)=>cwCull(cam);}
+  cwWorms(D);cwSetup(D);cwlMake(D);CW.c=-1;CW.r=null;CW.n0=3;scene.onBeforeRender=cwRen;}
+function cwRen(_,__,cam){cwCull(cam);} // ここに置く（上の式の中に書くと、形の一式 D を、次の街へ行ったあとも持ったままになる）
 // VR で描いている間は、街の一覧が CULL.live に入れかわっている。その間に足した形は、次のコマで、もとの一覧にも入れる（街を片づけるときに、いっしょに消えるように）
 function cwLate(){for(const m of CW.lt)if(m.parent===worldGroup&&!worldGroup.children.includes(m)){worldGroup.children.push(m);VW.seen.add(m);}CW.lt.length=0;}
 function cwFrame(){const C=CAVE,D=CW.D;if(CW.lt.length)cwLate();cwTick();cwlFrame();CWPX.value=renderer.domElement.height*.5*(VR.on?1.1:camera.projectionMatrix.elements[5]);if(CW.W)CWM[8].uniforms.f.value=scene.fog.far;cwEnv(C.near(P.pos.x,P.pos.z));const r=C.near(camera.position.x,camera.position.z);cwDustT(r);const q=D.lan[r.l],n=q[9]-q[8];CW.r=q[8]+clamp(Math.floor((r.u-q[2])/q[3]*n),0,n-1);}

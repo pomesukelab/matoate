@@ -5,10 +5,10 @@
 // 乱数は自前で、場所から決まる。だから街の並びは変わらず、二人プレイでも同じ所に出る
 const SGT=(()=>{const c=document.createElement('canvas');c.width=c.height=4;const x=c.getContext('2d');x.fillStyle='#8a8a86';x.fillRect(0,0,4,4);const t=new THREE.Texture(c);t.flipY=false;t.encoding=THREE.sRGBEncoding;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true;return t;})();
 let SGL=false;
-function sgLoad(){if(SGL)return;SGL=true;fetch('fp/x/signs.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{SGT.dispose();SGT.image=i;SGT.needsUpdate=true;}).catch(()=>{});}
+function sgLoad(){if(SGL)return;SGL=true;fetch('fp/x/signs.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{SGT.dispose();SGT.image=i;SGT.needsUpdate=true;txFree(SGT);}).catch(()=>{});}
 // 店の窓の奥の絵（スマホと PC。横は奥・まん中・手前、縦は店の種類）と、それを描く計算。VR は part_win.js
 const SGS={value:(()=>{const c=document.createElement('canvas');c.width=c.height=4;const t=new THREE.Texture(c);t.flipY=false;t.encoding=THREE.LinearEncoding;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=2;t.needsUpdate=true;return t;})()};
-function sgShopLoad(){if(SGS.ld||QUEST||VR.on)return;SGS.ld=true;fetch('fp/x/shops_s.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{const t=SGS.value;t.dispose();t.image=i;t.needsUpdate=true;}).catch(()=>{});}
+function sgShopLoad(){if(SGS.ld||QUEST||VR.on)return;SGS.ld=true;fetch('fp/x/shops_s.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{const t=SGS.value;t.dispose();t.image=i;t.needsUpdate=true;txFree(t,1);}).catch(()=>{});}
 const WNS=`
 // X ガラスの上の場所（m）、W 幅、kd 店の種類、d 見る向き（横、縦、奥）、px 1 画素の大きさ、ds 目からの距離、nt 夜の度合い
 vec3 wnShop(vec2 X,float W,float kd,vec3 d,float px,float ds,float nt){vec3 lo=vec3(-.15,-.3,-1.),hi=vec3(W+.15,3.1,5.),o=vec3(X,0.),D=mix(vec3(-1.),vec3(1.),step(0.,d))*max(abs(d),vec3(1e-4)),tt=(mix(lo,hi,step(0.,d))-o)/D;float t=min(min(tt.x,tt.y),tt.z);vec3 p=o+D*t,c;

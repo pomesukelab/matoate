@@ -2,7 +2,7 @@
 // 岩の絵は asset/nat/rock.py。どの岩も、同じ絵を 3 方向から貼る（置き方と大きさが違っても、模様の大きさがそろう）。上を向いた面には苔が付く
 const NXF={rk:['rock','#767470'],rn:['rock_n','rgb(128,128,235)'],gl:['gl','#4e3d2a'],gln:['gl_n','rgb(128,128,128)'],gg:['gg','#3a4722'],gv:['gv','#6b6760'],gvn:['gv_n','rgb(128,128,128)']},NXU={n:0,ok:0};
 function nxTex(k){if(NXU[k])return NXU[k];const [u,c0]=NXF[k],c=document.createElement('canvas');c.width=c.height=4;const x=c.getContext('2d');x.fillStyle=c0;x.fillRect(0,0,4,4);const t=new THREE.Texture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.LinearEncoding;t.minFilter=THREE.LinearMipmapLinearFilter;t.flipY=false;t.anisotropy=MOB?(k[0]==='g'?4:2):8;t.needsUpdate=true;NXU.n++;
-  fetch('fp/x/'+u+'.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{t.dispose();t.image=i;t.needsUpdate=true;NXU.ok++;}).catch(()=>{});return NXU[k]={value:t};}
+  fetch('fp/x/'+u+'.webp').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{t.dispose();t.image=i;t.needsUpdate=true;txFree(t,1);NXU.ok++;}).catch(()=>{});return NXU[k]={value:t};}
 const nxRock=ms=>{const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94,metalness:0,envMapIntensity:.6});m.onBeforeCompile=sh=>{sh.uniforms.nRk=nxTex('rk');sh.uniforms.nRn=nxTex('rn');
     sh.vertexShader='varying vec3 vRW,vRN;\n'+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
  {vec4 rw=vec4(transformed,1.);vec3 rn=objectNormal;

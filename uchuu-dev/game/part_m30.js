@@ -138,7 +138,7 @@ function m30Count(){const B=M30B,H=KO().hw;B.at.fill(0);for(const e of enemies){
 // ---- 弾が車に当たったときの、火花と粉（鉄）。跡は残さない
 const M30K='c30';
 // ---- 音
-async function m30SndLoad(){const B=M30B;if(B.ld||!AC)return;B.ld=1;try{const b=await fetch('fp/nu/snd30.bin').then(r=>{if(!r.ok)throw new Error('snd30');return r.arrayBuffer();});armUnpack(b,(k,q,L)=>{SFX.buf['a_'+k]=q;SFX.off['a_'+k]=0;if(L)ARM.lp[k]=L;});}catch(e){console.warn('避難路の音',e);}}
+async function m30SndLoad(){const B=M30B;if(B.ld||!AC)return;B.ld=1;nuSnd(()=>B.ld=0);try{const b=await fetch('fp/nu/snd30.bin').then(r=>{if(!r.ok)throw new Error('snd30');return r.arrayBuffer();});armUnpack(b,(k,q,L)=>{SFX.buf['a_'+k]=q;SFX.off['a_'+k]=0;if(L)ARM.lp[k]=L;});}catch(e){console.warn('避難路の音',e);}}
 const _m30p=new V3();
 function m30Snd(dt){const B=M30B,H=KO().hw,v=SK.v,c=VR.on?camera.position:P.pos,T=G.time;let w=0,s=0,m=0,pk=null;
   for(let l=0;l<2;l++)for(const a of B.Q[l]){const d=Math.hypot(a.x-c.x,H.H+.8-c.y,a.z-c.z),k=1/(1+d/16);w+=k;s+=a.v*k;if(a.v<.6&&d<90&&Math.random()*++m<1)pk=a;

@@ -3,7 +3,7 @@
 // 前は、橙色の丸い点（FIRE）が重なって、大きな玉に見えていた。絵を読めないときだけ、前の点を使う。
 // 種類 k：0＝幅の広い炎、1＝細い炎（どちらも根もとが下で、燃えつづける）、2＝飛んでいく火のかたまり（燃えて、ちぎれて、消える）、3＝火炎放射器の口からの筋。cd を付けると、同じ動きの白い冷気（ブリザード）
 const FL={t:0,ok:false,max:140,list:[],m:null,A:null,B:null,w:0,jet:[null,null]};
-function flLoad(){if(FL.t)return;FL.t=1;(async()=>{const q=await fetch('fp/x/flame.webp');if(!q.ok)throw 0;const t=new THREE.Texture(await createImageBitmap(await q.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}));t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
+function flLoad(){if(FL.t)return;FL.t=1;(async()=>{const q=await fetch('fp/x/flame.webp');if(!q.ok)throw 0;const t=new THREE.Texture(await createImageBitmap(await q.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}));t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;txFree(t,1);
   const g=new THREE.InstancedBufferGeometry(),n=FL.max;g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3));g.setIndex([0,1,2,0,2,3]);for(const k of ['A','B']){const a=FL[k]=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('i'+k,a);}g.instanceCount=0;g.userData.keep=true;
   const m=new THREE.ShaderMaterial({uniforms:Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog,REALFOGU]),{xa:{value:t},xG:{value:2},xH:{value:new V3()},fxA:{value:REALU.fxA},fxS:{value:REALU.fxS}}),transparent:true,depthWrite:false,fog:true,
     // iA＝場所と高さ（負なら左右を裏返す）　iB＝傾き（種類 3 は、向きを 1 つの数に詰めた物）、コマ、燃えつきた割合、種類（冷気は 4 を足す）

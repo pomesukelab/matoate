@@ -337,7 +337,7 @@ SKD[36]={L:M36L,gm:{'0_0':'pt e','0_2':'- P','1_0':'pt e','4_0':'go P','7_0':'pt
   if(!Array.isArray(v.th))v.th=[];if(v.fin===1&&v.ak>2&&!nt)S.ev.push([4,()=>{if(SK.D===this&&G.state==='playing'&&!SK.end)skClose();}]);if(v.fin===2&&!nt)S.ev.push([3,()=>{if(SK.D===this&&G.state==='playing')endGame(false);}]);m36Btn();}};
 // ---- 音
 const M36SN={ld:0};
-function m36SndLoad(){if(M36SN.ld||!AC)return;M36SN.ld=1;fetch('fp/nu/snd36.bin').then(r=>{if(!r.ok)throw new Error('snd36');return r.arrayBuffer();}).then(b=>armUnpack(b,(k,q,L)=>{SFX.buf['a_'+k]=q;SFX.off['a_'+k]=0;if(L)ARM.lp[k]=L;})).catch(e=>{M36SN.ld=0;console.warn('音36',e);});}
+function m36SndLoad(){if(M36SN.ld||!AC)return;M36SN.ld=1;nuSnd(()=>M36SN.ld=0);fetch('fp/nu/snd36.bin').then(r=>{if(!r.ok)throw new Error('snd36');return r.arrayBuffer();}).then(b=>armUnpack(b,(k,q,L)=>{SFX.buf['a_'+k]=q;SFX.off['a_'+k]=0;if(L)ARM.lp[k]=L;})).catch(e=>{M36SN.ld=0;console.warn('音36',e);});}
 function m36Snd(k,p,o){if(!SFX.buf['a_nu_'+k])return;if(p)aPlayAt('nu_'+k,p,Object.assign({gain:1,ref:40},o));else playS('a_nu_'+k,o||{});}
 function m36Oto(dt){const B=M36B,c=VR.on?camera.position:P.pos;if(B.K&&!B.K.st){const d=Math.hypot(c.x-M36C.K[0],c.z-M36C.K[1]);if(d<130)aLoop('m36u','nu_kuiL',.55/(1+d/38),1,_m36c.set(M36C.K[0],12,M36C.K[1]),30);}{const g=SK.v.bg||0;if(g>8.2&&B.bs&&B.bs[7]<255){const n=B.kn|0;if(n<8&&g>8.3+n*.32){B.kn=n+1;if(g<14)m36Snd('kakaru',_m36c.set(m36BusX(n),1,m36BusS(n)),{gain:.8,ref:26});}if(g>10.4){const o=m36BusAt(3,Math.max(B.bs[3],B.bs[0]),[0,0,0]);aLoop('m36b','nu_busL',.9*Math.min(1,(g-10.4)*.6),1+.28*Math.min(1,Math.max(0,g-11)/5),_m36c.set(o[0],1,o[1]),30);}}}if(SK.ph>1&&P.pos.y>24)aLoop('m36k','nu_kazeL',.42,1,_m36c.set(c.x+9,c.y+3,c.z-7),30);}
 // 鳴らしてよい隊員の声（ほかの軽口は出さない）

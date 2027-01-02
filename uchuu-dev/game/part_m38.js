@@ -224,7 +224,7 @@ function m38Hikari(dt){const B=M38B,l=headlamp;if(!SK.dark){if(B.fw){B.fw=0;l.an
   B.fq=null;B.ft+=dt;B.fl*=Math.exp(-dt*9);B.fh*=Math.exp(-dt*(B.ft>.34?5.5:.5));const a=Math.max(B.fl,B.fh);if(a<.02||!B.fw){l.intensity=0;return;}
   l.angle=1.22;l.penumbra=1;l.distance=95;l.color.setRGB(1,.80,.55);l.intensity=a*(VR.on?2.0:2.7);l.position.copy(B.fp).addScaledVector(B.fd,-.5);l.position.y+=.35;l.target.position.copy(l.position).addScaledVector(B.fd,20);l.target.position.y-=1.5;l.target.updateMatrixWorld();l.updateMatrixWorld();}
 // ---- 音
-function m38SndLoad(){const B=M38B;if(B.ld||!AC)return;B.ld=1;fetch('fp/nu/snd38.bin').then(r=>{if(!r.ok)throw new Error('snd38');return r.arrayBuffer();}).then(b=>armUnpack(b,(k,q,L)=>{SFX.buf['a_'+k]=q;SFX.off['a_'+k]=0;if(L)ARM.lp[k]=L;})).catch(e=>{B.ld=0;B.ld2=(B.ld2||0)+1;if(B.ld2>2)B.ld=1;console.warn('音38',e);});}
+function m38SndLoad(){const B=M38B;if(B.ld||!AC)return;B.ld=1;nuSnd(()=>B.ld=0);fetch('fp/nu/snd38.bin').then(r=>{if(!r.ok)throw new Error('snd38');return r.arrayBuffer();}).then(b=>armUnpack(b,(k,q,L)=>{SFX.buf['a_'+k]=q;SFX.off['a_'+k]=0;if(L)ARM.lp[k]=L;})).catch(e=>{B.ld=0;B.ld2=(B.ld2||0)+1;if(B.ld2>2)B.ld=1;console.warn('音38',e);});}
 function m38Snd(k,p,o){if(!SFX.buf['a_nu_'+k])return;if(p)aPlayAt('nu_'+k,p,Object.assign({gain:1,ref:30},o));else playS('a_nu_'+k,o||{});}
 // 近い車 2 台の、低いエンジンと砂利の音。溝の車の空回り、峠の風
 function m38Ne(){const B=M38B,c=VR.on?camera.position:P.pos,L=B.Q.filter(q=>q.st<2&&!q.off&&!(q.V&&q.free)).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z)).slice(0,2);

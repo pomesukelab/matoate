@@ -2,7 +2,7 @@
 // 前は、部屋の絵を 1 枚ずらして見せるだけで、夜は窓が真っ白な板に見えた。部屋を箱と考えて、奥の壁・横の壁・天井の明かり・床を、見る向きから求める（VR の part_win.js と同じ考え方の、軽い形）。
 // 絵は VR の rooms.jpg を半分に縮めた物（横 4 × たて 4。上の 2 段が事務所、下の 2 段が住まい）。46m より遠い窓は、部屋の平均の明るさだけにする
 const WNR={value:(()=>{const c=document.createElement('canvas');c.width=c.height=4;const x=c.getContext('2d');x.fillStyle='#8c8a86';x.fillRect(0,0,4,4);const t=new THREE.Texture(c);t.flipY=false;t.encoding=THREE.LinearEncoding;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;return t;})()};
-function wrLoad(){if(WNR.ld||QUEST||VR.on)return;WNR.ld=true;fetch('fp/x/rooms_s.jpg').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(i=>{const t=WNR.value;t.dispose();t.image=i;t.needsUpdate=true;}).catch(()=>{});}
+function wrLoad(){if(WNR.ld||QUEST||VR.on)return;WNR.ld=true;fetch('fp/x/rooms_s.jpg').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(i=>{const t=WNR.value;t.dispose();t.image=i;t.needsUpdate=true;txFree(t,1);}).catch(()=>{});}
 const WNRS=`
 vec3 wLc=vec3(0.);float wOn=0.;vec2 wKr=vec2(0.);
 // 明かりの色と、付いているか。a 窓（階）ごとの番号、g 部屋の番号

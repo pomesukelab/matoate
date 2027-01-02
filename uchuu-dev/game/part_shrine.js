@@ -95,7 +95,7 @@ function shPeb(){const S=512,[c,x]=cv(S,S),R=mulberry32(905),id=x.createImageDat
   const C=[[206,202,192],[188,184,175],[170,167,160],[150,153,156],[178,158,132],[222,219,211]],W=[.34,.62,.80,.89,.95,1];
   for(let i=0;i<3300;i++){const px=R()*S,py=R()*S,r=3.6+R()*R()*6.5,q=.62+.36*R(),a=R()*3.1416,w=R(),b=C[W.findIndex(v=>w<=v)],k=.80+.34*R(),f=(m)=>`rgb(${b.map(v=>Math.min(255,v*k*m)|0).join()})`;
     for(const ox of [0,px<16?S:px>S-16?-S:null])for(const oy of [0,py<16?S:py>S-16?-S:null]){if(ox===null||oy===null)continue;const X=px+ox,Y=py+oy,e=(dx,dy,m,c)=>{x.fillStyle=c;x.beginPath();x.ellipse(X+dx,Y+dy,r*m,r*q*m,a,0,6.2832);x.fill();};e(1.1,1.5,1.10,'rgba(38,33,27,.50)');e(0,0,1,f(.80));e(-.5,-.7,.84,f(1));e(-r*.22,-r*.26,.40,f(1.13));}}
-  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MOB?4:8;t.repeat.set(13,13);return t;}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MOB?4:8;t.repeat.set(13,13);return txFree(t);}
 function shAdd(cx,cz,x0,z0,cm){if(!SHGM){SHGM=mkMat({map:shPeb(),color:0xe6e2d8,roughness:1});gdMat(SHGM,2);}
   const lm=shade(new THREE.Mesh(new THREE.PlaneGeometry(31,31).rotateX(-Math.PI/2),SHGM),false,true);lm.position.set(cx,.03,cz);worldGroup.add(lm);
   shPut(shGeo(),'神社',cx,cz,Math.PI,40);

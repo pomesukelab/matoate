@@ -3,7 +3,7 @@
 const PSK={key:'',name:'',rt:null,q:null,mat:null,old:skyMesh.material,on:{value:0},go:0,ck:{value:null},dr:{value:0},sunD:{value:new V3()},cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),sc:new THREE.Scene()};
 const SKYPIC={clear:'clear',cloudy:'cloudy',overcast:'over',rain:'rain',dusk:'dusk',night:'night'};
 // 雲の絵を 1 枚読む（R＝日の当たり、G＝空の明るさの当たり、B＝濃さ）
-const skyLoad=k=>fetch('fp/x/sky_'+k+'.jpg').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(i=>{const t=new THREE.Texture(i);t.flipY=false;t.wrapS=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t;});
+const skyLoad=k=>fetch('fp/x/sky_'+k+'.jpg').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(i=>{const t=new THREE.Texture(i);t.flipY=false;t.wrapS=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return txFree(t,1);});
 function psMake(){const M=REALX.skyMat,U=M.uniforms;
   PSK.rt=new THREE.WebGLRenderTarget(512,256,{depthBuffer:false,type:THREE.HalfFloatType});PSK.rt.texture.wrapS=THREE.RepeatWrapping;PSK.rt.texture.generateMipmaps=false;
   const vs=M.vertexShader.replace('vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;','vDir=vec3(uv,0.);gl_Position=vec4(position.xy,0.,1.);');

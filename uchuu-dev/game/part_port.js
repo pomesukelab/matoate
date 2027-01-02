@@ -6,7 +6,7 @@ let CTM=null;const CTU=(x,y)=>[x/1024,y/1024];
 function ptTex(u,rs,a0=255){ // 色と割合を 1 枚の絵（RGBA）にする。a0 は、絵が届くまでの割合（0 なら、届くまで描かない）
   const t=new THREE.DataTexture(new Uint8Array([176,176,174,a0]),1,1,THREE.RGBAFormat);t.encoding=THREE.sRGBEncoding;t.flipY=false;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;
   fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(i=>{const W=i.width,H=i.height/2,c=document.createElement('canvas');c.width=W;c.height=H*2;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const a=x.getImageData(0,0,W,H).data,m=x.getImageData(0,H,W,H).data,o=new Uint8Array(W*H*4);
-    for(let k=0;k<o.length;k+=4){o[k]=a[k];o[k+1]=a[k+1];o[k+2]=a[k+2];o[k+3]=m[k];}c.width=c.height=1;t.dispose();t.image={data:o,width:W,height:H};t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.wrapS=rs?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=MOB?4:8;t.needsUpdate=true;t.onUpdate=()=>{t.onUpdate=null;if(MOB)t.image={data:null,width:W,height:H};};}).catch(()=>{});return t;}
+    for(let k=0;k<o.length;k+=4){o[k]=a[k];o[k+1]=a[k+1];o[k+2]=a[k+2];o[k+3]=m[k];}cvx(i,c);t.dispose();t.image={data:o,width:W,height:H};t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.wrapS=rs?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=MOB?4:8;t.needsUpdate=true;t.onUpdate=()=>{t.onUpdate=null;if(MOB)t.image={data:null,width:W,height:H};};}).catch(()=>{});return t;}
 function ctrMat(){if(CTM)return CTM;const m=CTM=new THREE.MeshStandardMaterial({map:ptTex('fp/x/ctr.webp'),roughness:.52,metalness:.18,envMapIntensity:.7});
   m.onBeforeCompile=sh=>{
     sh.vertexShader='attribute vec2 aS;attribute vec4 aC;varying vec3 vCt;varying float vCp;\n'+sh.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.xyz=pow(vColor.xyz,vec3(1.45));\n#endif').replace('#include <uv_vertex>',`#include <uv_vertex>
@@ -45,7 +45,7 @@ function ctrGeo(q){ // q=0：近く（枠、へこんだ波板、とびらの棒
 let CTG=null;function ctrGeos(){if(!CTG){CTG=[ctrGeo(0),ctrGeo(1)];CTG[0].userData.lo=CTG[1];CTG[0].userData.d0=MOB?26:60;CTG[0].userData.vr={d0:28,lo:CTG[1]};}return CTG;}
 // ---- 色だけの絵（読めるまでは無地）
 function ptImg(u,c0){const c=document.createElement('canvas');c.width=c.height=4;const x=c.getContext('2d');x.fillStyle=c0;x.fillRect(0,0,4,4);const t=new THREE.Texture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.minFilter=THREE.LinearMipmapLinearFilter;t.flipY=false;t.anisotropy=MOB?4:8;t.needsUpdate=true;
-  fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(i=>{t.dispose();t.image=i;t.needsUpdate=true;}).catch(()=>{});return t;}
+  fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(i=>{t.dispose();t.image=i;t.needsUpdate=true;txFree(t,1);}).catch(()=>{});return t;}
 // ================= 港：置き場の地面と、ぬった線 =================
 // 地面は 24m 四方のコンクリートの絵（asset/port/yard.py）。線は絵に入れず、コンテナの並びに合わせて別の形で重ねる（asset/port/mark.py）：区画の白線と番号、荷役の車が通る黄線と矢印、岸のクレーンのレール
 let PTY=null,PTMK=null;function ptYard(){return PTY||(PTY=ptImg('fp/x/yard.webp','#8b8882'));}

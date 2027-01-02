@@ -7,7 +7,7 @@ function vstMats(){if(VST.mat)return;const M=o=>new THREE.MeshStandardMaterial(O
   // 高架道路の階段：上半分が上り口（高架道路へ）、下半分が、道路の側から見た下り口（地上へ）
   const step=(X,Y,k)=>{x.lineWidth=20;x.beginPath();x.moveTo(X,Y+(k>0?150:0));for(let i=0;i<4;i++){x.lineTo(X+30*(i+1),Y+(k>0?150-i*50:i*50));if(i<3)x.lineTo(X+30*(i+1),Y+(k>0?100-i*50:(i+1)*50));}x.stroke();};
   for(const [y,t,u] of [[0,'高架道路','入口'],[256,'階段','地上へ']]){x.fillStyle=y?'#0b7a43':'#0d4f9c';x.fillRect(512,y,512,256);x.strokeStyle='#f2fbff';x.lineWidth=10;x.strokeRect(524,y+12,488,232);x.lineJoin='miter';step(556,y+54,y?-1:1);x.fillStyle='#f6fcff';x.font='900 '+(y?96:72)+'px "Hiragino Sans","Noto Sans CJK JP",sans-serif';x.fillText(t,846,y+112);x.font='900 '+(y?72:84)+'px "Hiragino Sans","Noto Sans CJK JP",sans-serif';x.fillText(u,846,y+206);}
-  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;VST.sign=new THREE.MeshBasicMaterial({map:t,color:0xe8e8e8,side:THREE.DoubleSide});}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;txFree(t);VST.sign=new THREE.MeshBasicMaterial({map:t,color:0xe8e8e8,side:THREE.DoubleSide});}
 // 屋上に出た所（壁から内側へ 3.4m、幅 1.9m）が空いているか。塔屋や、となりの高い建物の壁が目の前に来る所は選ばない
 function vstRoof(b,ax,sg,g0){const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,q=(ax==='x'?b.w:b.d)/2,a=sg>0?q-3.4:-q-.6,c=sg>0?q+.6:-q+3.4,s0=g0-(ax==='x'?cz:cx)-.3,s1=s0+ST_G+.6,[x0,x1,z0,z1]=ax==='x'?[a,c,s0,s1]:[s0,s1,a,c],S=b.helo?null:bdSty(b.w,b.d,b.h,b.vt).ph;
   if(S&&Math.abs((x0+x1)/2-S[0])<(x1-x0+S[2])/2&&Math.abs((z0+z1)/2-S[1])<(z1-z0+S[3])/2)return false;

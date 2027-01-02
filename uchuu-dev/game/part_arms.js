@@ -35,7 +35,8 @@ function armGun(w){const o=REALG.variant(w),k=w.series;if(VR.on)return o; // VR 
 const armItem=(k,s)=>{const g=new THREE.Group(),a=(armModel.m&&armModel.m.get('fp/p/'+k)||armModel(k)).o;if(a){const m=new THREE.Mesh(a.parts.get(0)[0],a.mat);m.scale.setScalar(s);g.add(m);}else g.add(new THREE.Mesh(grenadeGeo,WM.accent));return g;};
 // ---- 音。1 つのファイルにまとめてある（作り方は asset/snd）。鳴り続ける音は、毎コマ呼んでいる間だけ鳴る
 async function armSnd(){if(ARM.sl||!AC)return;ARM.sl=1;try{const b=await fetch('fp/air/snd.bin').then(r=>{if(!r.ok)throw new Error('snd');return r.arrayBuffer();});armUnpack(b,(k,q,L)=>{SFX.buf['a_'+k]=q;const c=q.getChannelData(0);let i=0;for(;i<Math.min(c.length,6000);i++)if(Math.abs(c[i])>.012)break;SFX.off['a_'+k]=Math.max(0,i-6)/q.sampleRate;if(L)ARM.lp[k]=L;});}catch(e){ARM.sl=0;console.warn('武器の音',e);}}
-function armUnpack(b,f){const n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));for(const k in h){const [o,l,L]=h[k];AC.decodeAudioData(b.slice(4+n+o,4+n+o+l),q=>f(k,q,L),()=>{});}}
+// v：声など、ほどかずにそのまま持つ物を受けとる式（受けとったら true を返す）
+function armUnpack(b,f,v){const n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));for(const k in h){const [o,l,L]=h[k],u=b.slice(4+n+o,4+n+o+l);if(!(v&&v(k,u)))AC.decodeAudioData(u,q=>f(k,q,L),()=>{});}}
 const ALO=new Map(),ALP={}; // ALP：VR で、同じ場所から鳴る音どうしが、向きの計算（重い）を 1 つですませるための物
 function aLoop(id,nm,gain,rate,pos,ref,so,bus){const b=SFX.buf['a_'+nm];if(!b||!AC||G.state==='paused')return;const T=AC.currentTime;let q=ALO.get(id);
   if(!q){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),o=(SFX.off['a_'+nm]||0)+.1;s.buffer=b;s.loop=true;s.loopStart=o;s.loopEnd=o+(ARM.lp[nm]||b.duration-.2);f.type='lowpass';f.frequency.value=18000;g.gain.value=0;s.connect(f);f.connect(g);let p=null;
