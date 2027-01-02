@@ -24,7 +24,7 @@ const m39Up=()=>{let n=0;for(const q of SK.v.pl)if(q)n++;return n;}; // 置い�
 const m39Kui=(i,f)=>{const q=M39C.S[i],b=M39C.Q[f==null?SK.v.fl:f];return b?[b[0]+q[0],q[1]]:null;};
 // ---- 形。点の色だけの 1 つの材質で、種類ごとに 1 回で描く
 function m39Mat(){return m39Mat.m||(m39Mat.m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0,side:THREE.DoubleSide}));}
-function m39Geo(){if(m39Geo.g)return m39Geo.g;const Bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d),Cy=(a,b,h,n,o)=>new THREE.CylinderGeometry(a,b,h,n||12,1,!!o),OL=[.20,.22,.13],OD=[.13,.145,.085],WD=[.40,.29,.18],W2=[.30,.21,.13],RE=[.62,.07,.04],WH=[.80,.80,.76],BK=[.05,.05,.05],GY=[.30,.31,.31],SB=[.42,.37,.27],GR=[.04,.42,.14];
+function m39Geo(){if(m39Geo.g)return m39Geo.g;const Bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d),Cy=(a,b,h,n,o)=>new THREE.CylinderGeometry(a,b,h,n||12,1,!!o),OL=[.20,.22,.13],OD=[.13,.145,.085],WD=[.40,.29,.18],W2=[.30,.21,.13],RE=[.62,.07,.04],WH=[.80,.80,.76],BK=[.05,.05,.05],GY=[.30,.31,.31],SB=[.42,.37,.27],AK=[.72,.09,.10];
   const sb=(x,y,z,r)=>part(new THREE.SphereGeometry(.5,9,6),[x,y,z],[.62,.26,.36],SB.map(v=>v*(.86+.28*((x*7.3+z*3.1)%1+1)%1)),[0,r,0]);
   // 杭：木の棒に、だいだい色の帯と、番号の札
   const k0=merge([part(Cy(.045,.06,1.3,7),[0,.62,0],null,WD),part(Cy(.062,.062,.20,7),[0,1.13,0],null,[.86,.28,.05]),part(Cy(.060,.060,.05,7),[0,.99,0],null,WH),part(Bx(.34,.21,.02),[0,.80,.06],null,[.70,.69,.62]),part(Bx(.20,.035,.024),[0,.82,.062],null,BK)]);
@@ -36,9 +36,9 @@ function m39Geo(){if(m39Geo.g)return m39Geo.g;const Bx=(w,h,d)=>new THREE.BoxGeo
   // 砲の目標：三脚の上の発信機と、地面の白い印
   const tg=[];for(let i=0;i<3;i++){const a=i*2.0944+.4;tg.push(part(Cy(.018,.022,1.12,6),[Math.sin(a)*.23,.53,Math.cos(a)*.23],null,GY,[Math.cos(a)*-.42,0,Math.sin(a)*.42]));}tg.push(part(Bx(.30,.22,.20),[0,1.13,0],null,OL),part(Bx(.16,.10,.02),[0,1.14,.105],null,BK),part(Cy(.05,.05,.10,10),[0,1.29,0],null,RE));
   {const g=new THREE.RingGeometry(2.25,2.5,36);g.rotateX(-Math.PI/2);tg.push(part(g,[0,.035,0],null,WH));for(const r of [0,Math.PI/2])for(const s of [1,-1])tg.push(part(Bx(.20,.02,.9),[Math.sin(r)*s*2.35,.03,Math.cos(r)*s*2.35],null,WH,[0,r,0]));}
-  // 弾の箱と、救急の箱（緑の十字）
+  // 弾の箱と、救急の箱（白い箱に赤い十字。回復の箱と同じ）
   const bo=[part(Bx(1.05,.42,.52),[-.35,.21,0],null,OL),part(Bx(1.09,.05,.56),[-.35,.44,0],null,OD),part(Bx(.74,.34,.42),[-.42,.64,.02],null,OL,[0,.24,0]),part(Bx(.78,.04,.46),[-.42,.83,.02],null,OD,[0,.24,0]),part(Bx(.62,.42,.40),[.66,.21,.08],null,WH,[0,-.3,0]),part(Bx(.64,.04,.42),[.66,.44,.08],null,[.66,.66,.62],[0,-.3,0])];
-  for(const [a,b] of [[.26,.085],[.085,.26]])bo.push(part(Bx(a,b,.012),[.66-Math.sin(.3)*.205,.23,.08+Math.cos(.3)*.205],null,GR,[0,-.3,0]),part(Bx(a,.012,b),[.66,.466,.08],null,GR,[0,-.3,0]));
+  for(const [a,b] of [[.26,.085],[.085,.26]])bo.push(part(Bx(a,b,.012),[.66-Math.sin(.3)*.205,.23,.08+Math.cos(.3)*.205],null,AK,[0,-.3,0]),part(Bx(a,.012,b),[.66,.466,.08],null,AK,[0,-.3,0]));
   // 旗の台：土のうと、鉄の輪
   const fb=[];for(let i=0;i<6;i++)fb.push(sb(Math.sin(i*1.047)*.44,.12,Math.cos(i*1.047)*.44,i*1.047));fb.push(part(Cy(.06,.06,.5,10,1),[0,.25,0],null,GY));
   const fp=merge([part(Cy(.032,.04,3.9,8),[0,1.95,0],null,[.55,.55,.52]),part(new THREE.SphereGeometry(.06,8,6),[0,3.93,0],null,[.80,.66,.20])]);
