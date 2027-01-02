@@ -80,7 +80,7 @@ function syEnd(){clearTimeout(SY.tq);sySt('done');const p=SY.peer;setTimeout(()=
 
 // ---- 記録を合わせる ----
 function syPack(){
-  ensureOwned();recInit();const sv=[],rec={};for(const k of ['cleared','best','hito','armor','diff','owned','loadout','armorLog','stats','ach','tot'])rec[k]=save[k];
+  ensureOwned();recInit();const sv=[],rec={};for(const k of ['cleared','best','hito','zen','armor','diff','owned','loadout','armorLog','stats','ach','tot'])rec[k]=save[k];
   SV.L=null;const L=svList();for(const i in L)for(const k in L[i]){const s=localStorage.getItem(SV.K+k+'.'+i);if(s)sv.push([k,+i,s]);}
   return {v:1,rec,sv,x:svEnds()};}
 // 受け取った記録は、知っている形の物だけを使う（作戦、難易度、武器、実績の名前と、ふつうの大きさの数）
@@ -90,6 +90,7 @@ function syClean(o){
   for(const [k,v] of T(o.cleared))if(M(k)&&v)r.cleared[k]=true;
   for(const [k,v] of T(o.best))if(M(k)&&n(v,1e6))r.best[k]=v;
   for(const [k,v] of T(o.hito))if(/^\d{2,3}$/.test(k)&&n(v,1e6))r.hito[k]=Math.round(v);
+  {const z=zenKire(o.zen);if(z)r.zen=z;}
   for(const a of (Array.isArray(o.armorLog)?o.armorLog:[]).slice(-300)){const q=a||{};if(I(q.m,MISSIONS.length)&&I(q.d,DIFFS.length)&&n(q.t,1e14)&&n(q.v,1e5))r.armorLog.push({t:q.t,m:q.m,d:q.d,v:q.v,tot:n(q.tot,1e5)||0});}
   for(const [k,v] of T(o.ach))if(n(v,1e14)&&ACH.some(a=>a[0]===k))r.ach[k]=v;
   for(const [k,v] of T(o.tot))if(/^[a-z]{1,12}$/i.test(k)&&n(v,1e9))r.tot[k]=v;

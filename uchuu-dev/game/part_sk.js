@@ -3,8 +3,9 @@
 //   on() 出撃の用意、off() 片づけ、go(ph) 段階が始まったとき、waves(dt) 進行（部屋を作った側だけ）、frame(dt) 毎コマ（両方の画面）、pre() 作戦を選んだときの読み込み
 //   save()・load(R) 途中のセーブ（途中から加わった相方にも、同じ物で伝わる）、ev(k,a) 相方への合図、gev(k,a) 相方からの合図（部屋を作った側が受ける。part_m32.js）、L 無線、gm 無線に合わせた隊員の身ぶり（part_sq.js の GMN と同じ書き方。組の番号＋1 _ 行 → 身ぶり 見る先。見る先 g は、eye(n) が返す所 {pos,s}）、bgm()、chat(kind) 隊員のおしゃべりを通すか、hit(e) 走りぬける虫に弾が当たったとき、boom(p,R)・calm 気づかれないように進む作戦（part_m29.js）、ko(K,d,o) 大きな物の傷を自分で数える（part_m30.js）、moon 森の夜の月の向き、drop 物資の箱を落とす割合（1 より小さくする）、wait() VR の用意で待つか、tiny(on) VR の用意の間に 1 回描く
 // 段階（SK.ph）は、部屋を作った側が skGo で決めて、合図 sk で相方へ伝える。目じるし、発煙筒、無線の出し方は作戦 26 と同じ（part_m26.js）
+var SKRS=null; // 街を作り直している間の、作戦の定義（SK.rs と同じ。ページを開いた瞬間に作る街からも読めるように、var にしてある）
 const SKD={},SK={D:null,ph:0,t:0,k:0,T:0,v:{},ev:[],end:0,je:0,dark:0,sy:0};
-const SKN={B:'防災放送',H:'本部',O:'オペレーター',D:'葛城博士',S:'佐伯',M:'マルコ',A:'東',R:'リン',G:'助けた人',C:'第二船の船長'};Object.assign(SAY_NAME,SKN); // 始まりと終わりの無線（sayLines）でも、隊員全員が話せるように。G は、そばにいる人（無線ではない）
+const SKN={B:'防災放送',H:'本部',O:'オペレーター',D:'葛城博士',S:'佐伯',M:'マルコ',A:'東',R:'リン',G:'助けた人',C:'第二船の船長',T:'戸田'};Object.assign(SAY_NAME,SKN); // 始まりと終わりの無線（sayLines）でも、隊員全員が話せるように。G は、そばにいる人（無線ではない）
 const skMoon=()=>{const D=skDef();return !!(D&&D.moon);}; // 森の夜で、月を西南西に出す作戦（part_m26.js の mo）
 const skDef=i=>{const m=MISSIONS[i==null?stageIdx:i];return m&&m.sk?SKD[m.sk]||null:null;};
 // ---- 無線。D.L の i 番目の組。[話し手, 文, 話し手が倒れているときの代わり]。声の番号は cm_<作戦>_<組>_<行>。o.cut：まだ言っていない話を捨てる、o.top：捨てずに、いちばん先に言う（危ないときの知らせ）、o.a〜o.b：その行だけ
@@ -12,7 +13,7 @@ const skDef=i=>{const m=MISSIONS[i==null?stageIdx:i];return m&&m.sk?SKD[m.sk]||n
 function skCut(k){radioQ=k===1?[]:radioQ.filter(k===2?m=>!m.story:m=>m.story);hostEv('sk','q',k);}
 function skTop(n){if(n>0&&n<radioQ.length)radioQ.unshift(...radioQ.splice(radioQ.length-n,n));if(n>0)hostEv('sk','q',-n);}
 function skSay(i,o){const D=SK.D;if(!D||!D.L[i]||NET.guest)return;o=o||{};skCut(o.cut?1:0);const n0=radioQ.length,up=c=>{const n=npcs.find(n=>n.name===SKN[c]);return !!(n&&n.alive);};
-  D.L[i].forEach(([s,t,alt],k)=>{if(k<(o.a||0)||k>=(o.b||99))return;let w=s;if('SMAR'.includes(s)&&!up(s)){if(!alt)return;w='SMAR'.includes(alt)&&!up(alt)?'O':alt;}const sp=SKN[w]||w,id=`cm_${stageIdx}_${i+1}_${k}`;radioQ.push({sp,t,key:w===s?id:'none',hq:!'SMARG'.includes(w),story:true});hostEv('say',sp,t,id);});if(o.top)skTop(radioQ.length-n0);}
+  D.L[i].forEach(([s,t,alt],k)=>{if(k<(o.a||0)||k>=(o.b||99))return;let w=s;if('SMART'.includes(s)&&!up(s)){if(!alt)return;w='SMART'.includes(alt)&&!up(alt)?'O':alt;}const sp=SKN[w]||w,id=`cm_${stageIdx}_${i+1}_${k}`;radioQ.push({sp,t,key:w===s?id:'none',hq:!'SMARGT'.includes(w),story:true});hostEv('say',sp,t,id);});if(o.top)skTop(radioQ.length-n0);}
 // 声は、作戦ごとに 1 つのファイル（fp/nu/v27.bin など。作り方は asset/nushi/voice.py）。作戦を選んだときに読んで、鳴らすときにほどく。出たら、ほどいた分を捨てる
 // ページの終わり（audiodata）まで読めてから audioData を呼ぶ。先に呼ぶと、声が 1 つも無い物が覚えられて、出撃できなくなる（#m27 のリンクから来たとき、声のファイルの方が早く届くことがある）
 const SKV={};
@@ -28,7 +29,7 @@ function skOff(){const S=SK;if(!S.D)return;skVoiceOff();S.D.off();S.D=null;S.ev.
 // 目じるし：画面の三角と地面の名前（part_m26.js の物）。b を付けると、そこに発煙筒
 function skGoal(x,z,k,h,b){M26.goal=x==null?null:{x,z,k,h};M26.bp=b||null;}
 // 終わりの無線を最後まで聞いて、作戦成功。i を付けると、MISSIONS の close の代わりに、その組を言う（別の終わり方）
-function skClose(i){SK.end=.01;if(i!=null){skSay(i,{cut:2});G.cleared=true;G.extDone=true;return;}MISSIONS[stageIdx].close.forEach(([s,t],k)=>{const sp=SKN[s]||s,id=`cl_${stageIdx}_${k}`;radioQ.push({sp,t,key:id,hq:!'SMARG'.includes(s),story:true});hostEv('say',sp,t,id);});G.cleared=true;G.extDone=true;}
+function skClose(i){SK.end=.01;if(i!=null){skSay(i,{cut:2});G.cleared=true;G.extDone=true;return;}MISSIONS[stageIdx].close.forEach(([s,t],k)=>{const sp=SKN[s]||s,id=`cl_${stageIdx}_${k}`;radioQ.push({sp,t,key:id,hq:!'SMARGT'.includes(s),story:true});hostEv('say',sp,t,id);});G.cleared=true;G.extDone=true;}
 function skWaves(dt){const S=SK;if(NET.guest)return;svTick(dt);if(NET.host&&P.downed&&RP&&RP.down&&G.state==='playing'&&!G.cleared){endGame(false);return;}
   S.t+=dt;S.T+=dt;G.waveT+=dt;if(S.end){S.end+=dt;if(S.end>4&&skQuiet()||S.end>40)endGame(true);return;}S.D.waves(dt);}
 const skN=g=>m26N(g); // 敵の数に、難しさ・人数・端末の差をかける
@@ -71,7 +72,7 @@ void main(){vec3 E=iP.xyz-uH;float d=max(length(E),.01),q=min(d,14.),s=uS*q/proj
   m.frustumCulled=false;m.renderOrder=30;m.name='skt';m.visible=false;scene.add(m);}
 function sktFrame(){const S=SKT,w=VR.warm>0;if(!S.m){if(!S.L.length&&!w)return;sktMake();}const on=(G.state==='playing'||G.state==='paused')&&!(SK.end>2);let n=0,up=0;if(on)for(const q of S.L){if(n>=S.N||!(q.a>0))continue;if(S.T[n]!==q.t){S.T[n]=q.t;up=1;const x=S.x,y=n*64;x.clearRect(0,y,512,64);x.font='700 42px '+(VR.on?VRF:'system-ui,sans-serif');x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=9;x.strokeStyle='#000';x.strokeText(q.t,256,y+33);x.fillStyle='#fff';x.fillText(q.t,256,y+33);}
     S.P.array.set([q.x,q.y,q.z,n],n*4);S.V.array.set([q.v==null?-1:q.v,q.hot?.5+.5*Math.sin(G.time*9):0,Math.min(1,q.a),0],n*4);n++;}
-  if(w&&!n){S.P.array.set([0,-50,0,0],0);S.V.array.set([1,0,.5,0],0);n=1;}S.m.geometry.instanceCount=n;S.m.visible=n>0;if(!n)return;S.P.needsUpdate=S.V.needsUpdate=true;if(up)S.t.needsUpdate=true;S.m.material.uniforms.uH.value.copy(camera.position);}
+  if(w&&!n){S.P.array.set([0,-50,0,0],0);S.V.array.set([1,0,.5,0],0);n=1;}S.m.geometry.instanceCount=n;S.m.visible=n>0;if(!n)return;S.P.needsUpdate=S.V.needsUpdate=true;if(up)S.t.needsUpdate=true;const U=S.m.material.uniforms;U.uH.value.copy(camera.position);if(!VR.on)U.uS.value=(MOB?.105:.074)*Math.min(1,camera.aspect*1.28);} // 縦に持ったスマホでは、字が 2 倍に見えるので、小さくする
 // ---- 消灯：自分と隊員の頭の灯り、車両の前照灯（SK.dark）
 function skDark(on){if(!!SK.dark===!!on)return;SK.dark=on?1:0;const n=WX==='night'||CAVE;if(n){headlamp.intensity=on?0:CAVE?3.2:2.8;setLamps(!on);}}
 // 目が慣れる：灯りを消した暗い所で、だんだん見えてくる。q はふだんの何倍の明るさか（スマホ、PC、VR とも同じ値を見る）
@@ -88,15 +89,15 @@ function skFrame(dt){const S=SK,D=S.D;if(!D)return;if(VR.warm>0&&S.dark&&!S.wl){
 function skSave(){const S=SK,r=x=>Math.round(x*100)/100;return Object.assign({ph:S.ph,t:r(S.t),T:r(S.T),k:S.k,v:JSON.parse(JSON.stringify(S.v))},S.D.save?S.D.save():{});}
 function skLoad(R,nt){const S=SK;if(!R||typeof R!=='object')return;S.jn=nt?1:0;S.ph=clamp(R.ph|0,0,9);S.t=+R.t||0;S.T=+R.T||0;S.k=R.k|0;S.v=R.v&&typeof R.v==='object'?R.v:{};S.D.load(R,nt);}
 function skEv(e){const S=SK,k=e[2];if(!S.D)return;if(k==='g')skGo(e[3]|0,true);else if(k==='j')skLoad(e[3],1);else if(k==='q')(e[3]|0)<0?skTop(-(e[3]|0)):skCut(e[3]|0);else if(S.D.ev)S.D.ev(k,e.slice(3));}
-function skTell(c,t){const sp=SKN[c]||c;radioQ.push({sp,t,key:'none',hq:!'SMARG'.includes(c),story:true});hostEv('say',sp,t,'none');}
+function skTell(c,t){const sp=SKN[c]||c;radioQ.push({sp,t,key:'none',hq:!'SMARGT'.includes(c),story:true});hostEv('say',sp,t,'none');}
 // ================= ゲームへのつなぎ =================
 {const w=(f,g)=>g(f);
- resetGame=w(resetGame,f=>function(){skOff();SK.rs=skDef();try{f();}finally{SK.rs=null;}skOn();});
+ resetGame=w(resetGame,f=>function(){skOff();SKRS=SK.rs=skDef();try{f();}finally{SKRS=SK.rs=null;}skOn();});
  clearWorld=w(clearWorld,f=>function(){skOff();f();});
  // dim：[窓の明るさ, 街灯が点くか]。人のいなくなった町は、夜でも暗い
  setWeather=w(setWeather,f=>function(n){const D=SK.rs,W=WEATHER[n];REALU.night.y=0;if(!D||!D.dim||!W)return f(n);const e=W.em,p=W.pools;W.em=D.dim[0];W.pools=D.dim[1];try{f(n);}finally{W.em=e;W.pools=p;}REALU.night.y=1;BFU.e.value.y=-1;FU.fEm.value=0;});
  // 隊員のロケット弾で、作戦の大事な物（自分の立っている高架など）がこわれないように。D.keep(K) が真の物は、味方の爆発では傷まない
- explode=w(explode,f=>function(p,R,d,src){if(SK.D&&SK.D.boom&&d>0&&!NET.guest)SK.D.boom(p,R);if(src!=='ally'||!SK.D||!SK.D.keep)return f(p,R,d,src);SK.al=1;try{return f(p,R,d,src);}finally{SK.al=0;}});
+ explode=w(explode,f=>function(p,R,d,src){if(SK.D&&SK.D.boom&&d>0&&!NET.guest)SK.D.boom(p,R,src);if(src!=='ally'||!SK.D||!SK.D.keep)return f(p,R,d,src);SK.al=1;try{return f(p,R,d,src);}finally{SK.al=0;}});
  // D.ko(K,d,o) が真を返した傷は、作戦の方で数える（30 番の橋脚）
  koHit=w(koHit,f=>function(K,d,o){if(SK.al&&SK.D&&SK.D.keep(K))return;if(SK.D&&SK.D.ko&&!NET.guest&&SK.D.ko(K,d,o))return;return f(K,d,o);});
  // 「全員、消灯。伏せろ」：灯りを消している間、隊員はひざをついて、山の主の方を見ている
@@ -127,7 +128,7 @@ function skTell(c,t){const sp=SKN[c]||c;radioQ.push({sp,t,key:'none',hq:!'SMARG'
 }
 // ---- 作戦ごとの記録：通した人、埋めた所など、いちばん多かった数を残す（save.hito。鍵は作戦の番号で、難しさによらず 1 つ）。作戦成功のときだけ数える。ほかの端末への引き継ぎでは、多いほうが残る（mergeSave、part_sync.js の syClean）
 // 作戦を足したら、［見出し, 単位, 数を返す式］を足す。数の無い作戦は、足さなくてよい
-function kiOf(k){return(kiOf.t||(kiOf.t={30:['通した車','台',v=>v.p],31:['街を出た人','人',()=>SKD[31].out()],32:['外へ出た人','人',()=>SKD[32].out()],33:['乗せた人','人',v=>v.n],34:['橋を渡った人','人',v=>v.n],35:['埋めた所','か所',v=>v.n],36:['倒した杭','本',v=>v.n],37:['門を通った人','人',v=>v.n],38:['着いた車','台',v=>v.n]}))[k];}
+function kiOf(k){return(kiOf.t||(kiOf.t={30:['通した車','台',v=>v.p],31:['街を出た人','人',()=>SKD[31].out()],32:['外へ出た人','人',()=>SKD[32].out()],33:['乗せた人','人',v=>v.n],34:['橋を渡った人','人',v=>v.n],35:['埋めた所','か所',v=>v.n],36:['倒した杭','本',v=>v.n],37:['門を通った人','人',v=>v.n],38:['着いた車','台',v=>v.n],40:['外へ出た人','人',v=>v.n]}))[k];}
 function kiTx(K,n){return K[0]+' '+n.toLocaleString('en-US')+' '+K[1];}
 // 作戦の終わり：記録を更新して、結果の画面に出す字を返す。二人プレイの数は、部屋を作った側の数（合図 end の 3 番目、SK.kn）にそろえる
 function kiNum(){const K=kiOf(MISSIONS[stageIdx].sk);let n=0;if(K&&SK.v)try{n=Math.max(0,Math.round(+K[2](SK.v)||0));}catch(e){}return n;}

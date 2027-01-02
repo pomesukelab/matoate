@@ -38,7 +38,7 @@ for(const k of JSON.parse(await J('JSON.stringify([...new Set(VEH.list.filter(v=
   await step(20);const nm=await J('vkD(LV).name'),a=await LP();
   if(E.NAI){ok(nm+' 前の音',await J('!!(TK.snd&&TK.snd.out)')&&a==='');await J('(()=>{vehToggle();return 1;})()');await step(5);continue;}
   await J('(()=>{STK[1]=1;PL.length=0;return 1;})()');await step(200);const b=await LP(),pl=[...new Set(JSON.parse(await J('JSON.stringify(PL)')).map(q=>q[0].replace(/\d+$/,'')))].join(' '),sp=await J('+LV.spd.toFixed(1)'),rp=await J('+TK.snd.rpm.toFixed(2)');
-  ok(nm+' エンジン',/ae0/.test(a)&&/ae[12]/.test(b),`止まっている「${a}」→ ${sp}m/s「${b}」 回転 ${rp}`);if(k==='tank')ok(nm+' 履帯と動き出し',/at0/.test(b)&&/at1/.test(b)&&/s_tgo/.test(pl)&&!/at/.test(a),pl);else ok(nm+' タイヤ',/aty/.test(b));
+  ok(nm+' エンジン',/ae0/.test(a)&&/ae[12]/.test(b),`止まっている「${a}」→ ${sp}m/s「${b}」 回転 ${rp}`);if(k==='tank')ok(nm+' 履帯と動き出し',/at0/.test(b)&&/at1/.test(b)&&/s_tgo/.test(pl)&&!/at\d/.test(a),pl);else ok(nm+' タイヤ',/aty/.test(b));
   await J("(()=>{G.state='win';return 1;})()");await step(2);const c=await LP();await J("(()=>{G.state='playing';STK[1]=0;return 1;})()");await step(30);const d=await LP();ok(nm+' 作戦が終わると消える',c===''&&/ae/.test(d),`「${c}」、もどすと「${d}」`);
   await J('(()=>{vehToggle();return 1;})()');await step(4);const e=await LP();ok(nm+' 降りると消える',e===''&&await J('TK.snd===null'),`「${e}」`);}
 await J("(()=>{const v=VEH.list.find(q=>!q.dead);if(v&&!CAVE){P.pos.set(v.pos.x+VKD[v.kind].hw+1.2,v.pos.y,v.pos.z);}return 1;})()");await step(3);await J('(()=>{if(!CAVE)vehToggle();return 1;})()');await step(20);const z0=await LP();await J('(()=>{toTitle();return 1;})()');ok('題字の画面にもどると、全部消える',await J('ALO.size===0'),`「${z0}」→ 残り ${await J('ALO.size')}`);
