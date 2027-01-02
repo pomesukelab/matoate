@@ -53,7 +53,7 @@ function cwRead(b){const U=new Uint8Array(b),dv=new DataView(b),n0=dv.getUint32(
   const two=n=>{const a=sec(n),b=sec(n),r=new Int16Array(n);for(let i=0;i<n;i++){const v=a[i]|b[i]<<8;r[i]=v>>1^-(v&1);}return r;},un=(r,w,h)=>{for(let i=1;i<w;i++)r[i]+=r[i-1];for(let j=1;j<h;j++){let o=j*w;r[o]+=r[o-w];for(let i=1;i<w;i++){o++;r[o]+=r[o-1]+r[o-w]-r[o-w-1];}}return r;},s8=n=>new Int8Array(sec(n));
   h.H=un(two(h.hg[0]*h.hg[1]),h.hg[0],h.hg[1]);const [w,g]=h.wg;h.W=un(s8(w*g),w,g);h.E=un(s8(w*g),w,g);for(let i=0;i<w*g;i++)h.E[i]+=h.W[i];
   {const [T,,,,,,n]=h.dm;h.dI=Uint16Array.from(i16(n));h.dH=[];for(let i=0;i<n;i++)h.dH.push(un(new Uint8Array(sec(T*T)),T,T));}
-  {const n=h.wm;h.vP=[0,1,2].map(()=>i16(n));h.vR=sec(n+(n&1));}
+  {const n=h.wm;h.vP=[0,1,2].map(()=>i16(n));h.vR=sec(n+(n&1)).slice();}
   {const [x,y,z,n]=h.bg,q=sec(x*y*z),t=sec(729*n),B=h.B=new Int16Array(x*y*z),D=h.T=new Int8Array(729*n);let k=0;for(let i=0;i<q.length;i++)B[i]=q[i]?-q[i]:k++;if(k!==n)throw new Error('距離の箱の数が合いません');const de=v=>{const a=Math.abs(v),d=a<=10?a*.1:a<=20?1+(a-10)*.2:3+(a-20)*.4;return Math.round((v<0?-d:d)*20);},w=new Int8Array(1000);
     for(let b=0;b<n;b++)for(let c=0,i=0;c<9;c++)for(let e=0;e<9;e++)for(let a=0;a<9;a++,i++){const s=a+1+10*(e+1+10*(c+1)),v=w[s-1]+w[s-10]+w[s-100]-w[s-11]-w[s-101]-w[s-110]+w[s-111]+(t[i*n+b]<<24>>24);w[s]=v;D[b*729+i]=de(v);}}
   if(o!==U.length)throw new Error('地下の形の長さが合いません '+o+' / '+U.length);return h;}
