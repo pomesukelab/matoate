@@ -6561,17 +6561,19 @@ function loadSfx(){
   for(const k in d)if(!SFX.buf[k])getClip('x:'+k,d[k]).then(b=>{if(!b)return;if(k==='boom0'||k==='boom1')grClean(b);SFX.buf[k]=b;
     const c=b.getChannelData(0);let i=0;for(;i<Math.min(c.length,6000);i++)if(Math.abs(c[i])>.015)break;SFX.off[k]=Math.max(0,i-6)/b.sampleRate;});
 }
+function sfxOne(){if(!SFX.one&&AC){SFX.one=AC.createGain();SFX.one.connect(sfxBus());}return SFX.one;}
+function sfxCut(){const g=SFX.one;if(!g)return;SFX.one=null;if(AC.state!=='running'){g.disconnect();return;}g.gain.setTargetAtTime(0,AC.currentTime,.03);setTimeout(()=>g.disconnect(),600);}
 function playS(name,o){
   const b=SFX.buf[name];if(!b||!AC)return false;o=o||{};ambLoud(name,o.gain||1);
   const s=AC.createBufferSource();s.buffer=b;s.playbackRate.value=o.rate||1;let node=s;
   if(o.lp&&o.lp<16000){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;f.Q.value=.5;node.connect(f);node=f;}
   const g=AC.createGain();g.gain.value=o.gain==null?1:o.gain;node.connect(g);let out=g;
   if(o.pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=o.pan;g.connect(p);out=p;}
-  out.connect(sfxBus());s.start(AC.currentTime+(o.delay||0),SFX.off[name]||0);return true;
+  out.connect(sfxOne());s.start(AC.currentTime+(o.delay||0),SFX.off[name]||0);return true;
 }
 // distance: speed-of-sound delay, air absorption, level and stereo position relative to the player
 function playAt(name,pos,o){
-  if(VR.on)return vaPlay(name,pos,o);
+  if(SFX.q)return true;if(VR.on)return vaPlay(name,pos,o);
   const L=G.state==='title'?camera.position:P.pos;const dx=pos.x-L.x,dz=pos.z-L.z,d=Math.hypot(dx,(pos.y||0)-L.y,dz);
   const pan=d>1?clamp((dx*-Math.cos(P.yaw)+dz*Math.sin(P.yaw))/d,-1,1)*.75*Math.min(1,d/8):0;
   return playS(name,{delay:d/343,lp:clamp(18000-d*95,900,18000),gain:(o.gain||1)*clamp(1/(1+d/(o.ref||20)),.025,1),pan,rate:o.rate});
@@ -8942,8 +8944,8 @@ function radioSquelchOut(){if(!AC)return;nz({f:1900,f2:2700,type:'bandpass',q:.9
 function radioSquelch(t){if(!AC)return;nz({f:2400,type:'bandpass',q:1.4,vol:.07,dur:.13,att:.004});tn({f:1350,dur:.045,type:'sine',vol:.05});}
 function playClip(key,hq){
   if(!save.voice||!AC)return Promise.resolve(0);
-  return voiceClip(key).then(b=>{
-    if(!b)return 0;
+  const w=AUD.w;return voiceClip(key).then(b=>{
+    if(!b||w!==AUD.w)return 0;
     stopVoice();radioSquelch();
     const s=AC.createBufferSource();s.buffer=b;s.connect(radioChain());s.start(AC.currentTime+.09);AUD.cur=s;
     s.onended=()=>{if(AUD.cur===s){AUD.cur=null;if(hq)radioSquelchOut();}};
@@ -9472,7 +9474,7 @@ function clearWorld(){lkOff();
   enemies=[];globs=[];tracers.length=0;trClear();sbClear();WEBS.length=0;clearDecals();P.heldBy=null;clearDebris();clearGibs();clearFX();
   for(const r of rockets)scene.remove(r.mesh);rockets=[];armClear();
   for(const p of pickups)scene.remove(p.m);pickups=[];
-  removeSquad();stopSong();stopVoice();radioQ=[];hideSub();subT=0;
+  removeSquad();stopSong();stopVoice();AUD.w=(AUD.w|0)+1;SFX.q=0;sfxCut();tkSound(false);radioQ=[];hideSub();subT=0;
   sparks.clear();smoke.clear();splatMesh.count=0;splatI=0;
 }
 function resetGame(){
@@ -14977,7 +14979,7 @@ function vaListen(){if(!AC)return;const L=AC.listener,c=camera.position;_vd.set(
 function vaPlay(name,pos,o){o=o||{};const b=SFX.buf[name];if(!b||!AC)return false;const c=camera.position,px=pos.x,py=pos.y||0,pz=pos.z,d=Math.hypot(px-c.x,py-c.y,pz-c.z),gain=(o.gain||1)*clamp(1/(1+d/(o.ref||20)),.025,1);ambLoud(name,gain);if(VN.an>34&&gain<.12)return true;
   const s=AC.createBufferSource();s.buffer=b;s.playbackRate.value=o.rate||1;let node=s;const lp=clamp(18000-d*95,900,18000);if(lp<16000){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;f.Q.value=.5;node.connect(f);node=f;}
   const g=AC.createGain();g.gain.value=gain;node.connect(g);let out=g;if(d>.8){const p=AC.createPanner();p.panningModel=VN.an<14?'HRTF':'equalpower';p.distanceModel='linear';p.rolloffFactor=0;if(p.positionX){p.positionX.value=px;p.positionY.value=py;p.positionZ.value=pz;}else p.setPosition(px,py,pz);g.connect(p);out=p;}
-  out.connect(sfxBus());VN.an++;s.onended=()=>{VN.an--;out.disconnect();};s.start(AC.currentTime+d/343,SFX.off[name]||0);return true;}
+  out.connect(sfxOne());VN.an++;s.onended=()=>{VN.an--;out.disconnect();};s.start(AC.currentTime+d/343,SFX.off[name]||0);return true;}
 // ---- 薬莢：右へ飛び、床で跳ねて転がる。連射すると銃口から薄い煙が出る
 const VS={m:null,L:[],k:0,pk:0};
 function vsInit(){const P_=[[.0001,0],[.0044,0],[.0047,.0008],[.0047,.0018],[.0039,.0024],[.0039,.0032],[.0047,.0040],[.0045,.034],[.0031,.038],[.0031,.0445],[.0027,.0445],[.0027,.036]].map(p=>new THREE.Vector2(p[0]*1.25,(p[1]-.022)*1.25)),g=new THREE.LatheGeometry(P_,9);g.computeVertexNormals();
@@ -19951,7 +19953,7 @@ function frame(now,xf){
   const VX=VR.on&&xf;if(VX){vrRead(xf,dt,rawDt);uiTick(dt);vrMessage(dt);if(VR.warm>0&&!NET.on)dt=Math.min(dt,.001);}
   if(G.state==='paused'){if(VX){vrStill();vrDraw();}else REALX.render();return;}
   time+=dt;
-  if(G.state==='title'){
+  if(G.state==='title'){SFX.q=1;
     if(VX){P.pos.set(0,600,0);P.vel.set(0,0,0);P.onGround=true;vrAfter(dt);}else{titleAmbience(dt);updateEnemies(dt,time);}
   }else{
     if(G.state==='playing'){G.time+=dt;updateVehicles(dt);updateDecals(dt);updateSig(dt);updatePlayer(dt);updateWeapon(dt);updateWaves(dt);updateSong();updateRadio(dt);updateChatter(dt);}
